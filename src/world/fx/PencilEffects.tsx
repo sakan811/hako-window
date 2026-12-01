@@ -1,0 +1,193 @@
+import { forwardRef, useEffect, useImperativeHandle, useMemo } from 'react'
+import { Bloom, EffectComposer } from '@react-three/postprocessing'
+import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
+import { Uniform } from 'three'
+import type { WebGLRenderer, WebGLRenderTarget } from 'three'
+
+// Post pass that turns the lit scene into a colored-pencil drawing:
+// wobbly ink outlines (luminance + depth Sobel), paper grain, diagonal and
+// cross hatching in shadows, a touch of desaturation and a soft vignette.
+// Built-ins provided by postprocessing: resolution, texelSize, time,
+// cameraNear, cameraFar, readDepth(), getViewZ(). Our own names are prefixed
+// with pc / uTime-style names so they do not collide with them.
+const FRAGMENT = /* glsl */ `
+uniform float uTime;
+uniform float uOutline;
+uniform float uHatch;
+uniform float uGrain;
+
+float pcHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float pcNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = pcHash(i);
+  float b = pcHash(i + vec2(1.0, 0.0));
+  float c = pcHash(i + vec2(0.0, 1.0));
+  float d = pcHash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float pcFbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int k = 0; k < 4; k++) {
+    v += a * pcNoise(p);
+    p = p * 2.03 + vec2(17.1, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+
+float pcLum(vec3 c) {
+  return dot(c, vec3(0.2126, 0.7152, 0.0722));
+}
+
+float pcViewZ(vec2 uv) {
+  return getViewZ(readDepth(uv));
+}
+
+void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+  vec3 col = inputColor.rgb;
+  float L = pcLum(col);
+
+  // Resolution-independent stroke size (about 1 px at 720p, grows with the canvas).
+  float px = clamp(resolution.y / 720.0, 0.75, 3.0);
+  vec2 d = texelSize * px;
+  vec2 frag = uv * resolution;
+
+  // Boiling wobble: a fresh random offset every 0.25 s, applied to edge sampling only.
+  float tq = floor(uTime * 4.0) / 4.0;
+  vec2 seed = vec2(pcHash(vec2(tq, 3.1)), pcHash(vec2(tq, 9.7))) * 250.0;
+  vec2 wobUv = frag / (14.0 * px) + seed;
+  vec2 wob = vec2(pcNoise(wobUv), pcNoise(wobUv + vec2(31.7, 11.1))) - 0.5;
+  vec2 c = uv + wob * d * 1.6;
+
+  // Sobel on luminance (bloomed bulbs are excluded so they keep glowing).
+  float tl = pcLum(texture2D(inputBuffer, c + vec2(-d.x,  d.y)).rgb);
+  float tc = pcLum(texture2D(inputBuffer, c + vec2( 0.0,  d.y)).rgb);
+  float tr = pcLum(texture2D(inputBuffer, c + vec2( d.x,  d.y)).rgb);
+  float ml = pcLum(texture2D(inputBuffer, c + vec2(-d.x,  0.0)).rgb);
+  float mr = pcLum(texture2D(inputBuffer, c + vec2( d.x,  0.0)).rgb);
+  float bl = pcLum(texture2D(inputBuffer, c + vec2(-d.x, -d.y)).rgb);
+  float bc = pcLum(texture2D(inputBuffer, c + vec2( 0.0, -d.y)).rgb);
+  float br = pcLum(texture2D(inputBuffer, c + vec2( d.x, -d.y)).rgb);
+  float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+  float gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
+  float lumEdge = smoothstep(0.25, 0.7, length(vec2(gx, gy)));
+  lumEdge *= 1.0 - smoothstep(0.7, 0.95, L);
+
+  // Depth discontinuities (silhouettes against the background or other objects).
+  float zc = pcViewZ(c);
+  float dz = max(
+    max(abs(zc - pcViewZ(c + vec2(d.x, 0.0))), abs(zc - pcViewZ(c - vec2(d.x, 0.0)))),
+    max(abs(zc - pcViewZ(c + vec2(0.0, d.y))), abs(zc - pcViewZ(c - vec2(0.0, d.y))))
+  );
+  float depthEdge = smoothstep(0.25, 0.8, dz);
+
+  // Lines are not perfectly continuous: noise breaks them a little.
+  float brk = 0.7 + 0.3 * pcNoise(frag / (6.0 * px) + seed);
+  float outlineMask = clamp(max(lumEdge, depthEdge) * brk, 0.0, 1.0) * uOutline;
+
+  // Paper grain and warm paper tint, stronger in bright areas.
+  float tooth = mix(pcFbm(frag / (2.6 * px)), pcNoise(frag / (0.9 * px)), 0.35);
+  col *= mix(1.0, 0.86 + 0.24 * tooth, uGrain);
+  vec3 paperTint = vec3(0.953, 0.914, 0.839);
+  col *= mix(vec3(1.0), paperTint, smoothstep(0.15, 0.7, L) * uGrain);
+
+  // Pencil hatching on shadowed geometry (not on the sky). Two directions.
+  float fg = 1.0 - step(0.99999, depth);
+  float spacing = 3.2 * px;
+
+  // Colored-pencil tooth: soft directional streaks across every surface,
+  // modulating brightness slightly (like waxy pigment on textured paper).
+  vec2 r0 = vec2(0.8192 * frag.x + 0.5736 * frag.y, -0.5736 * frag.x + 0.8192 * frag.y);
+  float streak = pcNoise(vec2(r0.x / (spacing * 14.0), r0.y / (spacing * 0.9)));
+  col *= mix(1.0, 0.82 + 0.3 * streak, fg * 0.55);
+
+  // Sparse hatching only in the deepest shadows. Slightly broken, thin strokes.
+  float dark1 = 1.0 - smoothstep(0.03, 0.16, L);
+  float dark2 = 1.0 - smoothstep(0.01, 0.07, L);
+
+  float across1 = r0.y / spacing;
+  float line1 = 1.0 - smoothstep(0.06, 0.16, abs(fract(across1) - 0.5));
+  float dash1 = smoothstep(0.35, 0.65, pcNoise(vec2(r0.x / (spacing * 7.0), floor(across1) * 3.17)));
+  float h1 = line1 * dash1 * dark1;
+
+  vec2 r2 = vec2(0.766 * frag.x - 0.6428 * frag.y, 0.6428 * frag.x + 0.766 * frag.y);
+  float across2 = r2.y / (spacing * 1.15);
+  float line2 = 1.0 - smoothstep(0.06, 0.16, abs(fract(across2) - 0.5));
+  float dash2 = smoothstep(0.4, 0.7, pcNoise(vec2(r2.x / (spacing * 6.0), floor(across2) * 5.41)));
+  float h2 = line2 * dash2 * dark2;
+
+  float hatch = clamp(max(h1, h2 * 0.8) * fg * uHatch, 0.0, 1.0);
+  vec3 graphite = vec3(0.16, 0.18, 0.28);
+  col = mix(col, graphite, hatch * 0.45);
+
+  // Ink outlines in dark brown-graphite.
+  vec3 ink = vec3(0.23, 0.18, 0.165);
+  col = mix(col, ink, outlineMask * 0.9);
+
+  // Slightly desaturated, mildly posterised pastel grade.
+  col = mix(vec3(pcLum(col)), col, 0.82);
+  col = mix(col, floor(col * 12.0 + 0.5) / 12.0, 0.2);
+
+  // Soft vignette.
+  vec2 vc = (uv - 0.5) * vec2(1.0, 0.85);
+  col *= 1.0 - 0.38 * smoothstep(0.30, 0.85, length(vc) * 1.5);
+
+  outputColor = vec4(col, inputColor.a);
+}
+`
+
+export interface PencilEffectOptions {
+  /** Ink outline strength, 0..1. */
+  outline?: number
+  /** Hatching strength, 0..1. */
+  hatch?: number
+  /** Paper grain strength, 0..1. */
+  grain?: number
+}
+
+export class PencilEffect extends Effect {
+  private readonly timeUniform: Uniform<number>
+
+  constructor({ outline = 0.85, hatch = 0.45, grain = 0.6 }: PencilEffectOptions = {}) {
+    const uTime = new Uniform(0)
+    super('PencilEffect', FRAGMENT, {
+      attributes: EffectAttribute.DEPTH,
+      blendFunction: BlendFunction.NORMAL,
+      uniforms: new Map<string, Uniform>([
+        ['uTime', uTime],
+        ['uOutline', new Uniform(outline)],
+        ['uHatch', new Uniform(hatch)],
+        ['uGrain', new Uniform(grain)],
+      ]),
+    })
+    this.timeUniform = uTime
+  }
+
+  override update(_renderer: WebGLRenderer, _inputBuffer: WebGLRenderTarget, deltaTime = 0): void {
+    this.timeUniform.value += deltaTime
+  }
+}
+
+/** React wrapper for PencilEffect. The effect instance is created once per mount. */
+export const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_props, ref) {
+  const effect = useMemo(() => new PencilEffect(), [])
+  useImperativeHandle(ref, () => effect, [effect])
+  useEffect(() => () => effect.dispose(), [effect])
+  return <primitive object={effect} />
+})
+
+export function PencilEffects() {
+  return (
+    <EffectComposer multisampling={4}>
+      <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} mipmapBlur intensity={1.2} radius={0.6} />
+      <PencilEffectPass />
+    </EffectComposer>
+  )
+}

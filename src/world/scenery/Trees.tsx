@@ -1,0 +1,212 @@
+import { useMemo } from 'react'
+import * as THREE from 'three'
+import { P } from '../core/palette'
+import { LAYOUT } from '../core/layout'
+import { glow, pencil } from '../core/materials'
+import { Collider } from './Collider'
+import { coneRadiusAt, faceted, instanced, rng, spiral, xf } from './util'
+import type { Tier } from './util'
+
+const BIG_TIERS: Tier[] = [
+  { y: 0.8, h: 3.0, r: 2.2 },
+  { y: 2.2, h: 2.6, r: 1.85 },
+  { y: 3.4, h: 2.2, r: 1.5 },
+  { y: 4.5, h: 1.9, r: 1.15 },
+  { y: 5.4, h: 1.6, r: 0.8 },
+]
+
+const HALL_TIERS: Tier[] = [
+  { y: 0.55, h: 1.4, r: 0.95 },
+  { y: 1.3, h: 1.2, r: 0.72 },
+  { y: 2.0, h: 1.05, r: 0.48 },
+]
+
+const UP = new THREE.Vector3(0, 1, 0)
+
+const bigRadius = (y: number) => coneRadiusAt(BIG_TIERS, y) * 0.96
+const hallRadius = (y: number) => coneRadiusAt(HALL_TIERS, y) * 0.96
+
+/** Random points on the tiers' surfaces, each with a colour from `colors`. */
+function scatter(
+  tiers: readonly Tier[],
+  count: number,
+  seed: number,
+  colors: string[],
+  radiusAt: (y: number) => number,
+): { ms: THREE.Matrix4[]; cols: string[] } {
+  const r = rng(seed)
+  const ms: THREE.Matrix4[] = []
+  const cols: string[] = []
+  for (let i = 0; i < count; i++) {
+    const t = tiers[Math.floor(r() * tiers.length)]
+    if (!t) continue
+    const y = t.y + (0.1 + r() * 0.8) * t.h
+    const a = r() * Math.PI * 2
+    const rad = radiusAt(y) * 0.97 + 0.02
+    ms.push(xf(Math.cos(a) * rad, y, Math.sin(a) * rad))
+    cols.push(colors[Math.floor(r() * colors.length)] ?? P.gold)
+  }
+  return { ms, cols }
+}
+
+/** The big centre tree on its stone planter: stacked pine tiers, a helix of warm bulbs, baubles and a star. */
+function BigTree() {
+  const { x, z } = LAYOUT.bigTree
+
+  const tierGeos = useMemo(
+    () => BIG_TIERS.map((t, i) => faceted(new THREE.ConeGeometry(t.r, t.h, 7, 1, false), 0.16, 100 + i)),
+    [],
+  )
+  const starGeo = useMemo(() => {
+    const shape = new THREE.Shape()
+    for (let i = 0; i < 10; i++) {
+      const rad = i % 2 === 0 ? 0.5 : 0.22
+      const a = Math.PI / 2 + (i * Math.PI) / 5
+      const px = Math.cos(a) * rad
+      const py = Math.sin(a) * rad
+      if (i === 0) shape.moveTo(px, py)
+      else shape.lineTo(px, py)
+    }
+    shape.closePath()
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: 0.12,
+      bevelEnabled: true,
+      bevelSize: 0.04,
+      bevelThickness: 0.04,
+      bevelSegments: 1,
+    })
+    return geo.translate(0, 0, -0.06)
+  }, [])
+  const planterGeo = useMemo(() => new THREE.BoxGeometry(2.4, 0.8, 2.4), [])
+  const capGeo = useMemo(() => new THREE.BoxGeometry(2.7, 0.12, 2.7), [])
+
+  const bulbs = useMemo(
+    () =>
+      instanced(
+        new THREE.SphereGeometry(0.075, 6, 4),
+        glow(P.warmLight, 3),
+        spiral(190, 0.9, 6.7, 15, bigRadius, 0.07, 1),
+      ),
+    [],
+  )
+
+  const baubles = useMemo(() => {
+    const { ms, cols } = scatter(BIG_TIERS, 70, 555, [P.gold, P.goldLight, P.purple, P.plum], bigRadius)
+    return instanced(new THREE.SphereGeometry(0.13, 8, 6), pencil('#ffffff'), ms, cols)
+  }, [])
+
+  return (
+    <group position={[x, 0, z]}>
+      <mesh geometry={planterGeo} material={pencil(P.stone)} position={[0, 0.4, 0]} castShadow receiveShadow />
+      <mesh geometry={capGeo} material={pencil(P.stoneShade)} position={[0, 0.86, 0]} receiveShadow />
+      {BIG_TIERS.map((t, i) => (
+        <mesh
+          key={i}
+          geometry={tierGeos[i]}
+          material={pencil(i % 2 === 0 ? P.pine : P.pineLight)}
+          position={[0, t.y + t.h / 2, 0]}
+          castShadow
+          receiveShadow
+        />
+      ))}
+      <mesh geometry={starGeo} material={pencil(P.gold, { emissive: P.gold, emissiveIntensity: 0.35 })} position={[0, 7.45, 0]} rotation={[0, Math.PI / 4, 0]} castShadow />
+      <primitive object={bulbs} />
+      <primitive object={baubles} />
+      <Collider x={x} z={z} r={1.8} />
+    </group>
+  )
+}
+
+/** Smaller decorated Christmas tree (red baubles, warm lights) for the market hall. */
+function HallTree({ x, z }: { x: number; z: number }) {
+  const tierGeos = useMemo(
+    () => HALL_TIERS.map((t, i) => faceted(new THREE.ConeGeometry(t.r, t.h, 7, 1, false), 0.08, 200 + i)),
+    [],
+  )
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.12, 0.16, 0.7, 6), [])
+  const finialGeo = useMemo(() => new THREE.SphereGeometry(0.08, 6, 4), [])
+  const { bulbs, baubles } = useMemo(() => {
+    const bulbMs = spiral(46, 0.6, 2.95, 6, hallRadius, 0.05, 300 + x * 10 + z)
+    const { ms, cols } = scatter(HALL_TIERS, 14, 400 + x * 10 + z, [P.red, P.redDeep, P.gold], hallRadius)
+    return {
+      bulbs: instanced(new THREE.SphereGeometry(0.05, 6, 4), glow(P.warmLight, 3), bulbMs),
+      baubles: instanced(new THREE.SphereGeometry(0.09, 7, 5), pencil('#ffffff'), ms, cols),
+    }
+  }, [x, z])
+
+  return (
+    <group position={[x, 0, z]}>
+      <mesh geometry={trunkGeo} material={pencil(P.wood)} position={[0, 0.35, 0]} castShadow />
+      {HALL_TIERS.map((t, i) => (
+        <mesh
+          key={i}
+          geometry={tierGeos[i]}
+          material={pencil(i % 2 === 0 ? P.pine : P.pineLight)}
+          position={[0, t.y + t.h / 2, 0]}
+          castShadow
+        />
+      ))}
+      <mesh geometry={finialGeo} material={pencil(P.gold)} position={[0, 3.08, 0]} />
+      <primitive object={bulbs} />
+      <primitive object={baubles} />
+      <Collider x={x} z={z} r={0.55} />
+    </group>
+  )
+}
+
+/** Bare winter tree wrapped in warm fairy lights. */
+function BareTree({ x, z, seed }: { x: number; z: number; seed: number }) {
+  const trunkGeo = useMemo(() => new THREE.CylinderGeometry(0.09, 0.18, 2.8, 6), [])
+  const branchGeo = useMemo(() => new THREE.CylinderGeometry(0.02, 0.07, 1, 5).translate(0, 0.5, 0), [])
+  const { branches, lights } = useMemo(() => {
+    const r = rng(seed * 97 + 13)
+    const q = new THREE.Quaternion()
+    const dir = new THREE.Vector3()
+    const scale = new THREE.Vector3()
+    const branchMs: THREE.Matrix4[] = []
+    const lightMs: THREE.Matrix4[] = []
+    for (let i = 0; i < 5; i++) {
+      const by = 1.2 + r() * 1.4
+      const yaw = r() * Math.PI * 2
+      const el = 0.45 + r() * 0.5
+      const len = 0.9 + r() * 0.6
+      const base = new THREE.Vector3(0, by, 0)
+      dir.set(Math.cos(yaw) * Math.cos(el), Math.sin(el), Math.sin(yaw) * Math.cos(el)).normalize()
+      q.setFromUnitVectors(UP, dir)
+      scale.set(1, len, 1)
+      branchMs.push(new THREE.Matrix4().compose(base, q, scale))
+      for (let k = 1; k <= 4; k++) {
+        const t = 0.35 + k * 0.16
+        lightMs.push(xf(base.x + dir.x * len * t, base.y + dir.y * len * t + 0.03, base.z + dir.z * len * t))
+      }
+    }
+    lightMs.push(...spiral(8, 0.5, 2.6, 2, () => 0.12, 0.06, seed + 500))
+    return {
+      branches: instanced(branchGeo, pencil(P.woodDark), branchMs),
+      lights: instanced(new THREE.SphereGeometry(0.045, 6, 4), glow(P.warmLight, 3), lightMs),
+    }
+  }, [seed, branchGeo])
+
+  return (
+    <group position={[x, 0, z]}>
+      <mesh geometry={trunkGeo} material={pencil(P.wood)} position={[0, 1.4, 0]} castShadow />
+      <primitive object={branches} />
+      <primitive object={lights} />
+      <Collider x={x} z={z} r={0.35} />
+    </group>
+  )
+}
+
+export function Trees() {
+  return (
+    <group>
+      <BigTree />
+      {LAYOUT.hallTrees.map((t, i) => (
+        <HallTree key={i} x={t.x} z={t.z} />
+      ))}
+      {LAYOUT.bareTrees.map((t, i) => (
+        <BareTree key={i} x={t.x} z={t.z} seed={i + 1} />
+      ))}
+    </group>
+  )
+}

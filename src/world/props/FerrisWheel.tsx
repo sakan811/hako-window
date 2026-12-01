@@ -1,0 +1,142 @@
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { LAYOUT } from '../core/layout'
+import { P } from '../core/palette'
+import { glow, pencil } from '../core/materials'
+import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
+import type { V3 } from './parts'
+
+const RIM_R = 4.6
+const HUB_Y = 5.9
+const SPOKES = 12
+const GONDOLAS = 10
+const RIM_BULBS = 36
+const SPEED = 0.15 // radians per second
+const ROT_Y = Math.PI / 4 // puts the wheel plane face-on to the camera at (+x,+y,+z)
+const FEET: [number, number][] = [
+  [-2.2, -0.9],
+  [2.2, -0.9],
+  [-2.2, 0.9],
+  [2.2, 0.9],
+]
+const GONDOLA_COLORS = [P.red, P.teal, P.gold, P.purple, P.coatMustard]
+
+// Bulb points in the wheel's own frame (XY plane, z=0.1 facing the viewer).
+const WHEEL_BULBS: V3[] = (() => {
+  const pts: V3[] = []
+  for (let i = 0; i < RIM_BULBS; i++) {
+    const a = (i / RIM_BULBS) * Math.PI * 2
+    pts.push([Math.cos(a) * RIM_R, Math.sin(a) * RIM_R, 0.1])
+  }
+  for (let s = 0; s < SPOKES; s++) {
+    const a = (s / SPOKES) * Math.PI * 2
+    for (const r of [1.5, 3.1]) pts.push([Math.cos(a) * r, Math.sin(a) * r, 0.1])
+  }
+  return pts
+})()
+
+export function FerrisWheel() {
+  const { x, z } = LAYOUT.ferrisWheel
+  const wheelRef = useRef<THREE.Group>(null)
+  const gondolaRefs = useRef<Array<THREE.Group | null>>([])
+  const angle = useRef(0)
+
+  const rimGeo = useMemo(() => new THREE.TorusGeometry(RIM_R, 0.1, 8, 64), [])
+  const legLen = Math.hypot(2.2, HUB_Y)
+
+  useFrame((_, dt) => {
+    angle.current += dt * SPEED
+    if (wheelRef.current) wheelRef.current.rotation.z = angle.current
+    // Counter-rotate each gondola so it always hangs upright.
+    for (const g of gondolaRefs.current) {
+      if (g) g.rotation.z = -angle.current
+    }
+  })
+
+  return (
+    <group position={[x, 0, z]} rotation={[0, ROT_Y, 0]}>
+      {/* ground pads + A-frame supports (two A-frames, one each side of the axle) */}
+      {FEET.map(([fx, fz], i) => (
+        <Box key={`pad${i}`} size={[0.9, 0.12, 0.9]} pos={[fx, 0.06, fz]} color={P.cobble} receive />
+      ))}
+      {[-0.9, 0.9].map((zc) => (
+        <group key={zc}>
+          <Box
+            size={[0.18, legLen, 0.18]}
+            pos={[-1.1, HUB_Y / 2, zc]}
+            rot={[0, 0, Math.atan2(-2.2, HUB_Y)]}
+            color={P.iron}
+          />
+          <Box
+            size={[0.18, legLen, 0.18]}
+            pos={[1.1, HUB_Y / 2, zc]}
+            rot={[0, 0, Math.atan2(2.2, HUB_Y)]}
+            color={P.iron}
+          />
+        </group>
+      ))}
+      <Box size={[0.1, 0.1, 1.8]} pos={[-1.27, 2.5, 0]} color={P.iron} />
+      <Box size={[0.1, 0.1, 1.8]} pos={[1.27, 2.5, 0]} color={P.iron} />
+
+      {/* hub + static axle, wheel rotates around it */}
+      <group position={[0, HUB_Y, 0]}>
+        <Box size={[0.3, 0.3, 2.0]} pos={[0, 0, 0]} color={P.iron} />
+        <group ref={wheelRef}>
+          <mesh geometry={rimGeo} material={pencil(P.cream)} castShadow />
+          {Array.from({ length: SPOKES }, (_, s) => (
+            <group key={s} rotation={[0, 0, (s / SPOKES) * Math.PI * 2 - Math.PI / 2]}>
+              <Box size={[0.1, RIM_R, 0.1]} pos={[0, RIM_R / 2, 0]} color={P.cream} />
+            </group>
+          ))}
+          <Cyl r={0.4} h={0.5} pos={[0, 0, 0]} rot={[Math.PI / 2, 0, 0]} color={P.red} />
+          <Dots points={WHEEL_BULBS} material={glow(P.coolLight, 3)} radius={0.07} />
+
+          {Array.from({ length: GONDOLAS }, (_, i) => {
+            const a = (i / GONDOLAS) * Math.PI * 2
+            return (
+              <group
+                key={i}
+                position={[Math.cos(a) * RIM_R, Math.sin(a) * RIM_R, 0]}
+                ref={(el: THREE.Group | null) => {
+                  gondolaRefs.current[i] = el
+                }}
+              >
+                <Gondola color={GONDOLA_COLORS[i % GONDOLA_COLORS.length]} />
+              </group>
+            )
+          })}
+        </group>
+      </group>
+
+      {/* ticket booth beside the base */}
+      <group position={[-3.6, 0, 1.2]}>
+        <Box size={[1.2, 1.5, 1.0]} pos={[0, 0.75, 0]} color={P.cream} receive />
+        <Box size={[1.4, 0.12, 1.2]} pos={[0, 1.56, 0]} color={P.redDeep} />
+        <Box size={[0.6, 0.45, 0.02]} pos={[0, 0.95, 0.51]} color={P.warmLight} lit={1.6} />
+        <Box size={[1.0, 0.08, 0.3]} pos={[0, 0.7, 0.65]} color={P.wood} />
+      </group>
+
+      {FEET.map(([fx, fz], i) => {
+        const [wx, wz] = localToWorld(x, z, ROT_Y, fx, fz)
+        return <Collide key={`foot${i}`} x={wx} z={wz} r={0.5} />
+      })}
+      {(() => {
+        const [bx, bz] = localToWorld(x, z, ROT_Y, -3.6, 1.2)
+        return <Collide x={bx} z={bz} r={0.8} />
+      })()}
+    </group>
+  )
+}
+
+function Gondola({ color }: { color: string }) {
+  // Origin is the hanger pivot on the rim; the parent group counter-rotates so this stays upright.
+  return (
+    <>
+      <Box size={[0.03, 0.22, 0.03]} pos={[0, -0.11, 0]} color={P.iron} />
+      <Box size={[0.6, 0.46, 0.5]} pos={[0, -0.45, 0]} color={color} />
+      <Box size={[0.68, 0.08, 0.58]} pos={[0, -0.2, 0]} color={P.redDeep} />
+      <Box size={[0.36, 0.2, 0.02]} pos={[0, -0.45, 0.27]} color={P.warmLight} lit={1.4} />
+    </>
+  )
+}

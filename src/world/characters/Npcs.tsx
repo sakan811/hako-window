@@ -1,0 +1,164 @@
+import { Fragment, useMemo, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Billboard } from '@react-three/drei'
+import type { Group } from 'three'
+import { P } from '../core/palette'
+import { resolveMovement, useWorld } from '../core/store'
+import { useCollider } from '../core/useCollider'
+import { Character } from './Character'
+import { lerpAngle } from './angle'
+import { NPCS, type NpcDef, type Point } from './npcData'
+
+const NEAR_DIST = 2.2
+const FACE_DIST = 3
+
+/** Live NPC positions, keyed by id, written by each Speaker every frame. */
+type Registry = Map<string, Point>
+
+function IdleCollider({ x, z }: { x: number; z: number }) {
+  useCollider(x, z, 0.4)
+  return null
+}
+
+/** Stationary partner for a pair (e.g. a couple) that turns to face the main NPC. */
+function Companion({ x, z, faceX, faceZ, outfit }: { x: number; z: number; faceX: number; faceZ: number; outfit: NpcDef['outfit'] }) {
+  useCollider(x, z, 0.4)
+  const yaw = Math.atan2(faceX - x, faceZ - z)
+  return (
+    <group position={[x, 0, z]} rotation={[0, yaw, 0]}>
+      <Character {...outfit} walking={false} />
+    </group>
+  )
+}
+
+function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
+  const { route, outfit } = def
+  const start: Point = route.kind === 'idle' ? route : route.points[0]
+
+  const root = useRef<Group>(null)
+  const bubble = useRef<Group>(null)
+  const pos = useRef<Point>({ x: start.x, z: start.z })
+  const yaw = useRef(route.kind === 'idle' ? route.rotY : 0)
+  const pointIdx = useRef(0)
+  const pause = useRef(0)
+  const walkingRef = useRef(false)
+  const [walking, setWalking] = useState(false)
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const w = useWorld.getState()
+    const p = pos.current
+    const dxp = w.player.x - p.x
+    const dzp = w.player.z - p.z
+    const near = dxp * dxp + dzp * dzp < FACE_DIST * FACE_DIST
+    const talking = w.dialogue !== null
+
+    let moving = false
+    let moveYaw: number | null = null
+    if (route.kind === 'wander' && !near && !talking) {
+      if (pause.current > 0) {
+        pause.current -= dt
+      } else {
+        const target = route.points[pointIdx.current]
+        const ex = target.x - p.x
+        const ez = target.z - p.z
+        const dist = Math.hypot(ex, ez)
+        if (dist < 0.08) {
+          pointIdx.current = (pointIdx.current + 1) % route.points.length
+          pause.current = 1.5 + Math.random() * 2.5
+        } else {
+          const step = Math.min(dist, route.speed * dt)
+          const next = resolveMovement(p.x + (ex / dist) * step, p.z + (ez / dist) * step, 0.4)
+          p.x = next.x
+          p.z = next.z
+          moving = true
+          moveYaw = Math.atan2(ex, ez)
+        }
+      }
+    }
+
+    // Face the player when close, otherwise the idle default or the walk direction.
+    const faceYaw = near ? Math.atan2(dxp, dzp) : route.kind === 'idle' ? route.rotY : moveYaw
+    if (faceYaw !== null) yaw.current = lerpAngle(yaw.current, faceYaw, 1 - Math.exp(-6 * dt))
+
+    const g = root.current
+    if (g) {
+      g.position.set(p.x, 0, p.z)
+      g.rotation.y = yaw.current
+    }
+    registry.set(def.id, p)
+
+    if (walkingRef.current !== moving) {
+      walkingRef.current = moving
+      setWalking(moving)
+    }
+
+    if (bubble.current) bubble.current.visible = w.nearbyNpc?.id === def.id && !talking
+  })
+
+  return (
+    <group ref={root} position={[start.x, 0, start.z]}>
+      <Character {...outfit} walking={walking} />
+      <Billboard ref={bubble} position={[0, 1.85, 0]} visible={false}>
+        <mesh>
+          <circleGeometry args={[0.2, 20]} />
+          <meshBasicMaterial color={P.cream} toneMapped={false} />
+        </mesh>
+        <mesh position={[0, 0.03, 0.002]}>
+          <boxGeometry args={[0.07, 0.2, 0.01]} />
+          <meshBasicMaterial color={P.redDeep} />
+        </mesh>
+        <mesh position={[0, -0.11, 0.003]}>
+          <circleGeometry args={[0.04, 12]} />
+          <meshBasicMaterial color={P.redDeep} />
+        </mesh>
+      </Billboard>
+      {route.kind === 'idle' && <IdleCollider x={route.x} z={route.z} />}
+    </group>
+  )
+}
+
+/**
+ * All market NPCs. Also tracks which NPC is closest to the player and publishes
+ * it to the store (only changes when the answer changes).
+ */
+export function Npcs() {
+  const registry = useMemo<Registry>(() => new Map(), [])
+
+  useFrame(() => {
+    const { player, setNearbyNpc } = useWorld.getState()
+    let best: NpcDef | null = null
+    let bestD2 = NEAR_DIST * NEAR_DIST
+    for (const def of NPCS) {
+      const p = registry.get(def.id)
+      if (!p) continue
+      const dx = p.x - player.x
+      const dz = p.z - player.z
+      const d2 = dx * dx + dz * dz
+      if (d2 < bestD2) {
+        bestD2 = d2
+        best = def
+      }
+    }
+    setNearbyNpc(best ? { id: best.id, name: best.name } : null)
+  })
+
+  return (
+    <>
+      {NPCS.map((def) => (
+        <Fragment key={def.id}>
+          <Speaker def={def} registry={registry} />
+          {def.companion && def.route.kind === 'idle' && (
+            <Companion
+              x={def.companion.x}
+              z={def.companion.z}
+              faceX={def.route.x}
+              faceZ={def.route.z}
+              outfit={def.companion.outfit}
+            />
+          )}
+        </Fragment>
+      ))}
+    </>
+  )
+}
