@@ -197,6 +197,40 @@ function BareTree({ x, z, seed }: { x: number; z: number; seed: number }) {
   )
 }
 
+/**
+ * Backdrop ring of pines just outside the walkable bounds (west, east and south).
+ * Instanced, no colliders. The west ring skips the z range of the domed hall.
+ */
+function BackdropPines() {
+  const { dark, light } = useMemo(() => {
+    const r = rng(777)
+    const darkMs: THREE.Matrix4[] = []
+    const lightMs: THREE.Matrix4[] = []
+    const add = (x: number, z: number) => {
+      const s = 0.9 + r() * 0.7
+      const m = xf(x, 0, z, { s, ry: r() * Math.PI })
+      ;(r() < 0.5 ? darkMs : lightMs).push(m)
+    }
+    for (let z = -12; z <= 31; z += 1.7) add(28.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
+    for (let z = -12; z <= 31; z += 1.7) {
+      if (z > -7 && z < 11) continue // domed hall
+      add(-28.6 - r() * 0.8, z + (r() - 0.5) * 0.8) // west
+    }
+    for (let x = -30; x <= 30; x += 1.7) add(x + (r() - 0.5) * 0.8, 30.3 + r() * 0.5) // south
+    const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
+    return {
+      dark: instanced(geo, pencil(P.pine), darkMs),
+      light: instanced(geo, pencil(P.pineLight), lightMs),
+    }
+  }, [])
+  return (
+    <>
+      <primitive object={dark} />
+      <primitive object={light} />
+    </>
+  )
+}
+
 export function Trees() {
   return (
     <group>
@@ -207,6 +241,14 @@ export function Trees() {
       {LAYOUT.bareTrees.map((t, i) => (
         <BareTree key={i} x={t.x} z={t.z} seed={i + 1} />
       ))}
+      {LAYOUT.perimeterTrees.map((t, i) =>
+        i % 3 === 0 ? (
+          <BareTree key={`p${i}`} x={t.x} z={t.z} seed={i + 20} />
+        ) : (
+          <HallTree key={`p${i}`} x={t.x} z={t.z} />
+        ),
+      )}
+      <BackdropPines />
     </group>
   )
 }

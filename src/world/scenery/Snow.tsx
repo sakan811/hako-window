@@ -4,10 +4,10 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { rng } from './util'
 
-const COUNT = 600
-const HALF_X = 20
+const COUNT = 900
+const HALF_X = 30
 const Z0 = -20
-const Z_SPAN = 38
+const Z_SPAN = 52
 const TOP = 14
 
 /** Soft round white sprite for each flake. */

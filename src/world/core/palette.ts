@@ -34,6 +34,8 @@ export const P = {
   cream: '#f2e6cf',
   pink: '#e58fa6',
   teal: '#4fa3a0',
+  carrot: '#e0874a',
+  cocoa: '#6e4630',
   // lights
   warmLight: '#ffd27a',
   coolLight: '#bcd6ff',

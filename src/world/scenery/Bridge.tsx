@@ -7,7 +7,7 @@ import { instanced, xf } from './util'
 
 const BZ = LAYOUT.bridge.z
 const DECK_Y = 1.0
-const DECK_HALF = 18
+const DECK_HALF = 30 // spans the whole visible river, past the walkable edges
 const CABLE_TOP_Y = 9.4
 const CABLE_MID_Y = 2.6
 const CABLE_END_Y = DECK_Y + 0.4
@@ -89,7 +89,7 @@ function Deck() {
   const geo = useMemo(() => new THREE.BoxGeometry(DECK_HALF * 2, 0.3, 2.4), [])
   const lights = useMemo(() => {
     const ms: THREE.Matrix4[] = []
-    for (let x = -17.5; x <= 17.5; x += 0.5) {
+    for (let x = -DECK_HALF + 0.5; x <= DECK_HALF - 0.5; x += 0.5) {
       for (const dz of [-1.25, 1.25]) ms.push(xf(x, DECK_Y + 0.25, BZ + dz))
     }
     return instanced(new THREE.SphereGeometry(0.06, 6, 4), glow(P.coolLight, 2), ms)
@@ -134,7 +134,7 @@ function Cables() {
         return CABLE_END_Y
       }
 
-      for (let x = -16.5; x <= 16.5; x += 1.1) {
+      for (let x = -DECK_HALF + 1.5; x <= DECK_HALF - 1.5; x += 1.1) {
         if (Math.abs(Math.abs(x) - 8) < 1.5) continue
         const top = cableYAt(x)
         const bottom = DECK_Y + 0.15

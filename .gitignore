@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Env and local tooling
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+Thumbs.db
+screenshots/

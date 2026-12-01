@@ -23,13 +23,23 @@ const plazaLamps: LampSpot[] = [60, 150, 240, 330].map((deg, i) => {
   }
 })
 
+// Extra lamps for the south plaza and market street. These live here rather than in
+// LAYOUT (kept to the expansion's own list): the aisle between the two chalet rows
+// (z = 23, x 11..25), and lamps either side of the light tree and benches.
+const SOUTH_LAMPS: Array<{ x: number; z: number; light?: boolean }> = [
+  { x: 15.25, z: 23, light: true }, // market aisle, between stalls
+  { x: 21.75, z: 23 },
+  { x: -4, z: 18.5 }, // south plaza, either side of the benches
+  { x: 4, z: 18.5 },
+  { x: -2.5, z: 27.5 }, // south plaza, between the pavilions
+  { x: 2.5, z: 27.5 },
+]
+
 const LAMPS: LampSpot[] = [
   ...LAYOUT.riversideLamps.map((l, i) => ({ x: l.x, z: l.z, light: i === 1 || i === 3 })),
   ...plazaLamps,
-  { x: -1.5, z: 4.5, light: true },
-  { x: 1.5, z: 4.5, light: false },
-  { x: -1.5, z: 8.5, light: false },
-  { x: 1.5, z: 8.5, light: true },
+  ...LAYOUT.pathLamps.map((l, i) => ({ x: l.x, z: l.z, light: i === 0 || i === 3 })),
+  ...SOUTH_LAMPS.map((l) => ({ x: l.x, z: l.z, light: l.light ?? false })),
 ]
 
 const LANTERN_Y = 2.95

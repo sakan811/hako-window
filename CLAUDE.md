@@ -32,7 +32,8 @@ src/world/core/             shared contracts: read these first
   useCollider.ts            useCollider(x, z, r): registers a static ground-plane circle collider
 src/world/scenery/          ground/paths, river and embankment, twin-tower bridge backdrop, lamps,
                             big Christmas tree, hall trees, bare trees, snow
-src/world/props/            market stalls, ferris wheel, carousel, glass market hall, sleigh, bells
+src/world/props/            market stalls, ferris wheel, carousel, glass market hall, sleigh, bells, cocoa hut + standing tables, benches, snowman,
+                            ice rink + igloo, star flyer, festive arch, spiral light tree, statue, pavilions
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
 src/world/characters/       Character (chibi mesh + walk anim), Player (WASD), Npcs (+ npcData.ts
                             with names, lines, outfits, routes), CameraRig (follow + wheel zoom)
@@ -44,7 +45,7 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 
 ## Conventions
 - **Coordinates:** XZ ground plane with Y up, 1 unit ≈ 1 m. The camera looks from (+x, +y, +z), so -Z is far (top of screen) and +Z is near. Screen-up movement is world (-1, 0, -1).
-- **Map:** river and bridge at z ≈ -16 (not walkable; `WORLD` clamps z ≥ -11), big-tree plaza at the centre (0, -3), market row in the west, fair (ferris wheel and carousel) in the east, covered market hall in the south. Put new things in `LAYOUT` first.
+- **Map:** river and bridge at z ≈ -16 (not walkable; `WORLD` clamps z ≥ -11), `WORLD` is x ±27, z -11..29. Big-tree plaza at the centre (0, -3), market row in the west, fair (ferris wheel and carousel, star flyer) in the east, covered market hall in the south, ice rink + igloo in the south-west, market street (two chalet rows + festive arch) in the south-east, south plaza (light tree, statue, pavilions), domed hall backdrop beyond the west edge. Put new things in `LAYOUT` first.
 - **Colour and materials:** always use `P.*` with `pencil()` / `glow()`. Don't create ad-hoc materials unless you need transparency (e.g. the hall glass).
 - **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). Long objects use several circles. Wanderers do not register colliders, but they still go through `resolveMovement`.
 - **Performance:** use `instancedMesh` for repeated small items (bulbs, baubles, cobbles) and `useMemo` geometries. Few real `pointLight`s; glow + bloom fake the rest. Per-frame logic goes in `useFrame` with refs; read the store with `useWorld.getState()`, never with React re-renders.
@@ -68,5 +69,6 @@ There is no GPU in the headless environment (≈1–2 fps), so movement in scree
   - `checker`: runs the checks and returns failures as `path:line`.
   - `screenshotter`: takes and inspects screenshots, optionally after walking or talking.
   - `npc-writer`: adds or edits NPCs in `npcData.ts`.
+  - `auditor`: read-only pre-publish audit (secrets, personal info, infra details, gitignore, stray files). Run before pushing.
   - `scout`: read-only "where is X" lookups and "is (x, z) free?" checks.
 - When you change a convention above, update the matching skill too.

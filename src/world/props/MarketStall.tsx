@@ -115,6 +115,16 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
           ))}
         </group>
       ))}
+      {/* snow settled along the upper half of each slope */}
+      {[1, -1].map((s) => (
+        <Box
+          key={`snow${s}`}
+          size={[1.3, 0.07, 2.2]}
+          pos={[s * (1.8 * 0.31 + 0.1 * Math.sin(SLOPE)), RIDGE_Y - 1.1 * 0.31 + 0.1 * Math.cos(SLOPE), 0]}
+          rot={[0, 0, -s * SLOPE]}
+          color={P.snow}
+        />
+      ))}
       <Box size={[0.16, 0.12, 2.3]} pos={[0, RIDGE_Y + 0.02, 0]} color={P.roof} />
 
       {/* warm fairy bulbs along the eaves */}

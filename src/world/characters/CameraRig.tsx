@@ -26,8 +26,9 @@ export function CameraRig() {
     return () => el.removeEventListener('wheel', onWheel)
   }, [camera, gl])
 
-  useFrame((_, delta) => {
-    if (!(camera instanceof OrthographicCamera)) return
+  useFrame((state, delta) => {
+    const cam = state.camera
+    if (!(cam instanceof OrthographicCamera)) return
     const dt = Math.min(delta, 0.05)
     const { player } = useWorld.getState()
 
@@ -40,14 +41,14 @@ export function CameraRig() {
       focus.current.z += (player.z - focus.current.z) * k
     }
 
-    camera.position.set(focus.current.x + OFFSET.x, OFFSET.y, focus.current.z + OFFSET.z)
-    camera.lookAt(focus.current.x, 0, focus.current.z)
+    cam.position.set(focus.current.x + OFFSET.x, OFFSET.y, focus.current.z + OFFSET.z)
+    cam.lookAt(focus.current.x, 0, focus.current.z)
 
     const zk = 1 - Math.exp(-8 * dt)
-    const nextZoom = camera.zoom + (zoomTarget.current - camera.zoom) * zk
-    if (Math.abs(nextZoom - camera.zoom) > 1e-4) {
-      camera.zoom = nextZoom
-      camera.updateProjectionMatrix()
+    const nextZoom = cam.zoom + (zoomTarget.current - cam.zoom) * zk
+    if (Math.abs(nextZoom - cam.zoom) > 1e-4) {
+      cam.zoom = nextZoom
+      cam.updateProjectionMatrix()
     }
   })
 

@@ -75,4 +75,4 @@ export function clampToWorld(x: number, z: number) {
 }
 
 /** Walkable bounds. The river (z < minZ) is not walkable. */
-export const WORLD = { minX: -17, maxX: 17, minZ: -11, maxZ: 17 } as const
+export const WORLD = { minX: -27, maxX: 27, minZ: -11, maxZ: 29 } as const
