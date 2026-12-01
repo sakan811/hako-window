@@ -1,6 +1,10 @@
-# Winter Market — iso_worlds
+# Hakoniwa (箱庭)
 
-A small, cozy 2.5D (isometric) Christmas-market world in Three.js. You control a chibi character with a red bobble hat. You can walk around a night-time riverside market and talk to NPCs. The art style is **colored pencil on warm paper**.
+An isometric sim world in Three.js for strolling around as if you were inside a sim. You control a chibi character with a red bobble hat. You walk, look around and interact (talk to NPCs, and later more). There are no goals, scores or fail states. The point is being in a cozy miniature world. The art style is **colored pencil on warm paper**.
+
+**The project will have more maps.** Only one exists so far: **Winter Market** (Fuyu no Ichi), a night-time riverside Christmas market. Everything under `src/world/` was written for that single map. See "Maps" below before adding a second one.
+
+**Naming convention:** the project and its maps use Japanese names in Romaji (e.g. `hakoniwa`, `fuyu-no-ichi`). Use lowercase kebab-case for ids and folders, and Title Case for display names. Use English for code identifiers.
 
 `AGENTS.md` is a symlink to this file. Edit `CLAUDE.md` only.
 
@@ -47,8 +51,22 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 - **Walls near the camera** (+x / +z sides) must stay low, or they hide what's behind them.
 - **Pencil shader tuning:** uniforms `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx`. The night scene is mostly dark, so keep hatching thresholds low or it covers everything like a net.
 
+## Maps
+- **Now:** one map (Winter Market). `LAYOUT`, `WORLD` bounds, `scenery/`, `props/`, `npcData.ts`, the lighting mood and the HUD title all belong to it.
+- **Later:** each map gets its own folder named by its Romaji id (e.g. `src/maps/fuyu-no-ichi/`) holding its layout, bounds, scenery, props, NPCs and mood (lighting, fog, palette accents). Shared code (`core/` materials, store, colliders, `characters/Character`, Player, CameraRig, `fx/PencilEffects`, the HUD) stays map-agnostic.
+- Don't do this split up front. Do it when the second map is actually added. Until then, avoid new hard-coded Winter Market assumptions in shared code (e.g. read positions from `LAYOUT`, not literals).
+
 ## Adding an NPC
-Add an entry to `src/world/characters/npcData.ts` (name, outfit, dialogue lines, either a fixed spot or waypoints). Keep waypoints off colliders and out of the river.
+Add an entry to `src/world/characters/npcData.ts` (name, outfit, dialogue lines, either a fixed spot or waypoints). Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
 
 ## Verifying visually
-There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. To check rendering, screenshot with Playwright's cached chromium using `--use-gl=angle --use-angle=gl-egl`.
+There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. Use `node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png [--keys "KeyW:3000,KeyE"]`. It runs the cached Playwright chromium with `--use-gl=angle --use-angle=gl-egl` and starts `pnpm dev` if needed. Then open the PNG.
+
+## Claude tooling (`.claude/`)
+- **Skills:** `check` (typecheck, lint, build), `screenshot`, `add-npc`, `add-prop`.
+- **Agents** (all Haiku; use them to keep logs and lookups out of the main context):
+  - `checker`: runs the checks and returns failures as `path:line`.
+  - `screenshotter`: takes and inspects screenshots, optionally after walking or talking.
+  - `npc-writer`: adds or edits NPCs in `npcData.ts`.
+  - `scout`: read-only "where is X" lookups and "is (x, z) free?" checks.
+- When you change a convention above, update the matching skill too.

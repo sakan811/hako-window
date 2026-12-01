@@ -1,6 +1,8 @@
-# Winter Market
+# Hakoniwa (箱庭)
 
-Cozy colored-pencil 2.5D Christmas market built with React Three Fiber.
+A cozy isometric sim world drawn in colored pencil. You can walk around, look around and talk to the people who live there. Built with React Three Fiber.
+
+Current map: **Winter Market** (Fuyu no Ichi), a night-time riverside Christmas market. More maps are coming.
 
 ```
 pnpm install
