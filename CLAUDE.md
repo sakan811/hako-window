@@ -5,16 +5,16 @@ A small, cozy 2.5D (isometric) Christmas-market world in Three.js. You control a
 `AGENTS.md` is a symlink to this file. Edit `CLAUDE.md` only.
 
 ## Stack
-- Vite 8, React 19, TypeScript 7 (strict, `verbatimModuleSyntax`: use `import type` for types)
+- pnpm (package manager; don't use npm or commit a package-lock.json), Vite 8, React 19, TypeScript 7 (strict, `verbatimModuleSyntax`: use `import type` for types)
 - `@react-three/fiber` 9 as the framework, `@react-three/drei` 10 for helpers, `three` 0.187
 - `@react-three/postprocessing` / `postprocessing` 6 for bloom and the custom pencil shader
 - `zustand` 5 for world state (player position, colliders, dialogue)
 
 ## Commands
-- `npm run dev`: dev server
-- `npm run build`: typecheck (`tsc -b`) and production build
-- `npx tsc -b --noEmit`: typecheck only
-- `npm run lint`: oxlint. The only expected warnings are fast-refresh warnings in `props/parts.tsx`.
+- `pnpm dev`: dev server
+- `pnpm build`: typecheck (`tsc -b`) and production build
+- `pnpm exec tsc -b --noEmit`: typecheck only
+- `pnpm lint`: oxlint. The only expected warnings are fast-refresh warnings in `props/parts.tsx`.
 
 ## Layout
 ```
