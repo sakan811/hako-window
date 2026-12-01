@@ -12,34 +12,32 @@ interface Seg {
   bx: number
   bz: number
   w: number
+  /** defaults to the sandy path colour */
+  color?: string
 }
 
 const PLAZA = { x: LAYOUT.bigTree.x, z: LAYOUT.bigTree.z, r: LAYOUT.plazaRadius }
 
+const HALL = LAYOUT.hallway
+
 const PATHS: Seg[] = [
-  { ax: -4, az: -2.5, bx: -11.5, bz: -1.5, w: 1.6 }, // market row (west)
-  { ax: 4, az: -2.5, bx: 14.5, bz: -1, w: 1.6 }, // fair (east)
-  { ax: 3, az: 0.5, bx: 10, bz: 4.5, w: 1.2 }, // carousel spur
-  { ax: 0, az: -1, bx: 0, bz: 10.5, w: 1.8 }, // market hall (south)
-  { ax: 0, az: -6.5, bx: 0, bz: -10.5, w: 1.6 }, // up to riverside walk
+  // the hallway: a broad paved promenade from the riverside walk to the market hall
+  { ax: 0, az: HALL.minZ, bx: 0, bz: HALL.maxZ + 0.5, w: HALL.halfWidth * 2 },
   { ax: -28, az: -10.5, bx: 28, bz: -10.5, w: 1.4 }, // riverside walkway (full width)
-  { ax: 0, az: 10.5, bx: 10, bz: 10.5, w: 1.8 }, // round the hall's north side (hall is x ±7, z 10.5..16.5)
-  { ax: 10, az: 10.5, bx: 10, bz: 23, w: 1.8 }, // down to the market street entrance
-  { ax: 10, az: 23, bx: 25, bz: 23, w: 1.6 }, // market aisle between the two chalet rows
-  { ax: 10, az: 23, bx: 2, bz: 24, w: 1.6 }, // south plaza, towards the light tree
-  { ax: -8, az: 2, bx: -18, bz: 15, w: 1.6 }, // west to the ice rink (clear of stalls at x=-13)
-  { ax: 14.5, az: -1, bx: 22, bz: 3, w: 1.6 }, // east to the star flyer
+  // west (UK): lanes to the pub, wheel, carousel, rink and the chalet street
+  { ax: -5, az: -4.5, bx: -19.8, bz: -4.5, w: 1.6 },
+  { ax: -19.8, az: -4.5, bx: -20.2, bz: -6.8, w: 1.4 },
+  { ax: -5, az: 4.5, bx: -16.5, bz: 4.5, w: 1.6 },
+  { ax: -16.5, az: 4.5, bx: -16.5, bz: 6, w: 1.4 },
+  { ax: -5, az: 18, bx: -25, bz: 18, w: 1.8 }, // chalet street aisle
+  // east (Japan): the sandō to the shrine (pale gravel), the star flyer lane, the yatai aisle
+  { ax: 5, az: -3.8, bx: 24.5, bz: -3.8, w: 2.4, color: P.stone },
+  { ax: 17.5, az: -3.8, bx: 17.5, bz: -5.3, w: 2.0, color: P.stone }, // forecourt in front of the shrine steps
+  { ax: 5, az: 6.5, bx: 18, bz: 6.5, w: 1.6 },
+  { ax: 5, az: 18, bx: 25, bz: 18, w: 1.8 },
 ]
 
-const FLOWERBEDS = [
-  { x: -4.5, z: 7.5 },
-  { x: 4.5, z: 7.5 },
-  { x: -16, z: 2 },
-  { x: 7.5, z: -7.5 },
-  { x: -21, z: -6 },
-  { x: 17, z: 9 },
-  { x: -15, z: 27 },
-]
+const FLOWERBEDS = LAYOUT.flowerbeds
 
 // Walkable bounds and grass: the grass plane covers the whole map plus a margin.
 const GRASS = { minX: -30, maxX: 30, minZ: -12, maxZ: 31 }
@@ -61,10 +59,19 @@ const RINK_BORDER = 0.7
 /** Round props (star flyer, light tree, statue, igloo) that snow should stay off. */
 const SOLID_DISCS = [
   { x: LAYOUT.starFlyer.x, z: LAYOUT.starFlyer.z, r: 2.9 },
+  { x: LAYOUT.carousel.x, z: LAYOUT.carousel.z, r: 3.3 },
+  { x: LAYOUT.ferrisWheel.x, z: LAYOUT.ferrisWheel.z, r: 4 },
+  { x: LAYOUT.pub.x, z: LAYOUT.pub.z, r: 4.6 },
+  { x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, r: 5.2 },
+  { x: LAYOUT.shrine.x, z: LAYOUT.shrine.z, r: 3.6 },
+  { x: LAYOUT.pond.x, z: LAYOUT.pond.z, r: LAYOUT.pond.r + 0.8 },
+  { x: LAYOUT.cocoaHut.x, z: LAYOUT.cocoaHut.z, r: 2 },
   { x: LAYOUT.lightTree.x, z: LAYOUT.lightTree.z, r: 1.6 },
   { x: LAYOUT.statue.x, z: LAYOUT.statue.z, r: 1.4 },
   { x: LAYOUT.igloo.x, z: LAYOUT.igloo.z, r: LAYOUT.igloo.r + 0.4 },
   ...LAYOUT.pavilions.map((p) => ({ x: p.x, z: p.z, r: 2.2 })),
+  ...LAYOUT.marketStalls.map((p) => ({ x: p.x, z: p.z, r: 2.2 })),
+  ...LAYOUT.yatai.map((p) => ({ x: p.x, z: p.z, r: 2.2 })),
 ]
 
 /** True where decorative ground (snow, grass tufts) should be kept off. */
@@ -84,7 +91,7 @@ function PathStrip({ seg }: { seg: Seg }) {
   const geo = useMemo(() => new THREE.PlaneGeometry(len, seg.w), [len, seg.w])
   return (
     <group position={[(seg.ax + seg.bx) / 2, 0.012, (seg.az + seg.bz) / 2]} rotation={[0, yaw, 0]}>
-      <mesh geometry={geo} material={pencil(P.path)} rotation={[-Math.PI / 2, 0, 0]} receiveShadow />
+      <mesh geometry={geo} material={pencil(seg.color ?? P.path)} rotation={[-Math.PI / 2, 0, 0]} receiveShadow />
     </group>
   )
 }
@@ -100,7 +107,7 @@ function Pebbles() {
       const len = Math.hypot(dx, dz)
       const nx = -dz / len
       const nz = dx / len
-      const n = Math.round(len * 4)
+      const n = Math.round(len * Math.max(4, s.w * 2.2))
       for (let k = 0; k < n; k++) {
         const t = r()
         const off = (r() - 0.5) * s.w * 0.9

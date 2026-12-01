@@ -25,7 +25,7 @@ node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png
 
 ## Moving the camera to what you changed
 
-The camera follows the player, who spawns at `LAYOUT.playerSpawn` (0, 6). Screen directions map to world directions like this:
+The camera follows the player, who spawns at `LAYOUT.playerSpawn` (0, 10). Screen directions map to world directions like this:
 
 - `KeyW`: screen-up = world (-1, 0, -1), toward the river and the bridge
 - `KeyS`: screen-down, toward the market hall

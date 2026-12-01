@@ -13,33 +13,21 @@ interface LampSpot {
   light: boolean
 }
 
-const PLAZA_R = LAYOUT.plazaRadius + 0.6
-const plazaLamps: LampSpot[] = [60, 150, 240, 330].map((deg, i) => {
-  const a = (deg * Math.PI) / 180
-  return {
-    x: LAYOUT.bigTree.x + Math.cos(a) * PLAZA_R,
-    z: LAYOUT.bigTree.z + Math.sin(a) * PLAZA_R,
-    light: i === 0 || i === 2,
-  }
-})
-
-// Extra lamps for the south plaza and market street. These live here rather than in
-// LAYOUT (kept to the expansion's own list): the aisle between the two chalet rows
-// (z = 23, x 11..25), and lamps either side of the light tree and benches.
-const SOUTH_LAMPS: Array<{ x: number; z: number; light?: boolean }> = [
-  { x: 15.25, z: 23, light: true }, // market aisle, between stalls
-  { x: 21.75, z: 23 },
-  { x: -4, z: 18.5 }, // south plaza, either side of the benches
-  { x: 4, z: 18.5 },
-  { x: -2.5, z: 27.5 }, // south plaza, between the pavilions
-  { x: 2.5, z: 27.5 },
-]
+// Lamp rows down both sides of the hallway, plus the chalet street on the west side.
+// (The east yatai street is lit by paper lanterns instead, see Strings.tsx.)
+// Only a few lamps get a real point light; the rest rely on glow + bloom.
+const HALLWAY_LIT = new Set(['-4.4,-3', '4.4,8.5', '-4.4,19.5'])
 
 const LAMPS: LampSpot[] = [
   ...LAYOUT.riversideLamps.map((l, i) => ({ x: l.x, z: l.z, light: i === 1 || i === 3 })),
-  ...plazaLamps,
-  ...LAYOUT.pathLamps.map((l, i) => ({ x: l.x, z: l.z, light: i === 0 || i === 3 })),
-  ...SOUTH_LAMPS.map((l) => ({ x: l.x, z: l.z, light: l.light ?? false })),
+  ...LAYOUT.hallwayLamps.map((l) => ({ x: l.x, z: l.z, light: HALLWAY_LIT.has(`${l.x},${l.z}`) })),
+  ...LAYOUT.streetLamps.map((l) => ({ x: l.x, z: l.z, light: l.light })),
+]
+
+// Extra warm lights where the glow of a big building should spill onto the ground.
+const SPILL_LIGHTS = [
+  { x: -20.2, y: 2.4, z: -6.2 }, // pub door
+  { x: LAYOUT.shrine.x - 2.5, y: 2.2, z: LAYOUT.shrine.z }, // shrine steps
 ]
 
 const LANTERN_Y = 2.95
@@ -81,6 +69,9 @@ export function Lamps() {
           distance={6}
           decay={2}
         />
+      ))}
+      {SPILL_LIGHTS.map((l, i) => (
+        <pointLight key={`sp${i}`} position={[l.x, l.y, l.z]} color={P.warmLight} intensity={4} distance={7} decay={2} />
       ))}
       {LAMPS.map((l, i) => (
         <Collider key={`c${i}`} x={l.x} z={l.z} r={0.25} />

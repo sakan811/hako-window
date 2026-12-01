@@ -14,6 +14,14 @@ import { FestiveArch } from './FestiveArch'
 import { LightTree } from './LightTree'
 import { Statue } from './Statue'
 import { Pavilions } from './Pavilion'
+import { PostalProps } from './PhoneBox'
+import { DoubleDecker } from './DoubleDecker'
+import { Pub } from './Pub'
+import { ToriiGates } from './ToriiGate'
+import { YataiStalls } from './Yatai'
+import { ShrineQuarter } from './Shrine'
+import { KoiPond } from './KoiPond'
+import { Kadomatsu } from './Kadomatsu'
 
 export function Props() {
   return (
@@ -39,6 +47,14 @@ export function Props() {
       <LightTree />
       <Statue />
       <Pavilions />
+      <PostalProps />
+      <DoubleDecker />
+      <Pub />
+      <ToriiGates />
+      <YataiStalls />
+      <ShrineQuarter />
+      <KoiPond />
+      <Kadomatsu />
     </group>
   )
 }
