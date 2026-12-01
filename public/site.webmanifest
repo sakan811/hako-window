@@ -1,0 +1,10 @@
+{
+  "name": "Hakoniwa",
+  "short_name": "Hakoniwa",
+  "description": "A cozy colored-pencil isometric sim world.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2e6cf",
+  "theme_color": "#2b3a67",
+  "icons": [{ "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
