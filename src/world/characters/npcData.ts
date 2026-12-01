@@ -99,9 +99,9 @@ export const NPCS: readonly NpcDef[] = [
       kind: 'wander',
       speed: 0.6,
       points: [
-        { x: -5, z: -7.5 },
+        { x: -6.5, z: -7 },
         { x: -2.5, z: -8.5 },
-        { x: -4.2, z: -5.5 },
+        { x: -5.5, z: -5.2 },
       ],
     },
   },
@@ -125,7 +125,7 @@ export const NPCS: readonly NpcDef[] = [
       'Need directions? Follow the smell of cinnamon.',
     ],
     outfit: { coat: P.pine, hat: P.pineLight, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa' },
-    route: { kind: 'idle', x: 0.6, z: 9.9, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 0.6, z: 6, rotY: Math.PI / 4 },
   },
   {
     id: 'cocoa',

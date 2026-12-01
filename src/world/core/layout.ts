@@ -128,7 +128,7 @@ export const LAYOUT = {
     { x: 26, z: 28 },
   ],
   southBenches: [
-    { x: -3.5, z: 21, rotY: Math.PI },
+    { x: -7.5, z: 18.5, rotY: Math.PI },
     { x: 3.5, z: 21, rotY: Math.PI },
   ],
   playerSpawn: { x: 0, z: 6 },
