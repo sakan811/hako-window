@@ -80,6 +80,12 @@ export function Player() {
     // forward = (-1,0,-1)/√2 (screen-up), right = (1,0,-1)/√2
     let dx = (r - f) * SQRT_HALF
     let dz = (-f - r) * SQRT_HALF
+    // rotate the input with the camera so W is always screen-up
+    const cy = Math.cos(w.camYaw)
+    const sy = Math.sin(w.camYaw)
+    const rx = dx * cy + dz * sy
+    dz = -dx * sy + dz * cy
+    dx = rx
     const len = Math.hypot(dx, dz)
     const moving = len > 0
     if (moving) {

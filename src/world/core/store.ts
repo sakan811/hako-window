@@ -9,6 +9,10 @@ type WorldState = {
   player: { x: number; z: number }
   setPlayer: (x: number, z: number) => void
 
+  /** Camera rotation around the Y axis (radians). 0 = default iso view. Read with getState() in frames. */
+  camYaw: number
+  setCamYaw: (a: number) => void
+
   colliders: Record<string, Collider>
   addCollider: (c: Collider) => void
   removeCollider: (id: string) => void
@@ -26,6 +30,9 @@ type WorldState = {
 export const useWorld = create<WorldState>((set) => ({
   player: { x: 0, z: 6 },
   setPlayer: (x, z) => set({ player: { x, z } }),
+
+  camYaw: 0,
+  setCamYaw: (a) => set({ camYaw: a }),
 
   colliders: {},
   addCollider: (c) => set((s) => ({ colliders: { ...s.colliders, [c.id]: c } })),

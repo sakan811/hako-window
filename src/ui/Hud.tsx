@@ -14,7 +14,7 @@ export function Hud() {
     <div className="hud">
       <div className="hud-card hud-title">
         <h1>Winter Market</h1>
-        <p>WASD / arrows to walk · Shift to run · E to talk · scroll to zoom</p>
+        <p>WASD / arrows to walk · Shift to run · E to talk · scroll to zoom · drag to look around · right-drag or Q/R to rotate</p>
       </div>
 
       {nearby && !dialogue && (
