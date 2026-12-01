@@ -2,11 +2,11 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { Box, Collide, localToWorld } from './parts'
 
-/** Wooden park benches on the plaza rim, with a layer of snow on the seat and backrest. */
+/** Wooden park benches along both hallway kerbs, with a layer of snow on the seat and backrest. */
 export function Benches() {
   return (
     <>
-      {[...LAYOUT.plazaBenches, ...LAYOUT.southBenches].map(({ x, z, rotY }, i) => (
+      {LAYOUT.hallwayBenches.map(({ x, z, rotY }, i) => (
         <group key={i} position={[x, 0, z]} rotation={[0, rotY, 0]}>
           {[-0.75, 0.75].map((lx) => (
             <Box key={lx} size={[0.08, 0.45, 0.46]} pos={[lx, 0.225, 0]} color={P.iron} />

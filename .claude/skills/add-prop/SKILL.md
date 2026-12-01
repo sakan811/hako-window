@@ -11,7 +11,7 @@ Every prop goes through four steps: **layout → component → register → veri
 Add its position, and its rotation or size if needed, to `LAYOUT` in `src/world/core/layout.ts`. Update the ASCII map comment at the top of that file if the prop is a landmark. Never hard-code world positions inside the component.
 
 - -Z is far (top of the screen) and +Z is near. Things on the **+x / +z side are close to the camera**, so keep them low (walls, roofs and tall shapes there hide the player).
-- The walkable area is x -17..17, z -11..17. Leave paths at least 2 m wide between colliders.
+- The walkable area is x -27..27, z -11..29. Put the prop in the strip that matches its theme (west British, east Japanese, centre hallway) and leave paths at least 2 m wide between colliders. Fronts that should be seen must face +z or +x (the camera looks from the south-east).
 
 ## 2. Build the component
 Solid props go in `src/world/props/<Name>.tsx`. Ground, trees, lamps and the like go in `src/world/scenery/`. Copy the style of an existing small prop such as `props/Sleigh.tsx`.

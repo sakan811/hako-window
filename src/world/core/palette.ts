@@ -36,6 +36,10 @@ export const P = {
   teal: '#4fa3a0',
   carrot: '#e0874a',
   cocoa: '#6e4630',
+  // japanese quarter
+  vermilion: '#d8452c',
+  indigo: '#35477c',
+  bamboo: '#9bb56a',
   // lights
   warmLight: '#ffd27a',
   coolLight: '#bcd6ff',

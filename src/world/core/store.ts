@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { LAYOUT } from './layout'
 
 /** Circle collider on the XZ ground plane. */
 export type Collider = { id: string; x: number; z: number; r: number }
@@ -28,7 +29,7 @@ type WorldState = {
 }
 
 export const useWorld = create<WorldState>((set) => ({
-  player: { x: 0, z: 6 },
+  player: { x: LAYOUT.playerSpawn.x, z: LAYOUT.playerSpawn.z },
   setPlayer: (x, z) => set({ player: { x, z } }),
 
   camYaw: 0,
