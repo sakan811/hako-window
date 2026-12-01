@@ -1,0 +1,37 @@
+---
+name: add-prop
+description: Add a new 3D prop or scenery object (stall, bench, lantern, statue, tree, building...) to the current map in the colored-pencil style, with layout entry, colliders and glow. Use when asked to add, build, model or place an object in the world.
+---
+
+# Add a prop
+
+Every prop goes through four steps: **layout → component → register → verify**.
+
+## 1. Put it in `LAYOUT` first
+Add its position, and its rotation or size if needed, to `LAYOUT` in `src/world/core/layout.ts`. Update the ASCII map comment at the top of that file if the prop is a landmark. Never hard-code world positions inside the component.
+
+- -Z is far (top of the screen) and +Z is near. Things on the **+x / +z side are close to the camera**, so keep them low (walls, roofs and tall shapes there hide the player).
+- The walkable area is x -17..17, z -11..17. Leave paths at least 2 m wide between colliders.
+
+## 2. Build the component
+Solid props go in `src/world/props/<Name>.tsx`. Ground, trees, lamps and the like go in `src/world/scenery/`. Copy the style of an existing small prop such as `props/Sleigh.tsx`.
+
+- Wrap everything in `<group position={[x, 0, z]} rotation={[0, rotY, 0]}>`, and build in local coordinates with Y up from the ground.
+- Build shapes from the helpers in `props/parts.tsx`: `Box`, `Cyl` (geometries are cached by size), `Dots` (an `instancedMesh` for many small spheres such as bulbs, baubles and berries) and `ringPoints`.
+- **Colours:** only `P.*` from `core/palette.ts`. If a colour is missing, add a named entry to `P`. Don't use inline hex values.
+- **Materials:** use `pencil(P.x)` for lit toon surfaces and `glow(P.warmLight, k)` (or `lit={k}` on `Box`/`Cyl`) for bulbs, windows and lanterns. Bloom picks up anything above 1. Don't create other materials unless the surface needs transparency (see the glass in `MarketHall.tsx`).
+- **Custom geometry** (tubes, lathes, extrusions) goes in `useMemo`, or at module level when it never changes.
+- **Lights:** don't add `pointLight`s. Use glow and bloom to fake light. There are only a few real lights, and they live in `fx/Lighting.tsx`.
+- **Animation:** use `useFrame` with refs, and mutate `ref.current.rotation` and similar. Never use React state per frame.
+- Set `castShadow` on solid parts (the helpers do it for you). Set `receive` on floors and tabletops.
+
+## 3. Colliders
+The player must not walk through anything solid. Inside the component, add a `<Collide x={worldX} z={worldZ} r={...} />` (from `parts.tsx`) for each solid area.
+- Colliders take **world** coordinates, not local ones. For a rotated prop, use `localToWorld(x, z, rotY, lx, lz)` (see `MarketStall.tsx`).
+- Cover long or rectangular shapes with a row of overlapping circles. Round things need a single circle.
+- Make the radius roughly match the footprint, slightly smaller rather than bigger, so the player can get close.
+
+## 4. Register and verify
+- Add the component to `src/world/props/index.tsx` (or to `scenery/index.tsx`).
+- Make sure no NPC idle spot or wander point in `characters/npcData.ts` is now inside the new collider.
+- Run the `check` skill, then the `screenshot` skill. Walk near the prop and look at it: it should have pencil outlines, toon bands and sparse hatching, and it shouldn't hide the player.
