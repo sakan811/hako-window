@@ -30,7 +30,7 @@ const hallwayLamps = HALL_LAMP_ZS.flatMap((z) => [
   { x: HW, z },
 ])
 
-const riversideLamps = [-39, -33, -27, -21, -15, -9, -3, 3, 9, 15, 21, 27, 33, 39].map((x) => ({ x, z: -10.5 }))
+const riversideLamps = [-39, -33, -21, -15, -9, -3, 3, 9, 15, 21, 27, 33, 39].map((x) => ({ x, z: -10.5 }))
 
 const hallwayFestoons = [
   // along each lamp row
@@ -73,26 +73,26 @@ export const LAYOUT = {
   statue: { x: 0, z: 7 },
   lightTree: { x: 0, z: 18, height: 9 },
   // benches line both kerbs, facing across the hallway (rotY π/2 faces +x, -π/2 faces -x)
-  hallwayBenches: [0.5, 15.5, 26.2].flatMap((z) => [
+  hallwayBenches: [0.5, 16.4, 23.0].flatMap((z) => [
     { x: -4.0, z, rotY: Math.PI / 2 },
     { x: 4.0, z, rotY: -Math.PI / 2 },
   ]),
   // covered glass market hall closes the south end (open front faces north)
   marketHall: { x: 0, z: 36.5, width: 14, depth: 6 },
-  sleigh: { x: -5.0, z: 34.2 },
+  sleigh: { x: -5.0, z: 35.3 },
   bells: [
     { x: 3, z: 35, y: 4.2 },
     { x: 5, z: 36, y: 4.6 },
   ],
   hallTrees: [
-    { x: -5.2, z: 38.4 },
+    { x: -5.2, z: 37.6 },
     { x: -4.0, z: 37 },
     { x: 4.0, z: 37 },
-    { x: 5.2, z: 38.4 },
+    { x: 5.2, z: 37.6 },
   ],
   flowerbeds: [
-    { x: -2.0, z: 11 },
-    { x: 2.0, z: 11 },
+    { x: -2.6, z: 11 },
+    { x: 2.6, z: 11 },
     { x: -2.8, z: 26 },
     { x: 2.8, z: 26 },
     { x: -21, z: 34 },
@@ -113,7 +113,7 @@ export const LAYOUT = {
   doubleDecker: { x: -15, z: -8.4, rotY: 0 },
   // black cabs (long axis along local x, front at +x) parked along the south side of the pub lane
   blackCabs: [
-    { x: -10.5, z: -1.4, rotY: 0 },
+    { x: -9.9, z: -1.4, rotY: 0 },
     { x: -14.4, z: -1.4, rotY: 0 },
   ],
   phoneBoxes: [
@@ -149,12 +149,12 @@ export const LAYOUT = {
     { x: 9.5, z: 22, rotY: Math.PI / 2, span: 5.2 },
   ],
   // stone lanterns (tōrō) flanking the shrine forecourt at the end of the Nakamise lane (z = -4.5)
-  stoneLanterns: [32.5, 37.5].flatMap((x) => [
+  stoneLanterns: [33.1, 39.3].flatMap((x) => [
     { x, z: -6.3 },
     { x, z: -2.7 },
   ]),
   // the shrine faces south onto the lane's end, so the default camera sees its front
-  shrine: { x: 35, z: -9.5, rotY: 0 },
+  shrine: { x: 36.2, z: -7.9, rotY: 0 },
   kadomatsu: [
     { x: 8.0, z: 19.2 },
     { x: 8.0, z: 24.8 },
@@ -162,9 +162,9 @@ export const LAYOUT = {
   // frozen koi pond with a little arched bridge (walkable)
   pond: { x: 22.5, z: 5, r: 2.1 },
   bambooGroves: [
-    { x: 38.8, z: 3, r: 1.2 },
-    { x: 38.8, z: 19, r: 1.3 },
-    { x: 11.5, z: -9.6, r: 0.9 },
+    { x: 38.5, z: 3, r: 1.2 },
+    { x: 38.5, z: 19, r: 1.3 },
+    { x: 13.3, z: -9.5, r: 0.9 },
   ],
   // pines wrapped in snow-ropes (yukitsuri)
   yukitsuriPines: [
@@ -210,7 +210,7 @@ export const LAYOUT = {
 
   // ---- extras added by the map-design pass ----
   /** Senso-ji-style votive plaques and a prayer bell, front faces +z */
-  emaWall: { x: 29.2, z: -10.2, width: 3.6, rotY: 0 },
+  emaWall: { x: 29.8, z: -10.2, width: 3.6, rotY: 0 },
   /** Marunouchi-style gold-lit trees along the tunnel exit */
   goldTrees: [12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 15.2 })),
   /** carol bandstand, far south-west plaza; radius ~2.8 */

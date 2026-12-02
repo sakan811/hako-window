@@ -4,7 +4,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { rng, instanced, xf } from '../scenery/util'
-import { Box, Collide, Cyl, starGeometry } from './parts'
+import { Box, Collide, Cyl, archCurve, starGeometry } from './parts'
 
 // Arch rises this far above the post tops at its peak.
 const RISE = 0.9
@@ -13,19 +13,10 @@ const ORNAMENTS = 14
 const BULBS = 48
 const BAUBLE_COLORS = [P.red, P.gold, P.coatBlue, P.redDeep]
 
-/** Arch in the local YZ plane: u=0 at the -z post, u=1 at the +z post, peak in the middle. */
-function archCurve(span: number, height: number): THREE.CatmullRomCurve3 {
-  const pts = Array.from({ length: 25 }, (_, i) => {
-    const a = (Math.PI * i) / 24
-    return new THREE.Vector3(0, height + Math.sin(a) * RISE, -Math.cos(a) * (span / 2))
-  })
-  return new THREE.CatmullRomCurve3(pts)
-}
-
 /** Festive garland arch spanning along z between two posts, with glowing fairy lights and a warm star. */
 export function FestiveArch() {
   const { x, z, span, height } = LAYOUT.festiveArch
-  const curve = useMemo(() => archCurve(span, height), [span, height])
+  const curve = useMemo(() => archCurve(span, RISE, height), [span, height])
 
   const garlandGeo = useMemo(() => new THREE.TubeGeometry(curve, 64, 0.16, 8, false), [curve])
   const postGeo = useMemo(() => new THREE.CylinderGeometry(0.12, 0.14, height, 8), [height])

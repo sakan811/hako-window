@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
+import { instanced } from '../scenery/util'
 import { Box, Collide, Cyl, localToWorld } from './parts'
 
 const COLS = 10
@@ -62,15 +63,6 @@ function emaGeometry(): THREE.CylinderGeometry {
   return g
 }
 
-function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, mats: THREE.Matrix4[]): THREE.InstancedMesh {
-  const mesh = new THREE.InstancedMesh(geo, mat, Math.max(mats.length, 1))
-  mats.forEach((m, i) => mesh.setMatrixAt(i, m))
-  mesh.count = mats.length
-  mesh.instanceMatrix.needsUpdate = true
-  mesh.castShadow = true
-  return mesh
-}
-
 /** Votive ema rack with a prayer bell at its west end (LAYOUT.emaWall). */
 export function EmaWall() {
   const { x, z, width, rotY } = LAYOUT.emaWall
@@ -84,9 +76,9 @@ export function EmaWall() {
   const creamMat = pencil(P.cream)
   const stringMat = pencil(P.vermilion)
 
-  const woodMesh = useMemo(() => instanced(emaGeo, woodMat, instances.wood), [emaGeo, woodMat, instances])
-  const creamMesh = useMemo(() => instanced(emaGeo, creamMat, instances.cream), [emaGeo, creamMat, instances])
-  const stringMesh = useMemo(() => instanced(stringGeo, stringMat, instances.strings), [stringGeo, stringMat, instances])
+  const woodMesh = useMemo(() => instanced(emaGeo, woodMat, instances.wood, undefined, true), [emaGeo, woodMat, instances])
+  const creamMesh = useMemo(() => instanced(emaGeo, creamMat, instances.cream, undefined, true), [emaGeo, creamMat, instances])
+  const stringMesh = useMemo(() => instanced(stringGeo, stringMat, instances.strings, undefined, true), [stringGeo, stringMat, instances])
 
   const [westX, westZ] = localToWorld(x, z, rotY, bellX, 0)
   const [eastX, eastZ] = localToWorld(x, z, rotY, half - POST_INSET, 0)

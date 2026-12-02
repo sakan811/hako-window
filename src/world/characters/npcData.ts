@@ -33,8 +33,8 @@ export const NPCS: readonly NpcDef[] = [
     outfit: { coat: P.purple, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie' },
     route: { kind: 'idle', x: -2.4, z: 1.5, rotY: Math.PI / 4 },
     companion: {
-      x: -1.2,
-      z: 1.8,
+      x: -2.4,
+      z: 2.9,
       outfit: { coat: P.coatGreen, hat: P.roofBlue, scarf: P.red, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
     },
   },
@@ -66,7 +66,7 @@ export const NPCS: readonly NpcDef[] = [
       'Need directions? Follow the smell of cinnamon, or of grilled squid.',
     ],
     outfit: { coat: P.pine, hat: P.pineLight, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa' },
-    route: { kind: 'idle', x: -1.2, z: 14.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -2.3, z: 14.6, rotY: Math.PI / 4 },
   },
   {
     id: 'carol',
@@ -77,7 +77,7 @@ export const NPCS: readonly NpcDef[] = [
       'Join us at the bench later? We always need one more alto.',
     ],
     outfit: { coat: P.purple, hat: P.snow, scarf: P.coatRed, skin: P.skin, hair: P.snow, hatStyle: 'none' },
-    route: { kind: 'idle', x: 2.4, z: 15.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 2.2, z: 15.8, rotY: Math.PI / 4 },
   },
 
   // ---------------- west: London winter market ----------------
@@ -233,7 +233,7 @@ export const NPCS: readonly NpcDef[] = [
     name: 'Juno',
     lines: [
       'I built him all by myself. Well, Dad did the big ball.',
-      'His name is Mr. Frosty. He is shy but he likes carrots.',
+      'His name is Mr Frosty. He is shy but he likes carrots.',
       'Do not tell him about spring. He would be so sad.',
     ],
     outfit: { coat: P.coatRed, hat: P.pineLight, scarf: P.goldLight, skin: P.skinTan, hair: P.iron, hatStyle: 'bobble' },
@@ -270,7 +270,7 @@ export const NPCS: readonly NpcDef[] = [
       'Every carol I know has snow in it. London mostly gives us drizzle, so I improvise.',
     ],
     outfit: { coat: P.teal, hat: P.coatBlue, scarf: P.plum, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: -22.5, z: -9.8, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -21.6, z: -8.6, rotY: Math.PI / 4 },
   },
 
   // ---------------- east: Tokyo winter market ----------------
@@ -283,7 +283,7 @@ export const NPCS: readonly NpcDef[] = [
       'Make a wish at the offering box. A small one, please. The box is small too.',
     ],
     outfit: { coat: P.snow, hat: P.vermilion, scarf: P.vermilion, skin: P.skin, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 33.6, z: -5.6, rotY: 0 },
+    route: { kind: 'idle', x: 33.6, z: -4.6, rotY: 0 },
   },
   {
     id: 'sando-kid',
@@ -313,7 +313,7 @@ export const NPCS: readonly NpcDef[] = [
       'Wait for them to cool. Everyone says it, and everyone forgets.',
     ],
     outfit: { coat: P.indigo, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 16.4, z: -9.9, rotY: 0 },
+    route: { kind: 'idle', x: 16.4, z: -6.0, rotY: Math.PI },
   },
   {
     id: 'yakitori',
@@ -324,7 +324,7 @@ export const NPCS: readonly NpcDef[] = [
       'Smoke gets in your coat. It is the best perfume there is.',
     ],
     outfit: { coat: P.roof, hat: P.vermilion, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 19.4, z: -9.9, rotY: 0 },
+    route: { kind: 'idle', x: 19.4, z: -6.0, rotY: Math.PI },
   },
   {
     id: 'oden',
@@ -335,7 +335,7 @@ export const NPCS: readonly NpcDef[] = [
       'On a cold night like this, a warm bowl is a hug you can hold.',
     ],
     outfit: { coat: P.plum, hat: P.snow, scarf: P.indigo, skin: P.skin, hair: P.snow, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 24.0, z: -9.9, rotY: 0 },
+    route: { kind: 'idle', x: 24.0, z: -6.0, rotY: Math.PI },
   },
   {
     id: 'cocoa',

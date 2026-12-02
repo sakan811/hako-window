@@ -128,3 +128,12 @@ export function starGeometry(outer: number, inner: number, depth: number): THREE
   s.closePath()
   return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2)
 }
+
+/** Half-ellipse arch in the YZ plane centred on z = 0: feet at z = ±span/2 (y = baseY), crown at baseY + rise. */
+export function archCurve(span: number, rise: number, baseY = 0): THREE.CatmullRomCurve3 {
+  const pts = Array.from({ length: 25 }, (_, i) => {
+    const a = (Math.PI * i) / 24
+    return new THREE.Vector3(0, baseY + Math.sin(a) * rise, -Math.cos(a) * (span / 2))
+  })
+  return new THREE.CatmullRomCurve3(pts)
+}
