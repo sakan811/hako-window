@@ -4,6 +4,7 @@ import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { Collide } from '../props/parts'
+import { useFlicker } from './flicker'
 import { instanced, xf } from './util'
 
 interface LampSpot {
@@ -34,7 +35,7 @@ const LANTERN_Y = 2.95
 
 /** Victorian iron street lamps. Posts are instanced; a few carry warm point lights. */
 export function Lamps() {
-  const objects = useMemo(() => {
+  const built = useMemo(() => {
     const iron: Array<{ geo: THREE.BufferGeometry; local: THREE.Matrix4 }> = [
       { geo: new THREE.CylinderGeometry(0.22, 0.26, 0.3, 8), local: xf(0, 0.15, 0) },
       { geo: new THREE.CylinderGeometry(0.06, 0.07, 2.4, 6), local: xf(0, 1.5, 0) },
@@ -51,9 +52,12 @@ export function Lamps() {
       )
 
     const out: THREE.Object3D[] = iron.map((p) => place(p.geo, p.local, pencil(P.iron)))
-    out.push(place(new THREE.BoxGeometry(0.2, 0.3, 0.2), xf(0, LANTERN_Y, 0), glow(P.warmLight, 2.2)))
-    return out
+    const lit = place(new THREE.BoxGeometry(0.2, 0.3, 0.2), xf(0, LANTERN_Y, 0), glow(P.warmLight, 2.2)) as THREE.InstancedMesh
+    out.push(lit)
+    return { out, lit }
   }, [])
+  const objects = built.out
+  useFlicker([built.lit], 0.1, 3)
 
   return (
     <group>

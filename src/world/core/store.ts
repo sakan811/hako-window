@@ -8,7 +8,9 @@ export type Collider = { id: string; x: number; z: number; r: number }
 export type Interactable = { id: string; x: number; z: number; r: number; prompt: string; run: () => void }
 export type Emote = 'wave' | 'dance' | 'sit'
 
-export type Dialogue = { speaker: string; lines: string[]; index: number }
+/** A reply option shown after the last line of a conversation. `set` raises a flag the NPC can remember. */
+export type DialogueChoice = { label: string; reply: string[]; set?: string }
+export type Dialogue = { speaker: string; lines: string[]; index: number; choices?: DialogueChoice[] }
 
 type WorldState = {
   player: { x: number; z: number }
@@ -54,7 +56,10 @@ type WorldState = {
   talked: Record<string, number>
   /** Returns the previous count and increments it. */
   markTalked: (id: string) => number
-  openDialogue: (speaker: string, lines: string[]) => void
+  openDialogue: (speaker: string, lines: string[], choices?: DialogueChoice[]) => void
+  chooseDialogue: (i: number) => void
+  /** Things the player has done or said (set by dialogue choices). */
+  flags: Record<string, boolean>
   advanceDialogue: () => void
   closeDialogue: () => void
 }
@@ -108,11 +113,23 @@ export const useWorld = create<WorldState>((set, get) => ({
     set((s) => ({ talked: { ...s.talked, [id]: n + 1 } }))
     return n
   },
-  openDialogue: (speaker, lines) => set({ dialogue: { speaker, lines, index: 0 } }),
+  openDialogue: (speaker, lines, choices) => set({ dialogue: { speaker, lines, index: 0, choices } }),
+  flags: {},
+  chooseDialogue: (i) =>
+    set((s) => {
+      const d = s.dialogue
+      const c = d?.choices?.[i]
+      if (!d || !c || d.index < d.lines.length - 1) return s
+      return {
+        dialogue: { speaker: d.speaker, lines: c.reply, index: 0 },
+        flags: c.set ? { ...s.flags, [c.set]: true } : s.flags,
+      }
+    }),
   advanceDialogue: () =>
     set((s) => {
       if (!s.dialogue) return s
       const i = s.dialogue.index + 1
+      if (i >= s.dialogue.lines.length && s.dialogue.choices) return s // waiting for a choice
       return i >= s.dialogue.lines.length ? { dialogue: null } : { dialogue: { ...s.dialogue, index: i } }
     }),
   closeDialogue: () => set({ dialogue: null }),

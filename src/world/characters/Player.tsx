@@ -38,7 +38,9 @@ export function Player() {
 
       const w = useWorld.getState()
       if (w.dialogue) {
+        const pick = code === 'Digit1' ? 0 : code === 'Digit2' ? 1 : code === 'Digit3' ? 2 : -1
         if (code === 'Escape') w.closeDialogue()
+        else if (pick >= 0 && !e.repeat) w.chooseDialogue(pick)
         else if (ADVANCE_KEYS.has(code) && !e.repeat) w.advanceDialogue()
         return
       }
@@ -60,8 +62,21 @@ export function Player() {
           if (def) {
             const n = w.markTalked(def.id)
             const rep = def.repeat
-            const lines = n > 0 && rep && rep.length > 0 ? rep[(n - 1) % rep.length] : def.lines
-            w.openDialogue(def.name, [...lines])
+            const flagged = Object.keys(def.flagLines ?? {}).find((f) => w.flags[f])
+            const lines =
+              n > 0 && flagged && def.flagLines
+                ? def.flagLines[flagged]
+                : n > 0 && rep && rep.length > 0
+                  ? rep[(n - 1) % rep.length]
+                  : def.lines
+            // ask once, and keep asking until the player answers with an option that sets a flag
+            const answered = def.ask?.options.some((o) => o.set && w.flags[o.set])
+            const ask = def.ask && !answered ? def.ask : null
+            w.openDialogue(
+              def.name,
+              ask ? [...lines, ask.prompt] : [...lines],
+              ask?.options.map((o) => ({ label: o.label, reply: [...o.reply], set: o.set })),
+            )
           }
         } else if (w.nearbyInteract) {
           w.interactables[w.nearbyInteract.id]?.run()
