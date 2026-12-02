@@ -79,12 +79,17 @@ export const LAYOUT = {
   ]),
   // covered glass market hall closes the south end (open front faces north)
   marketHall: { x: 0, z: 36.5, width: 14, depth: 6 },
-  sleigh: { x: -2.5, z: 35.5 },
+  sleigh: { x: -5.0, z: 34.2 },
   bells: [
     { x: 3, z: 35, y: 4.2 },
     { x: 5, z: 36, y: 4.6 },
   ],
-  hallTrees: [-6, -4.5, 4.5, 6].map((x) => ({ x, z: 37 })),
+  hallTrees: [
+    { x: -5.2, z: 38.4 },
+    { x: -4.0, z: 37 },
+    { x: 4.0, z: 37 },
+    { x: 5.2, z: 38.4 },
+  ],
   flowerbeds: [
     { x: -2.0, z: 11 },
     { x: 2.0, z: 11 },
@@ -202,6 +207,36 @@ export const LAYOUT = {
   // backdrops across the river, no colliders
   pagoda: { x: 14, z: -27 },
   tokyoTower: { x: 30, z: -31 },
+
+  // ---- extras added by the map-design pass ----
+  /** Senso-ji-style votive plaques and a prayer bell, front faces +z */
+  emaWall: { x: 29.2, z: -10.2, width: 3.6, rotY: 0 },
+  /** Marunouchi-style gold-lit trees along the tunnel exit */
+  goldTrees: [12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 15.2 })),
+  /** carol bandstand, far south-west plaza; radius ~2.8 */
+  bandstand: { x: -34, z: 33, r: 2.8 },
+  /** reindeer pen at the west edge, ~5x5 */
+  reindeerPen: { x: -36.5, z: 25 },
+  /** wayfinding signboards at the kerb-gap mouths (west mirrored at -x, rotY faces the hallway) */
+  signboards: [-2.8, 10.8, 20.4, 29.2].flatMap((z) => [
+    { x: -6.4, z, rotY: Math.PI / 2 },
+    { x: 6.4, z, rotY: -Math.PI / 2 },
+  ]),
+  /** imagawayaki cart, south-east */
+  imagawayakiCart: { x: 36.5, z: 24.5, rotY: 0 },
+  /** rink warming hut, 2.4 x 2 m, front faces +z */
+  warmingHut: { x: -13.2, z: 15, rotY: 0 },
+  /** glowing lantern posts that lead the way to the star flyer */
+  pathLanterns: [
+    { x: 29, z: 11.4 },
+    { x: 29, z: 8.9 },
+    { x: 30.5, z: 10.9 },
+    { x: 30.5, z: 8.4 },
+  ],
+  /** snow-dusted pergola over the Nakamise lane entry; spans the lane (z) */
+  pergola: { x: 12.2, z: -4.5, spanZ: 3.2 },
+  /** snowman family beside the south-west plaza */
+  snowmanFamily: { x: -22.5, z: 38.5 },
 
   // ---- shared ----
   // cream canopy tents, one per side, beside the market hall
