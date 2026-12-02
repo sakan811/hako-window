@@ -17,7 +17,7 @@ export default function App() {
         shadows
         dpr={[1, 2]}
         orthographic
-        camera={{ zoom: 38, position: [20, 20, 20], near: 0.1, far: 200 }}
+        camera={{ zoom: 38, position: [20, 20, 20], near: 0.1, far: 300 }}
         gl={{ antialias: true }}
       >
         <color attach="background" args={[P.nightDeep]} />

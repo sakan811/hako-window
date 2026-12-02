@@ -28,8 +28,8 @@ NPCs are pure data. Add an entry to `NPCS` in `src/world/characters/npcData.ts`.
 - **Optional `companion`:** a second, silent figure that stands next to an idle NPC (e.g. a couple). Give it its own outfit.
 
 ## Placement checks (do all of these)
-1. **Stay walkable:** `WORLD` in `src/world/core/store.ts` is x -27..27, z -11..29. The river is at z < -11. The hallway (|x| < 5) has hedge kerbs at x ±5.3 that are solid except at the gaps in `LAYOUT.hallway.gaps`.
-2. **Stay clear of colliders:** read `LAYOUT` in `src/world/core/layout.ts`. Each point must be at least the prop's radius + 0.6 away from it. Typical radii: stalls and yatai ~0.85 (three circles), carousel 2.8, big tree 1.8, statue 1.0, lamps 0.25, hedge kerb 0.5 every 1 m, market-hall walls 0.6, pub 2.3 (row), shrine 1.35 (row). Match the zone: west (x < -5) British, east (x > 5) Japanese, hallway neutral. A wander route that passes an aisle lamp needs ≥ 0.65 clearance from it. Also keep 1 m or more from the other NPCs' spots in `npcData.ts`.
+1. **Stay walkable:** `WORLD` in `src/world/core/store.ts` is x -40..40, z -11..41. The river is at z < -11. The hallway (|x| < 5) has hedge kerbs at x ±5.3 that are solid except at the gaps in `LAYOUT.hallway.gaps`.
+2. **Stay clear of colliders:** read `LAYOUT` in `src/world/core/layout.ts`. Each point must be at least the prop's radius + 0.6 away from it. Typical radii: stalls and yatai ~0.85 (three circles), carousel 2.8, big tree 1.8, statue 1.0, lamps 0.25, hedge kerb 0.5 every 1 m, market-hall walls 0.6, pub 2.3 (row), shrine 1.35 (row). Match the zone: west (x < -5) London, east (x > 5) Tokyo, hallway neutral. A wander route that passes an aisle lamp needs ≥ 0.65 clearance from it. Also keep 1 m or more from the other NPCs' spots in `npcData.ts`.
 3. **Straight wander legs:** a straight line between two consecutive points must not cross a collider, or the NPC will slide along it and look stuck.
 4. **Talk distance:** the player can talk within `NEAR_DIST` (see `src/world/characters/Npcs.tsx`). Don't put an idle NPC somewhere the player can't reach.
 

@@ -6,7 +6,7 @@ import { P } from '../core/palette'
 export function Lighting() {
   return (
     <>
-      <fog attach="fog" args={[P.nightDeep, 40, 110]} />
+      <fog attach="fog" args={[P.nightDeep, 60, 170]} />
 
       <hemisphereLight args={[P.dusk, '#5a3f2e', 0.9]} />
       <ambientLight color={P.night} intensity={0.25} />
@@ -17,12 +17,12 @@ export function Lighting() {
         intensity={1.1}
         position={[-24, 36, -16]}
         shadow-mapSize={[4096, 4096]}
-        shadow-camera-left={-40}
-        shadow-camera-right={40}
-        shadow-camera-top={40}
-        shadow-camera-bottom={-40}
+        shadow-camera-left={-58}
+        shadow-camera-right={58}
+        shadow-camera-top={58}
+        shadow-camera-bottom={-58}
         shadow-camera-near={1}
-        shadow-camera-far={130}
+        shadow-camera-far={180}
         shadow-bias={-0.0005}
         shadow-normalBias={0.04}
       />

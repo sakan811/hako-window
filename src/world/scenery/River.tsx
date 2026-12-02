@@ -8,7 +8,7 @@ import { instanced, rng, xf } from './util'
 
 const WATER_Y = -0.45
 /** The river, embankment and railing span x -HALF..HALF (wider than the walkable area). */
-const HALF = 30
+const HALF = 60
 const SPAN = HALF * 2
 
 /** Wrap x into [-HALF, HALF] so glints drift across the visible river. */

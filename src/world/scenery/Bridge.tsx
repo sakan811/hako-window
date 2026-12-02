@@ -7,7 +7,7 @@ import { instanced, xf } from './util'
 
 const BZ = LAYOUT.bridge.z
 const DECK_Y = 1.0
-const DECK_HALF = 30 // spans the whole visible river, past the walkable edges
+const DECK_HALF = 48 // spans the whole visible river, past the walkable edges
 const CABLE_TOP_Y = 9.4
 const CABLE_MID_Y = 2.6
 const CABLE_END_Y = DECK_Y + 0.4
