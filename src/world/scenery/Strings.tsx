@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Collider } from './Collider'
+import { Collide } from '../props/parts'
 import { instanced, xf } from './util'
 
 type End = { x: number; z: number; y: number }
@@ -95,7 +95,7 @@ export function LanternRuns() {
       {poles.map((p, i) => (
         <group key={i} position={[p.x, 0, p.z]}>
           <mesh geometry={POLE_GEO} material={pencil(P.woodDark)} position={[0, (p.y + 0.3) / 2, 0]} scale={[1, p.y + 0.3, 1]} castShadow />
-          <Collider x={p.x} z={p.z} r={0.2} />
+          <Collide x={p.x} z={p.z} r={0.2} />
         </group>
       ))}
       {wires.map((g, i) => (

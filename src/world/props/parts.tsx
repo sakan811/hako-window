@@ -115,3 +115,16 @@ export function ringPoints(n: number, r: number, y: number): V3[] {
     return [Math.cos(a) * r, y, Math.sin(a) * r] as V3
   })
 }
+
+/** Flat five-point star lying in the XY plane (face normal +Z, centred on its origin). */
+export function starGeometry(outer: number, inner: number, depth: number): THREE.ExtrudeGeometry {
+  const s = new THREE.Shape()
+  for (let i = 0; i < 10; i++) {
+    const rad = i % 2 === 0 ? outer : inner
+    const a = Math.PI / 2 + (i * Math.PI) / 5
+    if (i === 0) s.moveTo(Math.cos(a) * rad, Math.sin(a) * rad)
+    else s.lineTo(Math.cos(a) * rad, Math.sin(a) * rad)
+  }
+  s.closePath()
+  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2)
+}

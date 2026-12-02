@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { pencil } from '../core/materials'
-import { Collider } from './Collider'
+import { Collide } from '../props/parts'
 import { faceted, instanced, rng, xf } from './util'
 
 const UP = new THREE.Vector3(0, 1, 0)
@@ -61,7 +61,7 @@ function YukitsuriPine({ x, z, seed }: { x: number; z: number; seed: number }) {
       ))}
       <primitive object={snow} />
       <primitive object={ropes} />
-      <Collider x={x} z={z} r={0.5} />
+      <Collide x={x} z={z} r={0.5} />
     </group>
   )
 }

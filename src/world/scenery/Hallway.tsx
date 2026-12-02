@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Collider } from './Collider'
+import { Collide } from '../props/parts'
 import { instanced, xf } from './util'
 
 const { halfWidth, minZ, maxZ, kerbX, gaps } = LAYOUT.hallway
@@ -113,7 +113,7 @@ export function Hallway() {
       <primitive object={parts.lanterns} />
 
       {parts.colliders.map((c, i) => (
-        <Collider key={i} x={c.x} z={c.z} r={c.r} />
+        <Collide key={i} x={c.x} z={c.z} r={c.r} />
       ))}
     </group>
   )

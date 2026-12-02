@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Collider } from './Collider'
+import { Collide } from '../props/parts'
 import { instanced, rng, xf } from './util'
 
 const TRUNK_H = 2.1
@@ -87,7 +87,7 @@ export function GoldTrees() {
       <primitive object={bulbsLight} />
       <primitive object={snow} />
       {LAYOUT.goldTrees.map((t, i) => (
-        <Collider key={i} x={t.x} z={t.z} r={0.35} />
+        <Collide key={i} x={t.x} z={t.z} r={0.35} />
       ))}
     </group>
   )

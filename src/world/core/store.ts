@@ -58,19 +58,37 @@ export const useWorld = create<WorldState>((set) => ({
   closeDialogue: () => set({ dialogue: null }),
 }))
 
-/** Push a point out of every collider and clamp to world bounds. */
-export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number; z: number } {
+let cachedFor: Record<string, Collider> | null = null
+let cachedList: Collider[] = []
+
+/** Collider list rebuilt only when the store's collider map changes (not per call). */
+function colliderList(): Collider[] {
   const { colliders } = useWorld.getState()
-  for (const c of Object.values(colliders)) {
-    const dx = x - c.x
-    const dz = z - c.z
-    const min = c.r + selfR
-    const d2 = dx * dx + dz * dz
-    if (d2 < min * min && d2 > 1e-6) {
-      const d = Math.sqrt(d2)
-      x = c.x + (dx / d) * min
-      z = c.z + (dz / d) * min
+  if (colliders !== cachedFor) {
+    cachedFor = colliders
+    cachedList = Object.values(colliders)
+  }
+  return cachedList
+}
+
+/** Push a point out of every collider and clamp to world bounds. Repeats so a push never ends inside a neighbour. */
+export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number; z: number } {
+  const list = colliderList()
+  for (let pass = 0; pass < 3; pass++) {
+    let moved = false
+    for (const c of list) {
+      const dx = x - c.x
+      const dz = z - c.z
+      const min = c.r + selfR
+      const d2 = dx * dx + dz * dz
+      if (d2 < min * min && d2 > 1e-6) {
+        const d = Math.sqrt(d2)
+        x = c.x + (dx / d) * min
+        z = c.z + (dz / d) * min
+        moved = true
+      }
     }
+    if (!moved) break
   }
   return clampToWorld(x, z)
 }
