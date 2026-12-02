@@ -13,7 +13,7 @@
 //       │ carousel   London Eye   cabs    │ ░ (0,-3)   ░ │ cocoa hut   koi pond   star flyer
 //       │ ice rink + igloo                │ ░ statue   ░ │ illumination tunnel (z 10.5)
 //       │ chalet street ← arch            │ ░ light tree░│ izakaya alley ← torii
-//       │ pavilion, snowman, trees        │ ░ ░ ░ ░ ░ ░  │ vending machines, konbini
+//       │ XMAS COTTAGE, bandstand, snowman│ ░ ░ ░ ░ ░ ░  │ vending machines, konbini
 // z 33.5│                                 │ ░ MARKET HALL│
 //       └──────────────────────────────────────────────────────────────────┘ z 41
 // backdrops: Greenwich dome (far west), Tower Bridge (north), pagoda + Tokyo Tower across the river (north-east)
@@ -126,7 +126,7 @@ export const LAYOUT = {
   carousel: { x: -32.5, z: 1.5 },
   iceRink: { x: -23, z: 11.5, width: 14, depth: 9 },
   igloo: { x: -34, z: 11.5, r: 1.9 },
-  snowman: { x: -27, z: 36 },
+  snowman: { x: -25, z: 37 },
   // Union-flag-coloured pennant strings: [from, to], each end { x, z, y } (post top height)
   bunting: [
     [{ x: -8, z: 19, y: 4.1 }, { x: -14.25, z: 22, y: 2.75 }],
@@ -214,7 +214,9 @@ export const LAYOUT = {
   /** Marunouchi-style gold-lit trees along the tunnel exit */
   goldTrees: [12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 15.2 })),
   /** carol bandstand, far south-west plaza; radius ~2.8 */
-  bandstand: { x: -34, z: 33, r: 2.8 },
+  bandstand: { x: -19.2, z: 37.6, r: 2.8 },
+  /** cosy Christmas cottage, far south-west: footprint x±width/2, z±depth/2 around the centre; door centred on the +z wall; keep a 3 m apron in front clear */
+  christmasHouse: { x: -32.9, z: 32.6, width: 10, depth: 8, doorWidth: 1.8 },
   /** reindeer pen at the west edge, ~5x5 */
   reindeerPen: { x: -36.5, z: 25 },
   /** wayfinding signboards at the kerb-gap mouths (west mirrored at -x, rotY faces the hallway) */
@@ -256,8 +258,8 @@ export const LAYOUT = {
   perimeterTrees: [
     { x: -39.3, z: -2 },
     { x: -39.2, z: 16 },
-    { x: -39, z: 30 },
-    { x: -39, z: 39.5 },
+    { x: -39.6, z: 30 },
+    { x: -39.6, z: 39.5 },
     { x: -9, z: 40 },
     { x: 9, z: 40 },
     { x: 39, z: 39.5 },

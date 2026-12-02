@@ -1,0 +1,319 @@
+import { useMemo, useRef } from 'react'
+import type { ReactNode } from 'react'
+import * as THREE from 'three'
+import { useFrame } from '@react-three/fiber'
+import { LAYOUT } from '../core/layout'
+import { P } from '../core/palette'
+import { pencil, pencilGradient } from '../core/materials'
+import { useWorld } from '../core/store'
+import { Box, Collide, Dots } from './parts'
+import type { V3 } from './parts'
+import { ChristmasHouseInterior } from './ChristmasHouseInterior'
+
+// Local frame: origin at the house centre on the ground, +z is the front (camera side, door), +x east.
+const WALL_H = 3.0
+const T = 0.3 // wall thickness
+const DOOR_H = 2.3
+const FLOOR_TOP = 0.06
+const WALL_R = 0.45 // wall collider radius
+const LOW_WALL = 0.5 // height the +x / +z walls drop to while the player is inside
+const EAVE_Y = 2.9
+const RIDGE_Y = 4.9
+const OVERHANG = 0.5
+const FADE_RATE = 5
+
+/** Evenly spaced circle centres from a to b (inclusive) with spacing <= maxStep. */
+function chain(ax: number, az: number, bx: number, bz: number, maxStep = 0.75): [number, number][] {
+  const len = Math.hypot(bx - ax, bz - az)
+  const n = Math.max(1, Math.ceil(len / maxStep))
+  return Array.from({ length: n + 1 }, (_, i) => [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n])
+}
+
+function Window({ x, y = 1.75 }: { x: number; y?: number }) {
+  return (
+    <group position={[x, y, 0]}>
+      <Box size={[1.3, 1.2, T + 0.1]} pos={[0, 0, 0]} color={P.woodDark} />
+      <Box size={[1.05, 0.95, T + 0.14]} pos={[0, 0, 0]} color={P.warmLight} lit={1.7} />
+      <Box size={[0.07, 0.95, T + 0.18]} pos={[0, 0, 0]} color={P.woodDark} />
+      <Box size={[1.05, 0.07, T + 0.18]} pos={[0, 0, 0]} color={P.woodDark} />
+      <Box size={[0.28, 1.2, 0.06]} pos={[-0.78, 0, T / 2 + 0.03]} color={P.red} />
+      <Box size={[0.28, 1.2, 0.06]} pos={[0.78, 0, T / 2 + 0.03]} color={P.red} />
+      <Box size={[1.5, 0.1, 0.34]} pos={[0, -0.65, T / 2 + 0.1]} color={P.snow} />
+    </group>
+  )
+}
+
+/** A plaster wall run along local x (outward normal +z), with sill, top beam and optional door gap. */
+function WallRun({ length, gap, windows = [], children }: { length: number; gap?: number; windows?: number[]; children?: ReactNode }) {
+  const segs: [number, number][] = gap
+    ? [
+        [-length / 2, -gap / 2],
+        [gap / 2, length / 2],
+      ]
+    : [[-length / 2, length / 2]]
+  return (
+    <group>
+      {segs.map(([a, b], i) => {
+        const len = b - a
+        const c = (a + b) / 2
+        return (
+          <group key={i}>
+            <Box size={[len, WALL_H, T]} pos={[c, WALL_H / 2, 0]} color={P.cream} receive />
+            <Box size={[len, 0.45, T + 0.08]} pos={[c, 0.225, 0]} color={P.stoneShade} />
+            <Box size={[len, 0.18, T + 0.08]} pos={[c, WALL_H - 0.09, 0]} color={P.woodDark} />
+          </group>
+        )
+      })}
+      {gap !== undefined && (
+        <>
+          <Box size={[gap, WALL_H - DOOR_H, T]} pos={[0, DOOR_H + (WALL_H - DOOR_H) / 2, 0]} color={P.cream} />
+          <Box size={[gap + 0.4, 0.24, T + 0.12]} pos={[0, DOOR_H + 0.12, 0]} color={P.woodDark} />
+          <Box size={[0.16, DOOR_H, T + 0.1]} pos={[-gap / 2, DOOR_H / 2, 0]} color={P.woodDark} />
+          <Box size={[0.16, DOOR_H, T + 0.1]} pos={[gap / 2, DOOR_H / 2, 0]} color={P.woodDark} />
+        </>
+      )}
+      {windows.map((wx) => (
+        <Window key={wx} x={wx} />
+      ))}
+      {children}
+    </group>
+  )
+}
+
+const WREATH_GEO = new THREE.TorusGeometry(0.3, 0.09, 8, 20)
+const WREATH_BERRIES: V3[] = Array.from({ length: 8 }, (_, i) => {
+  const a = (i / 8) * Math.PI * 2 + 0.3
+  return [Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.09] as V3
+})
+
+function fadeToon(color: string) {
+  return new THREE.MeshToonMaterial({ color, gradientMap: pencilGradient(), transparent: true })
+}
+function fadeGlow(color: string, k: number) {
+  return new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: false, transparent: true })
+}
+
+let _fade: { roof: THREE.MeshToonMaterial; snow: THREE.MeshToonMaterial; gable: THREE.MeshToonMaterial; warm: THREE.MeshBasicMaterial; red: THREE.MeshBasicMaterial } | null = null
+/** Transparent materials for the roof fade, created once (the only place the house needs transparency). */
+function fadeMaterials() {
+  _fade ??= {
+    roof: fadeToon(P.roof),
+    snow: fadeToon(P.snow),
+    gable: fadeToon(P.cream),
+    warm: fadeGlow(P.warmLight, 2.6),
+    red: fadeGlow(P.red, 2.2),
+  }
+  return _fade
+}
+
+const SMOKE_N = 4
+
+export function ChristmasHouse() {
+  const { x, z, width: W, depth: D, doorWidth } = LAYOUT.christmasHouse
+  const halfW = W / 2
+  const halfD = D / 2
+
+  const dropRef = useRef<THREE.Group>(null)
+  const roofRef = useRef<THREE.Group>(null)
+  const smokeRef = useRef<(THREE.Mesh | null)[]>([])
+  const fade = useRef(0)
+
+  const mats = fadeMaterials()
+
+  const lights = useMemo(() => {
+    const warm: V3[] = []
+    const red: V3[] = []
+    // along both eaves (slightly drooping between hooks), then up the rakes
+    for (const s of [1, -1]) {
+      const n = Math.round((W + 1) / 0.5)
+      for (let i = 0; i <= n; i++) {
+        const px = -halfW - 0.5 + (i / n) * (W + 1)
+        const droop = Math.sin((((i % 4) + 0.5) / 4) * Math.PI) * 0.07
+        ;(i % 2 ? red : warm).push([px, EAVE_Y - 0.2 - droop, s * (halfD + OVERHANG - 0.05)])
+      }
+    }
+    for (const sx of [1, -1]) {
+      for (let i = 1; i < 9; i++) {
+        const t = i / 9
+        ;(i % 2 ? red : warm).push([sx * (halfW + 0.55), EAVE_Y - 0.08 + t * (RIDGE_Y - EAVE_Y), (halfD + OVERHANG - 0.2) * (1 - t)])
+        ;(i % 2 ? red : warm).push([sx * (halfW + 0.55), EAVE_Y - 0.08 + t * (RIDGE_Y - EAVE_Y), -(halfD + OVERHANG - 0.2) * (1 - t)])
+      }
+    }
+    return { warm, red }
+  }, [W, halfW, halfD])
+
+  const gableGeo = useMemo(() => {
+    const s = new THREE.Shape()
+    s.moveTo(-halfD, 0)
+    s.lineTo(halfD, 0)
+    s.lineTo(0, RIDGE_Y - 0.1 - WALL_H)
+    s.closePath()
+    return new THREE.ExtrudeGeometry(s, { depth: T, bevelEnabled: false }).translate(0, 0, -T / 2)
+  }, [halfD])
+
+  const run = Math.hypot(halfD + OVERHANG, RIDGE_Y - EAVE_Y)
+  const slope = Math.atan2(RIDGE_Y - EAVE_Y, halfD + OVERHANG)
+  const slabW = W + 2 * OVERHANG
+
+  const colliders = useMemo(() => {
+    const out: [number, number][] = []
+    const g = doorWidth / 2 + WALL_R
+    out.push(...chain(x - halfW, z - halfD, x + halfW, z - halfD)) // north
+    out.push(...chain(x - halfW, z - halfD, x - halfW, z + halfD)) // west
+    out.push(...chain(x + halfW, z - halfD, x + halfW, z + halfD)) // east
+    out.push(...chain(x - halfW, z + halfD, x - g, z + halfD)) // south, left of door
+    out.push(...chain(x + g, z + halfD, x + halfW, z + halfD)) // south, right of door
+    return out
+  }, [x, z, halfW, halfD, doorWidth])
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const fm = fadeMaterials()
+    const p = useWorld.getState().player
+    const dx = Math.abs(p.x - x)
+    const dz = p.z - z
+    const inside = dx < halfW + 0.1 && Math.abs(dz) < halfD + 0.1
+    const doorway = dx < doorWidth / 2 + 0.2 && dz > 0 && dz < halfD + 1.2
+    const target = inside || doorway ? 1 : 0
+    if (fade.current !== target) {
+      fade.current += (target - fade.current) * Math.min(1, dt * FADE_RATE)
+      if (Math.abs(target - fade.current) < 0.003) fade.current = target
+      const k = fade.current
+      const drop = dropRef.current
+      if (drop) drop.scale.y = 1 - k * (1 - LOW_WALL / WALL_H)
+      const op = 1 - k
+      fm.roof.opacity = op
+      fm.snow.opacity = op
+      fm.gable.opacity = op
+      fm.warm.opacity = op
+      fm.red.opacity = op
+      if (roofRef.current) roofRef.current.visible = op > 0.01
+    }
+
+    // chimney smoke: puffs rise, drift and shrink away
+    const t = performance.now() / 1000
+    for (let i = 0; i < SMOKE_N; i++) {
+      const m = smokeRef.current[i]
+      if (!m) continue
+      const u = (t / 5 + i / SMOKE_N) % 1
+      const s = Math.sin(u * Math.PI) * (0.5 + u * 0.7)
+      m.position.set(0.1 + u * 1.0 + Math.sin(u * 6 + i) * 0.12, 5.7 + u * 3.0, 0)
+      m.scale.setScalar(Math.max(0.001, s))
+    }
+  })
+
+  const chimneyX = -1.5
+  const chimneyZ = -halfD - 0.55
+
+  return (
+    <>
+      <group position={[x, 0, z]}>
+        {/* floor */}
+        <Box size={[W - T, FLOOR_TOP, D - T]} pos={[0, FLOOR_TOP / 2, 0]} color={P.wood} receive />
+        <Box size={[doorWidth + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
+
+        {/* always-standing walls: north and west, plus the three corner posts they own */}
+        <group position={[0, 0, -halfD]} rotation={[0, Math.PI, 0]}>
+          <WallRun length={W} windows={[3]} />
+        </group>
+        <group position={[-halfW, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <WallRun length={D} windows={[0]} />
+        </group>
+        {(
+          [
+            [-halfW, -halfD],
+            [halfW, -halfD],
+            [-halfW, halfD],
+          ] as const
+        ).map(([cx, cz]) => (
+          <Box key={`${cx},${cz}`} size={[0.4, WALL_H + 0.2, 0.4]} pos={[cx, (WALL_H + 0.2) / 2, cz]} color={P.woodDark} />
+        ))}
+
+        {/* chimney breast on the north wall */}
+        <Box size={[1.1, 5.4, 0.8]} pos={[chimneyX, 2.7, chimneyZ]} color={P.stoneShade} />
+        <Box size={[1.3, 0.18, 1.0]} pos={[chimneyX, 5.45, chimneyZ]} color={P.stone} />
+        <Box size={[0.6, 0.06, 0.4]} pos={[chimneyX, 5.55, chimneyZ]} color={P.warmLight} lit={2.2} />
+        <group position={[chimneyX, 0, chimneyZ]}>
+          {Array.from({ length: SMOKE_N }, (_, i) => (
+            <mesh
+              key={i}
+              ref={(m) => {
+                smokeRef.current[i] = m
+              }}
+              material={pencil(P.snow)}
+            >
+              <sphereGeometry args={[0.28, 8, 6]} />
+            </mesh>
+          ))}
+        </group>
+
+        {/* the +x and +z walls drop together while the player is inside */}
+        <group ref={dropRef}>
+          <group position={[0, 0, halfD]}>
+            <WallRun length={W} gap={doorWidth} windows={[-3, 3]}>
+              {/* wreath above the door opening */}
+              <group position={[0, DOOR_H + 0.38, T / 2 + 0.12]}>
+                <mesh geometry={WREATH_GEO} material={pencil(P.pine)} castShadow />
+                <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.05} />
+                <Box size={[0.22, 0.12, 0.05]} pos={[-0.1, -0.3, 0.1]} rot={[0, 0, 0.5]} color={P.red} />
+                <Box size={[0.22, 0.12, 0.05]} pos={[0.1, -0.3, 0.1]} rot={[0, 0, -0.5]} color={P.red} />
+              </group>
+              {/* porch lamp */}
+              <group position={[doorWidth / 2 + 0.6, 1.9, T / 2]}>
+                <Box size={[0.05, 0.05, 0.3]} pos={[0, 0.2, 0.15]} color={P.iron} />
+                <Box size={[0.2, 0.34, 0.2]} pos={[0, 0, 0.3]} color={P.iron} />
+                <Box size={[0.14, 0.26, 0.14]} pos={[0, 0, 0.3]} color={P.warmLight} lit={3.2} />
+              </group>
+            </WallRun>
+          </group>
+          <group position={[halfW, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+            <WallRun length={D} windows={[-2, 2]} />
+          </group>
+          <Box size={[0.4, WALL_H + 0.2, 0.4]} pos={[halfW, (WALL_H + 0.2) / 2, halfD]} color={P.woodDark} />
+        </group>
+
+        {/* gabled snowy roof (ridge along x); fades out while the player is inside */}
+        <group ref={roofRef}>
+          {[1, -1].map((s) => (
+            <group key={s}>
+              <mesh
+                position={[0, (EAVE_Y + RIDGE_Y) / 2, (s * (halfD + OVERHANG)) / 2]}
+                rotation={[s * slope, 0, 0]}
+                material={mats.roof}
+                castShadow
+              >
+                <boxGeometry args={[slabW, 0.22, run]} />
+              </mesh>
+              <mesh
+                position={[0, (EAVE_Y + RIDGE_Y) / 2 + 0.16 * Math.cos(slope), (s * (halfD + OVERHANG)) / 2 + s * 0.16 * Math.sin(slope)]}
+                rotation={[s * slope, 0, 0]}
+                material={mats.snow}
+                castShadow
+              >
+                <boxGeometry args={[slabW + 0.1, 0.14, run + 0.1]} />
+              </mesh>
+              <mesh
+                geometry={gableGeo}
+                material={mats.gable}
+                position={[s * (halfW - T / 2), WALL_H, 0]}
+                rotation={[0, (s * Math.PI) / 2, 0]}
+                castShadow
+              />
+            </group>
+          ))}
+          <mesh position={[0, RIDGE_Y + 0.2, 0]} material={mats.snow} castShadow>
+            <boxGeometry args={[slabW + 0.1, 0.25, 0.7]} />
+          </mesh>
+          <Dots points={lights.warm} material={mats.warm} radius={0.06} />
+          <Dots points={lights.red} material={mats.red} radius={0.06} />
+        </group>
+      </group>
+
+      {colliders.map(([cx, cz], i) => (
+        <Collide key={i} x={cx} z={cz} r={WALL_R} />
+      ))}
+
+      <ChristmasHouseInterior x={x} z={z} width={W} depth={D} />
+    </>
+  )
+}

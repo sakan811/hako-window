@@ -18,6 +18,9 @@ export type Outfit = {
 export type CharacterProps = Outfit & {
   walking: boolean
   scale?: number
+  emote?: 'wave' | 'dance' | 'sit' | null
+  /** Freeze all animation (photo mode). */
+  paused?: boolean
 }
 
 /**
@@ -25,7 +28,7 @@ export type CharacterProps = Outfit & {
  * Walk cycle and idle breathing run in useFrame, so parents never re-render
  * for animation.
  */
-export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, scale = 1 }: CharacterProps) {
+export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, scale = 1, emote = null, paused = false }: CharacterProps) {
   const bob = useRef<Group>(null)
   const torso = useRef<Mesh>(null)
   const legL = useRef<Group>(null)
@@ -34,24 +37,52 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
   const armR = useRef<Group>(null)
   const amp = useRef(0)
   const phase = useRef(0)
+  const wv = useRef(0)
+  const dn = useRef(0)
+  const st = useRef(0)
+  const clock = useRef(0)
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
+    if (paused) return
     const dt = Math.min(delta, 0.05)
+    clock.current += dt
+    const k = 1 - Math.exp(-8 * dt)
+    wv.current += ((emote === 'wave' ? 1 : 0) - wv.current) * k
+    dn.current += ((emote === 'dance' ? 1 : 0) - dn.current) * k
+    st.current += ((emote === 'sit' ? 1 : 0) - st.current) * k
+    const ew = wv.current
+    const ed = dn.current
+    const es = st.current
     // Ease the walk amplitude in and out so starting/stopping never snaps.
     amp.current += ((walking ? 1 : 0) - amp.current) * (1 - Math.exp(-10 * dt))
     const a = amp.current
     phase.current += dt * 9 * a
     const s = Math.sin(phase.current)
-    const t = state.clock.elapsedTime
+    const t = clock.current
     const idle = 1 - a
 
-    if (legL.current) legL.current.rotation.x = s * 0.6 * a
-    if (legR.current) legR.current.rotation.x = -s * 0.6 * a
-    if (armL.current) armL.current.rotation.x = -s * 0.7 * a + Math.sin(t * 1.4) * 0.05 * idle
-    if (armR.current) armR.current.rotation.x = s * 0.7 * a - Math.sin(t * 1.4) * 0.05 * idle
+    const dz = Math.sin(t * 6)
+    const dx = Math.sin(t * 3)
+    if (legL.current) {
+      legL.current.rotation.x = s * 0.6 * a * (1 - es) - 1.4 * es
+      legL.current.rotation.z = -0.1 * es
+    }
+    if (legR.current) {
+      legR.current.rotation.x = -s * 0.6 * a * (1 - es) - 1.4 * es
+      legR.current.rotation.z = 0.1 * es
+    }
+    if (armL.current) {
+      armL.current.rotation.x = -s * 0.7 * a + Math.sin(t * 1.4) * 0.05 * idle + dz * 0.5 * ed
+      armL.current.rotation.z = -(1.3 + dx * 0.5) * ed - 0.2 * es
+    }
+    if (armR.current) {
+      armR.current.rotation.x = s * 0.7 * a * (1 - ew) - Math.sin(t * 1.4) * 0.05 * idle * (1 - ew) - dz * 0.5 * ed
+      armR.current.rotation.z = (2.5 + Math.sin(t * 10) * 0.35) * ew + (1.3 - dx * 0.5) * ed + 0.2 * es
+    }
     if (bob.current) {
-      bob.current.position.y = Math.abs(s) * 0.03 * a
-      bob.current.rotation.z = s * 0.025 * a
+      bob.current.position.y = Math.abs(s) * 0.03 * a + Math.abs(dz) * 0.08 * ed - 0.28 * es
+      bob.current.rotation.z = s * 0.025 * a + dx * 0.12 * ed
+      bob.current.rotation.y = dx * 0.25 * ed
     }
     if (torso.current) {
       const breath = Math.sin(t * 2.2) * 0.012 * idle

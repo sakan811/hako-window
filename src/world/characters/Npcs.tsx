@@ -10,7 +10,8 @@ import { lerpAngle } from './angle'
 import { NPCS, type NpcDef, type Point } from './npcData'
 
 const NEAR_DIST = 2.2
-const FACE_DIST = 3
+const FACE_DIST = 3.5
+const WAVE_DIST = 5
 
 /** Live NPC positions, keyed by id, written by each Speaker every frame. */
 type Registry = Map<string, Point>
@@ -43,10 +44,19 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const pause = useRef(0)
   const walkingRef = useRef(false)
   const [walking, setWalking] = useState(false)
+  const [waving, setWaving] = useState(false)
+  const wavingRef = useRef(false)
+  const photo = useWorld((s) => s.photo)
+  const baseYaw = useRef(route.kind === 'idle' ? route.rotY : 0)
+  const clock = useRef(def.id.length * 3.7)
+  const glance = useRef(0)
+  const glanceT = useRef(0)
 
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05)
     const w = useWorld.getState()
+    if (w.photo) return
+    const dt = Math.min(delta, 0.05)
+    clock.current += dt
     const p = pos.current
     const dxp = w.player.x - p.x
     const dzp = w.player.z - p.z
@@ -65,7 +75,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
         const dist = Math.hypot(ex, ez)
         if (dist < 0.08) {
           pointIdx.current = (pointIdx.current + 1) % route.points.length
-          pause.current = 1.5 + Math.random() * 2.5
+          pause.current = 1 + Math.random() * 2
         } else {
           const step = Math.min(dist, route.speed * dt)
           const next = resolveMovement(p.x + (ex / dist) * step, p.z + (ez / dist) * step, 0.4)
@@ -78,8 +88,27 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     }
 
     // Face the player when close, otherwise the idle default or the walk direction.
-    const faceYaw = near ? Math.atan2(dxp, dzp) : route.kind === 'idle' ? route.rotY : moveYaw
-    if (faceYaw !== null) yaw.current = lerpAngle(yaw.current, faceYaw, 1 - Math.exp(-6 * dt))
+    const wantWave = w.emote === 'wave' && !talking && dxp * dxp + dzp * dzp < WAVE_DIST * WAVE_DIST
+    if (wavingRef.current !== wantWave) {
+      wavingRef.current = wantWave
+      setWaving(wantWave)
+    }
+    if (route.kind === 'idle') baseYaw.current = route.rotY
+    else if (moveYaw !== null) baseYaw.current = moveYaw
+    let offset = 0
+    if (!moving) {
+      if (def.idle === 'sway') offset = Math.sin(clock.current * 1.3) * 0.18
+      else if (def.idle === 'look') {
+        glanceT.current -= dt
+        if (glanceT.current <= 0) {
+          glanceT.current = 2 + Math.random() * 3
+          glance.current = (Math.random() - 0.5) * 1.4
+        }
+        offset = glance.current
+      }
+    }
+    const faceYaw = near || wantWave ? Math.atan2(dxp, dzp) : baseYaw.current + offset
+    yaw.current = lerpAngle(yaw.current, faceYaw, 1 - Math.exp(-6 * dt))
 
     const g = root.current
     if (g) {
@@ -98,7 +127,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
 
   return (
     <group ref={root} position={[start.x, 0, start.z]}>
-      <Character {...outfit} walking={walking} />
+      <Character {...outfit} walking={walking} emote={waving ? 'wave' : null} paused={photo} />
       <Billboard ref={bubble} position={[0, 1.85, 0]} visible={false}>
         <mesh>
           <circleGeometry args={[0.2, 20]} />

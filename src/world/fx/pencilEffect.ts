@@ -13,6 +13,7 @@ uniform float uTime;
 uniform float uOutline;
 uniform float uHatch;
 uniform float uGrain;
+uniform float uTilt;
 
 float pcHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -48,8 +49,24 @@ float pcViewZ(vec2 uv) {
   return getViewZ(readDepth(uv));
 }
 
+// Miniature-diorama blur: 8 taps on a ring, strength grows toward the top and bottom edges.
+vec3 pcTilt(vec3 base, vec2 uv) {
+  float band = smoothstep(0.22, 0.5, abs(uv.y - 0.5));
+  float r = band * uTilt * 5.0;
+  if (r < 0.01) return base;
+  vec3 sum = base;
+  float wsum = 1.0;
+  for (int k = 0; k < 8; k++) {
+    float a = float(k) * 0.785398;
+    vec2 o = vec2(cos(a), sin(a)) * texelSize * r;
+    sum += texture2D(inputBuffer, uv + o).rgb;
+    wsum += 1.0;
+  }
+  return mix(base, sum / wsum, clamp(band * 1.4, 0.0, 1.0));
+}
+
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
-  vec3 col = inputColor.rgb;
+  vec3 col = pcTilt(inputColor.rgb, uv);
   float L = pcLum(col);
 
   // Resolution-independent stroke size (about 1 px at 720p, grows with the canvas).
@@ -133,6 +150,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   col = mix(vec3(pcLum(col)), col, 0.82);
   col = mix(col, floor(col * 12.0 + 0.5) / 12.0, 0.2);
 
+  // Pigment pools along edges (darker rim) and blacks are lifted to warm paper brown instead of pure dark.
+  col *= 1.0 - 0.1 * lumEdge * uOutline;
+  col = max(col, vec3(0.06, 0.05, 0.055));
+
   // Soft vignette.
   vec2 vc = (uv - 0.5) * vec2(1.0, 0.85);
   col *= 1.0 - 0.38 * smoothstep(0.30, 0.85, length(vc) * 1.5);
@@ -148,12 +169,14 @@ export interface PencilEffectOptions {
   hatch?: number
   /** Paper grain strength, 0..1. */
   grain?: number
+  /** Tilt-shift blur at the top and bottom of the screen, 0..1. */
+  tilt?: number
 }
 
 export class PencilEffect extends Effect {
   private readonly timeUniform: Uniform<number>
 
-  constructor({ outline = 0.85, hatch = 0.45, grain = 0.6 }: PencilEffectOptions = {}) {
+  constructor({ outline = 0.85, hatch = 0.45, grain = 0.6, tilt = 0.6 }: PencilEffectOptions = {}) {
     const uTime = new Uniform(0)
     super('PencilEffect', FRAGMENT, {
       attributes: EffectAttribute.DEPTH,
@@ -163,6 +186,7 @@ export class PencilEffect extends Effect {
         ['uOutline', new Uniform(outline)],
         ['uHatch', new Uniform(hatch)],
         ['uGrain', new Uniform(grain)],
+        ['uTilt', new Uniform(tilt)],
       ]),
     })
     this.timeUniform = uTime

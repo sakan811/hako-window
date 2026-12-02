@@ -31,7 +31,9 @@ const PATHS: Seg[] = [
   { ax: -23, az: 5, bx: -23, bz: 6.6, w: 1.4 },
   { ax: -5, az: 22, bx: -33, bz: 22, w: 2.0 }, // chalet street aisle
   { ax: -5, az: 30.5, bx: -22, bz: 30.5, w: 1.6 },
-  { ax: -22, az: 30.5, bx: -26, bz: 33.5, w: 1.4 }, // spur to the snowman
+  { ax: -22, az: 30.5, bx: -25, bz: 36, w: 1.4 }, // spur to the snowman
+  { ax: -25, az: 36.2, bx: -32.9, bz: 38, w: 1.4 }, // lane to the cottage door
+  { ax: -32.9, az: 38, bx: -32.9, bz: 36.8, w: 1.8 }, // doorstep
   { ax: -23, az: 5, bx: -29, bz: 2.5, w: 1.6 }, // spur to the carousel
   // east (Tokyo): Nakamise lane (pale gravel) to the shrine, tunnel lane, cocoa lane, alley, south plaza
   { ax: 5, az: -4.5, bx: 36, bz: -4.5, w: 3.2, color: P.stone },

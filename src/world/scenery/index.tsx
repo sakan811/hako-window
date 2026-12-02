@@ -14,6 +14,7 @@ import { YukitsuriPines } from './YukitsuriPines'
 import { BambooGroves } from './BambooGroves'
 import { TokyoTower } from './TokyoTower'
 import { GoldTrees } from './GoldTrees'
+import { Fireflies } from './Fireflies'
 
 export function Scenery() {
   return (
@@ -34,6 +35,7 @@ export function Scenery() {
       <GoldTrees />
       <Trees />
       <Boundary />
+      <Fireflies />
       <Snow />
     </group>
   )
