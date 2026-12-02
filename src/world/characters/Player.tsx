@@ -5,7 +5,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { newFollower, steerTarget } from '../core/nav'
 import { stick, typing } from '../core/input'
-import { resolveMovement, useWorld } from '../core/store'
+import { resolveMovement, useWorld, type Seat } from '../core/store'
 import { Character } from './Character'
 import { lerpAngle } from './angle'
 import { findNpc } from './npcData'
@@ -31,9 +31,12 @@ export function Player() {
   const yaw = useRef(Math.PI / 4)
   const sent = useRef<{ x: number; z: number } | null>(null)
   const nearId = useRef<string | null>(null)
+  const nearPrompt = useRef<string>('')
+  const lastSeat = useRef<Seat | null>(null)
   const movingRef = useRef(false)
   const [walking, setWalking] = useState(false)
   const emote = useWorld((s) => s.emote)
+  const seat = useWorld((s) => s.seat)
   const pov = useWorld((s) => s.pov)
 
   useEffect(() => {
@@ -66,7 +69,10 @@ export function Player() {
       else if (code === 'Digit2') w.setEmote(w.emote === 'dance' ? null : 'dance')
       else if (code === 'Digit3') w.setEmote(w.emote === 'sit' ? null : 'sit')
       if (INTERACT_KEYS.has(code)) {
-        if (w.nearbyNpc) {
+        if (w.seat) {
+          w.setSeat(null)
+          w.setEmote(null)
+        } else if (w.nearbyNpc) {
           const def = findNpc(w.nearbyNpc.id)
           if (def) {
             const n = w.markTalked(def.id)
@@ -172,25 +178,42 @@ export function Player() {
     }
 
     const p = pos.current
-    if (moving) {
-      const speed = held('ShiftLeft', 'ShiftRight') ? RUN_SPEED : WALK_SPEED
-      const next = resolveMovement(p.x + dx * speed * dt, p.z + dz * speed * dt, 0.4)
-      // click-to-move: give up when a collider or the map edge pins us (little real progress for ~1 s)
-      if (w.moveTarget) {
-        const step = Math.hypot(next.x - p.x, next.z - p.z)
-        stall.current = step < speed * dt * 0.3 ? stall.current + dt : 0
-        if (stall.current > 1) {
-          w.setMoveTarget(null)
-          stall.current = 0
-        }
-      } else stall.current = 0
-      p.x = next.x
-      p.z = next.z
-      yaw.current = lerpAngle(yaw.current, Math.atan2(dx, dz), 1 - Math.exp(-14 * dt))
+    let seatY = 0
+    const activeSeat = w.seat
+    if (activeSeat && w.emote === 'sit' && !moving) {
+      lastSeat.current = activeSeat
+      p.x = activeSeat.x
+      p.z = activeSeat.z
+      yaw.current = lerpAngle(yaw.current, activeSeat.rotY, 1 - Math.exp(-16 * dt))
+      seatY = activeSeat.y
       if (Math.abs(w.playerYaw - yaw.current) > 1e-3) w.setPlayerYaw(yaw.current)
+    } else {
+      if (lastSeat.current) {
+        p.x = lastSeat.current.exitX
+        p.z = lastSeat.current.exitZ
+        lastSeat.current = null
+        if (w.seat) w.setSeat(null)
+      }
+      if (moving) {
+        const speed = held('ShiftLeft', 'ShiftRight') ? RUN_SPEED : WALK_SPEED
+        const next = resolveMovement(p.x + dx * speed * dt, p.z + dz * speed * dt, 0.4)
+        // click-to-move: give up when a collider or the map edge pins us (little real progress for ~1 s)
+        if (w.moveTarget) {
+          const step = Math.hypot(next.x - p.x, next.z - p.z)
+          stall.current = step < speed * dt * 0.3 ? stall.current + dt : 0
+          if (stall.current > 1) {
+            w.setMoveTarget(null)
+            stall.current = 0
+          }
+        } else stall.current = 0
+        p.x = next.x
+        p.z = next.z
+        yaw.current = lerpAngle(yaw.current, Math.atan2(dx, dz), 1 - Math.exp(-14 * dt))
+        if (Math.abs(w.playerYaw - yaw.current) > 1e-3) w.setPlayerYaw(yaw.current)
+      }
     }
 
-    g.position.set(p.x, 0, p.z)
+    g.position.set(p.x, seatY, p.z)
     g.rotation.y = yaw.current
 
     if (movingRef.current !== moving) {
@@ -212,8 +235,12 @@ export function Player() {
         }
       }
     }
-    if (nearId.current !== bestId) {
+    if (bestId && w.seat && bestId.startsWith('bench-')) {
+      bestPrompt = 'stand up'
+    }
+    if (nearId.current !== bestId || nearPrompt.current !== bestPrompt) {
       nearId.current = bestId
+      nearPrompt.current = bestPrompt
       w.setNearbyInteract(bestId ? { id: bestId, prompt: bestPrompt } : null)
     }
 
@@ -231,11 +258,11 @@ export function Player() {
   return (
     <group ref={group} position={[LAYOUT.playerSpawn.x, 0, LAYOUT.playerSpawn.z]} visible={!pov}>
       {/* warm glowing ring + soft shadow so the player is easy to spot */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.006, 0]} visible={!seat}>
         <circleGeometry args={[0.46, 24]} />
         <meshBasicMaterial color={P.nightDeep} transparent opacity={0.3} depthWrite={false} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.012, 0]} visible={!seat}>
         <ringGeometry args={[0.42, 0.5, 32]} />
         <meshBasicMaterial color={P.goldLight} transparent opacity={0.75} depthWrite={false} toneMapped={false} />
       </mesh>

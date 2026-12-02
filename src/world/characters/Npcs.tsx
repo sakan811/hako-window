@@ -14,6 +14,7 @@ import { lerpAngle } from './angle'
 import { marketPhase } from '../core/phase'
 import { BARK_GLYPHS, setGlyph, useBubbleMaterial } from './Bubble'
 import { NPCS, type NpcDef, type NpcRoute, type Point } from './npcData'
+import { npcPoses } from './npcPoses'
 
 const NEAR_DIST = 2.2
 const FACE_DIST = 3.5
@@ -257,6 +258,15 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       g.rotation.y = yaw.current
     }
     registry.set(def.id, p)
+    const pose = npcPoses.get(def.id)
+    if (pose) {
+      pose.x = p.x
+      pose.z = p.z
+      pose.yaw = yaw.current
+      pose.moving = moving
+    } else {
+      npcPoses.set(def.id, { x: p.x, z: p.z, yaw: yaw.current, moving })
+    }
 
     if (walkingRef.current !== moving) {
       walkingRef.current = moving

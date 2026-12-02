@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
@@ -7,6 +7,7 @@ import { Collide } from '../props/parts'
 import { useFlicker } from './flicker'
 import { coneRadiusAt, faceted, instanced, rng, spiral, xf } from './util'
 import type { Tier } from './util'
+import { useWindUniforms, withWindSway } from './windSway'
 
 const BIG_TIERS: Tier[] = [
   { y: 0.8, h: 3.0, r: 2.2 },
@@ -204,7 +205,8 @@ function BareTree({ x, z, seed }: { x: number; z: number; seed: number }) {
  * Instanced, no colliders. The west ring skips the z range of the domed hall.
  */
 function BackdropPines() {
-  const { dark, light } = useMemo(() => {
+  useWindUniforms()
+  const { dark, light, mats } = useMemo(() => {
     const r = rng(777)
     const darkMs: THREE.Matrix4[] = []
     const lightMs: THREE.Matrix4[] = []
@@ -220,11 +222,21 @@ function BackdropPines() {
     }
     for (let x = -43; x <= 43; x += 1.7) add(x + (r() - 0.5) * 0.8, 42.3 + r() * 0.5) // south
     const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
+    const darkMat = withWindSway(pencil(P.pine), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
+    const lightMat = withWindSway(pencil(P.pineLight), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
     return {
-      dark: instanced(geo, pencil(P.pine), darkMs),
-      light: instanced(geo, pencil(P.pineLight), lightMs),
+      dark: instanced(geo, darkMat, darkMs),
+      light: instanced(geo, lightMat, lightMs),
+      mats: [darkMat, lightMat],
     }
   }, [])
+  useEffect(
+    () => () => {
+      dark.geometry.dispose()
+      mats.forEach((m) => m.dispose())
+    },
+    [dark, mats],
+  )
   return (
     <>
       <primitive object={dark} />

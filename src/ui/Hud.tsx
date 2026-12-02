@@ -14,6 +14,7 @@ export function Hud() {
   const advance = useWorld((s) => s.advanceDialogue)
   const choose = useWorld((s) => s.chooseDialogue)
   const interact = useWorld((s) => s.nearbyInteract)
+  const seat = useWorld((s) => s.seat)
   const photo = useWorld((s) => s.photo)
   const pov = useWorld((s) => s.pov)
   const setPov = useWorld((s) => s.setPov)
@@ -54,13 +55,19 @@ export function Hud() {
         </p>
       </div>
 
-      {nearby && !dialogue && (
+      {seat && !dialogue && (
+        <div className="hud-card hud-prompt">
+          Press <kbd>E</kbd> to stand up
+        </div>
+      )}
+
+      {nearby && !seat && !dialogue && (
         <div className="hud-card hud-prompt">
           Press <kbd>E</kbd> to talk to {nearby.name}
         </div>
       )}
 
-      {interact && !nearby && !dialogue && (
+      {interact && !nearby && !seat && !dialogue && (
         <div className="hud-card hud-prompt">
           Press <kbd>E</kbd> to {interact.prompt}
         </div>

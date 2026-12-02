@@ -1,8 +1,9 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
+import { motion } from '../core/motion'
 import { glow, pencil } from '../core/materials'
 import { instanced, rng, xf } from './util'
 
@@ -13,6 +14,87 @@ const SPAN = HALF * 2
 
 /** Wrap x into [-HALF, HALF] so glints drift across the visible river. */
 const wrap = (v: number) => ((((v + HALF) % SPAN) + SPAN) % SPAN) - HALF
+
+const WATER_VERT = /* glsl */ `
+uniform float uTime;
+uniform float uCalm;
+varying vec2 vUv;
+varying vec3 vWorld;
+#include <fog_pars_vertex>
+
+void main() {
+  vUv = uv;
+  vec3 pos = position;
+  float w = (sin(pos.x * 0.35 + uTime * 1.1) * 0.035 + cos(pos.y * 0.9 + uTime * 0.8) * 0.025) * uCalm;
+  pos.z += w;
+  vec4 wp = modelMatrix * vec4(pos, 1.0);
+  vWorld = wp.xyz;
+  vec4 mvPosition = viewMatrix * wp;
+  gl_Position = projectionMatrix * mvPosition;
+  #include <fog_vertex>
+}
+`
+
+const WATER_FRAG = /* glsl */ `
+uniform float uTime;
+uniform vec3 uDeepColor;
+uniform vec3 uShallowColor;
+uniform vec3 uFoamColor;
+uniform vec3 uWarmGlow;
+uniform float uBridgeX0;
+uniform float uBridgeX1;
+varying vec2 vUv;
+varying vec3 vWorld;
+#include <fog_pars_fragment>
+
+float wHash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+}
+
+float wNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(wHash(i), wHash(i + vec2(1.0, 0.0)), u.x),
+    mix(wHash(i + vec2(0.0, 1.0)), wHash(i + vec2(1.0, 1.0)), u.x),
+    u.y
+  );
+}
+
+void main() {
+  // Dual-scrolling stylized caustic ripples
+  vec2 p1 = vWorld.xz * vec2(0.55, 0.85) + vec2(uTime * 0.14, uTime * 0.05);
+  vec2 p2 = vWorld.xz * vec2(0.85, 0.55) - vec2(uTime * 0.09, -uTime * 0.07);
+  float c1 = wNoise(p1);
+  float c2 = wNoise(p2);
+  float caustic = (c1 + c2) * 0.5;
+
+  // Stepped toon bands for the colored-pencil water look
+  float band1 = smoothstep(0.46, 0.52, caustic);
+  float band2 = smoothstep(0.68, 0.73, caustic);
+  vec3 col = mix(uDeepColor, uShallowColor, band1 * 0.65 + band2 * 0.35);
+
+  // Crisp shoreline foam along both banks and around the bridge piers
+  float edgeDist = min(vUv.y, 1.0 - vUv.y);
+  float pierDist = min(abs(vWorld.x - uBridgeX0), abs(vWorld.x - uBridgeX1));
+  float shoreMask = 1.0 - smoothstep(0.02, 0.11, edgeDist);
+  float pierMask = (1.0 - smoothstep(0.45, 1.15, pierDist)) * smoothstep(0.05, 0.2, edgeDist);
+  float foamNoise = wNoise(vWorld.xz * 1.4 + vec2(uTime * 0.25, 0.0));
+  float foam = step(0.42, max(shoreMask, pierMask * 0.85) + foamNoise * 0.38 - 0.15);
+  col = mix(col, uFoamColor, foam * 0.55);
+
+  // Shimmering warm lantern & bridge reflection columns
+  float bridgeRefl = exp(-pow(pierDist * 0.45, 2.0)) * (0.4 + 0.6 * sin(vWorld.z * 3.5 + uTime * 2.2 + c1 * 4.0));
+  float lampGrid = exp(-pow((fract((vWorld.x + 3.0) / 8.0) - 0.5) * 4.2, 2.0));
+  float southBank = smoothstep(0.35, 0.0, vUv.y);
+  float warmShimmer = (bridgeRefl * 0.55 + lampGrid * southBank * 0.65) * smoothstep(0.35, 0.75, c1);
+  col += uWarmGlow * warmShimmer * 0.28;
+
+  gl_FragColor = vec4(col, 1.0);
+  #include <fog_fragment>
+}
+`
 
 interface GlintSeed {
   x: number
@@ -51,13 +133,32 @@ function Glints({ color, count, seed, z }: { color: string; count: number; seed:
   return <instancedMesh ref={ref} args={[streakGeo, material, count]} />
 }
 
-/** Water strip with a gently rippling surface, glints, stone embankment and railing. */
+/** Water strip with GPU-animated toon waves, shoreline foam, reflections, glints, stone embankment and railing. */
 export function River() {
   const { z, width, length } = LAYOUT.river
   const embZ = LAYOUT.embankmentZ - 0.2
 
   const waterGeo = useMemo(() => new THREE.PlaneGeometry(length, width, 80, 8), [length, width])
-  const waterRef = useRef<THREE.Mesh>(null)
+  const waterMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: {
+          ...THREE.UniformsLib.fog,
+          uTime: { value: 0 },
+          uCalm: { value: 1 },
+          uDeepColor: { value: new THREE.Color(P.water) },
+          uShallowColor: { value: new THREE.Color(P.waterLight) },
+          uFoamColor: { value: new THREE.Color(P.snow) },
+          uWarmGlow: { value: new THREE.Color(P.warmLight) },
+          uBridgeX0: { value: LAYOUT.bridge.towerXs[0] },
+          uBridgeX1: { value: LAYOUT.bridge.towerXs[1] },
+        },
+        vertexShader: WATER_VERT,
+        fragmentShader: WATER_FRAG,
+        fog: true,
+      }),
+    [],
+  )
 
   const railing = useMemo(() => {
     const ms: THREE.Matrix4[] = []
@@ -69,24 +170,27 @@ export function River() {
   const wallGeo = useMemo(() => new THREE.BoxGeometry(SPAN, 1.4, 0.5), [])
   const copingGeo = useMemo(() => new THREE.BoxGeometry(SPAN + 0.2, 0.14, 0.72), [])
 
+  const uniformsRef = useRef(waterMat.uniforms)
+
+  useEffect(
+    () => () => {
+      waterGeo.dispose()
+      waterMat.dispose()
+      railGeo.dispose()
+      wallGeo.dispose()
+      copingGeo.dispose()
+    },
+    [waterGeo, waterMat, railGeo, wallGeo, copingGeo],
+  )
+
   useFrame(({ clock }) => {
-    const geo = waterRef.current?.geometry
-    if (!geo) return
-    const t = clock.elapsedTime
-    const attr = geo.getAttribute('position') as THREE.BufferAttribute
-    // Plane is rotated flat, so local z is world up.
-    for (let i = 0; i < attr.count; i++) {
-      const x = attr.getX(i)
-      const y = attr.getY(i)
-      attr.setZ(i, Math.sin(x * 0.35 + t * 1.1) * 0.03 + Math.cos(y * 0.9 + t * 0.8) * 0.02)
-    }
-    attr.needsUpdate = true
-    geo.computeVertexNormals()
+    uniformsRef.current.uTime!.value = clock.elapsedTime
+    uniformsRef.current.uCalm!.value = motion.reduced ? 0.25 : 1
   })
 
   return (
     <group>
-      <mesh ref={waterRef} geometry={waterGeo} material={pencil(P.water, { emissive: P.waterLight, emissiveIntensity: 0.18 })} rotation={[-Math.PI / 2, 0, 0]} position={[0, WATER_Y, z]} receiveShadow />
+      <mesh geometry={waterGeo} material={waterMat} rotation={[-Math.PI / 2, 0, 0]} position={[0, WATER_Y, z]} />
       <Glints color={P.goldLight} count={18} seed={314} z={z} />
       <Glints color={P.coolLight} count={18} seed={315} z={z} />
 

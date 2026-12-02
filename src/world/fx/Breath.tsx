@@ -3,12 +3,15 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useWorld } from '../core/store'
 import { gust } from '../core/wind'
+import { npcPoses } from '../characters/npcPoses'
 
-const MAX = 24
+const MAX = 48
 const LIFE = 1.4
 const EVERY = 2.4
+const NPC_EVERY = 3.2
+const NPC_RANGE = 16
 
-/** Soft white breath puffs in the cold air while the player stands still (and when pausing to talk). */
+/** Soft white breath puffs in the cold air while the player or nearby NPCs stand still. */
 export function Breath() {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const st = useRef({
@@ -18,6 +21,7 @@ export function Breath() {
     z: new Float32Array(MAX),
     next: 0,
     lastSpawn: 0,
+    lastNpcSpawn: new Map<string, number>(),
     last: { x: 0, z: 0 },
     yaw: Math.PI / 4,
   })
@@ -60,6 +64,24 @@ export function Breath() {
       s.y[i] = 1.0
       s.z[i] = player.z + Math.cos(s.yaw) * 0.3
       s.born[i] = t
+    }
+    if (!photo) {
+      let idx = 0
+      for (const [id, pose] of npcPoses) {
+        idx++
+        if (pose.moving) continue
+        if (Math.hypot(pose.x - player.x, pose.z - player.z) > NPC_RANGE) continue
+        const last = s.lastNpcSpawn.get(id) ?? -1e9 + (idx * 0.53) % NPC_EVERY
+        if (t - last > NPC_EVERY) {
+          s.lastNpcSpawn.set(id, t + ((idx * 0.37) % 0.9))
+          const i = s.next
+          s.next = (i + 1) % MAX
+          s.x[i] = pose.x + Math.sin(pose.yaw) * 0.28
+          s.y[i] = 0.96
+          s.z[i] = pose.z + Math.cos(pose.yaw) * 0.28
+          s.born[i] = t
+        }
+      }
     }
     const g = gust(t)
     for (let i = 0; i < MAX; i++) {

@@ -1,0 +1,133 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { LAYOUT } from '../core/layout'
+import { motion } from '../core/motion'
+import { P } from '../core/palette'
+
+interface PoolDef {
+  x: number
+  z: number
+  r: number
+  color: string
+  strength: number
+  phase: number
+}
+
+function makePoolTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, 'rgba(255,255,255,1)')
+    g.addColorStop(0.4, 'rgba(255,255,255,0.45)')
+    g.addColorStop(0.75, 'rgba(255,255,255,0.1)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 64, 64)
+  }
+  return new THREE.CanvasTexture(canvas)
+}
+
+/**
+ * Soft additive ground light pools under lamps, lanterns, stalls and festive trees.
+ * Gives the night market warm-vs-cool contrast without extra real pointLights.
+ */
+export function LightPools() {
+  const meshRef = useRef<THREE.InstancedMesh>(null)
+
+  const { pools, baseColors, geometry, texture } = useMemo(() => {
+    const list: PoolDef[] = []
+    const add = (x: number, z: number, r: number, color: string, strength: number) => {
+      list.push({ x, z, r, color, strength, phase: (x * 0.73 + z * 1.19) % 6.283 })
+    }
+
+    for (const l of LAYOUT.riversideLamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const l of LAYOUT.hallwayLamps) add(l.x, l.z, 3.2, P.warmLight, 0.24)
+    for (const l of LAYOUT.streetLamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const l of LAYOUT.pathLanterns) add(l.x, l.z, 2.1, P.warmLight, 0.22)
+    for (const l of LAYOUT.stoneLanterns) add(l.x, l.z, 2.3, P.warmLight, 0.2)
+
+    for (const s of LAYOUT.marketStalls) {
+      add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    }
+    for (const y of LAYOUT.yatai) {
+      add(y.x + Math.sin(y.rotY) * 1.4, y.z + Math.cos(y.rotY) * 1.4, 2.3, P.ember, 0.19)
+    }
+    for (const iz of LAYOUT.izakayas) {
+      add(iz.x + Math.sin(iz.rotY) * 1.6, iz.z + Math.cos(iz.rotY) * 1.6, 2.6, P.ember, 0.2)
+    }
+
+    add(LAYOUT.bigTree.x, LAYOUT.bigTree.z, 5.4, P.goldLight, 0.22)
+    add(LAYOUT.lightTree.x, LAYOUT.lightTree.z, 4.0, P.goldLight, 0.2)
+    add(LAYOUT.cocoaHut.x + 1.2, LAYOUT.cocoaHut.z + 1.2, 3.0, P.warmLight, 0.24)
+    add(LAYOUT.pub.x + 3.2, LAYOUT.pub.z, 3.6, P.warmLight, 0.24)
+    add(LAYOUT.shrine.x, LAYOUT.shrine.z + 2.8, 3.8, P.warmLight, 0.22)
+    add(LAYOUT.konbini.x, LAYOUT.konbini.z + 2.8, 3.6, P.coolLight, 0.2)
+    add(LAYOUT.warmingHut.x, LAYOUT.warmingHut.z + 2.0, 2.8, P.ember, 0.22)
+
+    const baseColors = list.map((p) => new THREE.Color(p.color).multiplyScalar(p.strength))
+    const geometry = new THREE.PlaneGeometry(1, 1)
+    geometry.rotateX(-Math.PI / 2)
+    const texture = makePoolTexture()
+
+    return { pools: list, baseColors, geometry, texture }
+  }, [])
+
+  const col = useMemo(() => new THREE.Color(), [])
+
+  useEffect(() => {
+    const mesh = meshRef.current
+    if (!mesh) return
+    const m = new THREE.Matrix4()
+    const pos = new THREE.Vector3()
+    const quat = new THREE.Quaternion()
+    const scale = new THREE.Vector3()
+    pools.forEach((p, i) => {
+      pos.set(p.x, 0.018, p.z)
+      scale.set(p.r * 2, 1, p.r * 2)
+      m.compose(pos, quat, scale)
+      mesh.setMatrixAt(i, m)
+      mesh.setColorAt(i, baseColors[i] ?? col)
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  }, [pools, baseColors, col])
+
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      texture.dispose()
+    },
+    [geometry, texture],
+  )
+
+  useFrame(({ clock }) => {
+    const mesh = meshRef.current
+    if (!mesh || motion.reduced) return
+    const t = clock.elapsedTime
+    for (let i = 0; i < pools.length; i++) {
+      const p = pools[i]
+      const b = baseColors[i]
+      if (!p || !b) continue
+      const flicker = 0.92 + 0.08 * Math.sin(t * 2.4 + p.phase) * Math.cos(t * 1.1 + p.phase * 1.7)
+      col.copy(b).multiplyScalar(flicker)
+      mesh.setColorAt(i, col)
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+  })
+
+  return (
+    <instancedMesh ref={meshRef} args={[geometry, undefined, pools.length]} frustumCulled={false} renderOrder={1}>
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        toneMapped={false}
+      />
+    </instancedMesh>
+  )
+}

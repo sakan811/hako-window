@@ -131,9 +131,19 @@ export function Interactables() {
       if (notes) chime(notes)
     })
 
-    LAYOUT.hallwayBenches.forEach((b, i) =>
-      add(`bench-${i}`, b.x, b.z, 1.6, 'sit down', () => setEmote('sit')),
-    )
+    LAYOUT.hallwayBenches.forEach((b, i) => {
+      const [sx, sz] = localToWorld(b.x, b.z, b.rotY, 0, 0.08)
+      const [ex, ez] = localToWorld(b.x, b.z, b.rotY, 0, 1.0)
+      add(`bench-${i}`, b.x, b.z, 1.8, 'sit down', () => {
+        const s = useWorld.getState()
+        if (s.seat) {
+          s.setSeat(null)
+          s.setEmote(null)
+        } else {
+          s.setSeat({ x: sx, y: 0.44, z: sz, rotY: b.rotY, exitX: ex, exitZ: ez })
+        }
+      })
+    })
 
     const pen = LAYOUT.reindeerPen
     REINDEER_OFFSETS.forEach(([ox, oz], i) => {
