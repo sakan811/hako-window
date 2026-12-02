@@ -4,7 +4,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { instanced, xf } from '../scenery/util'
-import { Collide, boxGeo, starGeometry } from './parts'
+import { Collide, archCurve, boxGeo, starGeometry } from './parts'
 
 // Arches every 1.2 m along x; the two end arches are taller and carry a gold star.
 const ARCH_STEP = 1.2
@@ -18,15 +18,6 @@ const POST_OFFSET = 2.9
 const BULB_COLORS = [P.warmLight, P.coolLight, P.goldLight] as const
 /** Angles (from +y, in radians) of the three longitudinal wires: crown and both shoulders. */
 const WIRE_ANGLES = [Math.PI / 2, Math.PI / 2 - 0.75, Math.PI / 2 + 0.75] as const
-
-/** Half-ellipse in the YZ plane centred on z = 0: feet at z = ±width/2, crown at y = height. */
-function archCurve(width: number, height: number): THREE.CatmullRomCurve3 {
-  const pts = Array.from({ length: 25 }, (_, i) => {
-    const a = (Math.PI * i) / 24
-    return new THREE.Vector3(0, Math.sin(a) * height, -Math.cos(a) * (width / 2))
-  })
-  return new THREE.CatmullRomCurve3(pts)
-}
 
 /** Walk-through tunnel of glowing iron arches along x at LAYOUT.illuminationTunnel.z. The centre stays clear. */
 export function IlluminationTunnel() {

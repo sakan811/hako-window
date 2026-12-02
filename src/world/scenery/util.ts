@@ -44,6 +44,7 @@ export function instanced(
   material: THREE.Material,
   matrices: THREE.Matrix4[],
   colors?: string[],
+  castShadow = false,
 ): THREE.InstancedMesh {
   const im = new THREE.InstancedMesh(geo, material, Math.max(1, matrices.length))
   im.count = matrices.length
@@ -51,6 +52,7 @@ export function instanced(
   if (colors) colors.forEach((c, i) => im.setColorAt(i, new THREE.Color(c)))
   im.instanceMatrix.needsUpdate = true
   if (im.instanceColor) im.instanceColor.needsUpdate = true
+  im.castShadow = castShadow
   return im
 }
 
