@@ -73,7 +73,7 @@ export const LAYOUT = {
   statue: { x: 0, z: 7 },
   lightTree: { x: 0, z: 18, height: 9 },
   // benches line both kerbs, facing across the hallway (rotY π/2 faces +x, -π/2 faces -x)
-  hallwayBenches: [6, 12, 18, 24, 30].flatMap((z) => [
+  hallwayBenches: [0.5, 15.5, 26.2].flatMap((z) => [
     { x: -4.0, z, rotY: Math.PI / 2 },
     { x: 4.0, z, rotY: -Math.PI / 2 },
   ]),
@@ -86,8 +86,8 @@ export const LAYOUT = {
   ],
   hallTrees: [-6, -4.5, 4.5, 6].map((x) => ({ x, z: 37 })),
   flowerbeds: [
-    { x: -2.6, z: 11 },
-    { x: 2.6, z: 11 },
+    { x: -2.0, z: 11 },
+    { x: 2.0, z: 11 },
     { x: -2.8, z: 26 },
     { x: 2.8, z: 26 },
     { x: -21, z: 34 },
@@ -195,7 +195,7 @@ export const LAYOUT = {
   cocoaHut: { x: 14.5, z: 2.5, rotY: Math.PI / 4 },
   standingTables: [
     { x: 17.4, z: 1.2 },
-    { x: 17.2, z: 4.4 },
+    { x: 17.2, z: 6.6 },
   ],
   // star-flyer swing tower ride (collider radius ~2.5 at the base)
   starFlyer: { x: 34, z: 9.5, height: 12 },
@@ -214,8 +214,8 @@ export const LAYOUT = {
   bareTrees: [
     { x: -9.4, z: 5.2 },
     { x: -9.2, z: 29.5 },
-    { x: 9.4, z: 8 },
-    { x: 9.2, z: 29 },
+    { x: 9.6, z: 6 },
+    { x: 8.2, z: 26.5 },
   ],
   // the open edges are lined with a low fence; extra trees sit just inside it
   perimeterTrees: [
