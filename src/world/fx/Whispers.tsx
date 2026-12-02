@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { P } from '../core/palette'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
@@ -53,8 +54,8 @@ export function Whispers() {
         whiteSpace: 'nowrap',
         fontFamily: "'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif",
         fontSize: '17px',
-        color: '#f2e6cf',
-        textShadow: '0 1px 3px rgba(20,22,40,0.9)',
+        color: P.cream,
+        textShadow: `0 1px 3px ${P.nightDeep}`,
         fontStyle: 'italic',
       })
       root.appendChild(el)

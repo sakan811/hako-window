@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
@@ -45,6 +45,13 @@ export function Fireflies() {
   }, [])
 
   const base = useMemo(() => new THREE.Color(P.goldLight), [])
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      material.dispose()
+    },
+    [geometry, material],
+  )
 
   useFrame(({ clock }) => {
     const t = clock.elapsedTime

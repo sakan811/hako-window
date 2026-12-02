@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { P } from './world/core/palette'
 import { Scenery } from './world/scenery'
 import { Props } from './world/props'
@@ -21,10 +21,18 @@ export default function App() {
   // adaptive quality: PerformanceMonitor scales resolution and drops MSAA when the frame rate sags
   const [dpr, setDpr] = useState(1.5)
   const [msaa, setMsaa] = useState(4)
+  // stop rendering while the tab is hidden (the clock then resumes without a catch-up burst)
+  const [hidden, setHidden] = useState(() => document.hidden)
+  useEffect(() => {
+    const on = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', on)
+    return () => document.removeEventListener('visibilitychange', on)
+  }, [])
   return (
     <>
       <Canvas
         shadows
+        frameloop={hidden ? 'never' : 'always'}
         dpr={dpr}
         orthographic
         camera={{ zoom: 38, position: [20, 20, 20], near: 0.1, far: 300 }}

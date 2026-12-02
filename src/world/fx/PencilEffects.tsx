@@ -3,7 +3,7 @@ import { Bloom, EffectComposer } from '@react-three/postprocessing'
 import { PencilEffect } from './pencilEffect'
 
 /** React wrapper for PencilEffect. The effect instance is created once per mount. */
-export const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_props, ref) {
+const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_props, ref) {
   const effect = useMemo(() => new PencilEffect(), [])
   useImperativeHandle(ref, () => effect, [effect])
   useEffect(() => () => effect.dispose(), [effect])

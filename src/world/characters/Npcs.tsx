@@ -1,9 +1,12 @@
 import { Fragment, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
+import { BoxGeometry, CircleGeometry } from 'three'
 import type { Group } from 'three'
 import { P } from '../core/palette'
+import { glow } from '../core/materials'
 import { resolveMovement, useWorld } from '../core/store'
+import { newFollower, steerTarget, type Follower } from '../core/nav'
 import { useCollider } from '../core/useCollider'
 import { Character } from './Character'
 import { lerpAngle } from './angle'
@@ -20,6 +23,69 @@ const HEAD_DIST = 6
 
 /** Live NPC positions, keyed by id, written by each Speaker every frame. */
 type Registry = Map<string, Point>
+
+// the "!" prompt bubble: shared geometry and cached materials instead of fresh ones per NPC
+const BUBBLE_DISC = new CircleGeometry(0.2, 20)
+const BUBBLE_BAR = new BoxGeometry(0.07, 0.2, 0.01)
+const BUBBLE_DOT = new CircleGeometry(0.04, 12)
+const CREAM = glow(P.cream, 1)
+const RED = glow(P.redDeep, 1)
+
+const SEP_DIST = 1.1
+/** Result of the last `walkStep`, read by the caller straight after (module scratch, no per-frame allocation). */
+const stepOut = { moving: false, yaw: 0 }
+
+/**
+ * Move `p` one step toward (tx, tz) along a path around colliders, nudged away from nearby NPCs so walkers do not
+ * stack. Returns true when the goal is reached, unreachable, or the NPC has been pinned for ~1.5 s.
+ */
+function walkStep(
+  p: Point,
+  f: Follower,
+  stall: { current: number },
+  tx: number,
+  tz: number,
+  speed: number,
+  dt: number,
+  registry: Registry,
+  selfId: string,
+): boolean {
+  stepOut.moving = false
+  const wp = steerTarget(f, p.x, p.z, tx, tz, 0.08)
+  if (!wp) return true
+  const ex = wp.x - p.x
+  const ez = wp.z - p.z
+  const dist = Math.hypot(ex, ez)
+  if (dist < 1e-4) return true
+  const step = Math.min(dist, speed * dt)
+  let vx = (ex / dist) * step
+  let vz = (ez / dist) * step
+  for (const [id, q] of registry) {
+    if (id === selfId) continue
+    const dx = p.x - q.x
+    const dz = p.z - q.z
+    const d2 = dx * dx + dz * dz
+    if (d2 < SEP_DIST * SEP_DIST && d2 > 1e-6) {
+      const d = Math.sqrt(d2)
+      const k = (1 - d / SEP_DIST) * speed * dt * 0.8
+      vx += (dx / d) * k
+      vz += (dz / d) * k
+    }
+  }
+  const next = resolveMovement(p.x + vx, p.z + vz, 0.4)
+  // pinned by a collider for ~1.5 s: give up on this waypoint instead of walking in place forever
+  const moved = Math.hypot(next.x - p.x, next.z - p.z)
+  stall.current = moved < step * 0.3 ? stall.current + dt : 0
+  if (stall.current > 1.5) {
+    stall.current = 0
+    return true
+  }
+  p.x = next.x
+  p.z = next.z
+  stepOut.moving = true
+  stepOut.yaw = Math.atan2(ex, ez)
+  return false
+}
 
 function IdleCollider({ x, z }: { x: number; z: number }) {
   useCollider(x, z, 0.4)
@@ -55,6 +121,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const yaw = useRef(def.route.kind === 'idle' ? def.route.rotY : 0)
   const pointIdx = useRef(0)
   const stall = useRef(0)
+  const follower = useRef(newFollower())
   const pause = useRef(0)
   const walkingRef = useRef(false)
   const [walking, setWalking] = useState(false)
@@ -102,36 +169,24 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
 
     let moving = false
     let moveYaw: number | null = null
-    const walkTo = (tx: number, tz: number, speed: number): boolean => {
-      const ex = tx - p.x
-      const ez = tz - p.z
-      const dist = Math.hypot(ex, ez)
-      if (dist < 0.08) return true
-      const step = Math.min(dist, speed * dt)
-      const next = resolveMovement(p.x + (ex / dist) * step, p.z + (ez / dist) * step, 0.4)
-      // pinned by a collider for ~1.5 s: give up on this waypoint instead of walking in place forever
-      const moved = Math.hypot(next.x - p.x, next.z - p.z)
-      stall.current = moved < step * 0.3 ? stall.current + dt : 0
-      if (stall.current > 1.5) {
-        stall.current = 0
-        return true
-      }
-      p.x = next.x
-      p.z = next.z
-      moving = true
-      moveYaw = Math.atan2(ex, ez)
-      return false
-    }
     if (!near && !talking && !greeting) {
       if (route.kind === 'wander') {
         if (pause.current > 0) {
           pause.current -= dt
-        } else if (walkTo(route.points[pointIdx.current].x, route.points[pointIdx.current].z, route.speed)) {
-          pointIdx.current = (pointIdx.current + 1) % route.points.length
-          pause.current = 1 + Math.random() * 2
+          stepOut.moving = false
+        } else {
+          const pt = route.points[pointIdx.current]
+          if (walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id)) {
+            pointIdx.current = (pointIdx.current + 1) % route.points.length
+            pause.current = 1 + Math.random() * 2
+          }
         }
       } else if (def.schedule) {
-        walkTo(route.x, route.z, 0.9) // scheduled idle spot: stroll there, then stand
+        walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id) // scheduled idle spot: stroll there, then stand
+      }
+      if (stepOut.moving) {
+        moving = true
+        moveYaw = stepOut.yaw
       }
     }
 
@@ -208,18 +263,9 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
         </mesh>
       </Billboard>
       <Billboard ref={bubble} position={[0, 1.85, 0]} visible={false}>
-        <mesh>
-          <circleGeometry args={[0.2, 20]} />
-          <meshBasicMaterial color={P.cream} toneMapped={false} />
-        </mesh>
-        <mesh position={[0, 0.03, 0.002]}>
-          <boxGeometry args={[0.07, 0.2, 0.01]} />
-          <meshBasicMaterial color={P.redDeep} />
-        </mesh>
-        <mesh position={[0, -0.11, 0.003]}>
-          <circleGeometry args={[0.04, 12]} />
-          <meshBasicMaterial color={P.redDeep} />
-        </mesh>
+        <mesh geometry={BUBBLE_DISC} material={CREAM} />
+        <mesh position={[0, 0.03, 0.002]} geometry={BUBBLE_BAR} material={RED} />
+        <mesh position={[0, -0.11, 0.003]} geometry={BUBBLE_DOT} material={RED} />
       </Billboard>
       {def.route.kind === 'idle' && !def.schedule && <IdleCollider x={def.route.x} z={def.route.z} />}
     </group>
