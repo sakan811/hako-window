@@ -94,6 +94,18 @@ export function updateAmbience(playerX: number, crowd: number, gust = 0): void {
   engine.murmurGain.gain.setTargetAtTime(0.03 + 0.06 * crowd, t, 0.4)
 }
 
+const stepBuffers: { thump: AudioBuffer[]; crunch: AudioBuffer[] } = { thump: [], crunch: [] }
+
+/** Footstep noise is generated once (3 variants each) and reused with varying pitch, not rebuilt per step. */
+function stepBuffer(ctx: AudioContext, kind: 'thump' | 'crunch'): AudioBuffer {
+  const list = stepBuffers[kind]
+  if (list.length === 0 || list[0].sampleRate !== ctx.sampleRate) {
+    list.length = 0
+    for (let i = 0; i < 3; i++) list.push(noiseBuffer(ctx, kind === 'thump' ? 0.3 : 0.2))
+  }
+  return list[Math.floor(Math.random() * list.length)]
+}
+
 /** A soft snow footstep: a low thump plus a few brief high crunch bursts. Alternates pitch left/right. */
 export function footstep(): void {
   if (!engine || muted) return
@@ -102,7 +114,7 @@ export function footstep(): void {
   stepSide = -stepSide
   const pitch = 1 + 0.06 * stepSide
   const src = ctx.createBufferSource()
-  src.buffer = noiseBuffer(ctx, 0.3)
+  src.buffer = stepBuffer(ctx, 'thump')
   src.playbackRate.value = pitch
   // thump
   const low = ctx.createBiquadFilter()
@@ -115,7 +127,7 @@ export function footstep(): void {
   src.connect(low).connect(lowGain).connect(master)
   // crunch: two or three short bandpassed bursts
   const crunch = ctx.createBufferSource()
-  crunch.buffer = noiseBuffer(ctx, 0.2)
+  crunch.buffer = stepBuffer(ctx, 'crunch')
   const band = ctx.createBiquadFilter()
   band.type = 'bandpass'
   band.frequency.value = (2500 + Math.random() * 2500) * pitch

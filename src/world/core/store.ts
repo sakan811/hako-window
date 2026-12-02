@@ -52,7 +52,7 @@ type WorldState = {
   setMuted: (m: boolean) => void
 
   dialogue: Dialogue | null
-  /** How many times the player has talked to each NPC this visit (id -> count). */
+  /** How many times the player has talked to each NPC this session (id -> count). */
   talked: Record<string, number>
   /** Returns the previous count and increments it. */
   markTalked: (id: string) => number
@@ -98,7 +98,7 @@ export const useWorld = create<WorldState>((set, get) => ({
   setEmote: (e) => set({ emote: e }),
 
   photo: false,
-  setPhoto: (p) => set({ photo: p }),
+  setPhoto: (p) => set(p ? { photo: true, moveTarget: null } : { photo: false }),
 
   moveTarget: null,
   setMoveTarget: (t) => set({ moveTarget: t }),
@@ -113,7 +113,7 @@ export const useWorld = create<WorldState>((set, get) => ({
     set((s) => ({ talked: { ...s.talked, [id]: n + 1 } }))
     return n
   },
-  openDialogue: (speaker, lines, choices) => set({ dialogue: { speaker, lines, index: 0, choices } }),
+  openDialogue: (speaker, lines, choices) => set({ dialogue: { speaker, lines, index: 0, choices }, moveTarget: null }),
   flags: {},
   chooseDialogue: (i) =>
     set((s) => {
@@ -158,14 +158,33 @@ export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number;
       const dz = z - c.z
       const min = c.r + selfR
       const d2 = dx * dx + dz * dz
-      if (d2 < min * min && d2 > 1e-6) {
-        const d = Math.sqrt(d2)
-        x = c.x + (dx / d) * min
-        z = c.z + (dz / d) * min
+      if (d2 < min * min) {
+        if (d2 > 1e-6) {
+          const d = Math.sqrt(d2)
+          x = c.x + (dx / d) * min
+          z = c.z + (dz / d) * min
+        } else {
+          x = c.x + min // dead centre: pick a fixed direction
+        }
         moved = true
       }
     }
     if (!moved) break
+  }
+  // clamp, then push out once more so an edge clamp cannot leave us inside an edge collider
+  const c0 = clampToWorld(x, z)
+  x = c0.x
+  z = c0.z
+  for (const c of list) {
+    const dx = x - c.x
+    const dz = z - c.z
+    const min = c.r + selfR
+    const d2 = dx * dx + dz * dz
+    if (d2 < min * min && d2 > 1e-6) {
+      const d = Math.sqrt(d2)
+      x = c.x + (dx / d) * min
+      z = c.z + (dz / d) * min
+    }
   }
   return clampToWorld(x, z)
 }

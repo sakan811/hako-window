@@ -54,6 +54,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const pos = useRef<Point>({ x: start.x, z: start.z })
   const yaw = useRef(def.route.kind === 'idle' ? def.route.rotY : 0)
   const pointIdx = useRef(0)
+  const stall = useRef(0)
   const pause = useRef(0)
   const walkingRef = useRef(false)
   const [walking, setWalking] = useState(false)
@@ -108,6 +109,13 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       if (dist < 0.08) return true
       const step = Math.min(dist, speed * dt)
       const next = resolveMovement(p.x + (ex / dist) * step, p.z + (ez / dist) * step, 0.4)
+      // pinned by a collider for ~1.5 s: give up on this waypoint instead of walking in place forever
+      const moved = Math.hypot(next.x - p.x, next.z - p.z)
+      stall.current = moved < step * 0.3 ? stall.current + dt : 0
+      if (stall.current > 1.5) {
+        stall.current = 0
+        return true
+      }
       p.x = next.x
       p.z = next.z
       moving = true

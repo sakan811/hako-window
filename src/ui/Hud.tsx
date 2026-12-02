@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
 import { useWorld } from '../world/core/store'
+import { typing } from '../world/core/input'
 import { Joystick } from './Joystick'
 import './Hud.css'
 
@@ -71,6 +72,16 @@ function DialogueBox({
   const [shown, setShown] = useState(0)
   const done = shown >= text.length
 
+  // let the E/Space/Enter handler finish the line first instead of skipping it unseen
+  useEffect(() => {
+    typing.done = done
+    typing.finish = () => setShown(text.length)
+    return () => {
+      typing.done = true
+      typing.finish = null
+    }
+  }, [done, text])
+
   useEffect(() => {
     if (done) return
     // a soft blip per letter (not for spaces), pitched per speaker
@@ -101,7 +112,7 @@ function DialogueBox({
     {done && choices && (
       <div className="hud-choices">
         {choices.map((c, i) => (
-          <button key={c.label} type="button" className="hud-card hud-choice" onClick={() => onChoose(i)}>
+          <button key={i} type="button" className="hud-card hud-choice" onClick={() => onChoose(i)}>
             <kbd>{i + 1}</kbd> {c.label}
           </button>
         ))}
