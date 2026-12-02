@@ -127,9 +127,23 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float dark1 = 1.0 - smoothstep(0.03, 0.16, L);
   float dark2 = 1.0 - smoothstep(0.01, 0.07, L);
 
-  float across1 = r0.y / spacing;
+  // Stroke direction: where a wider-scale luminance gradient exists (near lit edges) the strokes follow the
+  // contour, like a hand shading along a form; elsewhere they keep the default angle.
+  vec2 wd = d * 5.0;
+  vec2 g2 = vec2(
+    pcLum(texture2D(inputBuffer, c + vec2(wd.x, 0.0)).rgb) - pcLum(texture2D(inputBuffer, c - vec2(wd.x, 0.0)).rgb),
+    pcLum(texture2D(inputBuffer, c + vec2(0.0, wd.y)).rgb) - pcLum(texture2D(inputBuffer, c - vec2(0.0, wd.y)).rgb)
+  );
+  float gm = length(g2);
+  vec2 t0 = vec2(0.8192, 0.5736);
+  vec2 tang = gm > 1e-4 ? vec2(-g2.y, g2.x) / gm : t0;
+  tang *= sign(dot(tang, t0) + 1e-5);
+  vec2 sd = normalize(mix(t0, tang, smoothstep(0.03, 0.2, gm) * 0.8));
+  vec2 rd = vec2(dot(frag, sd), dot(frag, vec2(-sd.y, sd.x)));
+
+  float across1 = rd.y / spacing;
   float line1 = 1.0 - smoothstep(0.06, 0.16, abs(fract(across1) - 0.5));
-  float dash1 = smoothstep(0.35, 0.65, pcNoise(vec2(r0.x / (spacing * 7.0), floor(across1) * 3.17)));
+  float dash1 = smoothstep(0.35, 0.65, pcNoise(vec2(rd.x / (spacing * 7.0), floor(across1) * 3.17)));
   float h1 = line1 * dash1 * dark1;
 
   vec2 r2 = vec2(0.766 * frag.x - 0.6428 * frag.y, 0.6428 * frag.x + 0.766 * frag.y);

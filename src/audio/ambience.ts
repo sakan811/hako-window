@@ -12,6 +12,60 @@ let muted = false
 let windFilterRef: BiquadFilterNode | null = null
 let windGainRef: GainNode | null = null
 let stepSide = 1
+let musicGain: GainNode | null = null
+let musicTimer = 0
+
+// C major pentatonic over two octaves: any random walk through it sounds consonant
+const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0]
+
+/**
+ * A sparse generative music box under the ambience (no audio files, so no licence to track).
+ * A look-ahead timer schedules a random walk through the scale: a note or two every few seconds.
+ */
+function startMusic(ctx: AudioContext, master: GainNode): void {
+  musicGain = ctx.createGain()
+  musicGain.gain.value = 1
+  const hall = ctx.createBiquadFilter()
+  hall.type = 'lowpass'
+  hall.frequency.value = 2600
+  musicGain.connect(hall).connect(master)
+  let at = ctx.currentTime + 2
+  let idx = 4
+  const tick = () => {
+    if (ctx.state !== 'running') {
+      at = Math.max(at, ctx.currentTime + 0.5)
+      return
+    }
+    while (at < ctx.currentTime + 1.5) {
+      idx = Math.max(0, Math.min(SCALE.length - 1, idx + Math.round((Math.random() - 0.5) * 4)))
+      const f = SCALE[idx] as number
+      for (const [mult, vol, len] of [[1, 0.028, 2.6], [2, 0.008, 1.4]] as const) {
+        const osc = ctx.createOscillator()
+        osc.type = 'triangle'
+        osc.frequency.value = f * mult
+        const g = ctx.createGain()
+        g.gain.setValueAtTime(0.0001, at)
+        g.gain.exponentialRampToValueAtTime(vol, at + 0.012)
+        g.gain.exponentialRampToValueAtTime(0.0001, at + len)
+        osc.connect(g).connect(musicGain as GainNode)
+        osc.start(at)
+        osc.stop(at + len + 0.05)
+      }
+      at += Math.random() < 0.25 ? 0.45 : 1.6 + Math.random() * 3.2
+    }
+  }
+  musicTimer = window.setInterval(tick, 500)
+}
+
+/** Duck the music while someone is talking (and bring it back after). */
+export function duckMusic(duck: boolean): void {
+  if (engine && musicGain) musicGain.gain.setTargetAtTime(duck ? 0.25 : 1, engine.ctx.currentTime, 0.4)
+}
+
+/** Stop the music scheduler (the rest of the engine lives for the page's lifetime). */
+export function stopMusic(): void {
+  window.clearInterval(musicTimer)
+}
 
 function noiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
   const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate)
@@ -75,6 +129,7 @@ export function startAmbience(): void {
   murmur.start()
   lfo.start()
   engine = { ctx, master, murmurGain, murmurFilter }
+  startMusic(ctx, master)
 }
 
 export function setMuted(m: boolean): void {
