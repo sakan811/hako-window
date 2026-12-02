@@ -115,7 +115,7 @@ export const LAYOUT = {
     { x: -7.6, z: -9.5, rotY: Math.PI / 2 },
     { x: -7.6, z: -8.1, rotY: Math.PI / 2 },
   ],
-  pillarBoxes: [{ x: -7.4, z: 11 }],
+  pillarBoxes: [{ x: -7.4, z: 13 }],
   // the London Eye-style wheel
   ferrisWheel: { x: -20, z: -0.5 },
   carousel: { x: -32.5, z: 1.5 },
@@ -151,8 +151,8 @@ export const LAYOUT = {
   // the shrine faces south onto the lane's end, so the default camera sees its front
   shrine: { x: 35, z: -9.5, rotY: 0 },
   kadomatsu: [
-    { x: 8.6, z: 19.2 },
-    { x: 8.6, z: 24.8 },
+    { x: 8.0, z: 19.2 },
+    { x: 8.0, z: 24.8 },
   ],
   // frozen koi pond with a little arched bridge (walkable)
   pond: { x: 22.5, z: 5, r: 2.1 },
