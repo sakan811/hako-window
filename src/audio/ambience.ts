@@ -109,3 +109,43 @@ export function voicePitch(name: string): number {
   for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0
   return 220 + (h % 160)
 }
+
+/** A decaying bell chord: one sine plus a quiet octave partial per frequency (Hz), lightly staggered. No-op if audio is off. */
+export function chime(freqs: number[]): void {
+  if (!engine || muted) return
+  const { ctx, master } = engine
+  const t0 = ctx.currentTime
+  freqs.forEach((f, i) => {
+    const t = t0 + i * 0.06
+    for (const [mult, vol, len] of [[1, 0.07, 2.4], [2.76, 0.02, 1.2]] as const) {
+      const osc = ctx.createOscillator()
+      osc.type = 'sine'
+      osc.frequency.value = f * mult
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0.0001, t)
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.01)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len)
+      osc.connect(g).connect(master)
+      osc.start(t)
+      osc.stop(t + len + 0.05)
+    }
+  })
+}
+
+/** A soft rounded tone that swells and fades, for petting and sipping. `pitch` in Hz. No-op if audio is off. */
+export function softTone(pitch: number, seconds = 0.5): void {
+  if (!engine || muted) return
+  const { ctx, master } = engine
+  const t = ctx.currentTime
+  const osc = ctx.createOscillator()
+  osc.type = 'sine'
+  osc.frequency.setValueAtTime(pitch, t)
+  osc.frequency.exponentialRampToValueAtTime(pitch * 1.25, t + seconds * 0.6)
+  const g = ctx.createGain()
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(0.06, t + seconds * 0.3)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + seconds)
+  osc.connect(g).connect(master)
+  osc.start(t)
+  osc.stop(t + seconds + 0.05)
+}

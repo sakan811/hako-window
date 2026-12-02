@@ -10,6 +10,9 @@ import { Lighting } from './world/fx/Lighting'
 import { PencilEffects } from './world/fx/PencilEffects'
 import { Footprints } from './world/fx/Footprints'
 import { AmbientAudio } from './world/fx/AmbientAudio'
+import { ClickToMove } from './world/fx/ClickToMove'
+import { PhotoMode } from './world/fx/PhotoMode'
+import { Whispers } from './world/fx/Whispers'
 import { Hud } from './ui/Hud'
 
 export default function App() {
@@ -32,6 +35,9 @@ export default function App() {
           <CameraRig />
           <Footprints />
           <AmbientAudio />
+          <ClickToMove />
+          <Whispers />
+          <PhotoMode />
           <PencilEffects />
         </Suspense>
       </Canvas>

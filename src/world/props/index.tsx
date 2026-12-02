@@ -39,6 +39,7 @@ import { PathLanterns } from './PathLanterns'
 import { Pergola } from './Pergola'
 import { SnowmanFamily } from './SnowmanFamily'
 import { ChristmasHouse } from './ChristmasHouse'
+import { Interactables } from '../interact/Interactables'
 
 export function Props() {
   return (
@@ -86,6 +87,7 @@ export function Props() {
       <Pergola />
       <SnowmanFamily />
       <ChristmasHouse />
+      <Interactables />
     </group>
   )
 }

@@ -28,6 +28,7 @@ export function Player() {
   const sent = useRef<{ x: number; z: number } | null>(null)
   const movingRef = useRef(false)
   const [walking, setWalking] = useState(false)
+  const emote = useWorld((s) => s.emote)
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -190,6 +191,7 @@ export function Player() {
         hair={P.woodDark}
         hatStyle="bobble"
         walking={walking}
+        emote={emote}
       />
     </group>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
 import { useWorld } from '../world/core/store'
+import { Joystick } from './Joystick'
 import './Hud.css'
 
 const TYPE_MS = 24
@@ -36,6 +37,8 @@ export function Hud() {
           Press <kbd>E</kbd> to {interact.prompt}
         </div>
       )}
+
+      <Joystick />
 
       {dialogue && (
         <DialogueBox
