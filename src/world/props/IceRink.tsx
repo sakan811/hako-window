@@ -169,7 +169,7 @@ function Igloo() {
           geometry={g}
           material={pencil(P.snow)}
           rotation={[Math.PI / 2, 0, 0]}
-          position={[0, R * Math.cos(DOME_SEAM_ANGLES[i]), 0]}
+          position={[0, R * Math.cos(DOME_SEAM_ANGLES[i] ?? 0), 0]}
         />
       ))}
 

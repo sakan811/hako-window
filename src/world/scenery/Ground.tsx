@@ -30,13 +30,19 @@ const PATHS: Seg[] = [
   { ax: -22, az: -4.5, bx: -23.5, bz: -6.8, w: 1.6 },
   { ax: -22, az: -4.5, bx: -32, bz: -6.0, w: 1.6 }, // spur to Elizabeth Tower
   { ax: -5, az: 5, bx: -23, bz: 5, w: 1.8 },
-  { ax: -12, az: 5, bx: -12, bz: 15.5, w: 1.4 }, // spur to the warming hut
+  { ax: -12, az: 5, bx: -12, bz: 13.5, w: 1.4 }, // spur to the warming hut
+  { ax: -12, az: 13.5, bx: -10.0, bz: 15.2, w: 1.4 },
+  { ax: -10.0, az: 15.2, bx: -12, bz: 17.0, w: 1.4 }, // around to the +z door
   { ax: -23, az: 5, bx: -23, bz: 6.6, w: 1.4 },
+  { ax: -23, az: 6.6, bx: -34, bz: 6.6, w: 1.4 }, // link to the igloo
+  { ax: -34, az: 6.6, bx: -34, bz: 13.5, w: 1.4 }, // igloo doorstep
   { ax: -5, az: 22, bx: -33, bz: 22, w: 2.0 }, // chalet street aisle
-  { ax: -33, az: 22, bx: -34.5, bz: 23, w: 1.4 }, // spur to the reindeer pen
+  { ax: -33, az: 22, bx: -33, bz: 26.2, w: 1.4 }, // spur around to the reindeer pen gate
+  { ax: -33, az: 26.2, bx: -36.5, bz: 26.2, w: 1.4 },
   { ax: -5, az: 30.5, bx: -22, bz: 30.5, w: 1.6 },
   { ax: -14.5, az: 30.5, bx: -14.5, bz: 33.5, w: 1.4 }, // spur to the west pavilion
-  { ax: -22, az: 30.5, bx: -25, bz: 36, w: 1.4 }, // spur to the snowman
+  { ax: -19.2, az: 30.5, bx: -19.2, bz: 40.2, w: 1.4 }, // spur to the bandstand steps
+  { ax: -22, az: 30.5, bx: -25, bz: 36, w: 1.4 }, // spur to the snowman family
   { ax: -25, az: 36.2, bx: -32.9, bz: 38, w: 1.4 }, // lane to the cottage door
   { ax: -32.9, az: 38, bx: -32.9, bz: 36.8, w: 1.8 }, // doorstep
   { ax: -23, az: 5, bx: -29, bz: 2.5, w: 1.6 }, // spur to the carousel
@@ -46,13 +52,16 @@ const PATHS: Seg[] = [
   { ax: 5, az: 10.5, bx: 28, bz: 10.5, w: 2.6 },
   { ax: 28, az: 10.5, bx: 31, bz: 9.5, w: 1.8 }, // spur to the star flyer
   { ax: 5, az: 4.4, bx: 21, bz: 4.4, w: 2.2 },
+  { ax: 24, az: 4.4, bx: 34, bz: 4.4, w: 1.8 }, // continue east from koi pond bridge
+  { ax: 34, az: 4.4, bx: 34, bz: 7.0, w: 1.8 }, // link to star flyer
   { ax: 5, az: 22, bx: 33, bz: 22, w: 2.2 },
-  { ax: 33, az: 22, bx: 36.5, bz: 26, w: 1.6 }, // spur to the imagawayaki cart
-  { ax: 36.5, az: 26, bx: 36.5, bz: 35.5, w: 1.6 }, // east edge link to the konbini
+  { ax: 33, az: 22, bx: 34, bz: 26, w: 1.6 }, // east link toward konbini
+  { ax: 34, az: 26, bx: 34, bz: 35.5, w: 1.6 },
   { ax: 5, az: 30.5, bx: 29.5, bz: 30.5, w: 1.8 },
   { ax: 14.5, az: 30.5, bx: 14.5, bz: 33.5, w: 1.4 }, // spur to the east pavilion
+  { ax: 24.5, az: 30.5, bx: 24.5, bz: 33.5, w: 1.4 }, // spur to the imagawayaki cart
   { ax: 29.5, az: 30.5, bx: 29.5, bz: 35.5, w: 1.8 }, // dog-leg past the vending bank
-  { ax: 29.5, az: 35.5, bx: 36, bz: 35.5, w: 1.8 }, // konbini entrance apron
+  { ax: 29.5, az: 35.5, bx: 34.5, bz: 35.5, w: 1.8 }, // konbini entrance apron
 ]
 
 const FLOWERBEDS = LAYOUT.flowerbeds

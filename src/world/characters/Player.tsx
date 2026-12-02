@@ -72,11 +72,9 @@ export function Player() {
             const rep = def.repeat
             const flagged = Object.keys(def.flagLines ?? {}).find((f) => w.flags[f])
             const lines =
-              n > 0 && flagged && def.flagLines
-                ? def.flagLines[flagged]
-                : n > 0 && rep && rep.length > 0
-                  ? rep[(n - 1) % rep.length]
-                  : def.lines
+              (n > 0 && flagged && def.flagLines?.[flagged]) ||
+              (n > 0 && rep && rep.length > 0 ? rep[(n - 1) % rep.length] : undefined) ||
+              def.lines
             // ask once, and keep asking until the player answers with an option that sets a flag
             const answered = def.ask?.options.some((o) => o.set && w.flags[o.set])
             const ask = def.ask && !answered ? def.ask : null

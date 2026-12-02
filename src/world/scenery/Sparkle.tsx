@@ -40,6 +40,7 @@ export function Sparkle() {
     const phase = new Float32Array(COUNT)
     for (let i = 0; i < COUNT; i++) {
       const s = spots[Math.floor(r() * spots.length)]
+      if (!s) continue
       const a = r() * Math.PI * 2
       const d = 0.4 + r() * 3
       pos[i * 3] = s.x + Math.cos(a) * d

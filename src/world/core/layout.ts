@@ -74,22 +74,22 @@ export const LAYOUT = {
   lightTree: { x: 0, z: 18, height: 9 },
   // benches line both kerbs. West benches face the hallway (+x); east benches also face +x (out toward the east
   // lane), so their fronts face the iso camera instead of showing their backs (rotY π/2 faces +x)
-  hallwayBenches: [0.5, 13.2, 16.4].flatMap((z) => [
+  hallwayBenches: [0.5, 12.6, 17.2].flatMap((z) => [
     { x: -4.0, z, rotY: Math.PI / 2 },
     { x: 4.0, z, rotY: Math.PI / 2 },
   ]),
   // covered glass market hall closes the south end (open front faces north)
   marketHall: { x: 0, z: 36.5, width: 14, depth: 6 },
-  sleigh: { x: -5.0, z: 35.3 },
+  sleigh: { x: -3.8, z: 35.2 },
   bells: [
     { x: 3, z: 35, y: 4.2 },
     { x: 5, z: 36, y: 4.6 },
   ],
   hallTrees: [
-    { x: -5.8, z: 37.7 },
-    { x: -3.8, z: 37.6 },
-    { x: 3.8, z: 37.6 },
-    { x: 5.8, z: 37.7 },
+    { x: -6.2, z: 38.4 },
+    { x: -4.0, z: 38.4 },
+    { x: 4.0, z: 38.4 },
+    { x: 6.2, z: 38.4 },
   ],
   flowerbeds: [
     { x: -2.6, z: 11 },
@@ -109,13 +109,13 @@ export const LAYOUT = {
   ]),
   festiveArch: { x: -8, z: 22, span: 6, height: 4.2 },
   // Elizabeth Tower (the Big Ben clock tower), ~24 m tall, 4.2 m square. Backdrop-sized but collidable at its foot.
-  elizabethTower: { x: -35, z: -7.5 },
-  pub: { x: -27, z: -5.6, rotY: Math.PI / 2 },
-  doubleDecker: { x: -15, z: -8.4, rotY: 0 },
+  elizabethTower: { x: -35, z: -6.8 },
+  pub: { x: -27, z: -4.2, rotY: Math.PI / 2 },
+  doubleDecker: { x: -15, z: -7.2, rotY: 0 },
   // black cabs (long axis along local x, front at +x) parked along the south side of the pub lane
   blackCabs: [
-    { x: -9.2, z: -2.0, rotY: 0 },
-    { x: -13.8, z: -2.0, rotY: 0 },
+    { x: -10.0, z: -2.0, rotY: 0 },
+    { x: -14.8, z: -2.0, rotY: 0 },
   ],
   phoneBoxes: [
     { x: -7.6, z: -9.5, rotY: 0 },
@@ -127,7 +127,7 @@ export const LAYOUT = {
   carousel: { x: -32.5, z: 1.5 },
   iceRink: { x: -23, z: 11.5, width: 14, depth: 9 },
   igloo: { x: -34, z: 11.5, r: 1.9 },
-  snowman: { x: -25, z: 37 },
+  snowman: { x: -11.5, z: 32.8 },
   // Union-flag-coloured pennant strings: [from, to], each end { x, z, y } (post top height)
   bunting: [
     [{ x: -8, z: 19, y: 4.1 }, { x: -14.25, z: 22, y: 2.75 }],
@@ -155,7 +155,7 @@ export const LAYOUT = {
     { x, z: -2.7 },
   ]),
   // the shrine faces south onto the lane's end, so the default camera sees its front
-  shrine: { x: 36.2, z: -7.9, rotY: 0 },
+  shrine: { x: 36.2, z: -7.2, rotY: 0 },
   kadomatsu: [
     { x: 8.0, z: 19.2 },
     { x: 8.0, z: 24.8 },
@@ -178,10 +178,10 @@ export const LAYOUT = {
     { x, z: -7.9, rotY: 0, kind: (['takoyaki', 'yakitori', 'taiyaki', 'oden', 'mochi'] as const)[i % 5] ?? 'takoyaki' },
     { x, z: -1.1, rotY: Math.PI, kind: (['taiyaki', 'mochi', 'oden', 'takoyaki', 'yakitori'] as const)[i % 5] ?? 'oden' },
   ]) as ReadonlyArray<{ x: number; z: number; rotY: number; kind: 'takoyaki' | 'yakitori' | 'taiyaki' | 'oden' | 'mochi' }>,
-  // paper-lantern (chōchin) runs hung between wooden poles over the Nakamise lane
+  // paper-lantern (chōchin) runs hung between wooden poles over the Nakamise lane (poles along lane edges)
   lanternRuns: [
-    [{ x: 13.6, z: -4.5, y: 3.7 }, { x: 21, z: -4.5, y: 3.7 }],
-    [{ x: 21, z: -4.5, y: 3.7 }, { x: 29.5, z: -4.5, y: 3.7 }],
+    [{ x: 15.0, z: -6.2, y: 3.7 }, { x: 22.0, z: -2.8, y: 3.7 }],
+    [{ x: 22.0, z: -2.8, y: 3.7 }, { x: 29.5, z: -6.2, y: 3.7 }],
   ],
   // izakaya alley (Omoide-yokocho style): two rows of small shopfronts facing the aisle at z = 22.
   // Single-storey with a signboard, ~3.8 m wide x 3.6 m deep, front at local +z. Row A faces +z, row B faces -z.
@@ -196,7 +196,7 @@ export const LAYOUT = {
     { x: 9.5, z: 29.5, rotY: 0 },
     { x: 27.5, z: 32, rotY: 0 },
   ],
-  konbini: { x: 35, z: 31.5, rotY: 0 },
+  konbini: { x: 34.0, z: 31.5, rotY: 0 },
   // hexagonal kiosk with barrel tables (sells amazake and cocoa)
   cocoaHut: { x: 14.5, z: 2.5, rotY: Math.PI / 4 },
   standingTables: [
@@ -211,7 +211,7 @@ export const LAYOUT = {
 
   // ---- extras added by the map-design pass ----
   /** Senso-ji-style votive plaques and a prayer bell, front faces +z */
-  emaWall: { x: 29.8, z: -9.4, width: 3.6, rotY: 0 },
+  emaWall: { x: 31.6, z: -9.2, width: 3.0, rotY: 0 },
   /** Marunouchi-style gold-lit trees along the tunnel exit */
   goldTrees: [12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 14.3 })),
   /** carol bandstand, far south-west plaza; radius ~2.8 */
@@ -221,12 +221,16 @@ export const LAYOUT = {
   /** reindeer pen at the west edge, ~5x5 */
   reindeerPen: { x: -36.5, z: 23.0 },
   /** wayfinding signboards at the kerb-gap mouths; front faces +z, arrow points away from the hallway */
-  signboards: [-2.8, 10.8, 20.4, 29.2].flatMap((z) => [
-    { x: -6.0, z },
-    { x: 6.0, z },
-  ]),
-  /** imagawayaki cart, south-east */
-  imagawayakiCart: { x: 36.5, z: 24.5, rotY: 0 },
+  signboards: [
+    { x: -6.0, z: -6.5 },
+    { x: 6.0, z: -2.8 },
+    ...[10.8, 20.4, 29.2].flatMap((z) => [
+      { x: -6.0, z },
+      { x: 6.0, z },
+    ]),
+  ],
+  /** imagawayaki cart, south-east plaza */
+  imagawayakiCart: { x: 24.5, z: 33.5, rotY: 0 },
   /** rink warming hut, 2.4 x 2 m, front faces +z */
   warmingHut: { x: -12.0, z: 15, rotY: 0 },
   /** glowing lantern posts that lead the way to the star flyer */
@@ -259,7 +263,7 @@ export const LAYOUT = {
   perimeterTrees: [
     { x: -38.9, z: -2 },
     { x: -38.9, z: 16 },
-    { x: -38.9, z: 30 },
+    { x: -38.9, z: 37.5 },
     { x: -38.9, z: 39.5 },
     { x: -9, z: 40 },
     { x: 9, z: 40 },

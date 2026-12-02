@@ -178,8 +178,8 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
           pause.current -= dt
           stepOut.moving = false
         } else {
-          const pt = route.points[pointIdx.current]
-          if (walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id)) {
+          const pt = route.points[pointIdx.current % route.points.length]
+          if (pt && walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id)) {
             pointIdx.current = (pointIdx.current + 1) % route.points.length
             pause.current = 1 + Math.random() * 2
           }

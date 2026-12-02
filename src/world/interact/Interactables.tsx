@@ -126,7 +126,10 @@ export function Interactables() {
     const bx = LAYOUT.bells.reduce((s, b) => s + b.x, 0) / LAYOUT.bells.length
     const bz = LAYOUT.bells.reduce((s, b) => s + b.z, 0) / LAYOUT.bells.length
     let chord = 0
-    add('bells', bx, bz, 3.2, 'ring the bells', () => chime(BELL_CHORDS[chord++ % BELL_CHORDS.length]))
+    add('bells', bx, bz, 3.2, 'ring the bells', () => {
+      const notes = BELL_CHORDS[chord++ % BELL_CHORDS.length]
+      if (notes) chime(notes)
+    })
 
     LAYOUT.hallwayBenches.forEach((b, i) =>
       add(`bench-${i}`, b.x, b.z, 1.6, 'sit down', () => setEmote('sit')),
