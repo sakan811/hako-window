@@ -26,11 +26,16 @@ const PATHS: Seg[] = [
   { ax: -42, az: -10.5, bx: 42, bz: -10.5, w: 1.4 }, // riverside walkway (full width)
   // west (London): lanes to the pub, wheel, carousel, rink and the chalet street
   { ax: -5, az: -4.5, bx: -22, bz: -4.5, w: 2.2 },
+  { ax: -15, az: -4.5, bx: -15, bz: -6.5, w: 1.4 }, // spur to the double-decker
   { ax: -22, az: -4.5, bx: -23.5, bz: -6.8, w: 1.6 },
+  { ax: -22, az: -4.5, bx: -32, bz: -6.0, w: 1.6 }, // spur to Elizabeth Tower
   { ax: -5, az: 5, bx: -23, bz: 5, w: 1.8 },
+  { ax: -12, az: 5, bx: -12, bz: 15.5, w: 1.4 }, // spur to the warming hut
   { ax: -23, az: 5, bx: -23, bz: 6.6, w: 1.4 },
   { ax: -5, az: 22, bx: -33, bz: 22, w: 2.0 }, // chalet street aisle
+  { ax: -33, az: 22, bx: -34.5, bz: 23, w: 1.4 }, // spur to the reindeer pen
   { ax: -5, az: 30.5, bx: -22, bz: 30.5, w: 1.6 },
+  { ax: -14.5, az: 30.5, bx: -14.5, bz: 33.5, w: 1.4 }, // spur to the west pavilion
   { ax: -22, az: 30.5, bx: -25, bz: 36, w: 1.4 }, // spur to the snowman
   { ax: -25, az: 36.2, bx: -32.9, bz: 38, w: 1.4 }, // lane to the cottage door
   { ax: -32.9, az: 38, bx: -32.9, bz: 36.8, w: 1.8 }, // doorstep
@@ -42,7 +47,12 @@ const PATHS: Seg[] = [
   { ax: 28, az: 10.5, bx: 31, bz: 9.5, w: 1.8 }, // spur to the star flyer
   { ax: 5, az: 4.4, bx: 21, bz: 4.4, w: 2.2 },
   { ax: 5, az: 22, bx: 33, bz: 22, w: 2.2 },
-  { ax: 5, az: 30.5, bx: 36, bz: 30.5, w: 1.8 },
+  { ax: 33, az: 22, bx: 36.5, bz: 26, w: 1.6 }, // spur to the imagawayaki cart
+  { ax: 36.5, az: 26, bx: 36.5, bz: 35.5, w: 1.6 }, // east edge link to the konbini
+  { ax: 5, az: 30.5, bx: 29.5, bz: 30.5, w: 1.8 },
+  { ax: 14.5, az: 30.5, bx: 14.5, bz: 33.5, w: 1.4 }, // spur to the east pavilion
+  { ax: 29.5, az: 30.5, bx: 29.5, bz: 35.5, w: 1.8 }, // dog-leg past the vending bank
+  { ax: 29.5, az: 35.5, bx: 36, bz: 35.5, w: 1.8 }, // konbini entrance apron
 ]
 
 const FLOWERBEDS = LAYOUT.flowerbeds
