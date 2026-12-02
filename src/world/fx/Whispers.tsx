@@ -1,6 +1,6 @@
-import { useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { Html } from '@react-three/drei'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { useWorld } from '../core/store'
 
@@ -31,9 +31,42 @@ const SPOTS: Spot[] = [
   ...spot(LAYOUT.warmingHut, 3, 'come in, get warm'),
 ]
 
-/** Little floating phrases that fade in when the player is close. Opacity is set per frame on DOM refs. */
+/** Little floating phrases that fade in when the player is close. Plain DOM nodes, projected to the screen each frame. */
 export function Whispers() {
-  const els = useRef<(HTMLDivElement | null)[]>([])
+  const camera = useThree((s) => s.camera)
+  const size = useThree((s) => s.size)
+  const els = useRef<HTMLDivElement[]>([])
+  const v = useMemo(() => new THREE.Vector3(), [])
+
+  useEffect(() => {
+    const root = document.createElement('div')
+    Object.assign(root.style, { position: 'fixed', inset: '0', pointerEvents: 'none', zIndex: '5', overflow: 'hidden' })
+    const list: HTMLDivElement[] = []
+    for (const s of SPOTS) {
+      const el = document.createElement('div')
+      el.textContent = s.text
+      Object.assign(el.style, {
+        position: 'absolute',
+        left: '0',
+        top: '0',
+        opacity: '0',
+        whiteSpace: 'nowrap',
+        fontFamily: "'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif",
+        fontSize: '17px',
+        color: '#f2e6cf',
+        textShadow: '0 1px 3px rgba(20,22,40,0.9)',
+        fontStyle: 'italic',
+      })
+      root.appendChild(el)
+      list.push(el)
+    }
+    els.current = list
+    document.body.appendChild(root)
+    return () => {
+      els.current = []
+      root.remove()
+    }
+  }, [])
 
   useFrame(() => {
     const w = useWorld.getState()
@@ -43,37 +76,19 @@ export function Whispers() {
       if (!el || !s) continue
       const d = Math.hypot(w.player.x - s.x, w.player.z - s.z)
       const o = w.photo ? 0 : Math.min(1, Math.max(0, (RANGE - d) / FADE))
-      const v = o.toFixed(2)
-      if (el.dataset.o !== v) {
-        el.dataset.o = v
-        el.style.opacity = v
+      const ov = o.toFixed(2)
+      if (el.dataset.o !== ov) {
+        el.dataset.o = ov
+        el.style.opacity = ov
+      }
+      if (o > 0) {
+        v.set(s.x, s.y, s.z).project(camera)
+        const sx = (v.x * 0.5 + 0.5) * size.width
+        const sy = (-v.y * 0.5 + 0.5) * size.height
+        el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`
       }
     }
   })
 
-  return (
-    <>
-      {SPOTS.map((s, i) => (
-        <Html key={`${s.text}${i}`} position={[s.x, s.y, s.z]} center style={{ pointerEvents: 'none' }} zIndexRange={[5, 0]}>
-          <div
-            ref={(el) => {
-              els.current[i] = el
-            }}
-            style={{
-              opacity: 0,
-              pointerEvents: 'none',
-              whiteSpace: 'nowrap',
-              fontFamily: "'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif",
-              fontSize: 17,
-              color: '#f2e6cf',
-              textShadow: '0 1px 3px rgba(20,22,40,0.9)',
-              fontStyle: 'italic',
-            }}
-          >
-            {s.text}
-          </div>
-        </Html>
-      ))}
-    </>
-  )
+  return null
 }

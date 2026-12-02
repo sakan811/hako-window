@@ -50,6 +50,9 @@ src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (B
 src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips); started on first key/click, M mutes
 src/world/fx/               also Footprints (fading prints in the snow), AmbientAudio (starts audio, mixes by position)
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx flakes swirl away from the player
+src/world/interact/         Interactables: registers E-usable things in the store (bells, benches, reindeer, cocoa); add new ones there
+src/world/fx/               also ClickToMove (tap/click ground), PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
+                            Keys: 1/2/3 emotes (wave/dance/sit), P photo mode, M mute. Touch: ui/Joystick.tsx writes core/input.ts
 src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt, typewriter dialogue
 ```
 
