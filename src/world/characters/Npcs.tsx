@@ -7,11 +7,16 @@ import { resolveMovement, useWorld } from '../core/store'
 import { useCollider } from '../core/useCollider'
 import { Character } from './Character'
 import { lerpAngle } from './angle'
-import { NPCS, type NpcDef, type Point } from './npcData'
+import { marketPhase } from '../core/phase'
+import { BARK_GLYPHS, setGlyph, useBubbleMaterial } from './Bubble'
+import { NPCS, type NpcDef, type NpcRoute, type Point } from './npcData'
 
 const NEAR_DIST = 2.2
 const FACE_DIST = 3.5
 const WAVE_DIST = 5
+const GREET_DIST = 4.5
+const GREET_COOLDOWN = 90
+const HEAD_DIST = 6
 
 /** Live NPC positions, keyed by id, written by each Speaker every frame. */
 type Registry = Map<string, Point>
@@ -32,14 +37,22 @@ function Companion({ x, z, faceX, faceZ, outfit }: { x: number; z: number; faceX
   )
 }
 
+function activeRoute(def: NpcDef, t: number): NpcRoute {
+  if (!def.schedule) return def.route
+  const ph = marketPhase(t)
+  return def.schedule.find((e) => e.phase === ph)?.route ?? def.route
+}
+
 function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
-  const { route, outfit } = def
-  const start: Point = route.kind === 'idle' ? route : route.points[0]
+  const { outfit } = def
+  const start: Point = def.route.kind === 'idle' ? def.route : def.route.points[0]
 
   const root = useRef<Group>(null)
   const bubble = useRef<Group>(null)
+  const barkGroup = useRef<Group>(null)
+  const barkMat = useBubbleMaterial()
   const pos = useRef<Point>({ x: start.x, z: start.z })
-  const yaw = useRef(route.kind === 'idle' ? route.rotY : 0)
+  const yaw = useRef(def.route.kind === 'idle' ? def.route.rotY : 0)
   const pointIdx = useRef(0)
   const pause = useRef(0)
   const walkingRef = useRef(false)
@@ -47,53 +60,80 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const [waving, setWaving] = useState(false)
   const wavingRef = useRef(false)
   const photo = useWorld((s) => s.photo)
-  const baseYaw = useRef(route.kind === 'idle' ? route.rotY : 0)
+  const baseYaw = useRef(def.route.kind === 'idle' ? def.route.rotY : 0)
   const clock = useRef(def.id.length * 3.7)
   const glance = useRef(0)
   const glanceT = useRef(0)
+  const look = useRef(0)
+  const lastRoute = useRef<NpcRoute>(def.route)
+  const greetedAt = useRef(-1e9)
+  const greetUntil = useRef(0)
+  const barkUntil = useRef(0)
+  const nextBark = useRef(0)
 
-  useFrame((_, delta) => {
+  useFrame(({ clock: three }, delta) => {
     const w = useWorld.getState()
     if (w.photo) return
     const dt = Math.min(delta, 0.05)
     clock.current += dt
+    const now = three.elapsedTime
+    const route = activeRoute(def, now)
+    if (route !== lastRoute.current) {
+      lastRoute.current = route
+      pointIdx.current = 0
+      pause.current = 0
+    }
     const p = pos.current
     const dxp = w.player.x - p.x
     const dzp = w.player.z - p.z
-    const near = dxp * dxp + dzp * dzp < FACE_DIST * FACE_DIST
+    const d2p = dxp * dxp + dzp * dzp
+    const near = d2p < FACE_DIST * FACE_DIST
     const talking = w.dialogue !== null
+
+    // greet once when the player walks up, then not again for a while
+    if (!talking && d2p < GREET_DIST * GREET_DIST && now - greetedAt.current > GREET_COOLDOWN) {
+      greetedAt.current = now
+      greetUntil.current = now + 2.5
+      setGlyph(barkMat, '♪')
+      barkUntil.current = now + 2.5
+    }
+    const greeting = now < greetUntil.current
 
     let moving = false
     let moveYaw: number | null = null
-    if (route.kind === 'wander' && !near && !talking) {
-      if (pause.current > 0) {
-        pause.current -= dt
-      } else {
-        const target = route.points[pointIdx.current]
-        const ex = target.x - p.x
-        const ez = target.z - p.z
-        const dist = Math.hypot(ex, ez)
-        if (dist < 0.08) {
+    const walkTo = (tx: number, tz: number, speed: number): boolean => {
+      const ex = tx - p.x
+      const ez = tz - p.z
+      const dist = Math.hypot(ex, ez)
+      if (dist < 0.08) return true
+      const step = Math.min(dist, speed * dt)
+      const next = resolveMovement(p.x + (ex / dist) * step, p.z + (ez / dist) * step, 0.4)
+      p.x = next.x
+      p.z = next.z
+      moving = true
+      moveYaw = Math.atan2(ex, ez)
+      return false
+    }
+    if (!near && !talking && !greeting) {
+      if (route.kind === 'wander') {
+        if (pause.current > 0) {
+          pause.current -= dt
+        } else if (walkTo(route.points[pointIdx.current].x, route.points[pointIdx.current].z, route.speed)) {
           pointIdx.current = (pointIdx.current + 1) % route.points.length
           pause.current = 1 + Math.random() * 2
-        } else {
-          const step = Math.min(dist, route.speed * dt)
-          const next = resolveMovement(p.x + (ex / dist) * step, p.z + (ez / dist) * step, 0.4)
-          p.x = next.x
-          p.z = next.z
-          moving = true
-          moveYaw = Math.atan2(ex, ez)
         }
+      } else if (def.schedule) {
+        walkTo(route.x, route.z, 0.9) // scheduled idle spot: stroll there, then stand
       }
     }
 
     // Face the player when close, otherwise the idle default or the walk direction.
-    const wantWave = w.emote === 'wave' && !talking && dxp * dxp + dzp * dzp < WAVE_DIST * WAVE_DIST
+    const wantWave = (w.emote === 'wave' && !talking && d2p < WAVE_DIST * WAVE_DIST) || greeting
     if (wavingRef.current !== wantWave) {
       wavingRef.current = wantWave
       setWaving(wantWave)
     }
-    if (route.kind === 'idle') baseYaw.current = route.rotY
+    if (route.kind === 'idle' && !moving) baseYaw.current = route.rotY
     else if (moveYaw !== null) baseYaw.current = moveYaw
     let offset = 0
     if (!moving) {
@@ -107,8 +147,32 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
         offset = glance.current
       }
     }
-    const faceYaw = near || wantWave ? Math.atan2(dxp, dzp) : baseYaw.current + offset
+    const toPlayer = Math.atan2(dxp, dzp)
+    const faceYaw = near || wantWave ? toPlayer : baseYaw.current + offset
     yaw.current = lerpAngle(yaw.current, faceYaw, 1 - Math.exp(-6 * dt))
+
+    // the head leads: it looks at a nearby player before the body turns (clamped so the neck stays sane)
+    let headTarget = 0
+    if (d2p < HEAD_DIST * HEAD_DIST) {
+      const rel = Math.atan2(Math.sin(toPlayer - yaw.current), Math.cos(toPlayer - yaw.current))
+      headTarget = Math.max(-1, Math.min(1, rel))
+    }
+    look.current += (headTarget - look.current) * (1 - Math.exp(-5 * dt))
+
+    // ambient bark: a small glyph bubble now and then, more often when a neighbour is close ("chatter")
+    if (nextBark.current === 0) nextBark.current = now + 6 + Math.random() * 25
+    if (now > nextBark.current && now > barkUntil.current) {
+      let neighbour = false
+      for (const [id, q] of registry) {
+        if (id !== def.id && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 3.5 * 3.5) neighbour = true
+      }
+      nextBark.current = now + (neighbour ? 7 + Math.random() * 6 : 20 + Math.random() * 20)
+      if (d2p < 10 * 10) {
+        const pool = neighbour ? (['…', '!', '♪'] as const) : BARK_GLYPHS
+        setGlyph(barkMat, pool[Math.floor(Math.random() * pool.length)])
+        barkUntil.current = now + 3
+      }
+    }
 
     const g = root.current
     if (g) {
@@ -122,12 +186,19 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       setWalking(moving)
     }
 
-    if (bubble.current) bubble.current.visible = w.nearbyNpc?.id === def.id && !talking
+    const prompt = w.nearbyNpc?.id === def.id && !talking
+    if (bubble.current) bubble.current.visible = prompt
+    if (barkGroup.current) barkGroup.current.visible = !prompt && !talking && now < barkUntil.current
   })
 
   return (
     <group ref={root} position={[start.x, 0, start.z]}>
-      <Character {...outfit} walking={walking} emote={waving ? 'wave' : null} paused={photo} />
+      <Character {...outfit} walking={walking} emote={waving ? 'wave' : null} paused={photo} lookRef={look} />
+      <Billboard ref={barkGroup} position={[0, 1.85, 0]} visible={false}>
+        <mesh material={barkMat}>
+          <planeGeometry args={[0.4, 0.4]} />
+        </mesh>
+      </Billboard>
       <Billboard ref={bubble} position={[0, 1.85, 0]} visible={false}>
         <mesh>
           <circleGeometry args={[0.2, 20]} />
@@ -142,7 +213,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
           <meshBasicMaterial color={P.redDeep} />
         </mesh>
       </Billboard>
-      {route.kind === 'idle' && <IdleCollider x={route.x} z={route.z} />}
+      {def.route.kind === 'idle' && !def.schedule && <IdleCollider x={def.route.x} z={def.route.z} />}
     </group>
   )
 }

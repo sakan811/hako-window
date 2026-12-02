@@ -11,6 +11,7 @@ export function Hud() {
   const nearby = useWorld((s) => s.nearbyNpc)
   const dialogue = useWorld((s) => s.dialogue)
   const advance = useWorld((s) => s.advanceDialogue)
+  const choose = useWorld((s) => s.chooseDialogue)
   const interact = useWorld((s) => s.nearbyInteract)
   const photo = useWorld((s) => s.photo)
   const muted = useWorld((s) => s.muted)
@@ -46,13 +47,27 @@ export function Hud() {
           speaker={dialogue.speaker}
           text={dialogue.lines[dialogue.index] ?? ""}
           onNext={advance}
+          choices={dialogue.index >= dialogue.lines.length - 1 ? dialogue.choices : undefined}
+          onChoose={choose}
         />
       )}
     </div>
   )
 }
 
-function DialogueBox({ speaker, text, onNext }: { speaker: string; text: string; onNext: () => void }) {
+function DialogueBox({
+  speaker,
+  text,
+  onNext,
+  choices,
+  onChoose,
+}: {
+  speaker: string
+  text: string
+  onNext: () => void
+  choices?: { label: string }[]
+  onChoose: (i: number) => void
+}) {
   const [shown, setShown] = useState(0)
   const done = shown >= text.length
 
@@ -65,11 +80,13 @@ function DialogueBox({ speaker, text, onNext }: { speaker: string; text: string;
   }, [shown, done, speaker, text])
 
   const onClick = () => {
+    if (done && choices) return
     if (done) onNext()
     else setShown(text.length)
   }
 
   return (
+    <div className="hud-dialogue-wrap">
     <button type="button" className="hud-card hud-dialogue" onClick={onClick}>
       <span className="hud-name">{speaker}</span>
       <span className="hud-text">
@@ -77,7 +94,19 @@ function DialogueBox({ speaker, text, onNext }: { speaker: string; text: string;
         {/* invisible remainder keeps the box size steady while typing */}
         <span className="hud-ghost">{text.slice(shown)}</span>
       </span>
-      <span className={done ? 'hud-next is-ready' : 'hud-next'}>{done ? '▸ E / click to continue' : ''}</span>
+      <span className={done ? 'hud-next is-ready' : 'hud-next'}>
+        {done ? (choices ? 'pick 1 / 2 / 3 or click' : '▸ E / click to continue') : ''}
+      </span>
     </button>
+    {done && choices && (
+      <div className="hud-choices">
+        {choices.map((c, i) => (
+          <button key={c.label} type="button" className="hud-card hud-choice" onClick={() => onChoose(i)}>
+            <kbd>{i + 1}</kbd> {c.label}
+          </button>
+        ))}
+      </div>
+    )}
+    </div>
   )
 }

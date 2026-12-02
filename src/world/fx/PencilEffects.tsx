@@ -10,9 +10,9 @@ export const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPa
   return <primitive object={effect} />
 })
 
-export function PencilEffects() {
+export function PencilEffects({ multisampling = 4 }: { multisampling?: number }) {
   return (
-    <EffectComposer multisampling={4}>
+    <EffectComposer multisampling={multisampling}>
       <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} mipmapBlur intensity={1.2} radius={0.6} />
       <PencilEffectPass />
     </EffectComposer>

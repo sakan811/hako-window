@@ -156,3 +156,26 @@ kbd {
 .hud.is-photo > * {
   display: none;
 }
+
+.hud-choices {
+  position: absolute;
+  left: 50%;
+  bottom: 176px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: min(660px, calc(100vw - 32px));
+  pointer-events: none;
+}
+
+.hud-choice {
+  margin: 0;
+  padding: 10px 18px;
+  font: inherit;
+  font-size: 20px;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}

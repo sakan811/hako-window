@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { useFlicker } from './flicker'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -89,6 +90,7 @@ export function LanternRuns() {
       poles: [...seen.values()],
     }
   }, [])
+  useFlicker([lanternsRed, lanternsWhite], 0.07, 2.2)
 
   return (
     <group>

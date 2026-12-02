@@ -21,6 +21,8 @@ export type CharacterProps = Outfit & {
   emote?: 'wave' | 'dance' | 'sit' | null
   /** Freeze all animation (photo mode). */
   paused?: boolean
+  /** Head turn relative to the body, radians; written by the parent each frame (read in useFrame, no re-render). */
+  lookRef?: { current: number }
 }
 
 /**
@@ -28,9 +30,10 @@ export type CharacterProps = Outfit & {
  * Walk cycle and idle breathing run in useFrame, so parents never re-render
  * for animation.
  */
-export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, scale = 1, emote = null, paused = false }: CharacterProps) {
+export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, scale = 1, emote = null, paused = false, lookRef }: CharacterProps) {
   const bob = useRef<Group>(null)
   const torso = useRef<Mesh>(null)
+  const head = useRef<Group>(null)
   const legL = useRef<Group>(null)
   const legR = useRef<Group>(null)
   const armL = useRef<Group>(null)
@@ -84,6 +87,7 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
       bob.current.rotation.z = s * 0.025 * a + dx * 0.12 * ed
       bob.current.rotation.y = dx * 0.25 * ed
     }
+    if (head.current) head.current.rotation.y += ((lookRef?.current ?? 0) - head.current.rotation.y) * k
     if (torso.current) {
       const breath = Math.sin(t * 2.2) * 0.012 * idle
       torso.current.scale.set(1 + breath * 0.5, 1 + breath, 1 + breath * 0.5)
@@ -148,7 +152,7 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
         </group>
 
         {/* head */}
-        <group position={[0, 1.08, 0]}>
+        <group ref={head} position={[0, 1.08, 0]}>
           <mesh castShadow material={pencil(skin)}>
             <sphereGeometry args={[0.28, 20, 14]} />
           </mesh>

@@ -50,7 +50,10 @@ src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (B
 src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips); started on first key/click, M mutes
 src/world/fx/               also Footprints (fading prints in the snow), AmbientAudio (starts audio, mixes by position)
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx flakes swirl away from the player
-src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift and the wind audio bed
+src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
+src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules
+src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
+src/world/fx/Breath.tsx     breath puffs; App.tsx PerformanceMonitor scales dpr and MSAA
 src/world/interact/         Interactables: registers E-usable things in the store (bells, benches, reindeer, cocoa); add new ones there
 src/world/fx/               also ClickToMove (tap/click ground), PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
                             Keys: 1/2/3 emotes (wave/dance/sit), P photo mode, M mute. Touch: ui/Joystick.tsx writes core/input.ts
@@ -77,7 +80,7 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 - Don't do this split up front. Do it when the second map is actually added. Until then, avoid new hard-coded Winter Market assumptions in shared code (e.g. read positions from `LAYOUT`, not literals).
 
 ## Adding an NPC
-Add an entry to `src/world/characters/npcData.ts` (name, outfit, dialogue lines, optional `repeat` lines for return visits, either a fixed spot or waypoints). Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
+Add an entry to `src/world/characters/npcData.ts` (name, outfit, dialogue lines, optional `repeat` lines for return visits, optional `ask` (choices, keys 1-3) + `flagLines`, optional `schedule` per phase, either a fixed spot or waypoints). NPCs turn their head toward you, greet you with a wave and show glyph bubbles on their own. Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
 
 ## Verifying visually
 There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. Use `node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png [--keys "KeyW:3000,KeyE"]`. It runs the cached Playwright chromium with `--use-gl=angle --use-angle=gl-egl` and starts `pnpm dev` if needed. Then open the PNG.

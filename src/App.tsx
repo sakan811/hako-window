@@ -1,5 +1,6 @@
 import { Canvas } from '@react-three/fiber'
-import { Suspense } from 'react'
+import { PerformanceMonitor } from '@react-three/drei'
+import { Suspense, useState } from 'react'
 import { P } from './world/core/palette'
 import { Scenery } from './world/scenery'
 import { Props } from './world/props'
@@ -8,6 +9,7 @@ import { Npcs } from './world/characters/Npcs'
 import { CameraRig } from './world/characters/CameraRig'
 import { Lighting } from './world/fx/Lighting'
 import { PencilEffects } from './world/fx/PencilEffects'
+import { Breath } from './world/fx/Breath'
 import { Footprints } from './world/fx/Footprints'
 import { AmbientAudio } from './world/fx/AmbientAudio'
 import { ClickToMove } from './world/fx/ClickToMove'
@@ -16,11 +18,14 @@ import { Whispers } from './world/fx/Whispers'
 import { Hud } from './ui/Hud'
 
 export default function App() {
+  // adaptive quality: PerformanceMonitor scales resolution and drops MSAA when the frame rate sags
+  const [dpr, setDpr] = useState(1.5)
+  const [msaa, setMsaa] = useState(4)
   return (
     <>
       <Canvas
         shadows
-        dpr={[1, 2]}
+        dpr={dpr}
         orthographic
         camera={{ zoom: 38, position: [20, 20, 20], near: 0.1, far: 300 }}
         gl={{ antialias: true }}
@@ -33,12 +38,24 @@ export default function App() {
           <Npcs />
           <Player />
           <CameraRig />
+          <PerformanceMonitor
+            flipflops={3}
+            onChange={({ factor }) => {
+              setDpr(Math.round((0.75 + 1.25 * factor) * 20) / 20)
+              setMsaa(factor > 0.8 ? 4 : 0)
+            }}
+            onFallback={() => {
+              setDpr(0.75)
+              setMsaa(0)
+            }}
+          />
           <Footprints />
+          <Breath />
           <AmbientAudio />
           <ClickToMove />
           <Whispers />
           <PhotoMode />
-          <PencilEffects />
+          <PencilEffects multisampling={msaa} />
         </Suspense>
       </Canvas>
       <Hud />
