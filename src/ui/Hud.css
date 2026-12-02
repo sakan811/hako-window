@@ -139,3 +139,15 @@ kbd {
     padding: 22px 18px 14px;
   }
 }
+
+.hud-sound {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  padding: 6px 14px;
+  font: inherit;
+  font-size: 18px;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}

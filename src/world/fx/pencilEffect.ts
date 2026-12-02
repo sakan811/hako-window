@@ -133,6 +133,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   col = mix(vec3(pcLum(col)), col, 0.82);
   col = mix(col, floor(col * 12.0 + 0.5) / 12.0, 0.2);
 
+  // Pigment pools along edges (darker rim) and blacks are lifted to warm paper brown instead of pure dark.
+  col *= 1.0 - 0.1 * lumEdge * uOutline;
+  col = max(col, vec3(0.06, 0.05, 0.055));
+
   // Soft vignette.
   vec2 vc = (uv - 0.5) * vec2(1.0, 0.85);
   col *= 1.0 - 0.38 * smoothstep(0.30, 0.85, length(vc) * 1.5);

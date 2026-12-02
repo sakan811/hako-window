@@ -22,6 +22,10 @@ type WorldState = {
   nearbyNpc: { id: string; name: string } | null
   setNearbyNpc: (n: { id: string; name: string } | null) => void
 
+  /** Sound is muted (toggled with M or the HUD button). */
+  muted: boolean
+  setMuted: (m: boolean) => void
+
   dialogue: Dialogue | null
   openDialogue: (speaker: string, lines: string[]) => void
   advanceDialogue: () => void
@@ -46,6 +50,9 @@ export const useWorld = create<WorldState>((set) => ({
 
   nearbyNpc: null,
   setNearbyNpc: (n) => set((s) => (s.nearbyNpc?.id === n?.id ? s : { nearbyNpc: n })),
+
+  muted: false,
+  setMuted: (m) => set({ muted: m }),
 
   dialogue: null,
   openDialogue: (speaker, lines) => set({ dialogue: { speaker, lines, index: 0 } }),

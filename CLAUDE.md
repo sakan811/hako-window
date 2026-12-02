@@ -47,6 +47,9 @@ src/world/characters/       Character (chibi mesh + walk anim), Player (WASD), N
 src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (Bloom, then a
                             custom PencilEffect: wobbly Sobel outlines, paper grain, pencil
                             tooth streaks, sparse hatching in deep shadow, pastel grade, vignette)
+src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips); started on first key/click, M mutes
+src/world/fx/               also Footprints (fading prints in the snow), AmbientAudio (starts audio, mixes by position)
+src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx flakes swirl away from the player
 src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt, typewriter dialogue
 ```
 

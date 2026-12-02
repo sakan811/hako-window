@@ -8,6 +8,8 @@ import { Npcs } from './world/characters/Npcs'
 import { CameraRig } from './world/characters/CameraRig'
 import { Lighting } from './world/fx/Lighting'
 import { PencilEffects } from './world/fx/PencilEffects'
+import { Footprints } from './world/fx/Footprints'
+import { AmbientAudio } from './world/fx/AmbientAudio'
 import { Hud } from './ui/Hud'
 
 export default function App() {
@@ -28,6 +30,8 @@ export default function App() {
           <Npcs />
           <Player />
           <CameraRig />
+          <Footprints />
+          <AmbientAudio />
           <PencilEffects />
         </Suspense>
       </Canvas>

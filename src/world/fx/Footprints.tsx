@@ -1,0 +1,81 @@
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { P } from '../core/palette'
+import { useWorld } from '../core/store'
+
+const MAX = 120
+const STEP = 0.7
+const LIFE = 40
+
+/** Pencil-blue footprints that the player leaves in the snow and that slowly fade out. */
+export function Footprints() {
+  const mesh = useRef<THREE.InstancedMesh>(null)
+  const stateRef = useRef({
+      born: new Float32Array(MAX).fill(-1e9),
+      x: new Float32Array(MAX),
+      z: new Float32Array(MAX),
+      yaw: new Float32Array(MAX),
+      next: 0,
+      side: 1,
+      last: null as { x: number; z: number } | null,
+      dist: 0,
+  })
+  const dummy = useMemo(() => new THREE.Object3D(), [])
+  const geometry = useMemo(() => {
+    const g = new THREE.CircleGeometry(0.11, 10)
+    g.rotateX(-Math.PI / 2)
+    g.scale(1, 1, 1.7)
+    return g
+  }, [])
+
+  useFrame(({ clock }) => {
+    const m = mesh.current
+    if (!m) return
+    const t = clock.elapsedTime
+    const { x, z } = useWorld.getState().player
+    const s = stateRef.current
+    if (s.last) {
+      const dx = x - s.last.x
+      const dz = z - s.last.z
+      const d = Math.hypot(dx, dz)
+      if (d > 2) {
+        s.dist = 0 // teleport or spawn jump: no print
+      } else {
+        s.dist += d
+        if (d > 1e-4 && s.dist >= STEP) {
+          s.dist = 0
+          const yaw = Math.atan2(dx, dz)
+          const i = s.next
+          s.next = (i + 1) % MAX
+          s.side = -s.side
+          s.x[i] = x + Math.cos(yaw) * 0.16 * s.side
+          s.z[i] = z - Math.sin(yaw) * 0.16 * s.side
+          s.yaw[i] = yaw
+          s.born[i] = t
+        }
+      }
+      s.last.x = x
+      s.last.z = z
+    } else {
+      s.last = { x, z }
+    }
+
+    for (let i = 0; i < MAX; i++) {
+      const age = (t - (s.born[i] as number)) / LIFE
+      const k = age >= 1 || age < 0 ? 0 : 1 - age * age
+      dummy.position.set(s.x[i] as number, 0.02, s.z[i] as number)
+      dummy.rotation.set(0, s.yaw[i] as number, 0)
+      dummy.scale.setScalar(Math.max(k, 0.0001))
+      dummy.updateMatrix()
+      m.setMatrixAt(i, dummy.matrix)
+    }
+    m.instanceMatrix.needsUpdate = true
+  })
+
+  return (
+    <instancedMesh ref={mesh} args={[geometry, undefined, MAX]} frustumCulled={false}>
+      <meshBasicMaterial color={P.nightDeep} transparent opacity={0.28} depthWrite={false} />
+    </instancedMesh>
+  )
+}
