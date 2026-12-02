@@ -72,10 +72,11 @@ export const LAYOUT = {
   plazaRadius: 5,
   statue: { x: 0, z: 7 },
   lightTree: { x: 0, z: 18, height: 9 },
-  // benches line both kerbs, facing across the hallway (rotY π/2 faces +x, -π/2 faces -x)
+  // benches line both kerbs. West benches face the hallway (+x); east benches also face +x (out toward the east
+  // lane), so their fronts face the iso camera instead of showing their backs (rotY π/2 faces +x)
   hallwayBenches: [0.5, 16.4, 23.0].flatMap((z) => [
     { x: -4.0, z, rotY: Math.PI / 2 },
-    { x: 4.0, z, rotY: -Math.PI / 2 },
+    { x: 4.0, z, rotY: Math.PI / 2 },
   ]),
   // covered glass market hall closes the south end (open front faces north)
   marketHall: { x: 0, z: 36.5, width: 14, depth: 6 },
@@ -219,10 +220,10 @@ export const LAYOUT = {
   christmasHouse: { x: -32.9, z: 32.6, width: 10, depth: 8, doorWidth: 1.8 },
   /** reindeer pen at the west edge, ~5x5 */
   reindeerPen: { x: -36.5, z: 25 },
-  /** wayfinding signboards at the kerb-gap mouths (west mirrored at -x, rotY faces the hallway) */
+  /** wayfinding signboards at the kerb-gap mouths; both sides face +x so the iso camera reads them */
   signboards: [-2.8, 10.8, 20.4, 29.2].flatMap((z) => [
     { x: -6.4, z, rotY: Math.PI / 2 },
-    { x: 6.4, z, rotY: -Math.PI / 2 },
+    { x: 6.4, z, rotY: Math.PI / 2 },
   ]),
   /** imagawayaki cart, south-east */
   imagawayakiCart: { x: 36.5, z: 24.5, rotY: 0 },
