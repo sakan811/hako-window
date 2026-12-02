@@ -46,11 +46,12 @@ src/world/characters/       Character (chibi mesh + walk anim), Player (WASD), N
                             with names, lines, outfits, routes), CameraRig (follow + wheel zoom)
 src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (Bloom, then a
                             custom PencilEffect: wobbly Sobel outlines, paper grain, pencil
-                            tooth streaks, sparse hatching in deep shadow, pastel grade, vignette)
-src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips); started on first key/click, M mutes
+                            tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette)
+src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips, a sparse generative music box that ducks during dialogue); started on first key/click, M mutes
 src/world/fx/               also Footprints (fading prints in the snow), AmbientAudio (starts audio, mixes by position)
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial; flakes swirl away from the player)
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by click-to-move and NPC routes
+src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
 src/world/core/motion.ts    motion.reduced mirrors prefers-reduced-motion (calms gusts and snow); App pauses the frameloop while the tab is hidden
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules

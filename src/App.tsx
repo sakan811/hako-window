@@ -2,6 +2,7 @@ import { Canvas } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import { Suspense, useEffect, useState } from 'react'
 import { P } from './world/core/palette'
+import { quality } from './world/core/quality'
 import { Scenery } from './world/scenery'
 import { Props } from './world/props'
 import { Player } from './world/characters/Player'
@@ -51,10 +52,12 @@ export default function App() {
             onChange={({ factor }) => {
               setDpr(Math.round((0.75 + 1.25 * factor) * 20) / 20)
               setMsaa(factor > 0.8 ? 4 : 0)
+              quality.level = factor > 0.8 ? 2 : factor > 0.4 ? 1 : 0
             }}
             onFallback={() => {
               setDpr(0.75)
               setMsaa(0)
+              quality.level = 0
             }}
           />
           <Footprints />

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { motion } from '../core/motion'
+import { PARTICLE_SHARE, quality } from '../core/quality'
 import { useWorld } from '../core/store'
 import { gust } from '../core/wind'
 import { rng } from './util'
@@ -117,6 +118,8 @@ if (transformed.y < 3.0) {
     u.current.uSway.value = 1 + 2 * g
     u.current.uCalm.value = motion.reduced ? 0.5 : 1
     u.current.uPlayer.value.set(x, z)
+    const n = Math.floor(COUNT * PARTICLE_SHARE[quality.level])
+    if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })
 
   return <points geometry={geometry} material={material} frustumCulled={false} />

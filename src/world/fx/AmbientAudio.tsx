@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { setMuted, startAmbience, updateAmbience } from '../../audio/ambience'
+import { duckMusic, setMuted, startAmbience, updateAmbience } from '../../audio/ambience'
 import { useWorld } from '../core/store'
 import { gust } from '../core/wind'
 
@@ -19,6 +19,7 @@ export function AmbientAudio() {
     window.addEventListener('pointerdown', start)
     const unsub = useWorld.subscribe((s, prev) => {
       if (s.muted !== prev.muted) setMuted(s.muted)
+      if ((s.dialogue !== null) !== (prev.dialogue !== null)) duckMusic(s.dialogue !== null)
     })
     return () => {
       window.removeEventListener('keydown', key)

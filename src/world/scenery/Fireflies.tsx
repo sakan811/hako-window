@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { PARTICLE_SHARE, quality } from '../core/quality'
 import { useWorld } from '../core/store'
 import { rng } from './util'
 
@@ -78,6 +79,8 @@ export function Fireflies() {
     }
     pos.needsUpdate = true
     col.needsUpdate = true
+    const drawn = Math.floor(n * PARTICLE_SHARE[quality.level])
+    if (geometry.drawRange.count !== drawn) geometry.setDrawRange(0, drawn)
   })
 
   return <points geometry={geometry} material={material} frustumCulled={false} />

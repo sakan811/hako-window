@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, OrthographicCamera, Vector3 } from 'three'
+import { motion } from '../core/motion'
 import { useWorld } from '../core/store'
 
 const OFFSET = new Vector3(20, 20, 20)
@@ -26,7 +27,8 @@ export function CameraRig() {
   const yaw = useRef(0)
   const pan = useRef({ x: 0, z: 0 }) // screen-space pan, in world units (right, up)
   const lastPlayer = useRef({ x: 0, z: 0 })
-  const keys = useRef(new Set<string>())
+  const keys = useRef<Set<string>>(null as unknown as Set<string>)
+  keys.current ??= new Set<string>()
 
   useEffect(() => {
     if (camera instanceof OrthographicCamera) zoomTarget.current = camera.zoom
@@ -145,8 +147,10 @@ export function CameraRig() {
     cam.position.set(fx + ox, OFFSET.y, fz + oz)
     cam.lookAt(fx, 0, fz)
 
+    // a gentle push-in while talking; the zoom always eases from wherever it is, so it can be interrupted at any time
+    const talkZoom = world.dialogue && !motion.reduced ? 1.15 : 1
     const zk = 1 - Math.exp(-8 * dt)
-    const nextZoom = cam.zoom + (zoomTarget.current - cam.zoom) * zk
+    const nextZoom = cam.zoom + (MathUtils.clamp(zoomTarget.current * talkZoom, MIN_ZOOM, MAX_ZOOM * 1.15) - cam.zoom) * zk
     if (Math.abs(nextZoom - cam.zoom) > 1e-4) {
       cam.zoom = nextZoom
       cam.updateProjectionMatrix()
