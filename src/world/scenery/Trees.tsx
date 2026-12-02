@@ -211,12 +211,12 @@ function BackdropPines() {
       const m = xf(x, 0, z, { s, ry: r() * Math.PI })
       ;(r() < 0.5 ? darkMs : lightMs).push(m)
     }
-    for (let z = -12; z <= 31; z += 1.7) add(28.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
-    for (let z = -12; z <= 31; z += 1.7) {
-      if (z > -7 && z < 11) continue // domed hall
-      add(-28.6 - r() * 0.8, z + (r() - 0.5) * 0.8) // west
+    for (let z = -12; z <= 44; z += 1.7) add(41.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
+    for (let z = -12; z <= 44; z += 1.7) {
+      if (z > -9 && z < 13) continue // domed hall
+      add(-41.6 - r() * 0.8, z + (r() - 0.5) * 0.8) // west
     }
-    for (let x = -30; x <= 30; x += 1.7) add(x + (r() - 0.5) * 0.8, 30.3 + r() * 0.5) // south
+    for (let x = -43; x <= 43; x += 1.7) add(x + (r() - 0.5) * 0.8, 42.3 + r() * 0.5) // south
     const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
     return {
       dark: instanced(geo, pencil(P.pine), darkMs),

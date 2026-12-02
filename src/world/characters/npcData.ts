@@ -17,8 +17,9 @@ export type NpcDef = {
   companion?: { x: number; z: number; outfit: Outfit }
 }
 
-// Zones: the hallway runs down the middle (|x| < 5), the British market is west (x < -5),
-// the Japanese market is east (x > 5). Keep idle spots and waypoints off colliders.
+// Zones: the hallway runs down the middle (|x| < 5), the London winter market is west (x < -5),
+// the Tokyo winter market is east (x > 5). Keep idle spots and waypoints off colliders
+// (see core/layout.ts) and at least 1.2 m clear of any prop footprint.
 export const NPCS: readonly NpcDef[] = [
   // ---------------- hallway ----------------
   {
@@ -30,10 +31,10 @@ export const NPCS: readonly NpcDef[] = [
       'Hold still, the snow keeps catching in your hair.',
     ],
     outfit: { coat: P.purple, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: -1.4, z: 1.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -2.0, z: 1.5, rotY: Math.PI / 4 },
     companion: {
-      x: -0.3,
-      z: 1.3,
+      x: -0.6,
+      z: 1.8,
       outfit: { coat: P.coatGreen, hat: P.roofBlue, scarf: P.red, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
     },
   },
@@ -50,9 +51,9 @@ export const NPCS: readonly NpcDef[] = [
       kind: 'wander',
       speed: 0.6,
       points: [
-        { x: -3.6, z: -8.0 },
-        { x: 1.8, z: -8.4 },
-        { x: -0.8, z: -6.6 },
+        { x: -2.2, z: -7.2 },
+        { x: 2.0, z: -7.6 },
+        { x: 0.2, z: -9.2 },
       ],
     },
   },
@@ -60,12 +61,12 @@ export const NPCS: readonly NpcDef[] = [
     id: 'elf',
     name: 'Pip',
     lines: [
-      'Welcome to the market! West is Britain, east is Japan, and this lane is all of us.',
+      'Welcome to the market! London is west, Tokyo is east, and this lane is all of us.',
       'The sleigh in the glass hall is for looking, not for sale.',
       'Need directions? Follow the smell of cinnamon, or of grilled squid.',
     ],
     outfit: { coat: P.pine, hat: P.pineLight, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa' },
-    route: { kind: 'idle', x: -1.6, z: 11.4, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -1.2, z: 14.6, rotY: Math.PI / 4 },
   },
   {
     id: 'carol',
@@ -76,10 +77,10 @@ export const NPCS: readonly NpcDef[] = [
       'Join us at the bench later? We always need one more alto.',
     ],
     outfit: { coat: P.purple, hat: P.snow, scarf: P.coatRed, skin: P.skin, hair: P.snow, hatStyle: 'none' },
-    route: { kind: 'idle', x: -3.0, z: 7.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 2.4, z: 15.6, rotY: Math.PI / 4 },
   },
 
-  // ---------------- west: British market ----------------
+  // ---------------- west: London winter market ----------------
   {
     id: 'chestnut',
     name: 'Greta',
@@ -89,18 +90,18 @@ export const NPCS: readonly NpcDef[] = [
       "My oven's older than Tower Bridge, and twice as stubborn.",
     ],
     outfit: { coat: P.coatRed, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa' },
-    route: { kind: 'idle', x: -17.8, z: 18.4, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -10.4, z: 26.0, rotY: Math.PI / 4 },
   },
   {
     id: 'scarves',
     name: 'Mireille',
     lines: [
       'Knitted by hand. Every stitch hummed a carol.',
-      "This one's merino. Wrap it twice, it is that cold tonight.",
+      'Merino, from a little shop in Camden. Wrap it twice, the Thames wind is sharp.',
       'Tell you what, the blue one suits your coat.',
     ],
     outfit: { coat: P.plum, hat: P.pink, scarf: P.teal, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: -12.6, z: 18.5, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -32.4, z: 22.0, rotY: Math.PI / 4 },
   },
   {
     id: 'market-kid',
@@ -114,10 +115,10 @@ export const NPCS: readonly NpcDef[] = [
     route: {
       kind: 'wander',
       speed: 1.2,
-      // keeps to the north side of the aisle, clear of the lamps at z = 18
+      // open lane between two stall gaps, clear of the lamps at x -14.25 and -21.25
       points: [
-        { x: -9.8, z: 17.15 },
-        { x: -23.5, z: 17.15 },
+        { x: -15.1, z: 21.5 },
+        { x: -20.4, z: 21.5 },
       ],
     },
   },
@@ -125,12 +126,12 @@ export const NPCS: readonly NpcDef[] = [
     id: 'chestnut-pavilion',
     name: 'Hugo',
     lines: [
-      'Mulled cider by the pavilion, steaming and spiced. Try a cup before it cools.',
+      'Mulled cider from the chalet by the arch. Steaming, spiced, and worth the queue.',
       'Careful, the mug is hot. Your fingers will not thank you twice.',
       'Greta up the road says I am too generous with the cinnamon. She is right.',
     ],
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'santa' },
-    route: { kind: 'idle', x: -12.6, z: 23.2, rotY: 0.3 },
+    route: { kind: 'idle', x: -25.0, z: 27.3, rotY: Math.PI / 4 },
   },
   {
     id: 'pub-landlord',
@@ -138,10 +139,10 @@ export const NPCS: readonly NpcDef[] = [
     lines: [
       'Welcome to the Holly & Hog. Warm fire, warmer ale, and a very cold doorstep.',
       'Pie of the day is steak and ale. Pie of tomorrow is also steak and ale.',
-      'We have been pulling pints on this spot since before the bridge got its towers.',
+      'Pulling pints on this corner since before Big Ben had its chimes.',
     ],
     outfit: { coat: P.roof, hat: P.redDeep, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'none' },
-    route: { kind: 'idle', x: -19.4, z: -5.9, rotY: Math.PI / 2 },
+    route: { kind: 'idle', x: -23.4, z: -7.6, rotY: Math.PI / 2 },
   },
   {
     id: 'bus-cafe',
@@ -152,7 +153,7 @@ export const NPCS: readonly NpcDef[] = [
       'Mind the step up. And mind the marshmallows, they bounce.',
     ],
     outfit: { coat: P.redDeep, hat: P.cream, scarf: P.roofBlue, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: -14.5, z: -6.0, rotY: 0 },
+    route: { kind: 'idle', x: -13.0, z: -5.7, rotY: 0 },
   },
   {
     id: 'waiting',
@@ -163,7 +164,7 @@ export const NPCS: readonly NpcDef[] = [
       'If you see a tall one in a green scarf, tell them I am cross.',
     ],
     outfit: { coat: P.coatBlue, hat: P.goldLight, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
-    route: { kind: 'idle', x: -8.7, z: -4.3, rotY: -1.04 },
+    route: { kind: 'idle', x: -16.5, z: 2.0, rotY: -2.19 },
   },
   {
     id: 'kid',
@@ -177,9 +178,10 @@ export const NPCS: readonly NpcDef[] = [
     route: {
       kind: 'wander',
       speed: 1.2,
+      // out on the open grass between the carousel (r 2.8) and the wheel, clear of the rink
       points: [
-        { x: -12.8, z: 3.7 },
-        { x: -9.0, z: 4.6 },
+        { x: -26.5, z: 0.0 },
+        { x: -26.5, z: 4.5 },
       ],
     },
   },
@@ -188,11 +190,11 @@ export const NPCS: readonly NpcDef[] = [
     name: 'Benny',
     lines: [
       '♪ Hark the herald... oh, I have lost my place.',
-      'Sing with me? The chorus is the easy part.',
+      'Sing with me? The chorus is easy, and the tower clock keeps the beat.',
       'Coins go in the hat, but a sing-along is free.',
     ],
     outfit: { coat: P.roof, hat: P.redDeep, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: -8.6, z: 10.2, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -9.0, z: 8.6, rotY: Math.PI / 4 },
   },
   {
     id: 'skater',
@@ -200,16 +202,18 @@ export const NPCS: readonly NpcDef[] = [
     lines: [
       'Three laps and only one fall. That is a personal best.',
       'Ice is glassy tonight. Slow is smooth, fast is a bruise.',
-      'Hot chocolate after this. I have earned at least one.',
+      'Mince pie after this. I have earned at least one.',
     ],
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie' },
     route: {
       kind: 'wander',
       speed: 1.1,
+      // inside the rink, kept 1.2 m in from the boards (rink x -30..-16, z 7..16)
       points: [
-        { x: -20.0, z: 8.3 },
-        { x: -13.0, z: 8.6 },
-        { x: -15.0, z: 12.5 },
+        { x: -26.0, z: 9.2 },
+        { x: -19.0, z: 9.2 },
+        { x: -19.0, z: 13.8 },
+        { x: -26.0, z: 13.8 },
       ],
     },
   },
@@ -222,7 +226,7 @@ export const NPCS: readonly NpcDef[] = [
       'Hold the rail on your first lap. Nobody here judges rail-holders.',
     ],
     outfit: { coat: P.coatGreen, hat: P.pineLight, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
-    route: { kind: 'idle', x: -18.6, z: 4.4, rotY: Math.PI },
+    route: { kind: 'idle', x: -14.2, z: 9.6, rotY: -Math.PI / 2 },
   },
   {
     id: 'snow-kid',
@@ -233,26 +237,59 @@ export const NPCS: readonly NpcDef[] = [
       'Do not tell him about spring. He would be so sad.',
     ],
     outfit: { coat: P.coatRed, hat: P.pineLight, scarf: P.goldLight, skin: P.skinTan, hair: P.iron, hatStyle: 'bobble' },
-    route: { kind: 'idle', x: -20.3, z: 26.4, rotY: -2.21 },
+    route: { kind: 'idle', x: -24.6, z: 33.8, rotY: -0.83 },
+  },
+  {
+    id: 'cab-driver',
+    name: 'Dennis',
+    lines: [
+      'Where to, love? Hop in, the heater works if you whack the dashboard.',
+      'I have The Knowledge, every street in London, and I still get lost in Croydon.',
+      'Mince pies in the glovebox. One for you, one for me, none for the meter maid.',
+    ],
+    outfit: { coat: P.iron, hat: P.iron, scarf: P.gold, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie' },
+    route: { kind: 'idle', x: -8.2, z: 0.6, rotY: Math.PI / 4 },
+  },
+  {
+    id: 'bobby',
+    name: 'Alf',
+    lines: [
+      'Evening. Keep to the lanes and keep the tower in sight, and you cannot get lost.',
+      'That clock on the tower is two minutes fast. I have been told not to mention it.',
+      'Mind the Tube steps on your way out, they are slippy with frost tonight.',
+    ],
+    outfit: { coat: P.indigo, hat: P.iron, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie' },
+    route: { kind: 'idle', x: -31.5, z: -4.2, rotY: Math.PI / 2 },
+  },
+  {
+    id: 'thames-busker',
+    name: 'Otis',
+    lines: [
+      'Old tune, cold river. The Thames never minds if I drift off-key.',
+      'Tower Bridge is lit up over there. Tip the case if the song got you.',
+      'Every carol I know has snow in it. London mostly gives us drizzle, so I improvise.',
+    ],
+    outfit: { coat: P.teal, hat: P.coatBlue, scarf: P.plum, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie' },
+    route: { kind: 'idle', x: -22.5, z: -9.8, rotY: Math.PI / 4 },
   },
 
-  // ---------------- east: Japanese market ----------------
+  // ---------------- east: Tokyo winter market ----------------
   {
     id: 'miko',
     name: 'Sakura',
     lines: [
-      'Welcome to the shrine. Bow once at the gate, and the winter will be kind to you.',
+      'Welcome to our Asakusa shrine. Bow once at the gate, and winter will be kind.',
       'The paper strips on the rope are shide. They keep the snow spirits happy.',
       'Make a wish at the offering box. A small one, please. The box is small too.',
     ],
     outfit: { coat: P.snow, hat: P.vermilion, scarf: P.vermilion, skin: P.skin, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 19.5, z: -5.1, rotY: -1.2 },
+    route: { kind: 'idle', x: 30.6, z: -9.9, rotY: 0 },
   },
   {
     id: 'sando-kid',
     name: 'Yuki',
     lines: [
-      'I ran all the way up the path. Do not tell the stone lanterns.',
+      'I ran all the way up Nakamise. Do not tell the stone lanterns.',
       'Mama says the first person to see the snow on the torii gets good luck.',
       'Shh. If you listen closely, the pines creak under their ropes.',
     ],
@@ -260,10 +297,10 @@ export const NPCS: readonly NpcDef[] = [
     route: {
       kind: 'wander',
       speed: 1.1,
+      // runs between the lantern poles at x 13 and x 21 on the Nakamise lane
       points: [
-        { x: 10.5, z: -3.8 },
-        { x: 15.0, z: -3.6 },
-        { x: 22.0, z: -3.9 },
+        { x: 14.2, z: -4.5 },
+        { x: 19.8, z: -4.5 },
       ],
     },
   },
@@ -276,7 +313,7 @@ export const NPCS: readonly NpcDef[] = [
       'Wait for them to cool. Everyone says it, and everyone forgets.',
     ],
     outfit: { coat: P.indigo, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 12.5, z: 17.4, rotY: 0 },
+    route: { kind: 'idle', x: 16.4, z: -9.9, rotY: 0 },
   },
   {
     id: 'yakitori',
@@ -287,7 +324,7 @@ export const NPCS: readonly NpcDef[] = [
       'Smoke gets in your coat. It is the best perfume there is.',
     ],
     outfit: { coat: P.roof, hat: P.vermilion, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 16.0, z: 17.4, rotY: 0 },
+    route: { kind: 'idle', x: 19.4, z: -9.9, rotY: 0 },
   },
   {
     id: 'oden',
@@ -298,7 +335,7 @@ export const NPCS: readonly NpcDef[] = [
       'On a cold night like this, a warm bowl is a hug you can hold.',
     ],
     outfit: { coat: P.plum, hat: P.snow, scarf: P.indigo, skin: P.skin, hair: P.snow, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 16.0, z: 19.0, rotY: Math.PI },
+    route: { kind: 'idle', x: 24.0, z: -9.9, rotY: 0 },
   },
   {
     id: 'cocoa',
@@ -306,10 +343,10 @@ export const NPCS: readonly NpcDef[] = [
     lines: [
       'Hot amazake or cocoa, extra thick. The marshmallows are a state secret.',
       'Amazake is sweet rice, warm as a blanket. Cocoa is my cousin from the other side.',
-      'A spoon of cinnamon? On the house, since it is snowing.',
+      'Vending machine cocoa is fine in a pinch. Mine is better, and the snow agrees.',
     ],
     outfit: { coat: P.coatMustard, hat: P.cocoa, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 12.11, z: 9.71, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 14.5, z: 5.6, rotY: Math.PI },
   },
   {
     id: 'cocoa-guest',
@@ -320,18 +357,86 @@ export const NPCS: readonly NpcDef[] = [
       'Funny how a warm drink tastes better when your nose is cold.',
     ],
     outfit: { coat: P.teal, hat: P.cream, scarf: P.red, skin: P.skin, hair: P.plum, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 13.8, z: 9.1, rotY: 2.4 },
+    route: { kind: 'idle', x: 19.6, z: 2.0, rotY: -Math.PI / 2 },
   },
   {
     id: 'star-operator',
     name: 'Rolf',
     lines: [
-      'Star Flyer! Four swings up, a long wobble down, and a view of both markets.',
+      'Star Flyer! Four swings up, a long wobble down, and Tokyo Tower across the river.',
       'Hold the bar with both hands. Shouting is allowed, and expected.',
       'Tummy feeling funny? Walk it off first. Trust me, I have had to.',
     ],
     outfit: { coat: P.coatMustard, hat: P.redDeep, scarf: P.teal, skin: P.skin, hair: P.iron, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 21.5, z: 10.5, rotY: Math.PI },
+    route: { kind: 'idle', x: 30.0, z: 6.0, rotY: 0.85 },
+  },
+  {
+    id: 'tunnel-couple',
+    name: 'Mei & Daichi',
+    lines: [
+      'We walk the illumination every winter. The arches light up one by one.',
+      'Shh, the lights hum when the wind is quiet. Can you hear that?',
+      'Our first date was in Shibuya. Our second was here, and it was better.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.plum, skin: P.skin, hair: P.plum, hatStyle: 'beanie' },
+    route: { kind: 'idle', x: 21.0, z: 11.6, rotY: Math.PI / 4 },
+    companion: {
+      x: 22.2,
+      z: 11.8,
+      outfit: { coat: P.indigo, hat: P.snow, scarf: P.gold, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
+    },
+  },
+  {
+    id: 'konbini-clerk',
+    name: 'Sota',
+    lines: [
+      'Welcome to the konbini! Onigiri, hot tea, and the fried chicken is fresh.',
+      'The night shelves are full of mochi and cocoa, if you are peckish.',
+      'Eat it here or take a bag? The steamed buns are warm either way.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie' },
+    route: { kind: 'idle', x: 34.6, z: 35.3, rotY: Math.PI / 4 },
+  },
+  {
+    id: 'izakaya-master',
+    name: 'Masaru',
+    lines: [
+      'Welcome in! One seat left at the counter, and the sake is warm.',
+      'Tonight: edamame, kara-age, and sake warm enough to fog the windows.',
+      'Come back when the lanterns are lit. The alley is prettiest then.',
+    ],
+    outfit: { coat: P.woodDark, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie' },
+    route: { kind: 'idle', x: 18.2, z: 21.0, rotY: Math.PI / 4 },
+  },
+  {
+    id: 'salaryman',
+    name: 'Shinji',
+    lines: [
+      "Last train's long gone, so I am having a cocoa and waiting for the first.",
+      'The bag is full of reports I promised to finish. Not tonight, though.',
+      'Vending machine cocoa, every night. Reliable, like everything else here.',
+    ],
+    outfit: { coat: P.roof, hat: P.iron, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none' },
+    route: { kind: 'idle', x: 9.5, z: 32.0, rotY: Math.PI / 4 },
+  },
+  {
+    id: 'alley-kid',
+    name: 'Hana',
+    lines: [
+      'Taiko practice! Ba-dum, ba-dum, please do not tell the shopkeepers.',
+      'Festival next month, and I get to carry the small mikoshi. Very heavy, very proud.',
+      'Look up at the paper lanterns. They sway like they are dancing with the snow.',
+    ],
+    outfit: { coat: P.carrot, hat: P.cream, scarf: P.indigo, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      // the open alley aisle (z 22), kept clear of the torii pillars and the shopfronts
+      points: [
+        { x: 12.8, z: 22.4 },
+        { x: 29.8, z: 22.4 },
+      ],
+    },
   },
 ]
 

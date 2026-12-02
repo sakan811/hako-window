@@ -16,18 +16,18 @@ interface LampSpot {
 // Lamp rows down both sides of the hallway, plus the chalet street on the west side.
 // (The east yatai street is lit by paper lanterns instead, see Strings.tsx.)
 // Only a few lamps get a real point light; the rest rely on glow + bloom.
-const HALLWAY_LIT = new Set(['-4.4,-3', '4.4,8.5', '-4.4,19.5'])
+const HALLWAY_LIT = new Set(['-4.4,-3', '4.4,9', '-4.4,27'])
 
 const LAMPS: LampSpot[] = [
-  ...LAYOUT.riversideLamps.map((l, i) => ({ x: l.x, z: l.z, light: i === 1 || i === 3 })),
+  ...LAYOUT.riversideLamps.map((l, i) => ({ x: l.x, z: l.z, light: i === 4 || i === 9 })),
   ...LAYOUT.hallwayLamps.map((l) => ({ x: l.x, z: l.z, light: HALLWAY_LIT.has(`${l.x},${l.z}`) })),
   ...LAYOUT.streetLamps.map((l) => ({ x: l.x, z: l.z, light: l.light })),
 ]
 
 // Extra warm lights where the glow of a big building should spill onto the ground.
 const SPILL_LIGHTS = [
-  { x: -20.2, y: 2.4, z: -6.2 }, // pub door
-  { x: LAYOUT.shrine.x - 2.5, y: 2.2, z: LAYOUT.shrine.z }, // shrine steps
+  { x: LAYOUT.pub.x + 3.8, y: 2.4, z: LAYOUT.pub.z }, // pub door
+  { x: LAYOUT.shrine.x, y: 2.2, z: LAYOUT.shrine.z + 3.2 }, // shrine steps
 ]
 
 const LANTERN_Y = 2.95

@@ -12,6 +12,7 @@ import { Bunting, LanternRuns } from './Strings'
 import { Pagoda } from './Pagoda'
 import { YukitsuriPines } from './YukitsuriPines'
 import { BambooGroves } from './BambooGroves'
+import { TokyoTower } from './TokyoTower'
 
 export function Scenery() {
   return (
@@ -21,6 +22,7 @@ export function Scenery() {
       <Bridge />
       <DomedHall />
       <Pagoda />
+      <TokyoTower />
       <Hallway />
       <Lamps />
       <Festoon />

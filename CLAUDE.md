@@ -2,7 +2,7 @@
 
 An isometric sim world in Three.js for strolling around as if you were inside a sim. You control a chibi character with a red bobble hat. You walk, look around and interact (talk to NPCs, and later more). There are no goals, scores or fail states. The point is being in a cozy miniature world. The art style is **colored pencil on warm paper**.
 
-**The project will have more maps.** Only one exists so far: **Winter Market** (Fuyu no Ichi), a night-time riverside winter market in three strips: a central **hallway**, a **British** Christmas market on the west and a **Japanese** winter market on the east. Everything under `src/world/` was written for that single map. See "Maps" below before adding a second one.
+**The project will have more maps.** Only one exists so far: **Winter Market** (Fuyu no Ichi), a night-time riverside winter market in three strips: a central **hallway**, a **London** winter market on the west and a **Tokyo** winter market on the east. Everything under `src/world/` was written for that single map. See "Maps" below before adding a second one.
 
 **Naming convention:** the project and its maps use Japanese names in Romaji (e.g. `hakoniwa`, `fuyu-no-ichi`). Use lowercase kebab-case for ids and folders, and Title Case for display names. Use English for code identifiers.
 
@@ -32,12 +32,14 @@ src/world/core/             shared contracts: read these first
   useCollider.ts            useCollider(x, z, r): registers a static ground-plane circle collider
 src/world/scenery/          ground/paths, river and embankment, twin-tower bridge backdrop, lamps, festoon strings,
                             hallway (hedge kerbs, floor), bunting + paper-lantern strings, big Christmas tree, hall
-                            trees, bare trees, yukitsuri pines, bamboo groves, pagoda + domed hall backdrops, snow
+                            trees, bare trees, yukitsuri pines, bamboo groves, pagoda + Tokyo Tower + domed hall
+                            backdrops, snow
 src/world/props/            shared: glass market hall, sleigh, bells, benches, statue, spiral light tree, pavilions,
                             cocoa hut + standing tables, star flyer
-                            west (UK): chalets (MarketStall), pub, double-decker café, phone + pillar boxes, ferris
-                            wheel, carousel, ice rink + igloo, snowman, festive arch
-                            east (Japan): torii gates, yatai (food stalls), shrine + stone lanterns, koi pond, kadomatsu
+                            west (London): Elizabeth Tower, chalets (MarketStall), pub, double-decker café, black cabs,
+                            phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
+                            east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
+                            izakaya alley, vending machines, konbini, illumination tunnel, torii
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
 src/world/characters/       Character (chibi mesh + walk anim), Player (WASD), Npcs (+ npcData.ts
                             with names, lines, outfits, routes), CameraRig (follow + wheel zoom)
@@ -49,10 +51,10 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 
 ## Conventions
 - **Coordinates:** XZ ground plane with Y up, 1 unit ≈ 1 m. The camera looks from (+x, +y, +z), so -Z is far (top of screen) and +Z is near. Screen-up movement is world (-1, 0, -1).
-- **Map:** river and bridge at z ≈ -16 (not walkable; `WORLD` clamps z ≥ -11), `WORLD` is x ±27, z -11..29. Three strips side by side:
-  - **Centre = hallway** (|x| < 5, z -10.5..21.5): a straight promenade lined by low hedge kerbs (`scenery/Hallway.tsx`) with openings onto side lanes (`LAYOUT.hallway.gaps`), two lamp rows and festoons strung across. Big tree (0, -3), statue (0, 5.5) and light tree (0, 14.5) stand on its axis; the glass market hall closes the south end (0, 24.5). Keep the axis walkable and the kerb gaps clear.
-  - **West = British Christmas market**: pub, red double-decker café, phone and pillar boxes (north); ferris wheel and carousel; ice rink + igloo; chalet street with a festive arch and bunting (south). The domed hall backdrop sits beyond the west edge.
-  - **East = Japanese winter market**: torii-gated sandō lane to a south-facing shrine with stone lanterns, koi pond, yukitsuri pines, bamboo; cocoa/amazake hut and star flyer; yatai street under paper lanterns with a second torii; a pagoda backdrop across the river (north-east).
+- **Map:** river and bridge at z ≈ -16 (not walkable; `WORLD` clamps z ≥ -11), `WORLD` is x ±40, z -11..41. Three strips side by side:
+  - **Centre = hallway** (|x| < 5, z -10.5..33): a straight promenade lined by low hedge kerbs (`scenery/Hallway.tsx`) with openings onto side lanes (`LAYOUT.hallway.gaps`), two lamp rows and festoons strung across. Big tree (0, -3), statue (0, 7) and light tree (0, 18) stand on its axis; the glass market hall closes the south end (0, 36.5). Keep the axis walkable and the kerb gaps clear.
+  - **West = London winter market**: Elizabeth Tower, pub, red double-decker café, black cabs, phone and pillar boxes (north); London-Eye-style wheel and carousel; ice rink + igloo; Winter Wonderland chalet street with a festive arch and bunting (south). The Greenwich dome backdrop sits beyond the west edge and Tower Bridge spans the river.
+  - **East = Tokyo winter market**: Kaminarimon gate leading down the Nakamise lane (yatai under paper lanterns) to a south-facing shrine; cocoa/amazake hut, koi pond, star flyer; an illumination tunnel; an izakaya alley with a torii; vending machines and a konbini in the south-east. A pagoda and Tokyo Tower stand across the river (north-east).
   - Things facing the camera should face **+z or +x**: the default view looks from the south-east, so a shrine or stall front that faces -x or -z shows only its back.
   Put new things in `LAYOUT` first, in the strip that matches their theme.
 - **Colour and materials:** always use `P.*` with `pencil()` / `glow()`. Don't create ad-hoc materials unless you need transparency (e.g. the hall glass).
@@ -62,7 +64,7 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 - **Pencil shader tuning:** uniforms `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx`. The night scene is mostly dark, so keep hatching thresholds low or it covers everything like a net.
 
 ## Maps
-- **Now:** one map (Winter Market, with its UK / hallway / Japan strips). `LAYOUT`, `WORLD` bounds, `scenery/`, `props/`, `npcData.ts`, the lighting mood and the HUD title all belong to it.
+- **Now:** one map (Winter Market, with its London / hallway / Tokyo strips). `LAYOUT`, `WORLD` bounds, `scenery/`, `props/`, `npcData.ts`, the lighting mood and the HUD title all belong to it.
 - **Later:** each map gets its own folder named by its Romaji id (e.g. `src/maps/fuyu-no-ichi/`) holding its layout, bounds, scenery, props, NPCs and mood (lighting, fog, palette accents). Shared code (`core/` materials, store, colliders, `characters/Character`, Player, CameraRig, `fx/PencilEffects`, the HUD) stays map-agnostic.
 - Don't do this split up front. Do it when the second map is actually added. Until then, avoid new hard-coded Winter Market assumptions in shared code (e.g. read positions from `LAYOUT`, not literals).
 

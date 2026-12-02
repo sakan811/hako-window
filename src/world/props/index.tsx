@@ -22,15 +22,19 @@ import { YataiStalls } from './Yatai'
 import { ShrineQuarter } from './Shrine'
 import { KoiPond } from './KoiPond'
 import { Kadomatsu } from './Kadomatsu'
+import { ElizabethTower } from './ElizabethTower'
+import { BlackCabs } from './BlackCab'
+import { Kaminarimon } from './Kaminarimon'
+import { Izakayas } from './Izakaya'
+import { VendingMachines } from './VendingMachines'
+import { Konbini } from './Konbini'
+import { IlluminationTunnel } from './IlluminationTunnel'
 
 export function Props() {
   return (
     <group>
       {LAYOUT.marketStalls.map((s, i) => (
         <MarketStall key={`market-${i}`} x={s.x} z={s.z} rotY={s.rotY} variant={i} />
-      ))}
-      {LAYOUT.fairStalls.map((s, i) => (
-        <MarketStall key={`fair-${i}`} x={s.x} z={s.z} rotY={s.rotY} variant={i + 2} fair />
       ))}
       <FerrisWheel />
       <Carousel />
@@ -55,6 +59,13 @@ export function Props() {
       <ShrineQuarter />
       <KoiPond />
       <Kadomatsu />
+      <ElizabethTower />
+      <BlackCabs />
+      <Kaminarimon />
+      <Izakayas />
+      <VendingMachines />
+      <Konbini />
+      <IlluminationTunnel />
     </group>
   )
 }
