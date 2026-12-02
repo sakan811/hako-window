@@ -87,10 +87,10 @@ const WREATH_BERRIES: V3[] = Array.from({ length: 8 }, (_, i) => {
 })
 
 function fadeToon(color: string) {
-  return new THREE.MeshToonMaterial({ color, gradientMap: pencilGradient(), transparent: true })
+  return new THREE.MeshToonMaterial({ color, gradientMap: pencilGradient(), transparent: false })
 }
 function fadeGlow(color: string, k: number) {
-  return new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: false, transparent: true })
+  return new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: false, transparent: false })
 }
 
 let _fade: { roof: THREE.MeshToonMaterial; snow: THREE.MeshToonMaterial; gable: THREE.MeshToonMaterial; warm: THREE.MeshBasicMaterial; red: THREE.MeshBasicMaterial } | null = null
@@ -166,7 +166,7 @@ export function ChristmasHouse() {
     return out
   }, [x, z, halfW, halfD, doorWidth])
 
-  useFrame((_, delta) => {
+  useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
     const fm = fadeMaterials()
     const p = useWorld.getState().player
@@ -182,16 +182,19 @@ export function ChristmasHouse() {
       const drop = dropRef.current
       if (drop) drop.scale.y = 1 - k * (1 - LOW_WALL / WALL_H)
       const op = 1 - k
-      fm.roof.opacity = op
-      fm.snow.opacity = op
-      fm.gable.opacity = op
-      fm.warm.opacity = op
-      fm.red.opacity = op
+      const needTrans = op < 1
+      for (const m of [fm.roof, fm.snow, fm.gable, fm.warm, fm.red]) {
+        m.opacity = op
+        if (m.transparent !== needTrans) {
+          m.transparent = needTrans
+          m.needsUpdate = true
+        }
+      }
       if (roofRef.current) roofRef.current.visible = op > 0.01
     }
 
     // chimney smoke: puffs rise, drift and shrink away
-    const t = performance.now() / 1000
+    const t = clock.elapsedTime
     for (let i = 0; i < SMOKE_N; i++) {
       const m = smokeRef.current[i]
       if (!m) continue

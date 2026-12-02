@@ -13,7 +13,6 @@ let windFilterRef: BiquadFilterNode | null = null
 let windGainRef: GainNode | null = null
 let stepSide = 1
 let musicGain: GainNode | null = null
-let musicTimer = 0
 
 // C major pentatonic over two octaves: any random walk through it sounds consonant
 const SCALE = [261.63, 293.66, 329.63, 392.0, 440.0, 523.25, 587.33, 659.25, 783.99, 880.0]
@@ -54,17 +53,12 @@ function startMusic(ctx: AudioContext, master: GainNode): void {
       at += Math.random() < 0.25 ? 0.45 : 1.6 + Math.random() * 3.2
     }
   }
-  musicTimer = window.setInterval(tick, 500)
+  window.setInterval(tick, 500)
 }
 
 /** Duck the music while someone is talking (and bring it back after). */
 export function duckMusic(duck: boolean): void {
   if (engine && musicGain) musicGain.gain.setTargetAtTime(duck ? 0.25 : 1, engine.ctx.currentTime, 0.4)
-}
-
-/** Stop the music scheduler (the rest of the engine lives for the page's lifetime). */
-export function stopMusic(): void {
-  window.clearInterval(musicTimer)
 }
 
 function noiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {

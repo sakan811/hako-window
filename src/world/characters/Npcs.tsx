@@ -134,6 +134,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const glanceT = useRef(0)
   const look = useRef(0)
   const lastRoute = useRef<NpcRoute>(def.route)
+  const scheduleDone = useRef(false)
   const greetedAt = useRef(-1e9)
   const greetUntil = useRef(0)
   const barkUntil = useRef(0)
@@ -150,6 +151,8 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       lastRoute.current = route
       pointIdx.current = 0
       pause.current = 0
+      stall.current = 0
+      scheduleDone.current = false
     }
     const p = pos.current
     const dxp = w.player.x - p.x
@@ -181,8 +184,11 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
             pause.current = 1 + Math.random() * 2
           }
         }
-      } else if (def.schedule) {
-        walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id) // scheduled idle spot: stroll there, then stand
+      } else if (def.schedule && !scheduleDone.current) {
+        if (walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id)) {
+          scheduleDone.current = true
+          stepOut.moving = false
+        }
       }
       if (stepOut.moving) {
         moving = true

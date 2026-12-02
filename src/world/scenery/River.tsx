@@ -24,6 +24,7 @@ interface GlintSeed {
 function Glints({ color, count, seed, z }: { color: string; count: number; seed: number; z: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
   const streakGeo = useMemo(() => new THREE.PlaneGeometry(1.4, 0.07).rotateX(-Math.PI / 2), [])
+  const mat4 = useMemo(() => new THREE.Matrix4(), [])
   const material = glow(color, 0.9)
   const seeds = useMemo<GlintSeed[]>(() => {
     const r = rng(seed)
@@ -38,9 +39,12 @@ function Glints({ color, count, seed, z }: { color: string; count: number; seed:
     const mesh = ref.current
     if (!mesh) return
     const t = clock.elapsedTime
-    seeds.forEach((s, i) => {
-      mesh.setMatrixAt(i, xf(wrap(s.x + t * s.speed), WATER_Y + 0.08, s.z))
-    })
+    for (let i = 0; i < seeds.length; i++) {
+      const s = seeds[i]
+      if (!s) continue
+      mat4.makeTranslation(wrap(s.x + t * s.speed), WATER_Y + 0.08, s.z)
+      mesh.setMatrixAt(i, mat4)
+    }
     mesh.instanceMatrix.needsUpdate = true
   })
 

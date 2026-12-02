@@ -60,5 +60,3 @@ export const P = {
   fur: '#d9904f',
   kraft: '#c9a679',
 } as const
-
-export type PaletteKey = keyof typeof P

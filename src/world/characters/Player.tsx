@@ -30,6 +30,7 @@ export function Player() {
   const pos = useRef<{ x: number; z: number }>({ x: LAYOUT.playerSpawn.x, z: LAYOUT.playerSpawn.z })
   const yaw = useRef(Math.PI / 4)
   const sent = useRef<{ x: number; z: number } | null>(null)
+  const nearId = useRef<string | null>(null)
   const movingRef = useRef(false)
   const [walking, setWalking] = useState(false)
   const emote = useWorld((s) => s.emote)
@@ -190,22 +191,31 @@ export function Player() {
     }
 
     // nearest usable thing within range drives the prompt
-    let best: { id: string; prompt: string } | null = null
+    let bestId: string | null = null
+    let bestPrompt = ''
     let bestD = Infinity
     if (!frozen) {
       for (const it of Object.values(w.interactables)) {
         const d = Math.hypot(it.x - p.x, it.z - p.z)
         if (d < it.r && d < bestD) {
           bestD = d
-          best = { id: it.id, prompt: it.prompt }
+          bestId = it.id
+          bestPrompt = it.prompt
         }
       }
     }
-    w.setNearbyInteract(best)
+    if (nearId.current !== bestId) {
+      nearId.current = bestId
+      w.setNearbyInteract(bestId ? { id: bestId, prompt: bestPrompt } : null)
+    }
 
     const last = sent.current
-    if (!last || Math.abs(last.x - p.x) > 1e-3 || Math.abs(last.z - p.z) > 1e-3) {
+    if (!last) {
       sent.current = { x: p.x, z: p.z }
+      w.setPlayer(p.x, p.z)
+    } else if (Math.abs(last.x - p.x) > 1e-3 || Math.abs(last.z - p.z) > 1e-3) {
+      last.x = p.x
+      last.z = p.z
       w.setPlayer(p.x, p.z)
     }
   })

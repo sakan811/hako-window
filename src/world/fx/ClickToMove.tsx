@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { ThreeEvent } from '@react-three/fiber'
 import { AdditiveBlending, Color, MeshBasicMaterial } from 'three'
@@ -26,6 +26,7 @@ export function ClickToMove() {
       }),
     [],
   )
+  useEffect(() => () => ringMat.dispose(), [ringMat])
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
     down.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY }

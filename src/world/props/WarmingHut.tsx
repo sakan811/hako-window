@@ -59,7 +59,9 @@ export function WarmingHut() {
       {/* chimney with a steam puff */}
       <Box size={[0.3, 0.8, 0.3]} pos={[0.8, 2.0, -0.5]} color={P.stoneShade} />
       <Box size={[0.36, 0.06, 0.36]} pos={[0.8, 2.4, -0.5]} color={P.stone} />
-      <Dots points={STEAM} material={pencil(P.snow)} radius={0.1} />
+      <group position={[0.8, 2.48, -0.5]}>
+        <Dots points={STEAM} material={pencil(P.snow)} radius={0.1} />
+      </group>
 
       {/* front: door and lit window on the +z wall */}
       <Box size={[0.5, 1.0, 0.05]} pos={[-0.5, 0.5, 1.02]} color={P.woodDark} />

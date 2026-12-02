@@ -111,11 +111,12 @@ export function CameraRig() {
     if (keys.current.has('KeyQ')) yawTarget.current -= ROTATE_KEY_SPEED * dt
     if (keys.current.has('KeyR')) yawTarget.current += ROTATE_KEY_SPEED * dt
     yaw.current += (yawTarget.current - yaw.current) * (1 - Math.exp(-10 * dt))
-    if (world.camYaw !== yaw.current) world.setCamYaw(yaw.current)
+    if (Math.abs(world.camYaw - yaw.current) > 1e-4) world.setCamYaw(yaw.current)
 
     if (!ready.current) {
       focus.current.set(player.x, 0, player.z)
-      lastPlayer.current = { x: player.x, z: player.z }
+      lastPlayer.current.x = player.x
+      lastPlayer.current.z = player.z
       ready.current = true
     } else {
       const k = 1 - Math.exp(-6 * dt)
@@ -125,19 +126,21 @@ export function CameraRig() {
 
     // walking pulls a panned view back to the player
     if (player.x !== lastPlayer.current.x || player.z !== lastPlayer.current.z) {
-      lastPlayer.current = { x: player.x, z: player.z }
+      lastPlayer.current.x = player.x
+      lastPlayer.current.z = player.z
       const back = Math.exp(-3 * dt)
       pan.current.x *= back
       pan.current.z *= back
     }
 
-        const c = Math.cos(yaw.current)
+    const c = Math.cos(yaw.current)
     const s = Math.sin(yaw.current)
     const S = Math.SQRT1_2
     // rotate base screen axes right=(S,-S) and up=(-S,-S) by yaw (same rotation as the offset / Player)
-    const rot = (x: number, z: number) => [x * c + z * s, -x * s + z * c] as const
-    const [rx, rz] = rot(S, -S)
-    const [ux, uz] = rot(-S, -S)
+    const rx = S * c - S * s
+    const rz = -S * s - S * c
+    const ux = -S * c - S * s
+    const uz = S * s - S * c
     const fx = focus.current.x + pan.current.x * rx + pan.current.z * ux
     const fz = focus.current.z + pan.current.x * rz + pan.current.z * uz
 
