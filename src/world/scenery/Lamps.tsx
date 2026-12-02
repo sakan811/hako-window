@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
-import { Collider } from './Collider'
+import { Collide } from '../props/parts'
 import { instanced, xf } from './util'
 
 interface LampSpot {
@@ -74,7 +74,7 @@ export function Lamps() {
         <pointLight key={`sp${i}`} position={[l.x, l.y, l.z]} color={P.warmLight} intensity={4} distance={7} decay={2} />
       ))}
       {LAMPS.map((l, i) => (
-        <Collider key={`c${i}`} x={l.x} z={l.z} r={0.25} />
+        <Collide key={`c${i}`} x={l.x} z={l.z} r={0.25} />
       ))}
     </group>
   )

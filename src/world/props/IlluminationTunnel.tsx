@@ -4,7 +4,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { instanced, xf } from '../scenery/util'
-import { Collide, boxGeo } from './parts'
+import { Collide, boxGeo, starGeometry } from './parts'
 
 // Arches every 1.2 m along x; the two end arches are taller and carry a gold star.
 const ARCH_STEP = 1.2
@@ -26,19 +26,6 @@ function archCurve(width: number, height: number): THREE.CatmullRomCurve3 {
     return new THREE.Vector3(0, Math.sin(a) * height, -Math.cos(a) * (width / 2))
   })
   return new THREE.CatmullRomCurve3(pts)
-}
-
-/** Flat five-point star, extruded thin, lying in the XY plane (face normal +Z). Same shape as FestiveArch. */
-function starGeometry(outer: number, inner: number, depth: number): THREE.ExtrudeGeometry {
-  const s = new THREE.Shape()
-  for (let i = 0; i < 10; i++) {
-    const rad = i % 2 === 0 ? outer : inner
-    const a = Math.PI / 2 + (i * Math.PI) / 5
-    if (i === 0) s.moveTo(Math.cos(a) * rad, Math.sin(a) * rad)
-    else s.lineTo(Math.cos(a) * rad, Math.sin(a) * rad)
-  }
-  s.closePath()
-  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2)
 }
 
 /** Walk-through tunnel of glowing iron arches along x at LAYOUT.illuminationTunnel.z. The centre stays clear. */

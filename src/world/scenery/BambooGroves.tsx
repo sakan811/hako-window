@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
-import { Collider } from './Collider'
+import { Collide } from '../props/parts'
 import { instanced, rng, xf } from './util'
 
 const STALKS_PER_GROVE = 14
@@ -43,7 +43,7 @@ export function BambooGroves() {
       <primitive object={tufts} />
       <primitive object={snow} />
       {LAYOUT.bambooGroves.map((g, i) => (
-        <Collider key={i} x={g.x} z={g.z} r={g.r * 0.85} />
+        <Collide key={i} x={g.x} z={g.z} r={g.r * 0.85} />
       ))}
     </group>
   )

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { pencil } from '../core/materials'
-import { Collider } from './Collider'
+import { Collide } from '../props/parts'
 import { instanced, rng, xf } from './util'
 
 interface Seg {
@@ -237,7 +237,7 @@ function FlowerBed({ x, z, seed }: { x: number; z: number; seed: number }) {
       <mesh geometry={soilGeo} material={pencil(P.woodDark)} position={[0, 0.23, 0]} receiveShadow />
       <primitive object={flowers} />
       <primitive object={bushes} />
-      <Collider x={x} z={z} r={1.0} />
+      <Collide x={x} z={z} r={1.0} />
     </group>
   )
 }

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
-import { Collider } from './Collider'
+import { Collide } from '../props/parts'
 import { coneRadiusAt, faceted, instanced, rng, spiral, xf } from './util'
 import type { Tier } from './util'
 
@@ -112,7 +112,7 @@ function BigTree() {
       <mesh geometry={starGeo} material={pencil(P.gold, { emissive: P.gold, emissiveIntensity: 0.35 })} position={[0, 7.45, 0]} rotation={[0, Math.PI / 4, 0]} castShadow />
       <primitive object={bulbs} />
       <primitive object={baubles} />
-      <Collider x={x} z={z} r={1.8} />
+      <Collide x={x} z={z} r={1.8} />
     </group>
   )
 }
@@ -149,7 +149,7 @@ function HallTree({ x, z }: { x: number; z: number }) {
       <mesh geometry={finialGeo} material={pencil(P.gold)} position={[0, 3.08, 0]} />
       <primitive object={bulbs} />
       <primitive object={baubles} />
-      <Collider x={x} z={z} r={0.55} />
+      <Collide x={x} z={z} r={0.55} />
     </group>
   )
 }
@@ -192,7 +192,7 @@ function BareTree({ x, z, seed }: { x: number; z: number; seed: number }) {
       <mesh geometry={trunkGeo} material={pencil(P.wood)} position={[0, 1.4, 0]} castShadow />
       <primitive object={branches} />
       <primitive object={lights} />
-      <Collider x={x} z={z} r={0.35} />
+      <Collide x={x} z={z} r={0.35} />
     </group>
   )
 }

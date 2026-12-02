@@ -4,7 +4,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { rng, instanced, xf } from '../scenery/util'
-import { Box, Collide, Cyl } from './parts'
+import { Box, Collide, Cyl, starGeometry } from './parts'
 
 // Arch rises this far above the post tops at its peak.
 const RISE = 0.9
@@ -20,19 +20,6 @@ function archCurve(span: number, height: number): THREE.CatmullRomCurve3 {
     return new THREE.Vector3(0, height + Math.sin(a) * RISE, -Math.cos(a) * (span / 2))
   })
   return new THREE.CatmullRomCurve3(pts)
-}
-
-/** Flat five-point star, extruded thin, lying in the XY plane (face normal +Z, centred on its origin). */
-function starGeometry(outer: number, inner: number, depth: number): THREE.ExtrudeGeometry {
-  const s = new THREE.Shape()
-  for (let i = 0; i < 10; i++) {
-    const rad = i % 2 === 0 ? outer : inner
-    const a = Math.PI / 2 + (i * Math.PI) / 5
-    if (i === 0) s.moveTo(Math.cos(a) * rad, Math.sin(a) * rad)
-    else s.lineTo(Math.cos(a) * rad, Math.sin(a) * rad)
-  }
-  s.closePath()
-  return new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: false }).translate(0, 0, -depth / 2)
 }
 
 /** Festive garland arch spanning along z between two posts, with glowing fairy lights and a warm star. */
