@@ -32,12 +32,11 @@ const CREAM = glow(P.cream, 1)
 const RED = glow(P.redDeep, 1)
 
 const SEP_DIST = 1.1
-/** Result of the last `walkStep`, read by the caller straight after (module scratch, no per-frame allocation). */
-const stepOut = { moving: false, yaw: 0 }
+type StepOut = { moving: boolean; yaw: number }
 
 /**
  * Move `p` one step toward (tx, tz) along a path around colliders, nudged away from nearby NPCs so walkers do not
- * stack. Returns true when the goal is reached, unreachable, or the NPC has been pinned for ~1.5 s.
+ * stack. Returns true when the goal is reached, unreachable, or the NPC has been stalled for ~1.5 s.
  */
 function walkStep(
   p: Point,
@@ -49,8 +48,9 @@ function walkStep(
   dt: number,
   registry: Registry,
   selfId: string,
+  out: StepOut,
 ): boolean {
-  stepOut.moving = false
+  out.moving = false
   const wp = steerTarget(f, p.x, p.z, tx, tz, 0.08)
   if (!wp) return true
   const ex = wp.x - p.x
@@ -73,17 +73,20 @@ function walkStep(
     }
   }
   const next = resolveMovement(p.x + vx, p.z + vz, 0.4)
-  // pinned by a collider for ~1.5 s: give up on this waypoint instead of walking in place forever
   const moved = Math.hypot(next.x - p.x, next.z - p.z)
-  stall.current = moved < step * 0.3 ? stall.current + dt : 0
+  const progress = dist - Math.hypot(wp.x - next.x, wp.z - next.z)
+  // stalled (pinned, sliding sideways, or oscillating): re-plan once at 0.5 s, give up at 1.5 s
+  const prevStall = stall.current
+  stall.current = progress < step * 0.2 ? prevStall + dt : 0
+  if (prevStall <= 0.5 && stall.current > 0.5) f.version = -1
   if (stall.current > 1.5) {
     stall.current = 0
     return true
   }
   p.x = next.x
   p.z = next.z
-  stepOut.moving = true
-  stepOut.yaw = Math.atan2(ex, ez)
+  out.moving = moved > 1e-4
+  out.yaw = Math.atan2(ex, ez)
   return false
 }
 
@@ -122,6 +125,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const pointIdx = useRef(0)
   const stall = useRef(0)
   const follower = useRef(newFollower())
+  const stepRes = useRef<StepOut>({ moving: false, yaw: 0 })
   const pause = useRef(0)
   const walkingRef = useRef(false)
   const [walking, setWalking] = useState(false)
@@ -172,27 +176,27 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
 
     let moving = false
     let moveYaw: number | null = null
+    const sr = stepRes.current
+    sr.moving = false
     if (!near && !talking && !greeting) {
       if (route.kind === 'wander') {
         if (pause.current > 0) {
           pause.current -= dt
-          stepOut.moving = false
         } else {
           const pt = route.points[pointIdx.current % route.points.length]
-          if (pt && walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id)) {
+          if (pt && walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id, sr)) {
             pointIdx.current = (pointIdx.current + 1) % route.points.length
             pause.current = 1 + Math.random() * 2
           }
         }
       } else if (def.schedule && !scheduleDone.current) {
-        if (walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id)) {
+        if (walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id, sr)) {
           scheduleDone.current = true
-          stepOut.moving = false
         }
       }
-      if (stepOut.moving) {
+      if (sr.moving) {
         moving = true
-        moveYaw = stepOut.yaw
+        moveYaw = sr.yaw
       }
     }
 

@@ -15,28 +15,43 @@ export function Hud() {
   const choose = useWorld((s) => s.chooseDialogue)
   const interact = useWorld((s) => s.nearbyInteract)
   const photo = useWorld((s) => s.photo)
+  const pov = useWorld((s) => s.pov)
+  const setPov = useWorld((s) => s.setPov)
   const muted = useWorld((s) => s.muted)
   const setMuted = useWorld((s) => s.setMuted)
 
   return (
     <div className={photo ? 'hud is-photo' : 'hud'}>
-      <button type="button" className="hud-card hud-sound" onClick={() => setMuted(!muted)} aria-pressed={muted}>
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
-          <path d="M2 6v4h3l4 3V3L5 6H2z" fill="currentColor" />
-          {muted ? (
-            <path d="M12 6l3 4M15 6l-3 4" />
-          ) : (
-            <>
-              <path d="M11.5 5.5a3.5 3.5 0 0 1 0 5" />
-              <path d="M13.5 3.5a6 6 0 0 1 0 9" />
-            </>
-          )}
-        </svg>
-        {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
-      </button>
+      <div className="hud-actions">
+        <button type="button" className="hud-card hud-action" onClick={() => setPov(!pov)} aria-pressed={pov}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '5px' }}>
+            <circle cx="8" cy="4.2" r="2.2" fill="currentColor" />
+            <path d="M4.5 14v-4.2a3.5 3.5 0 0 1 7 0V14" />
+          </svg>
+          {pov ? 'iso view' : 'street view'} <kbd>V</kbd>
+        </button>
+        <button type="button" className="hud-card hud-action" onClick={() => setMuted(!muted)} aria-pressed={muted}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+            <path d="M2 6v4h3l4 3V3L5 6H2z" fill="currentColor" />
+            {muted ? (
+              <path d="M12 6l3 4M15 6l-3 4" />
+            ) : (
+              <>
+                <path d="M11.5 5.5a3.5 3.5 0 0 1 0 5" />
+                <path d="M13.5 3.5a6 6 0 0 1 0 9" />
+              </>
+            )}
+          </svg>
+          {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
+        </button>
+      </div>
       <div className="hud-card hud-title">
         <h1>Winter Market</h1>
-        <p>WASD / arrows to walk · Shift to run · E to talk · scroll to zoom · drag to look around · right-drag or Q/R to rotate</p>
+        <p>
+          {pov
+            ? 'Street View · drag or Q/R to look · WASD to walk · scroll to zoom · V / Esc to exit'
+            : 'WASD / arrows to walk · Shift to run · E to talk · V street view · scroll to zoom · right-drag or Q/R to rotate'}
+        </p>
       </div>
 
       {nearby && !dialogue && (

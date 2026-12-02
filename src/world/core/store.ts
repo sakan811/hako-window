@@ -20,6 +20,14 @@ type WorldState = {
   camYaw: number
   setCamYaw: (a: number) => void
 
+  /** Player facing yaw (radians). Used to initialize Street View PoV direction. */
+  playerYaw: number
+  setPlayerYaw: (a: number) => void
+
+  /** First-person Street View PoV mode (toggled with V or the HUD button). */
+  pov: boolean
+  setPov: (p: boolean) => void
+
   colliders: Record<string, Collider>
   addCollider: (c: Collider) => void
   removeCollider: (id: string) => void
@@ -70,6 +78,12 @@ export const useWorld = create<WorldState>((set, get) => ({
 
   camYaw: 0,
   setCamYaw: (a) => set({ camYaw: a }),
+
+  playerYaw: Math.PI / 4,
+  setPlayerYaw: (a) => set({ playerYaw: a }),
+
+  pov: false,
+  setPov: (p) => set(p ? { pov: true, moveTarget: null } : { pov: false }),
 
   colliders: {},
   addCollider: (c) => set((s) => ({ colliders: { ...s.colliders, [c.id]: c } })),

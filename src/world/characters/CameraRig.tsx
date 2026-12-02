@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { MathUtils, OrthographicCamera, Vector3 } from 'three'
+import { MathUtils, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
 import { motion } from '../core/motion'
 import { useWorld } from '../core/store'
 
@@ -11,15 +11,27 @@ const MAX_PAN = 16
 const ROTATE_KEY_SPEED = 1.6 // rad/s while Q / R is held
 const DRAG_ROTATE = 0.006 // rad per px of right-button drag
 const SNAP = Math.PI / 4
+const POV_EYE_Y = 1.25
+const POV_DROP_Y = 4.2
+const POV_FOV_DEFAULT = 65
+const POV_FOV_MIN = 35
+const POV_FOV_MAX = 85
 
 /**
- * Follows the player with an isometric offset. Mouse: wheel zooms, left-drag
- * pans the view (it eases back once the player walks), right-drag rotates.
- * Keys: Q / R rotate, Home resets the view.
+ * Follows the player with an isometric offset, or switches to a Google-Maps-style
+ * first-person Street View PoV (toggled with V).
+ * Mouse: wheel zooms, left-drag pans (or looks in PoV), right-drag rotates.
+ * Keys: Q / R rotate, Home resets, V toggles Street View PoV.
  */
 export function CameraRig() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
+  const size = useThree((s) => s.size)
+  const set = useThree((s) => s.set)
+  const pov = useWorld((s) => s.pov)
+
+  const isoCam = useRef<OrthographicCamera | null>(null)
+  const povCam = useRef<PerspectiveCamera | null>(null)
   const focus = useRef(new Vector3())
   const ready = useRef(false)
   const zoomTarget = useRef(38)
@@ -30,6 +42,48 @@ export function CameraRig() {
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
   keys.current ??= new Set<string>()
 
+  // Street View PoV state
+  const povYawTarget = useRef(Math.PI / 4)
+  const povYaw = useRef(Math.PI / 4)
+  const povPitchTarget = useRef(0.05)
+  const povPitch = useRef(0.05)
+  const povFovTarget = useRef(POV_FOV_DEFAULT)
+  const povDropY = useRef(POV_EYE_Y)
+
+  useEffect(() => {
+    if (camera instanceof OrthographicCamera && !isoCam.current) {
+      isoCam.current = camera
+    }
+  }, [camera])
+
+  useEffect(() => {
+    if (pov) {
+      const st = useWorld.getState()
+      povYawTarget.current = st.playerYaw
+      povYaw.current = st.playerYaw
+      povPitchTarget.current = 0.05
+      povPitch.current = 0.05
+      povFovTarget.current = POV_FOV_DEFAULT
+      povDropY.current = motion.reduced ? POV_EYE_Y : POV_DROP_Y
+      if (!povCam.current) {
+        povCam.current = new PerspectiveCamera(POV_FOV_DEFAULT, size.width / size.height, 0.08, 250)
+      }
+      povCam.current.fov = POV_FOV_DEFAULT
+      povCam.current.aspect = size.width / size.height
+      povCam.current.updateProjectionMatrix()
+      set({ camera: povCam.current })
+    } else if (isoCam.current && camera !== isoCam.current) {
+      set({ camera: isoCam.current })
+    }
+  }, [pov, set]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (povCam.current && size.width > 0 && size.height > 0) {
+      povCam.current.aspect = size.width / size.height
+      povCam.current.updateProjectionMatrix()
+    }
+  }, [size.width, size.height])
+
   useEffect(() => {
     if (camera instanceof OrthographicCamera) zoomTarget.current = camera.zoom
     const el = gl.domElement
@@ -37,12 +91,16 @@ export function CameraRig() {
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-e.deltaY * 0.0008), MIN_ZOOM, MAX_ZOOM)
+      if (useWorld.getState().pov) {
+        povFovTarget.current = MathUtils.clamp(povFovTarget.current + e.deltaY * 0.04, POV_FOV_MIN, POV_FOV_MAX)
+      } else {
+        zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-e.deltaY * 0.0008), MIN_ZOOM, MAX_ZOOM)
+      }
     }
     const onDown = (e: PointerEvent) => {
       drag = { button: e.button, x: e.clientX, y: e.clientY }
       el.setPointerCapture(e.pointerId)
-      el.style.cursor = e.button === 0 ? 'grabbing' : 'ew-resize'
+      el.style.cursor = useWorld.getState().pov ? 'grabbing' : e.button === 0 ? 'grabbing' : 'ew-resize'
     }
     const onMove = (e: PointerEvent) => {
       if (!drag) return
@@ -50,7 +108,10 @@ export function CameraRig() {
       const dy = e.clientY - drag.y
       drag.x = e.clientX
       drag.y = e.clientY
-      if (drag.button === 0) {
+      if (useWorld.getState().pov) {
+        povYawTarget.current += dx * 0.005
+        povPitchTarget.current = MathUtils.clamp(povPitchTarget.current + dy * 0.004, -0.55, 0.75)
+      } else if (drag.button === 0) {
         const cam = camera as OrthographicCamera
         const perPx = 1 / cam.zoom
         // dragging moves the world with the cursor; screen-up is ~1.41x ground distance in iso
@@ -68,6 +129,24 @@ export function CameraRig() {
     const onContext = (e: Event) => e.preventDefault()
     const onKeyDown = (e: KeyboardEvent) => {
       keys.current.add(e.code)
+      const w = useWorld.getState()
+      if (e.code === 'KeyV' && !e.repeat && !w.dialogue && !w.photo) {
+        w.setPov(!w.pov)
+        return
+      }
+      if (e.code === 'Escape' && !e.repeat && !w.dialogue && !w.photo && w.pov) {
+        w.setPov(false)
+        return
+      }
+      if (w.pov) {
+        if (e.code === 'Home') {
+          povPitchTarget.current = 0.05
+          povFovTarget.current = POV_FOV_DEFAULT
+        }
+        if (e.code === 'KeyZ' && !e.repeat) povYawTarget.current = Math.round(povYawTarget.current / SNAP) * SNAP - SNAP * 2
+        if (e.code === 'KeyX' && !e.repeat) povYawTarget.current = Math.round(povYawTarget.current / SNAP) * SNAP + SNAP * 2
+        return
+      }
       if (e.code === 'Home') {
         yawTarget.current = Math.round(yaw.current / (Math.PI * 2)) * Math.PI * 2
         pan.current = { x: 0, z: 0 }
@@ -102,10 +181,36 @@ export function CameraRig() {
 
   useFrame((state, delta) => {
     const cam = state.camera
-    if (!(cam instanceof OrthographicCamera)) return
     const dt = Math.min(delta, 0.05)
     const world = useWorld.getState()
     const { player } = world
+
+    if (world.pov && cam instanceof PerspectiveCamera) {
+      if (keys.current.has('KeyQ')) povYawTarget.current += ROTATE_KEY_SPEED * dt
+      if (keys.current.has('KeyR')) povYawTarget.current -= ROTATE_KEY_SPEED * dt
+      const k = 1 - Math.exp(-12 * dt)
+      povYaw.current += (povYawTarget.current - povYaw.current) * k
+      povPitch.current += (povPitchTarget.current - povPitch.current) * k
+      povDropY.current += (POV_EYE_Y - povDropY.current) * (1 - Math.exp(-8 * dt))
+      if (Math.abs(world.camYaw - povYaw.current) > 1e-4) world.setCamYaw(povYaw.current)
+
+      const cp = Math.cos(povPitch.current)
+      cam.position.set(player.x, povDropY.current, player.z)
+      cam.lookAt(
+        player.x + Math.sin(povYaw.current) * cp,
+        povDropY.current + Math.sin(povPitch.current),
+        player.z + Math.cos(povYaw.current) * cp,
+      )
+      const talkFov = world.dialogue && !motion.reduced ? -8 : 0
+      const targetFov = MathUtils.clamp(povFovTarget.current + talkFov, POV_FOV_MIN - 5, POV_FOV_MAX)
+      if (Math.abs(targetFov - cam.fov) > 0.05) {
+        cam.fov += (targetFov - cam.fov) * (1 - Math.exp(-8 * dt))
+        cam.updateProjectionMatrix()
+      }
+      return
+    }
+
+    if (!(cam instanceof OrthographicCamera)) return
 
     // rotation: Q / R held, then ease toward target
     if (keys.current.has('KeyQ')) yawTarget.current -= ROTATE_KEY_SPEED * dt

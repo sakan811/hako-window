@@ -140,16 +140,26 @@ kbd {
   }
 }
 
-.hud-sound {
+.hud-actions {
   position: absolute;
   top: 18px;
   right: 18px;
+  display: flex;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.hud-action {
   padding: 6px 14px;
   font: inherit;
   font-size: 18px;
   color: inherit;
   cursor: pointer;
   pointer-events: auto;
+}
+
+.hud-action[aria-pressed='true'] {
+  background: #e9d6b3;
 }
 
 /* photo mode hides every card */

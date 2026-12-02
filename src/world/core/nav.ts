@@ -8,8 +8,8 @@ import { WORLD, useWorld, type Collider } from './store'
 export type NavPoint = { x: number; z: number }
 
 const CELL = 0.5
-/** Agent radius used to inflate colliders; a bit under the 0.4 used by resolveMovement so tight gaps stay usable. */
-const PAD = 0.34
+/** Agent radius used to inflate colliders, matching `resolveMovement(..., 0.4)`. */
+const PAD = 0.4
 const COLS = Math.ceil((WORLD.maxX - WORLD.minX) / CELL)
 const ROWS = Math.ceil((WORLD.maxZ - WORLD.minZ) / CELL)
 const SQRT2 = Math.SQRT2
@@ -138,7 +138,7 @@ const DIRS: Array<[number, number, number]> = [
  */
 export function findPath(x0: number, z0: number, x1: number, z1: number): NavPoint[] {
   ensureGrid()
-  if (lineClear(x0, z0, x1, z1)) return [{ x: x1, z: z1 }]
+  if (!blocked[rowOf(z1) * COLS + colOf(x1)] && lineClear(x0, z0, x1, z1)) return [{ x: x1, z: z1 }]
   const s = nearestFree(x0, z0)
   const g = nearestFree(x1, z1)
   if (s < 0 || g < 0) return []

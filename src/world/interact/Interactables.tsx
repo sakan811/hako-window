@@ -154,6 +154,72 @@ export function Interactables() {
       spawn({ kind: 'steam', x: px, y: 1.3, z: pz })
     })
 
+    // Tokyo shrine offering box
+    const shrine = LAYOUT.shrine
+    const [sx, sz] = localToWorld(shrine.x, shrine.z, shrine.rotY, 0, 2.3)
+    add('shrine', sx, sz, 2.0, 'make a wish at the shrine', () => {
+      chime([659.25, 880.0, 1046.5])
+      spawn({ kind: 'heart', x: sx, y: 1.4, z: sz })
+    })
+
+    // Ema wish-plaque wall
+    const ema = LAYOUT.emaWall
+    const [ex, ez] = localToWorld(ema.x, ema.z, ema.rotY, 0, 1.0)
+    add('ema', ex, ez, 1.8, 'hang a wish plaque', () => {
+      softTone(440, 0.45)
+      softTone(554.37, 0.65)
+      spawn({ kind: 'heart', x: ex, y: 1.5, z: ez })
+    })
+
+    // Koi pond
+    const pond = LAYOUT.pond
+    add('pond', pond.x, pond.z, pond.r + 1.1, 'watch the koi under the ice', () => {
+      chime([587.33, 783.99])
+      spawn({ kind: 'heart', x: pond.x, y: 0.9, z: pond.z })
+    })
+
+    // Imagawayaki cart
+    const cart = LAYOUT.imagawayakiCart
+    const [ix, iz] = localToWorld(cart.x, cart.z, cart.rotY, 0, 1.4)
+    add('imagawayaki', ix, iz, 1.8, 'get a warm imagawayaki', () => {
+      softTone(220, 0.8)
+      softTone(293.66, 0.8)
+      spawn({ kind: 'steam', x: cart.x, y: 1.2, z: cart.z })
+    })
+
+    // Cozy house fireplace (local 2.5, -3.35)
+    const house = LAYOUT.christmasHouse
+    const fx = house.x + 2.5
+    const fz = house.z - 2.3
+    add('fireplace', fx, fz, 1.9, 'warm your hands by the fire', () => {
+      softTone(196, 0.9)
+      softTone(261.63, 0.9)
+      spawn({ kind: 'steam', x: house.x + 2.5, y: 0.9, z: house.z - 3.35 })
+    })
+
+    // Grand Christmas tree in the hallway
+    const tree = LAYOUT.bigTree
+    add('big-tree', tree.x, tree.z, 2.8, 'admire the grand tree', () => {
+      chime([523.25, 659.25, 783.99, 1046.5])
+      spawn({ kind: 'heart', x: tree.x, y: 1.8, z: tree.z })
+    })
+
+    // London red telephone box
+    const phone = LAYOUT.phoneBoxes[0]
+    add('phone', phone.x, phone.z + 1.0, 1.7, 'pick up the red phone', () => {
+      chime([698.46, 880.0])
+    })
+
+    // Snowman & snowman family
+    add('snowman', LAYOUT.snowman.x, LAYOUT.snowman.z, 1.8, 'wave to the snowman', () => {
+      setEmote('wave')
+      spawn({ kind: 'heart', x: LAYOUT.snowman.x, y: 1.5, z: LAYOUT.snowman.z })
+    })
+    add('snowman-family', LAYOUT.snowmanFamily.x, LAYOUT.snowmanFamily.z, 2.0, 'wave to the snow family', () => {
+      setEmote('wave')
+      spawn({ kind: 'heart', x: LAYOUT.snowmanFamily.x, y: 1.5, z: LAYOUT.snowmanFamily.z })
+    })
+
     return () => ids.forEach(removeInteractable)
   }, [])
 
