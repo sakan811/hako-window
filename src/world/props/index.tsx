@@ -29,6 +29,15 @@ import { Izakayas } from './Izakaya'
 import { VendingMachines } from './VendingMachines'
 import { Konbini } from './Konbini'
 import { IlluminationTunnel } from './IlluminationTunnel'
+import { EmaWall } from './EmaWall'
+import { Bandstand } from './Bandstand'
+import { ReindeerPen } from './ReindeerPen'
+import { Signboards } from './Signboards'
+import { ImagawayakiCart } from './ImagawayakiCart'
+import { WarmingHut } from './WarmingHut'
+import { PathLanterns } from './PathLanterns'
+import { Pergola } from './Pergola'
+import { SnowmanFamily } from './SnowmanFamily'
 
 export function Props() {
   return (
@@ -66,6 +75,15 @@ export function Props() {
       <VendingMachines />
       <Konbini />
       <IlluminationTunnel />
+      <EmaWall />
+      <Bandstand />
+      <ReindeerPen />
+      <Signboards />
+      <ImagawayakiCart />
+      <WarmingHut />
+      <PathLanterns />
+      <Pergola />
+      <SnowmanFamily />
     </group>
   )
 }

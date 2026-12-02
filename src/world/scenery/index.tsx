@@ -13,6 +13,7 @@ import { Pagoda } from './Pagoda'
 import { YukitsuriPines } from './YukitsuriPines'
 import { BambooGroves } from './BambooGroves'
 import { TokyoTower } from './TokyoTower'
+import { GoldTrees } from './GoldTrees'
 
 export function Scenery() {
   return (
@@ -30,6 +31,7 @@ export function Scenery() {
       <LanternRuns />
       <YukitsuriPines />
       <BambooGroves />
+      <GoldTrees />
       <Trees />
       <Boundary />
       <Snow />

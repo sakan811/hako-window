@@ -33,13 +33,14 @@ src/world/core/             shared contracts: read these first
 src/world/scenery/          ground/paths, river and embankment, twin-tower bridge backdrop, lamps, festoon strings,
                             hallway (hedge kerbs, floor), bunting + paper-lantern strings, big Christmas tree, hall
                             trees, bare trees, yukitsuri pines, bamboo groves, pagoda + Tokyo Tower + domed hall
-                            backdrops, snow
+                            backdrops, gold-lit trees, snow
 src/world/props/            shared: glass market hall, sleigh, bells, benches, statue, spiral light tree, pavilions,
                             cocoa hut + standing tables, star flyer
                             west (London): Elizabeth Tower, chalets (MarketStall), pub, double-decker café, black cabs,
                             phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
                             east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
                             izakaya alley, vending machines, konbini, illumination tunnel, torii
+                            extras: ema wall, bandstand, reindeer pen, signboards, imagawayaki cart, warming hut, path lanterns, pergola, snowman family
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
 src/world/characters/       Character (chibi mesh + walk anim), Player (WASD), Npcs (+ npcData.ts
                             with names, lines, outfits, routes), CameraRig (follow + wheel zoom)
