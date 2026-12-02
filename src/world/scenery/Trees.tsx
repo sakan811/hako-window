@@ -1,11 +1,13 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { Collide } from '../props/parts'
+import { useFlicker } from './flicker'
 import { coneRadiusAt, faceted, instanced, rng, spiral, xf } from './util'
 import type { Tier } from './util'
+import { useWindUniforms, withWindSway } from './windSway'
 
 const BIG_TIERS: Tier[] = [
   { y: 0.8, h: 3.0, r: 2.2 },
@@ -92,8 +94,9 @@ function BigTree() {
 
   const baubles = useMemo(() => {
     const { ms, cols } = scatter(BIG_TIERS, 70, 555, [P.gold, P.goldLight, P.purple, P.plum], bigRadius)
-    return instanced(new THREE.SphereGeometry(0.13, 8, 6), pencil('#ffffff'), ms, cols)
+    return instanced(new THREE.SphereGeometry(0.13, 8, 6), pencil(P.white), ms, cols)
   }, [])
+  useFlicker(useMemo(() => [bulbs], [bulbs]), 0.16, 2.8)
 
   return (
     <group position={[x, 0, z]}>
@@ -130,7 +133,7 @@ function HallTree({ x, z }: { x: number; z: number }) {
     const { ms, cols } = scatter(HALL_TIERS, 14, 400 + x * 10 + z, [P.red, P.redDeep, P.gold], hallRadius)
     return {
       bulbs: instanced(new THREE.SphereGeometry(0.05, 6, 4), glow(P.warmLight, 3), bulbMs),
-      baubles: instanced(new THREE.SphereGeometry(0.09, 7, 5), pencil('#ffffff'), ms, cols),
+      baubles: instanced(new THREE.SphereGeometry(0.09, 7, 5), pencil(P.white), ms, cols),
     }
   }, [x, z])
 
@@ -202,7 +205,8 @@ function BareTree({ x, z, seed }: { x: number; z: number; seed: number }) {
  * Instanced, no colliders. The west ring skips the z range of the domed hall.
  */
 function BackdropPines() {
-  const { dark, light } = useMemo(() => {
+  useWindUniforms()
+  const { dark, light, mats } = useMemo(() => {
     const r = rng(777)
     const darkMs: THREE.Matrix4[] = []
     const lightMs: THREE.Matrix4[] = []
@@ -218,11 +222,21 @@ function BackdropPines() {
     }
     for (let x = -43; x <= 43; x += 1.7) add(x + (r() - 0.5) * 0.8, 42.3 + r() * 0.5) // south
     const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
+    const darkMat = withWindSway(pencil(P.pine), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
+    const lightMat = withWindSway(pencil(P.pineLight), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
     return {
-      dark: instanced(geo, pencil(P.pine), darkMs),
-      light: instanced(geo, pencil(P.pineLight), lightMs),
+      dark: instanced(geo, darkMat, darkMs),
+      light: instanced(geo, lightMat, lightMs),
+      mats: [darkMat, lightMat],
     }
   }, [])
+  useEffect(
+    () => () => {
+      dark.geometry.dispose()
+      mats.forEach((m) => m.dispose())
+    },
+    [dark, mats],
+  )
   return (
     <>
       <primitive object={dark} />

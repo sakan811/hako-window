@@ -88,7 +88,7 @@ export function StarFlyer() {
         })}
         <Dots points={CROWN_BULBS} material={glow(P.coolLight, 2.5)} radius={0.06} />
         {Array.from({ length: SEATS }, (_, i) => (
-          <Seat key={i} index={i} color={SEAT_COLORS[i % SEAT_COLORS.length]} />
+          <Seat key={i} index={i} color={SEAT_COLORS[i % SEAT_COLORS.length] ?? P.red} />
         ))}
       </group>
     </group>

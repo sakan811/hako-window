@@ -29,8 +29,14 @@ export function PhotoMode() {
     const sync = (photo: boolean) => {
       card.style.display = photo ? 'block' : 'none'
     }
-    sync(useWorld.getState().photo)
-    const unsub = useWorld.subscribe((s) => sync(s.photo))
+    let prevPhoto = useWorld.getState().photo
+    sync(prevPhoto)
+    const unsub = useWorld.subscribe((s) => {
+      if (s.photo !== prevPhoto) {
+        prevPhoto = s.photo
+        sync(prevPhoto)
+      }
+    })
     const onKey = (e: KeyboardEvent) => {
       if (!useWorld.getState().photo || e.repeat) return
       if (e.code === 'Enter' || e.code === 'Space') {

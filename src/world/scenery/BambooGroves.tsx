@@ -1,16 +1,45 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
+import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
+import { gust } from '../core/wind'
 import { Collide } from '../props/parts'
 import { instanced, rng, xf } from './util'
 
 const STALKS_PER_GROVE = 14
 
+function makeWindMat(baseColor: string, uniforms: { uTime: { value: number }; uWind: { value: number } }, isStalk: boolean): THREE.MeshToonMaterial {
+  const mat = pencil(baseColor).clone()
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, uniforms)
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+uniform float uTime, uWind;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+vec4 pcWp = instanceMatrix * vec4(transformed, 1.0);
+float pcH = ${isStalk ? 'clamp(transformed.y + 0.5, 0.0, 1.0)' : 'clamp(pcWp.y / 4.5, 0.0, 1.0)'};
+float pcSway = sin(uTime * 1.9 + pcWp.x * 0.7 + pcWp.z * 0.5) * uWind * (pcH * pcH);
+transformed.x += pcSway;
+transformed.z += pcSway * 0.45;`,
+      )
+  }
+  return mat
+}
+
 /** Clusters of bamboo wearing a little snow; instanced stalks, leaf tufts and snow caps. One collider per grove. */
 export function BambooGroves() {
-  const { stalks, tufts, snow } = useMemo(() => {
+  const uniforms = useMemo(() => ({ uTime: { value: 0 }, uWind: { value: 0.05 } }), [])
+  const u = useRef(uniforms)
+
+  const { stalks, tufts, snow, mats } = useMemo(() => {
     const r = rng(2024)
     const stalkMs: THREE.Matrix4[] = []
     const stalkCols: string[] = []
@@ -30,12 +59,32 @@ export function BambooGroves() {
         snowMs.push(xf(px + lean * -h * 0.5, h - 0.05, pz, { sx: 0.9, sz: 0.9 }))
       }
     }
+    const stalkMat = makeWindMat(P.white, uniforms, true)
+    const tuftMat = makeWindMat(P.pineLight, uniforms, false)
+    const snowMat = makeWindMat(P.snow, uniforms, false)
     return {
-      stalks: instanced(new THREE.CylinderGeometry(0.045, 0.06, 1, 6), pencil('#ffffff'), stalkMs, stalkCols),
-      tufts: instanced(new THREE.IcosahedronGeometry(0.42, 0).scale(1, 0.55, 1), pencil(P.pineLight), tuftMs),
-      snow: instanced(new THREE.SphereGeometry(0.3, 6, 4).scale(1, 0.3, 1), pencil(P.snow), snowMs),
+      stalks: instanced(new THREE.CylinderGeometry(0.045, 0.06, 1, 6), stalkMat, stalkMs, stalkCols),
+      tufts: instanced(new THREE.IcosahedronGeometry(0.42, 0).scale(1, 0.55, 1), tuftMat, tuftMs),
+      snow: instanced(new THREE.SphereGeometry(0.3, 6, 4).scale(1, 0.3, 1), snowMat, snowMs),
+      mats: [stalkMat, tuftMat, snowMat],
     }
-  }, [])
+  }, [uniforms])
+
+  useEffect(() => {
+    return () => {
+      stalks.geometry.dispose()
+      tufts.geometry.dispose()
+      snow.geometry.dispose()
+      mats.forEach((m) => m.dispose())
+    }
+  }, [stalks, tufts, snow, mats])
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    const calm = motion.reduced ? 0.25 : 1
+    u.current.uTime.value = t
+    u.current.uWind.value = (0.04 + gust(t) * 0.09) * calm
+  })
 
   return (
     <group>

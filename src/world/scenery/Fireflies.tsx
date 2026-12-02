@@ -79,7 +79,7 @@ export function Fireflies() {
     }
     pos.needsUpdate = true
     col.needsUpdate = true
-    const drawn = Math.floor(n * PARTICLE_SHARE[quality.level])
+    const drawn = Math.floor(n * (PARTICLE_SHARE[quality.level] ?? 1))
     if (geometry.drawRange.count !== drawn) geometry.setDrawRange(0, drawn)
   })
 

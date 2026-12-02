@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 
@@ -33,10 +33,12 @@ export const BARK_GLYPHS = ['♪', '♥', '…', '!'] as const
 
 /** Material for a bubble; swap `.map` with glyphTexture() to change the glyph. */
 export function useBubbleMaterial(): THREE.MeshBasicMaterial {
-  return useMemo(
+  const mat = useMemo(
     () => new THREE.MeshBasicMaterial({ map: glyphTexture('♪'), transparent: true, toneMapped: false, depthWrite: false }),
     [],
   )
+  useEffect(() => () => mat.dispose(), [mat])
+  return mat
 }
 
 /** Switch a bubble material to another glyph. */

@@ -16,6 +16,8 @@ import { TokyoTower } from './TokyoTower'
 import { GoldTrees } from './GoldTrees'
 import { Fireflies } from './Fireflies'
 import { Sparkle } from './Sparkle'
+import { LightPools } from './LightPools'
+import { Birds } from './Birds'
 
 export function Scenery() {
   return (
@@ -36,6 +38,8 @@ export function Scenery() {
       <GoldTrees />
       <Trees />
       <Boundary />
+      <LightPools />
+      <Birds />
       <Fireflies />
       <Snow />
       <Sparkle />

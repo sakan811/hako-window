@@ -4,6 +4,7 @@ import { Billboard } from '@react-three/drei'
 import { BoxGeometry, CircleGeometry } from 'three'
 import type { Group } from 'three'
 import { P } from '../core/palette'
+import { LAYOUT } from '../core/layout'
 import { glow } from '../core/materials'
 import { resolveMovement, useWorld } from '../core/store'
 import { newFollower, steerTarget, type Follower } from '../core/nav'
@@ -13,6 +14,7 @@ import { lerpAngle } from './angle'
 import { marketPhase } from '../core/phase'
 import { BARK_GLYPHS, setGlyph, useBubbleMaterial } from './Bubble'
 import { NPCS, type NpcDef, type NpcRoute, type Point } from './npcData'
+import { npcPoses } from './npcPoses'
 
 const NEAR_DIST = 2.2
 const FACE_DIST = 3.5
@@ -32,12 +34,11 @@ const CREAM = glow(P.cream, 1)
 const RED = glow(P.redDeep, 1)
 
 const SEP_DIST = 1.1
-/** Result of the last `walkStep`, read by the caller straight after (module scratch, no per-frame allocation). */
-const stepOut = { moving: false, yaw: 0 }
+type StepOut = { moving: boolean; yaw: number }
 
 /**
  * Move `p` one step toward (tx, tz) along a path around colliders, nudged away from nearby NPCs so walkers do not
- * stack. Returns true when the goal is reached, unreachable, or the NPC has been pinned for ~1.5 s.
+ * stack. Returns true when the goal is reached, unreachable, or the NPC has been stalled for ~1.5 s.
  */
 function walkStep(
   p: Point,
@@ -49,8 +50,9 @@ function walkStep(
   dt: number,
   registry: Registry,
   selfId: string,
+  out: StepOut,
 ): boolean {
-  stepOut.moving = false
+  out.moving = false
   const wp = steerTarget(f, p.x, p.z, tx, tz, 0.08)
   if (!wp) return true
   const ex = wp.x - p.x
@@ -73,17 +75,20 @@ function walkStep(
     }
   }
   const next = resolveMovement(p.x + vx, p.z + vz, 0.4)
-  // pinned by a collider for ~1.5 s: give up on this waypoint instead of walking in place forever
   const moved = Math.hypot(next.x - p.x, next.z - p.z)
-  stall.current = moved < step * 0.3 ? stall.current + dt : 0
+  const progress = dist - Math.hypot(wp.x - next.x, wp.z - next.z)
+  // stalled (pinned, sliding sideways, or oscillating): re-plan once at 0.5 s, give up at 1.5 s
+  const prevStall = stall.current
+  stall.current = progress < step * 0.2 ? prevStall + dt : 0
+  if (prevStall <= 0.5 && stall.current > 0.5) f.version = -1
   if (stall.current > 1.5) {
     stall.current = 0
     return true
   }
   p.x = next.x
   p.z = next.z
-  stepOut.moving = true
-  stepOut.yaw = Math.atan2(ex, ez)
+  out.moving = moved > 1e-4
+  out.yaw = Math.atan2(ex, ez)
   return false
 }
 
@@ -111,7 +116,7 @@ function activeRoute(def: NpcDef, t: number): NpcRoute {
 
 function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const { outfit } = def
-  const start: Point = def.route.kind === 'idle' ? def.route : def.route.points[0]
+  const start: Point = def.route.kind === 'idle' ? def.route : (def.route.points[0] ?? { x: 0, z: 0 })
 
   const root = useRef<Group>(null)
   const bubble = useRef<Group>(null)
@@ -122,6 +127,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const pointIdx = useRef(0)
   const stall = useRef(0)
   const follower = useRef(newFollower())
+  const stepRes = useRef<StepOut>({ moving: false, yaw: 0 })
   const pause = useRef(0)
   const walkingRef = useRef(false)
   const [walking, setWalking] = useState(false)
@@ -134,6 +140,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const glanceT = useRef(0)
   const look = useRef(0)
   const lastRoute = useRef<NpcRoute>(def.route)
+  const scheduleDone = useRef(false)
   const greetedAt = useRef(-1e9)
   const greetUntil = useRef(0)
   const barkUntil = useRef(0)
@@ -150,6 +157,8 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       lastRoute.current = route
       pointIdx.current = 0
       pause.current = 0
+      stall.current = 0
+      scheduleDone.current = false
     }
     const p = pos.current
     const dxp = w.player.x - p.x
@@ -169,24 +178,27 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
 
     let moving = false
     let moveYaw: number | null = null
+    const sr = stepRes.current
+    sr.moving = false
     if (!near && !talking && !greeting) {
-      if (route.kind === 'wander') {
+      if (route.kind === 'wander' && route.points.length > 0) {
         if (pause.current > 0) {
           pause.current -= dt
-          stepOut.moving = false
         } else {
-          const pt = route.points[pointIdx.current]
-          if (walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id)) {
+          const pt = route.points[pointIdx.current % route.points.length]
+          if (pt && walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id, sr)) {
             pointIdx.current = (pointIdx.current + 1) % route.points.length
             pause.current = 1 + Math.random() * 2
           }
         }
-      } else if (def.schedule) {
-        walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id) // scheduled idle spot: stroll there, then stand
+      } else if (def.schedule && route.kind === 'idle' && !scheduleDone.current) {
+        if (walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id, sr)) {
+          scheduleDone.current = true
+        }
       }
-      if (stepOut.moving) {
+      if (sr.moving) {
         moving = true
-        moveYaw = stepOut.yaw
+        moveYaw = sr.yaw
       }
     }
 
@@ -231,18 +243,30 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       }
       nextBark.current = now + (neighbour ? 7 + Math.random() * 6 : 20 + Math.random() * 20)
       if (d2p < 10 * 10) {
-        const pool = neighbour ? (['…', '!', '♪'] as const) : BARK_GLYPHS
-        setGlyph(barkMat, pool[Math.floor(Math.random() * pool.length)])
+        const g = neighbour ? BARK_GLYPHS[Math.floor(Math.random() * 3)] : BARK_GLYPHS[Math.floor(Math.random() * BARK_GLYPHS.length)]
+        setGlyph(barkMat, g ?? '…')
         barkUntil.current = now + 3
       }
     }
 
     const g = root.current
     if (g) {
-      g.position.set(p.x, 0, p.z)
+      const rink = LAYOUT.iceRink
+      const onIce =
+        Math.abs(p.x - rink.x) < rink.width / 2 && Math.abs(p.z - rink.z) < rink.depth / 2
+      g.position.set(p.x, onIce ? 0.1 : 0, p.z)
       g.rotation.y = yaw.current
     }
     registry.set(def.id, p)
+    const pose = npcPoses.get(def.id)
+    if (pose) {
+      pose.x = p.x
+      pose.z = p.z
+      pose.yaw = yaw.current
+      pose.moving = moving
+    } else {
+      npcPoses.set(def.id, { x: p.x, z: p.z, yaw: yaw.current, moving })
+    }
 
     if (walkingRef.current !== moving) {
       walkingRef.current = moving

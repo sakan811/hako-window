@@ -11,6 +11,7 @@ import { CameraRig } from './world/characters/CameraRig'
 import { Lighting } from './world/fx/Lighting'
 import { PencilEffects } from './world/fx/PencilEffects'
 import { Breath } from './world/fx/Breath'
+import { Steam } from './world/fx/Steam'
 import { Footprints } from './world/fx/Footprints'
 import { AmbientAudio } from './world/fx/AmbientAudio'
 import { ClickToMove } from './world/fx/ClickToMove'
@@ -62,6 +63,7 @@ export default function App() {
           />
           <Footprints />
           <Breath />
+          <Steam />
           <AmbientAudio />
           <ClickToMove />
           <Whispers />

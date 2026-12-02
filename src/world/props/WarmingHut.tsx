@@ -20,12 +20,15 @@ const STEAM: V3[] = [
   [0.05, 0.28, 0.02],
   [-0.04, 0.55, -0.02],
 ]
+const WREATH_BERRIES: V3[] = [[-0.5, 1.09, 1.08]]
 
 /** A tiny timber warming hut by the ice rink, with a lit window and a bench and skate rack out front. */
 export function WarmingHut() {
   const { x, z, rotY } = LAYOUT.warmingHut
   const cabinA = localToWorld(x, z, rotY, -0.6, 0)
   const cabinB = localToWorld(x, z, rotY, 0.6, 0)
+  const bench = localToWorld(x, z, rotY, -0.3, 1.5)
+  const rack = localToWorld(x, z, rotY, 0.85, 1.5)
   const wreathGeo = useMemo(() => new THREE.TorusGeometry(0.15, 0.04, 6, 14), [])
   const gableGeo = useMemo(() => {
     const shape = new THREE.Shape()
@@ -59,7 +62,9 @@ export function WarmingHut() {
       {/* chimney with a steam puff */}
       <Box size={[0.3, 0.8, 0.3]} pos={[0.8, 2.0, -0.5]} color={P.stoneShade} />
       <Box size={[0.36, 0.06, 0.36]} pos={[0.8, 2.4, -0.5]} color={P.stone} />
-      <Dots points={STEAM} material={pencil(P.snow)} radius={0.1} />
+      <group position={[0.8, 2.48, -0.5]}>
+        <Dots points={STEAM} material={pencil(P.snow)} radius={0.1} />
+      </group>
 
       {/* front: door and lit window on the +z wall */}
       <Box size={[0.5, 1.0, 0.05]} pos={[-0.5, 0.5, 1.02]} color={P.woodDark} />
@@ -67,7 +72,7 @@ export function WarmingHut() {
       <Box size={[0.5, 0.5, 0.04]} pos={[0.5, 1.0, 1.035]} color={P.warmLight} lit={2.2} />
       {/* tiny wreath on the door */}
       <mesh geometry={wreathGeo} material={pencil(P.pineLight)} position={[-0.5, 1.25, 1.06]} castShadow />
-      <Dots points={[[-0.5, 1.09, 1.08]]} material={pencil(P.red)} radius={0.04} />
+      <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.04} />
 
       {/* bench on the +z side */}
       <Box size={[1.2, 0.06, 0.35]} pos={[-0.3, 0.45, 1.5]} color={P.wood} />
@@ -84,9 +89,11 @@ export function WarmingHut() {
       <Box size={[0.2, 0.1, 0.12]} pos={[0.97, 0.555, 1.53]} color={P.cream} />
       <Box size={[0.22, 0.02, 0.14]} pos={[0.85, 0.555, 1.6]} color={P.iron} />
 
-      {/* colliders on the cabin body only */}
+      {/* colliders on the cabin body, bench and skate rack */}
       <Collide x={cabinA[0]} z={cabinA[1]} r={0.8} />
       <Collide x={cabinB[0]} z={cabinB[1]} r={0.8} />
+      <Collide x={bench[0]} z={bench[1]} r={0.45} />
+      <Collide x={rack[0]} z={rack[1]} r={0.4} />
     </group>
   )
 }

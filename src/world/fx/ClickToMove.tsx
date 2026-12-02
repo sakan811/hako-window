@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { ThreeEvent } from '@react-three/fiber'
 import { AdditiveBlending, Color, MeshBasicMaterial } from 'three'
@@ -26,6 +26,7 @@ export function ClickToMove() {
       }),
     [],
   )
+  useEffect(() => () => ringMat.dispose(), [ringMat])
 
   const onDown = (e: ThreeEvent<PointerEvent>) => {
     down.current = { x: e.nativeEvent.clientX, y: e.nativeEvent.clientY }
@@ -36,7 +37,7 @@ export function ClickToMove() {
     if (!d || e.nativeEvent.button !== 0) return
     if (Math.hypot(e.nativeEvent.clientX - d.x, e.nativeEvent.clientY - d.y) > DRAG_PX) return
     const w = useWorld.getState()
-    if (w.photo || w.dialogue) return
+    if (w.photo || w.dialogue || w.pov) return
     const t = clampToWorld(e.point.x, e.point.z)
     w.setMoveTarget({ x: t.x, z: t.z })
     if (ring.current) ring.current.position.set(t.x, 0.06, t.z)

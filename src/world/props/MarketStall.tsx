@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
-import { pencil } from '../core/materials'
+import { glow, pencil } from '../core/materials'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
 
@@ -128,7 +128,7 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
       <Box size={[0.16, 0.12, 2.3]} pos={[0, RIDGE_Y + 0.02, 0]} color={P.roof} />
 
       {/* warm fairy bulbs along the eaves */}
-      <Dots points={EAVE_BULBS} material={pencil(P.warmLight)} radius={0.05} />
+      <Dots points={EAVE_BULBS} material={glow(P.warmLight, 2.0)} radius={0.05} />
 
       {/* counter */}
       <Box size={[2.9, 0.08, 0.55]} pos={[0, 0.94, 0.5]} color={P.wood} />

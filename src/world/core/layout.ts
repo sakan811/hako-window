@@ -21,9 +21,9 @@
 // Anything with a collider registers it itself (see core/useCollider.ts).
 
 const HW = 4.4 // hallway lamp rows sit at x = ±HW
-const HALL_LAMP_ZS = [-8.5, -3, 3, 9, 15, 21, 27, 33] as const
+const HALL_LAMP_ZS = [-8.5, -1.5, 12.2, 16.0, 25.0, 33] as const
 // Cross strings skip z = -3 (the big tree) and any line a tall centre prop stands on.
-const CROSS_FESTOON_ZS = [-8.5, 3, 9, 21, 27, 33] as const
+const CROSS_FESTOON_ZS = [-8.5, -1.5, 12.2, 25.0, 33] as const
 
 const hallwayLamps = HALL_LAMP_ZS.flatMap((z) => [
   { x: -HW, z },
@@ -72,32 +72,31 @@ export const LAYOUT = {
   plazaRadius: 5,
   statue: { x: 0, z: 7 },
   lightTree: { x: 0, z: 18, height: 9 },
-  // benches line both kerbs. West benches face the hallway (+x); east benches also face +x (out toward the east
-  // lane), so their fronts face the iso camera instead of showing their backs (rotY π/2 faces +x)
-  hallwayBenches: [0.5, 16.4, 23.0].flatMap((z) => [
+  // benches line both kerbs, facing into the hallway (west: +x, east: -x)
+  hallwayBenches: [0.5, 13.8, 17.8].flatMap((z) => [
     { x: -4.0, z, rotY: Math.PI / 2 },
     { x: 4.0, z, rotY: Math.PI / 2 },
   ]),
   // covered glass market hall closes the south end (open front faces north)
   marketHall: { x: 0, z: 36.5, width: 14, depth: 6 },
-  sleigh: { x: -5.0, z: 35.3 },
+  sleigh: { x: -4.0, z: 36.2 },
   bells: [
     { x: 3, z: 35, y: 4.2 },
     { x: 5, z: 36, y: 4.6 },
   ],
   hallTrees: [
-    { x: -5.2, z: 37.6 },
-    { x: -4.0, z: 37 },
-    { x: 4.0, z: 37 },
-    { x: 5.2, z: 37.6 },
+    { x: -5.6, z: 37.9 },
+    { x: -4.0, z: 37.9 },
+    { x: -8.2, z: 36.5 },
+    { x: 8.2, z: 36.5 },
   ],
   flowerbeds: [
     { x: -2.6, z: 11 },
     { x: 2.6, z: 11 },
-    { x: -2.8, z: 26 },
-    { x: 2.8, z: 26 },
+    { x: -2.6, z: 26 },
+    { x: 2.6, z: 26 },
     { x: -21, z: 34 },
-    { x: 21, z: 34 },
+    { x: 23.5, z: 35.5 },
   ],
 
   // ---- west: London winter market ----
@@ -109,37 +108,37 @@ export const LAYOUT = {
   ]),
   festiveArch: { x: -8, z: 22, span: 6, height: 4.2 },
   // Elizabeth Tower (the Big Ben clock tower), ~24 m tall, 4.2 m square. Backdrop-sized but collidable at its foot.
-  elizabethTower: { x: -35, z: -7.5 },
-  pub: { x: -27, z: -6.6, rotY: Math.PI / 2 },
-  doubleDecker: { x: -15, z: -8.4, rotY: 0 },
+  elizabethTower: { x: -35, z: -6.8 },
+  pub: { x: -27, z: -4.2, rotY: Math.PI / 2 },
+  doubleDecker: { x: -15, z: -7.2, rotY: 0 },
   // black cabs (long axis along local x, front at +x) parked along the south side of the pub lane
   blackCabs: [
-    { x: -9.9, z: -1.4, rotY: 0 },
-    { x: -14.4, z: -1.4, rotY: 0 },
+    { x: -9.4, z: -2.0, rotY: 0 },
+    { x: -14.0, z: -2.0, rotY: 0 },
   ],
   phoneBoxes: [
-    { x: -7.6, z: -9.5, rotY: Math.PI / 2 },
-    { x: -7.6, z: -8.1, rotY: Math.PI / 2 },
+    { x: -7.6, z: -9.5, rotY: 0 },
+    { x: -7.6, z: -8.1, rotY: 0 },
   ],
   pillarBoxes: [{ x: -7.4, z: 13 }],
   // the London Eye-style wheel
   ferrisWheel: { x: -20, z: -0.5 },
-  carousel: { x: -32.5, z: 1.5 },
+  carousel: { x: -33.2, z: 2.2 },
   iceRink: { x: -23, z: 11.5, width: 14, depth: 9 },
-  igloo: { x: -34, z: 11.5, r: 1.9 },
-  snowman: { x: -25, z: 37 },
+  igloo: { x: -34.8, z: 11.5, r: 1.9 },
+  snowman: { x: -11.5, z: 32.8 },
   // Union-flag-coloured pennant strings: [from, to], each end { x, z, y } (post top height)
   bunting: [
-    [{ x: -8, z: 19, y: 4.1 }, { x: -14.25, z: 22, y: 2.75 }],
-    [{ x: -8, z: 25, y: 4.1 }, { x: -14.25, z: 22, y: 2.75 }],
-    [{ x: -14.25, z: 22, y: 2.75 }, { x: -21.25, z: 22, y: 2.75 }],
-    [{ x: -21.25, z: 22, y: 2.75 }, { x: -28.25, z: 22, y: 2.75 }],
+    [{ x: -8, z: 19, y: 4.1 }, { x: -14.25, z: 20.6, y: 2.75 }],
+    [{ x: -8, z: 25, y: 4.1 }, { x: -14.25, z: 20.6, y: 2.75 }],
+    [{ x: -14.25, z: 20.6, y: 2.75 }, { x: -21.25, z: 23.4, y: 2.75 }],
+    [{ x: -21.25, z: 23.4, y: 2.75 }, { x: -28.25, z: 20.6, y: 2.75 }],
   ],
-  // extra Victorian lamps in the chalet street (the hallway and river lamps are listed above)
+  // extra Victorian lamps staggered along the chalet street kerb edges so the z = 22 aisle stays clear
   streetLamps: [
-    { x: -14.25, z: 22, light: true },
-    { x: -21.25, z: 22, light: false },
-    { x: -28.25, z: 22, light: false },
+    { x: -14.25, z: 20.6, light: true },
+    { x: -21.25, z: 23.4, light: false },
+    { x: -28.25, z: 20.6, light: false },
   ],
 
   // ---- east: Tokyo winter market ----
@@ -150,12 +149,12 @@ export const LAYOUT = {
     { x: 9.5, z: 22, rotY: Math.PI / 2, span: 5.2 },
   ],
   // stone lanterns (tōrō) flanking the shrine forecourt at the end of the Nakamise lane (z = -4.5)
-  stoneLanterns: [33.1, 39.3].flatMap((x) => [
-    { x, z: -6.3 },
-    { x, z: -2.7 },
+  stoneLanterns: [32.4, 39.3].flatMap((x) => [
+    { x, z: -4.9 },
+    { x, z: -2.5 },
   ]),
   // the shrine faces south onto the lane's end, so the default camera sees its front
-  shrine: { x: 36.2, z: -7.9, rotY: 0 },
+  shrine: { x: 36.2, z: -7.2, rotY: 0 },
   kadomatsu: [
     { x: 8.0, z: 19.2 },
     { x: 8.0, z: 24.8 },
@@ -163,25 +162,25 @@ export const LAYOUT = {
   // frozen koi pond with a little arched bridge (walkable)
   pond: { x: 22.5, z: 5, r: 2.1 },
   bambooGroves: [
-    { x: 38.5, z: 3, r: 1.2 },
+    { x: 38.2, z: 3.7, r: 1.2 },
     { x: 38.5, z: 19, r: 1.3 },
-    { x: 13.3, z: -9.5, r: 0.9 },
+    { x: 11.6, z: -9.6, r: 0.6 },
   ],
   // pines wrapped in snow-ropes (yukitsuri)
   yukitsuriPines: [
-    { x: 38.4, z: -9.2 },
-    { x: 12.2, z: 1.2 },
-    { x: 38.6, z: 9 },
+    { x: 35.5, z: 1.5 },
+    { x: 26.2, z: 2.0 },
+    { x: 19.5, z: 36.5 },
   ],
   // Nakamise lane stalls (yatai): two rows facing the lane at z = -4.5
   yatai: [15, 18.5, 22, 25.5, 29].flatMap((x, i) => [
     { x, z: -7.9, rotY: 0, kind: (['takoyaki', 'yakitori', 'taiyaki', 'oden', 'mochi'] as const)[i % 5] ?? 'takoyaki' },
     { x, z: -1.1, rotY: Math.PI, kind: (['taiyaki', 'mochi', 'oden', 'takoyaki', 'yakitori'] as const)[i % 5] ?? 'oden' },
   ]) as ReadonlyArray<{ x: number; z: number; rotY: number; kind: 'takoyaki' | 'yakitori' | 'taiyaki' | 'oden' | 'mochi' }>,
-  // paper-lantern (chōchin) runs hung between wooden poles over the Nakamise lane
+  // paper-lantern (chōchin) runs hung between wooden poles over the Nakamise lane (poles along lane edges)
   lanternRuns: [
-    [{ x: 13, z: -4.5, y: 3.7 }, { x: 21, z: -4.5, y: 3.7 }],
-    [{ x: 21, z: -4.5, y: 3.7 }, { x: 29.5, z: -4.5, y: 3.7 }],
+    [{ x: 15.0, z: -6.7, y: 3.7 }, { x: 22.0, z: -2.3, y: 3.7 }],
+    [{ x: 22.0, z: -2.3, y: 3.7 }, { x: 29.5, z: -6.7, y: 3.7 }],
   ],
   // izakaya alley (Omoide-yokocho style): two rows of small shopfronts facing the aisle at z = 22.
   // Single-storey with a signboard, ~3.8 m wide x 3.6 m deep, front at local +z. Row A faces +z, row B faces -z.
@@ -194,14 +193,14 @@ export const LAYOUT = {
   // vending machine banks (3 machines side by side, front faces local +z) and a convenience store
   vendingMachines: [
     { x: 9.5, z: 29.5, rotY: 0 },
-    { x: 27.5, z: 32, rotY: 0 },
+    { x: 26.5, z: 32, rotY: 0 },
   ],
-  konbini: { x: 35, z: 31.5, rotY: 0 },
+  konbini: { x: 33.0, z: 31.5, rotY: 0 },
   // hexagonal kiosk with barrel tables (sells amazake and cocoa)
   cocoaHut: { x: 14.5, z: 2.5, rotY: Math.PI / 4 },
   standingTables: [
-    { x: 17.4, z: 1.2 },
-    { x: 17.2, z: 6.6 },
+    { x: 17.4, z: 2.0 },
+    { x: 17.2, z: 5.6 },
   ],
   // star-flyer swing tower ride (collider radius ~2.5 at the base)
   starFlyer: { x: 34, z: 9.5, height: 12 },
@@ -211,35 +210,35 @@ export const LAYOUT = {
 
   // ---- extras added by the map-design pass ----
   /** Senso-ji-style votive plaques and a prayer bell, front faces +z */
-  emaWall: { x: 29.8, z: -10.2, width: 3.6, rotY: 0 },
+  emaWall: { x: 31.8, z: -6.2, width: 2.4, rotY: 0 },
   /** Marunouchi-style gold-lit trees along the tunnel exit */
-  goldTrees: [12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 15.2 })),
+  goldTrees: [12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 14.8 })),
   /** carol bandstand, far south-west plaza; radius ~2.8 */
   bandstand: { x: -19.2, z: 37.6, r: 2.8 },
   /** cosy Christmas cottage, far south-west: footprint x±width/2, z±depth/2 around the centre; door centred on the +z wall; keep a 3 m apron in front clear */
   christmasHouse: { x: -32.9, z: 32.6, width: 10, depth: 8, doorWidth: 1.8 },
   /** reindeer pen at the west edge, ~5x5 */
-  reindeerPen: { x: -36.5, z: 25 },
-  /** wayfinding signboards at the kerb-gap mouths; both sides face +x so the iso camera reads them */
-  signboards: [-2.8, 10.8, 20.4, 29.2].flatMap((z) => [
-    { x: -6.4, z, rotY: Math.PI / 2 },
-    { x: 6.4, z, rotY: Math.PI / 2 },
+  reindeerPen: { x: -36.5, z: 23.0 },
+  /** wayfinding signboards beside the kerb-gap piers; front faces +z, arrow points away from the hallway */
+  signboards: [-1.4, 12.5, 19.0, 27.5].flatMap((z) => [
+    { x: -6.1, z },
+    { x: 6.1, z },
   ]),
-  /** imagawayaki cart, south-east */
-  imagawayakiCart: { x: 36.5, z: 24.5, rotY: 0 },
+  /** imagawayaki cart, south-east plaza */
+  imagawayakiCart: { x: 20.5, z: 33.5, rotY: 0 },
   /** rink warming hut, 2.4 x 2 m, front faces +z */
-  warmingHut: { x: -13.2, z: 15, rotY: 0 },
+  warmingHut: { x: -12.0, z: 14.0, rotY: 0 },
   /** glowing lantern posts that lead the way to the star flyer */
   pathLanterns: [
-    { x: 29, z: 11.4 },
-    { x: 29, z: 8.9 },
-    { x: 30.5, z: 10.9 },
-    { x: 30.5, z: 8.4 },
+    { x: 28.0, z: 11.1 },
+    { x: 28.0, z: 8.2 },
+    { x: 29.5, z: 11.1 },
+    { x: 29.5, z: 8.2 },
   ],
   /** snow-dusted pergola over the Nakamise lane entry; spans the lane (z) */
-  pergola: { x: 12.2, z: -4.5, spanZ: 3.2 },
+  pergola: { x: 13.0, z: -4.5, spanZ: 3.2 },
   /** snowman family beside the south-west plaza */
-  snowmanFamily: { x: -22.5, z: 38.5 },
+  snowmanFamily: { x: -23.2, z: 38.8 },
 
   // ---- shared ----
   // cream canopy tents, one per side, beside the market hall
@@ -250,23 +249,23 @@ export const LAYOUT = {
   // baroque domed hall backdrop outside the walkable area (far west, not collidable)
   domedHall: { x: -46, z: 2 },
   bareTrees: [
-    { x: -9.4, z: 5.2 },
+    { x: -9.4, z: 6.5 },
     { x: -9.2, z: 29.5 },
     { x: 9.6, z: 6 },
     { x: 8.2, z: 26.5 },
   ],
   // the open edges are lined with a low fence; extra trees sit just inside it
   perimeterTrees: [
-    { x: -39.3, z: -2 },
-    { x: -39.2, z: 16 },
-    { x: -39.6, z: 30 },
-    { x: -39.6, z: 39.5 },
+    { x: -38.9, z: -2 },
+    { x: -38.9, z: 16 },
+    { x: -38.9, z: 37.5 },
+    { x: -38.9, z: 39.5 },
     { x: -9, z: 40 },
     { x: 9, z: 40 },
-    { x: 39, z: 39.5 },
-    { x: 39.3, z: 28 },
-    { x: 39.2, z: 14 },
-    { x: 39.3, z: -2 },
+    { x: 38.9, z: 39.5 },
+    { x: 38.9, z: 28 },
+    { x: 38.9, z: 14 },
+    { x: 39.0, z: 1.5 },
   ],
   playerSpawn: { x: 0, z: 10 },
 } as const

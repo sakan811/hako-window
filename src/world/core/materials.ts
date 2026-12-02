@@ -28,6 +28,15 @@ export function pencil(color: string, opts: { emissive?: string; emissiveIntensi
       emissive: opts.emissive ?? '#000000',
       emissiveIntensity: opts.emissiveIntensity ?? 0,
     })
+    // Subtle cool moonlight Fresnel rim so dark silhouettes read cleanly against the night.
+    m.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <dithering_fragment>',
+        `#include <dithering_fragment>
+float pcRim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 3.0);
+gl_FragColor.rgb += vec3(0.11, 0.14, 0.22) * pcRim * 0.28;`,
+      )
+    }
     cache.set(key, m)
   }
   return m

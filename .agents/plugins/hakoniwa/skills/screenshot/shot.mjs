@@ -1,0 +1,85 @@
+#!/usr/bin/env node
+// Screenshot the running world with Playwright (headless, no GPU: ANGLE over EGL).
+//
+//   node .agents/plugins/hakoniwa/skills/screenshot/shot.mjs [--out file.png] [--url URL] [--wait ms]
+//        [--keys "KeyW:1500,KeyD:800,KeyE"] [--size 1280x800]
+//
+// --keys: comma-separated steps run after the scene loads. "Code:ms" holds a key for ms
+//         (walking), a bare "Code" taps it (KeyE talks / advances dialogue).
+// Starts `pnpm dev` on :5173 if nothing is listening there, and stops it afterwards.
+// Prints the output path; browser console errors go to stderr.
+import { spawn } from 'node:child_process'
+import { existsSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { chromium } from 'playwright-core'
+
+const args = Object.fromEntries(
+  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
+)
+const out = resolve(args.out ?? '/tmp/hakoniwa-shot.png')
+const url = args.url ?? 'http://localhost:5173/'
+const wait = Number(args.wait ?? 8000)
+const [w, h] = (args.size ?? '1280x800').split('x').map(Number)
+const root = resolve(import.meta.dirname, '../../../../..')
+
+function findChromium() {
+  const base = join(homedir(), '.cache/ms-playwright')
+  if (!existsSync(base)) return undefined
+  const dirs = readdirSync(base).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+  for (const d of dirs) {
+    for (const sub of ['chrome-linux64', 'chrome-linux-arm64', 'chrome-linux']) {
+      const p = join(base, d, sub, 'chrome')
+      if (existsSync(p)) return p
+    }
+  }
+}
+
+const up = async () => fetch(url).then((r) => r.ok).catch(() => false)
+
+let dev
+if (!(await up())) {
+  dev = spawn('pnpm', ['dev', '--port', '5173', '--strictPort'], { cwd: root, detached: true, stdio: 'ignore' })
+  for (let i = 0; i < 60 && !(await up()); i++) await new Promise((r) => setTimeout(r, 500))
+}
+const stopDev = () => dev && process.kill(-dev.pid, 'SIGTERM')
+
+const executablePath = findChromium()
+if (!executablePath) {
+  console.error('No cached chromium in ~/.cache/ms-playwright. Run: pnpm exec playwright-core install chromium')
+  stopDev()
+  process.exit(1)
+}
+
+let browser
+try {
+  browser = await chromium.launch({
+    executablePath,
+    args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--no-sandbox'],
+  })
+  const page = await browser.newPage({ viewport: { width: w, height: h } })
+  page.on('console', (m) => m.type() === 'error' && console.error('[console]', m.text()))
+  page.on('pageerror', (e) => console.error('[pageerror]', e.message))
+  await page.goto(url)
+  await page.waitForSelector('canvas', { timeout: 60000 })
+  await page.waitForTimeout(wait)
+
+  for (const step of (args.keys ?? '').split(',').filter(Boolean)) {
+    const [code, ms] = step.trim().split(':')
+    const key = code.trim()
+    if (ms) {
+      await page.keyboard.down(key)
+      await page.waitForTimeout(Number(ms))
+      await page.keyboard.up(key)
+    } else {
+      await page.keyboard.press(key)
+    }
+    await page.waitForTimeout(1500)
+  }
+
+  await page.screenshot({ path: out })
+  console.log(out)
+} finally {
+  await browser?.close()
+  stopDev()
+}

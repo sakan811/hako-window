@@ -118,7 +118,7 @@ if (transformed.y < 3.0) {
     u.current.uSway.value = 1 + 2 * g
     u.current.uCalm.value = motion.reduced ? 0.5 : 1
     u.current.uPlayer.value.set(x, z)
-    const n = Math.floor(COUNT * PARTICLE_SHARE[quality.level])
+    const n = Math.floor(COUNT * (PARTICLE_SHARE[quality.level] ?? 1))
     if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })
 

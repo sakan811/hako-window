@@ -59,6 +59,6 @@ export const P = {
   sage: '#8fae8a',
   fur: '#d9904f',
   kraft: '#c9a679',
+  // pure white base for instancedMesh materials that multiply by instanceColor
+  white: '#ffffff',
 } as const
-
-export type PaletteKey = keyof typeof P

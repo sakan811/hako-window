@@ -23,16 +23,32 @@ const HALL = LAYOUT.hallway
 const PATHS: Seg[] = [
   // the hallway: a broad paved promenade from the riverside walk to the market hall
   { ax: 0, az: HALL.minZ, bx: 0, bz: HALL.maxZ + 0.5, w: HALL.halfWidth * 2 },
-  { ax: -42, az: -10.5, bx: 42, bz: -10.5, w: 1.4 }, // riverside walkway (full width)
+  { ax: -39, az: -10.5, bx: 39, bz: -10.5, w: 1.4 }, // riverside walkway (full width)
   // west (London): lanes to the pub, wheel, carousel, rink and the chalet street
   { ax: -5, az: -4.5, bx: -22, bz: -4.5, w: 2.2 },
+  { ax: -15, az: -4.5, bx: -15, bz: -6.5, w: 1.4 }, // spur to the double-decker
   { ax: -22, az: -4.5, bx: -23.5, bz: -6.8, w: 1.6 },
+  { ax: -22, az: -4.5, bx: -22, bz: -10.2, w: 1.6 }, // spur north around the pub to Elizabeth Tower
+  { ax: -22, az: -10.2, bx: -32, bz: -10.2, w: 1.6 },
+  { ax: -32, az: -10.2, bx: -32, bz: -6.8, w: 1.6 },
+  { ax: -32, az: -6.8, bx: -30.5, bz: -2.0, w: 1.5 }, // loop south around Elizabeth Tower to carousel
+  { ax: -30.5, az: -2.0, bx: -29, bz: 2.5, w: 1.5 },
   { ax: -5, az: 5, bx: -23, bz: 5, w: 1.8 },
+  { ax: -12, az: 5, bx: -12, bz: 12.5, w: 1.4 }, // spur to the warming hut
+  { ax: -12, az: 12.5, bx: -9.8, bz: 14.2, w: 1.4 },
+  { ax: -9.8, az: 14.2, bx: -12, bz: 16.0, w: 1.4 }, // around to the +z door
   { ax: -23, az: 5, bx: -23, bz: 6.6, w: 1.4 },
+  { ax: -23, az: 6.6, bx: -37.6, bz: 6.6, w: 1.4 }, // link west around the igloo
+  { ax: -37.6, az: 6.6, bx: -37.6, bz: 14.2, w: 1.4 },
+  { ax: -37.6, az: 14.2, bx: -34.8, bz: 14.2, w: 1.4 }, // igloo +z doorstep
   { ax: -5, az: 22, bx: -33, bz: 22, w: 2.0 }, // chalet street aisle
+  { ax: -33, az: 22, bx: -33, bz: 26.2, w: 1.4 }, // spur around to the reindeer pen gate
+  { ax: -33, az: 26.2, bx: -36.5, bz: 26.2, w: 1.4 },
   { ax: -5, az: 30.5, bx: -22, bz: 30.5, w: 1.6 },
-  { ax: -22, az: 30.5, bx: -25, bz: 36, w: 1.4 }, // spur to the snowman
-  { ax: -25, az: 36.2, bx: -32.9, bz: 38, w: 1.4 }, // lane to the cottage door
+  { ax: -14.5, az: 30.5, bx: -14.5, bz: 33.5, w: 1.4 }, // spur to the west pavilion
+  { ax: -19.2, az: 30.5, bx: -19.2, bz: 40.2, w: 1.4 }, // spur to the bandstand steps
+  { ax: -22, az: 30.5, bx: -23.5, bz: 36.8, w: 1.4 }, // spur to the snowman family
+  { ax: -23.5, az: 36.8, bx: -32.9, bz: 38, w: 1.4 }, // lane to the cottage door
   { ax: -32.9, az: 38, bx: -32.9, bz: 36.8, w: 1.8 }, // doorstep
   { ax: -23, az: 5, bx: -29, bz: 2.5, w: 1.6 }, // spur to the carousel
   // east (Tokyo): Nakamise lane (pale gravel) to the shrine, tunnel lane, cocoa lane, alley, south plaza
@@ -40,9 +56,18 @@ const PATHS: Seg[] = [
   { ax: 35, az: -4.5, bx: 35, bz: -6.5, w: 2.4, color: P.stone }, // forecourt in front of the shrine steps
   { ax: 5, az: 10.5, bx: 28, bz: 10.5, w: 2.6 },
   { ax: 28, az: 10.5, bx: 31, bz: 9.5, w: 1.8 }, // spur to the star flyer
-  { ax: 5, az: 4.4, bx: 21, bz: 4.4, w: 2.2 },
-  { ax: 5, az: 22, bx: 33, bz: 22, w: 2.2 },
-  { ax: 5, az: 30.5, bx: 36, bz: 30.5, w: 1.8 },
+  { ax: 5, az: 5.0, bx: 21, bz: 5.0, w: 2.2 },
+  { ax: 24, az: 5.0, bx: 30.5, bz: 5.0, w: 1.8 }, // continue east from koi pond bridge
+  { ax: 30.5, az: 5.0, bx: 30.5, bz: 9.5, w: 1.8 }, // link south to star flyer
+  { ax: 5, az: 22, bx: 34.2, bz: 22, w: 2.2 },
+  { ax: 34.2, az: 22, bx: 34.2, bz: 28.3, w: 1.6 }, // east link around izakaya row B
+  { ax: 34.2, az: 28.3, bx: 28.5, bz: 28.3, w: 1.6 },
+  { ax: 28.5, az: 28.3, bx: 28.5, bz: 35.5, w: 1.6 },
+  { ax: 5, az: 30.5, bx: 28.5, bz: 30.5, w: 1.8 },
+  { ax: 14.5, az: 30.5, bx: 14.5, bz: 33.5, w: 1.4 }, // spur to the east pavilion
+  { ax: 20.5, az: 30.5, bx: 20.5, bz: 33.5, w: 1.4 }, // spur to the imagawayaki cart
+  { ax: 28.5, az: 30.5, bx: 28.5, bz: 35.5, w: 1.8 }, // dog-leg past the vending bank
+  { ax: 28.5, az: 35.5, bx: 34.5, bz: 35.5, w: 1.8 }, // konbini entrance apron
 ]
 
 const FLOWERBEDS = LAYOUT.flowerbeds
@@ -229,7 +254,7 @@ function FlowerBed({ x, z, seed }: { x: number; z: number; seed: number }) {
       bMs.push(xf(Math.cos(a) * 1.0, 0.2, Math.sin(a) * 1.0, { sy: 0.8, s: 1 }))
     }
     return {
-      flowers: instanced(new THREE.SphereGeometry(0.1, 6, 4), pencil('#ffffff'), fMs, fCols),
+      flowers: instanced(new THREE.SphereGeometry(0.1, 6, 4), pencil(P.white), fMs, fCols),
       bushes: instanced(new THREE.IcosahedronGeometry(0.3, 0), pencil(P.pine), bMs),
     }
   }, [seed])

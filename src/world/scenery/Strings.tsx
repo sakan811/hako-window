@@ -1,29 +1,16 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useFlicker } from './flicker'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Collide } from '../props/parts'
+import { Collide, wireGeometry, wirePoint } from '../props/parts'
 import { instanced, xf } from './util'
+import { useWindUniforms, withWindSway } from './windSway'
 
 type End = { x: number; z: number; y: number }
 
 const SAG = 0.5
-
-/** A point on a sagging wire between a and b (t in 0..1). */
-function wirePoint(a: End, b: End, t: number, sag: number): THREE.Vector3 {
-  return new THREE.Vector3(
-    a.x + (b.x - a.x) * t,
-    a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t),
-    a.z + (b.z - a.z) * t,
-  )
-}
-
-function wireGeometry(a: End, b: End, sag: number): THREE.TubeGeometry {
-  const curve = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => wirePoint(a, b, i / 8, sag)))
-  return new THREE.TubeGeometry(curve, 32, 0.012, 4, false)
-}
 
 // A three-sided prism, point down: reads as a pennant from every angle.
 const FLAG_GEO = new THREE.ConeGeometry(0.17, 0.38, 3).rotateX(Math.PI).scale(1, 1, 0.35)
@@ -32,7 +19,8 @@ const FLAG_SPACING = 0.42
 
 /** Red, white and blue pennant strings for the British half. Ends come from LAYOUT.bunting. */
 export function Bunting() {
-  const { wires, flags } = useMemo(() => {
+  useWindUniforms()
+  const { wires, flags, flagMat } = useMemo(() => {
     const wires = LAYOUT.bunting.map(([a, b]) => wireGeometry(a, b, SAG))
     const ms: THREE.Matrix4[] = []
     const cols: string[] = []
@@ -45,8 +33,16 @@ export function Bunting() {
         cols.push(BUNTING_COLORS[i % BUNTING_COLORS.length] ?? P.red)
       }
     }
-    return { wires, flags: instanced(FLAG_GEO, pencil('#ffffff'), ms, cols) }
+    const flagMat = withWindSway(pencil(P.white), { heightScale: -0.38, freq: 3.2, amp: 1.4 })
+    return { wires, flags: instanced(FLAG_GEO, flagMat, ms, cols), flagMat }
   }, [])
+  useEffect(
+    () => () => {
+      wires.forEach((g) => g.dispose())
+      flagMat.dispose()
+    },
+    [wires, flagMat],
+  )
 
   return (
     <group>
@@ -65,7 +61,8 @@ const POLE_GEO = new THREE.CylinderGeometry(0.08, 0.11, 1, 8)
 
 /** Wooden poles carrying strings of red and white paper lanterns over the yatai aisle (LAYOUT.lanternRuns). */
 export function LanternRuns() {
-  const { wires, lanternsRed, lanternsWhite, caps, poles } = useMemo(() => {
+  useWindUniforms()
+  const { wires, lanternsRed, lanternsWhite, caps, poles, mats } = useMemo(() => {
     const wires = LAYOUT.lanternRuns.map(([a, b]) => wireGeometry(a, b, 0.4))
     const redMs: THREE.Matrix4[] = []
     const whiteMs: THREE.Matrix4[] = []
@@ -82,14 +79,24 @@ export function LanternRuns() {
         capMs.push(xf(p.x, p.y - 0.1, p.z))
       }
     }
+    const redMat = withWindSway(glow(P.red, 2.4), { heightScale: -0.5, freq: 2.5, amp: 0.9 })
+    const whiteMat = withWindSway(glow(P.cream, 2.0), { heightScale: -0.5, freq: 2.5, amp: 0.9 })
     return {
       wires,
-      lanternsRed: instanced(LANTERN_GEO, glow(P.red, 2.4), redMs),
-      lanternsWhite: instanced(LANTERN_GEO, glow(P.cream, 2.0), whiteMs),
+      lanternsRed: instanced(LANTERN_GEO, redMat, redMs),
+      lanternsWhite: instanced(LANTERN_GEO, whiteMat, whiteMs),
       caps: instanced(CAP_GEO, pencil(P.iron), capMs),
       poles: [...seen.values()],
+      mats: [redMat, whiteMat],
     }
   }, [])
+  useEffect(
+    () => () => {
+      wires.forEach((g) => g.dispose())
+      mats.forEach((m) => m.dispose())
+    },
+    [wires, mats],
+  )
   useFlicker([lanternsRed, lanternsWhite], 0.07, 2.2)
 
   return (

@@ -4,12 +4,14 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { footstep } from '../../audio/ambience'
 import { useWorld } from '../core/store'
+import { npcPoses } from '../characters/npcPoses'
 
-const MAX = 120
+const MAX = 180
 const STEP = 0.7
 const LIFE = 40
+const NPC_RANGE = 18
 
-/** Pencil-blue footprints that the player leaves in the snow and that slowly fade out. */
+/** Pencil-blue footprints that the player and nearby walking NPCs leave in the snow and that slowly fade out. */
 export function Footprints() {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const stateRef = useRef({
@@ -21,6 +23,7 @@ export function Footprints() {
       side: 1,
       last: null as { x: number; z: number } | null,
       dist: 0,
+      npcTrack: new Map<string, { x: number; z: number; dist: number; side: number }>(),
   })
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const geometry = useMemo(() => {
@@ -62,6 +65,37 @@ export function Footprints() {
       s.last.z = z
     } else {
       s.last = { x, z }
+    }
+
+    for (const [id, pose] of npcPoses) {
+      if (Math.hypot(pose.x - x, pose.z - z) > NPC_RANGE) continue
+      let tr = s.npcTrack.get(id)
+      if (!tr) {
+        tr = { x: pose.x, z: pose.z, dist: 0, side: 1 }
+        s.npcTrack.set(id, tr)
+        continue
+      }
+      const dx = pose.x - tr.x
+      const dz = pose.z - tr.z
+      const d = Math.hypot(dx, dz)
+      if (d > 2) {
+        tr.dist = 0
+      } else {
+        tr.dist += d
+        if (d > 1e-4 && tr.dist >= STEP) {
+          tr.dist = 0
+          const yaw = Math.atan2(dx, dz)
+          const i = s.next
+          s.next = (i + 1) % MAX
+          tr.side = -tr.side
+          s.x[i] = pose.x + Math.cos(yaw) * 0.14 * tr.side
+          s.z[i] = pose.z - Math.sin(yaw) * 0.14 * tr.side
+          s.yaw[i] = yaw
+          s.born[i] = t
+        }
+      }
+      tr.x = pose.x
+      tr.z = pose.z
     }
 
     for (let i = 0; i < MAX; i++) {

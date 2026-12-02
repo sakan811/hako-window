@@ -1,6 +1,6 @@
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
 import { Uniform } from 'three'
-import type { WebGLRenderer, WebGLRenderTarget } from 'three'
+import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 
 // Post pass that turns the lit scene into a colored-pencil drawing:
 // wobbly ink outlines (luminance + depth Sobel), paper grain, diagonal and
@@ -14,6 +14,8 @@ uniform float uOutline;
 uniform float uHatch;
 uniform float uGrain;
 uniform float uTilt;
+uniform sampler2D uNormalBuffer;
+uniform float uHasNormal;
 
 float pcHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -92,20 +94,42 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float br = pcLum(texture2D(inputBuffer, c + vec2( d.x, -d.y)).rgb);
   float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
   float gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
-  float lumEdge = smoothstep(0.25, 0.7, length(vec2(gx, gy)));
+  float lumEdge = smoothstep(0.32, 0.8, length(vec2(gx, gy)));
   lumEdge *= 1.0 - smoothstep(0.7, 0.95, L);
 
-  // Depth discontinuities (silhouettes against the background or other objects).
+  // Depth discontinuities (silhouettes), scaled by view distance so far backdrops stay clean.
   float zc = pcViewZ(c);
   float dz = max(
     max(abs(zc - pcViewZ(c + vec2(d.x, 0.0))), abs(zc - pcViewZ(c - vec2(d.x, 0.0)))),
     max(abs(zc - pcViewZ(c + vec2(0.0, d.y))), abs(zc - pcViewZ(c - vec2(0.0, d.y))))
   );
-  float depthEdge = smoothstep(0.25, 0.8, dz);
+  float depthThresh = 0.25 + 0.012 * abs(zc);
+  float depthEdge = smoothstep(depthThresh, depthThresh + 0.55, dz);
+
+  // View-normal discontinuities (Moebius-style Sobel): catches internal creases, roof ridges and character contours
+  // even when adjacent faces have similar luminance. Attenuated with distance and masked to foreground geometry.
+  float fg = 1.0 - step(0.99999, depth);
+  float normalEdge = 0.0;
+  if (uHasNormal > 0.5 && fg > 0.5) {
+    vec3 ntl = texture2D(uNormalBuffer, c + vec2(-d.x,  d.y)).rgb;
+    vec3 ntc = texture2D(uNormalBuffer, c + vec2( 0.0,  d.y)).rgb;
+    vec3 ntr = texture2D(uNormalBuffer, c + vec2( d.x,  d.y)).rgb;
+    vec3 nml = texture2D(uNormalBuffer, c + vec2(-d.x,  0.0)).rgb;
+    vec3 nmr = texture2D(uNormalBuffer, c + vec2( d.x,  0.0)).rgb;
+    vec3 nbl = texture2D(uNormalBuffer, c + vec2(-d.x, -d.y)).rgb;
+    vec3 nbc = texture2D(uNormalBuffer, c + vec2( 0.0, -d.y)).rgb;
+    vec3 nbr = texture2D(uNormalBuffer, c + vec2( d.x, -d.y)).rgb;
+    vec3 ngx = (ntr + 2.0 * nmr + nbr) - (ntl + 2.0 * nml + nbl);
+    vec3 ngy = (nbl + 2.0 * nbc + nbr) - (ntl + 2.0 * ntc + ntr);
+    float nMag = sqrt(dot(ngx, ngx) + dot(ngy, ngy));
+    float distFade = 1.0 / (1.0 + 0.012 * abs(zc));
+    normalEdge = smoothstep(0.35, 0.9, nMag) * distFade * (1.0 - smoothstep(0.75, 0.98, L));
+  }
 
   // Lines are not perfectly continuous: noise breaks them a little.
   float brk = 0.7 + 0.3 * pcNoise(frag / (6.0 * px) + seed);
-  float outlineMask = clamp(max(lumEdge, depthEdge) * brk, 0.0, 1.0) * uOutline;
+  float edge = max(max(lumEdge, depthEdge), normalEdge * 0.85);
+  float outlineMask = clamp(edge * brk, 0.0, 1.0) * uOutline;
 
   // Paper grain and warm paper tint, stronger in bright areas.
   float tooth = mix(pcFbm(frag / (2.6 * px)), pcNoise(frag / (0.9 * px)), 0.35);
@@ -114,7 +138,6 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   col *= mix(vec3(1.0), paperTint, smoothstep(0.15, 0.7, L) * uGrain);
 
   // Pencil hatching on shadowed geometry (not on the sky). Two directions.
-  float fg = 1.0 - step(0.99999, depth);
   float spacing = 3.2 * px;
 
   // Colored-pencil tooth: soft directional streaks across every surface,
@@ -160,13 +183,14 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   vec3 ink = vec3(0.23, 0.18, 0.165);
   col = mix(col, ink, outlineMask * 0.9);
 
-  // Slightly desaturated, mildly posterised pastel grade.
-  col = mix(vec3(pcLum(col)), col, 0.82);
+  // Slightly desaturated, mildly posterised pastel grade with a warm lift on lit areas.
+  col = mix(vec3(pcLum(col)), col, 0.84);
   col = mix(col, floor(col * 12.0 + 0.5) / 12.0, 0.2);
+  col += col * vec3(0.08, 0.04, 0.0) * smoothstep(0.45, 0.9, L);
 
-  // Pigment pools along edges (darker rim) and blacks are lifted to warm paper brown instead of pure dark.
-  col *= 1.0 - 0.1 * lumEdge * uOutline;
-  col = max(col, vec3(0.06, 0.05, 0.055));
+  // Pigment pools along edges (darker rim) and blacks are lifted to warm-cool paper indigo instead of pure dark.
+  col *= 1.0 - 0.1 * edge * uOutline;
+  col = max(col, vec3(0.055, 0.05, 0.075));
 
   // Soft vignette.
   vec2 vc = (uv - 0.5) * vec2(1.0, 0.85);
@@ -189,9 +213,13 @@ export interface PencilEffectOptions {
 
 export class PencilEffect extends Effect {
   private readonly timeUniform: Uniform<number>
+  private readonly normalUniform: Uniform<Texture | null>
+  private readonly hasNormalUniform: Uniform<number>
 
   constructor({ outline = 0.85, hatch = 0.45, grain = 0.6, tilt = 0.6 }: PencilEffectOptions = {}) {
     const uTime = new Uniform(0)
+    const uNormalBuffer = new Uniform<Texture | null>(null)
+    const uHasNormal = new Uniform(0)
     super('PencilEffect', FRAGMENT, {
       attributes: EffectAttribute.DEPTH,
       blendFunction: BlendFunction.NORMAL,
@@ -201,9 +229,18 @@ export class PencilEffect extends Effect {
         ['uHatch', new Uniform(hatch)],
         ['uGrain', new Uniform(grain)],
         ['uTilt', new Uniform(tilt)],
+        ['uNormalBuffer', uNormalBuffer],
+        ['uHasNormal', uHasNormal],
       ]),
     })
     this.timeUniform = uTime
+    this.normalUniform = uNormalBuffer
+    this.hasNormalUniform = uHasNormal
+  }
+
+  setNormalBuffer(texture: Texture | null): void {
+    this.normalUniform.value = texture
+    this.hasNormalUniform.value = texture ? 1 : 0
   }
 
   override update(_renderer: WebGLRenderer, _inputBuffer: WebGLRenderTarget, deltaTime = 0): void {

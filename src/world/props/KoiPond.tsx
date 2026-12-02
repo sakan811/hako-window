@@ -1,6 +1,8 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
+import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { instanced, rng, xf } from '../scenery/util'
@@ -8,12 +10,13 @@ import { Box } from './parts'
 
 const ROCKS = 16
 const KOI = [
-  { a: 0.5, r: 1.1, c: P.carrot },
-  { a: 2.4, r: 0.8, c: P.cream },
-  { a: 4.1, r: 1.3, c: P.red },
+  { a: 0.5, rx: 1.15, rz: 0.85, freq: 1.0, c: P.carrot },
+  { a: 2.4, rx: 0.8, rz: 1.1, freq: -0.85, c: P.cream },
+  { a: 4.1, rx: 1.35, rz: 1.05, freq: 0.72, c: P.red },
 ]
+const RIPPLE_COUNT = 3
 
-/** Frozen koi pond: pale ice, a ring of rocks, a few fish shapes under the surface and a small red arched bridge. Walkable. */
+/** Frozen koi pond: pale ice, a ring of rocks, swimming koi with wagging tails, ripples and a small red arched bridge. Walkable. */
 export function KoiPond() {
   const { x, z, r } = LAYOUT.pond
   const rocks = useMemo(() => {
@@ -30,20 +33,99 @@ export function KoiPond() {
   const iceGeo = useMemo(() => new THREE.CylinderGeometry(r, r, 0.08, 24), [r])
   const sheenGeo = useMemo(() => new THREE.CylinderGeometry(r - 0.25, r - 0.25, 0.01, 24), [r])
   const fishGeo = useMemo(() => new THREE.SphereGeometry(1, 8, 5), [])
+  const tailGeo = useMemo(() => new THREE.ConeGeometry(0.16, 0.32, 3).rotateZ(Math.PI / 2).scale(1, 0.18, 1), [])
+  const rippleGeo = useMemo(() => new THREE.RingGeometry(0.18, 0.24, 24).rotateX(-Math.PI / 2), [])
+  const rippleMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ color: P.snow, transparent: true, opacity: 0.35, depthWrite: false }),
+    [],
+  )
   const snowGeo = useMemo(() => new THREE.SphereGeometry(1, 7, 4).scale(1, 0.25, 1), [])
+
+  useEffect(
+    () => () => {
+      rocks.geometry.dispose()
+      iceGeo.dispose()
+      sheenGeo.dispose()
+      fishGeo.dispose()
+      tailGeo.dispose()
+      rippleGeo.dispose()
+      rippleMat.dispose()
+      snowGeo.dispose()
+    },
+    [rocks, iceGeo, sheenGeo, fishGeo, tailGeo, rippleGeo, rippleMat, snowGeo],
+  )
+
+  const koiRefs = useRef<Array<THREE.Group | null>>([])
+  const tailRefs = useRef<Array<THREE.Mesh | null>>([])
+  const rippleRefs = useRef<Array<THREE.Mesh | null>>([])
+
+  useFrame(({ clock }) => {
+    const rawT = clock.elapsedTime
+    const speed = motion.reduced ? 0.08 : 0.32
+    const t = rawT * speed
+    for (let i = 0; i < KOI.length; i++) {
+      const k = KOI[i]
+      const grp = koiRefs.current[i]
+      if (!k || !grp) continue
+      const a = k.a + t * k.freq
+      const px = Math.cos(a) * k.rx + Math.sin(a * 2.0 + i) * 0.18
+      const pz = Math.sin(a) * k.rz + Math.cos(a * 1.5 + i) * 0.15
+      const dt = 0.02
+      const a2 = k.a + (t + dt) * k.freq
+      const nx = Math.cos(a2) * k.rx + Math.sin(a2 * 2.0 + i) * 0.18
+      const nz = Math.sin(a2) * k.rz + Math.cos(a2 * 1.5 + i) * 0.15
+      grp.position.set(px, 0.095, pz)
+      grp.rotation.y = -Math.atan2(nz - pz, nx - px)
+      const tail = tailRefs.current[i]
+      if (tail) tail.rotation.y = Math.sin(rawT * (motion.reduced ? 2.0 : 7.5) + i * 2.1) * 0.42
+    }
+    for (let i = 0; i < RIPPLE_COUNT; i++) {
+      const rm = rippleRefs.current[i]
+      if (!rm) continue
+      const age = (rawT * 0.35 + i / RIPPLE_COUNT) % 1
+      const s = 0.6 + age * 2.2
+      rm.scale.set(s, 1, s)
+      const k = KOI[i % KOI.length]
+      if (k) {
+        const a = k.a + Math.floor(rawT * 0.35 + i / RIPPLE_COUNT) * 1.7
+        rm.position.set(Math.cos(a) * k.rx * 0.7, 0.096, Math.sin(a) * k.rz * 0.7)
+      }
+    }
+  })
 
   return (
     <group position={[x, 0, z]}>
       <mesh geometry={iceGeo} material={pencil(P.coolLight)} position={[0, 0.04, 0]} receiveShadow />
       <mesh geometry={sheenGeo} material={glow(P.coolLight, 0.8)} position={[0, 0.085, 0]} />
       {KOI.map((k, i) => (
-        <mesh
+        <group
           key={i}
-          geometry={fishGeo}
-          material={pencil(k.c)}
-          position={[Math.cos(k.a) * k.r, 0.1, Math.sin(k.a) * k.r]}
-          rotation={[0, k.a + 1.3, 0]}
-          scale={[0.42, 0.03, 0.17]}
+          ref={(el) => {
+            koiRefs.current[i] = el
+          }}
+          position={[Math.cos(k.a) * k.rx, 0.095, Math.sin(k.a) * k.rz]}
+          rotation={[0, -k.a, 0]}
+        >
+          <mesh geometry={fishGeo} material={pencil(k.c)} scale={[0.38, 0.03, 0.15]} />
+          <mesh
+            ref={(el) => {
+              tailRefs.current[i] = el
+            }}
+            geometry={tailGeo}
+            material={pencil(k.c)}
+            position={[-0.36, 0, 0]}
+          />
+        </group>
+      ))}
+      {Array.from({ length: RIPPLE_COUNT }, (_, i) => (
+        <mesh
+          key={`rip-${i}`}
+          ref={(el) => {
+            rippleRefs.current[i] = el
+          }}
+          geometry={rippleGeo}
+          material={rippleMat}
+          position={[0, 0.096, 0]}
         />
       ))}
       <primitive object={rocks} />

@@ -1,6 +1,6 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
-import { Box, Collide, Cyl, localToWorld } from './parts'
+import { Box, Chochin, Collide, Cyl, localToWorld } from './parts'
 import type { V3 } from './parts'
 
 type Shop = (typeof LAYOUT.izakayas)[number]
@@ -12,17 +12,6 @@ const SIGNS = [P.gold, P.teal, P.pink, P.bamboo] as const
 
 // Izakaya-local frame: front wall at z = +1.8, floor at y = 0, ~3.8 m wide (x) x 3.6 m deep (z).
 const PITCH = 0.28
-
-/** Paper lantern (chōchin): red glowing drum with black caps. */
-function Chochin({ pos }: { pos: V3 }) {
-  return (
-    <group position={pos}>
-      <Cyl r={0.17} h={0.34} pos={[0, 0, 0]} color={P.red} lit={2.2} seg={10} />
-      <Cyl r={0.14} h={0.04} pos={[0, 0.19, 0]} color={P.iron} seg={10} />
-      <Cyl r={0.14} h={0.04} pos={[0, -0.19, 0]} color={P.iron} seg={10} />
-    </group>
-  )
-}
 
 /** Low wooden stool for the pavement seats. */
 function Stool({ pos }: { pos: V3 }) {
@@ -104,7 +93,7 @@ function Izakaya({ x, z, rotY, variant }: Shop) {
       <BarrelTable pos={[0.8, 0, 2.7]} />
 
       {colliders.map(([cx, cz], i) => (
-        <Collide key={i} x={cx} z={cz} r={0.95} />
+        <Collide key={i} x={cx} z={cz} r={0.8} />
       ))}
     </group>
   )

@@ -7,6 +7,7 @@ export type Collider = { id: string; x: number; z: number; r: number }
 /** A thing the player can use with E (ring a bell, sit on a bench...). Registered by props; `run` is called on E. */
 export type Interactable = { id: string; x: number; z: number; r: number; prompt: string; run: () => void }
 export type Emote = 'wave' | 'dance' | 'sit'
+export type Seat = { x: number; y: number; z: number; rotY: number; exitX: number; exitZ: number }
 
 /** A reply option shown after the last line of a conversation. `set` raises a flag the NPC can remember. */
 export type DialogueChoice = { label: string; reply: string[]; set?: string }
@@ -19,6 +20,14 @@ type WorldState = {
   /** Camera rotation around the Y axis (radians). 0 = default iso view. Read with getState() in frames. */
   camYaw: number
   setCamYaw: (a: number) => void
+
+  /** Player facing yaw (radians). Used to initialize Street View PoV direction. */
+  playerYaw: number
+  setPlayerYaw: (a: number) => void
+
+  /** First-person Street View PoV mode (toggled with V or the HUD button). */
+  pov: boolean
+  setPov: (p: boolean) => void
 
   colliders: Record<string, Collider>
   addCollider: (c: Collider) => void
@@ -38,6 +47,10 @@ type WorldState = {
   /** Current emote, cancelled by walking. Keys 1 wave, 2 dance, 3 sit. */
   emote: Emote | null
   setEmote: (e: Emote | null) => void
+
+  /** Active bench seat when sitting via interactable; cleared on stand-up or walking. */
+  seat: Seat | null
+  setSeat: (s: Seat | null) => void
 
   /** Photo mode: HUD hidden, NPCs frozen, player input ignored. Toggled with P. */
   photo: boolean
@@ -71,6 +84,12 @@ export const useWorld = create<WorldState>((set, get) => ({
   camYaw: 0,
   setCamYaw: (a) => set({ camYaw: a }),
 
+  playerYaw: Math.PI / 4,
+  setPlayerYaw: (a) => set({ playerYaw: a }),
+
+  pov: false,
+  setPov: (p) => set(p ? { pov: true, moveTarget: null } : { pov: false }),
+
   colliders: {},
   addCollider: (c) => set((s) => ({ colliders: { ...s.colliders, [c.id]: c } })),
   removeCollider: (id) =>
@@ -96,6 +115,9 @@ export const useWorld = create<WorldState>((set, get) => ({
 
   emote: null,
   setEmote: (e) => set({ emote: e }),
+
+  seat: null,
+  setSeat: (s) => set(s ? { seat: s, emote: 'sit', moveTarget: null } : { seat: null }),
 
   photo: false,
   setPhoto: (p) => set(p ? { photo: true, moveTarget: null } : { photo: false }),

@@ -1,9 +1,27 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import type { DependencyList } from 'react'
 import * as THREE from 'three'
 import { glow, pencil } from '../core/materials'
+import { P } from '../core/palette'
 import { useCollider } from '../core/useCollider'
 
 export type V3 = [number, number, number]
+
+/** Memoizes a Three.js resource (BufferGeometry, Material, etc.) and disposes it on change/unmount. */
+export function useDisposable<T extends { dispose(): void }>(factory: () => T, deps: DependencyList): T {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const res = useMemo(factory, deps)
+  useEffect(() => () => res.dispose(), [res])
+  return res
+}
+
+/** Memoizes an array of Three.js resources and disposes all of them on change/unmount. */
+export function useDisposables<T extends { dispose(): void }>(factory: () => T[], deps: DependencyList): T[] {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const list = useMemo(factory, deps)
+  useEffect(() => () => list.forEach((r) => r.dispose()), [list])
+  return list
+}
 
 // Geometries are shared by size so repeated boxes/cylinders cost one buffer each.
 const boxCache = new Map<string, THREE.BoxGeometry>()
@@ -81,7 +99,7 @@ export function Cyl({ r, h, pos, rot, color, seg = 12, lit, receive = false }: C
  */
 export function Dots({ points, material, radius = 0.05 }: { points: V3[]; material: THREE.Material; radius?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
-  const geo = useMemo(() => new THREE.SphereGeometry(radius, 8, 6), [radius])
+  const geo = useDisposable(() => new THREE.SphereGeometry(radius, 8, 6), [radius])
   useLayoutEffect(() => {
     const mesh = ref.current
     if (!mesh) return
@@ -136,4 +154,39 @@ export function archCurve(span: number, rise: number, baseY = 0): THREE.CatmullR
     return new THREE.Vector3(0, baseY + Math.sin(a) * rise, -Math.cos(a) * (span / 2))
   })
   return new THREE.CatmullRomCurve3(pts)
+}
+
+/** Paper lantern (chōchin): red glowing drum with black caps. */
+export function Chochin({ pos }: { pos: V3 }) {
+  return (
+    <group position={pos}>
+      <Cyl r={0.17} h={0.34} pos={[0, 0, 0]} color={P.red} lit={2.2} seg={10} />
+      <Cyl r={0.14} h={0.04} pos={[0, 0.19, 0]} color={P.iron} seg={10} />
+      <Cyl r={0.14} h={0.04} pos={[0, -0.19, 0]} color={P.iron} seg={10} />
+    </group>
+  )
+}
+
+/** A point on a sagging wire between a and b (t in 0..1). */
+export function wirePoint(
+  a: { x: number; z: number; y?: number },
+  b: { x: number; z: number; y?: number },
+  t: number,
+  sag: number,
+  defaultY = 0,
+): THREE.Vector3 {
+  const ay = a.y ?? defaultY
+  const by = b.y ?? defaultY
+  return new THREE.Vector3(a.x + (b.x - a.x) * t, ay + (by - ay) * t - sag * 4 * t * (1 - t), a.z + (b.z - a.z) * t)
+}
+
+/** TubeGeometry along a sagging wire between a and b. */
+export function wireGeometry(
+  a: { x: number; z: number; y?: number },
+  b: { x: number; z: number; y?: number },
+  sag: number,
+  defaultY = 0,
+): THREE.TubeGeometry {
+  const curve = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => wirePoint(a, b, i / 8, sag, defaultY)))
+  return new THREE.TubeGeometry(curve, 32, 0.012, 4, false)
 }
