@@ -283,7 +283,7 @@ export const NPCS: readonly NpcDef[] = [
       'Make a wish at the offering box. A small one, please. The box is small too.',
     ],
     outfit: { coat: P.snow, hat: P.vermilion, scarf: P.vermilion, skin: P.skin, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 30.6, z: -9.9, rotY: 0 },
+    route: { kind: 'idle', x: 33.6, z: -5.6, rotY: 0 },
   },
   {
     id: 'sando-kid',

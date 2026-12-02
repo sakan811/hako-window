@@ -166,6 +166,8 @@ export function ReindeerPen() {
       <Collide x={x + HALF} z={z} r={0.6} />
       <Collide x={x - 1.4} z={z - HALF} r={0.6} />
       <Collide x={x + 1.4} z={z - HALF} r={0.6} />
+      <Collide x={x - 2.0} z={z + HALF} r={0.5} />
+      <Collide x={x + 2.0} z={z + HALF} r={0.5} />
     </>
   )
 }
