@@ -21,7 +21,18 @@ export function Hud() {
   return (
     <div className={photo ? 'hud is-photo' : 'hud'}>
       <button type="button" className="hud-card hud-sound" onClick={() => setMuted(!muted)} aria-pressed={muted}>
-        {muted ? '🔇 sound off' : '🔊 sound on'} <kbd>M</kbd>
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+          <path d="M2 6v4h3l4 3V3L5 6H2z" fill="currentColor" />
+          {muted ? (
+            <path d="M12 6l3 4M15 6l-3 4" />
+          ) : (
+            <>
+              <path d="M11.5 5.5a3.5 3.5 0 0 1 0 5" />
+              <path d="M13.5 3.5a6 6 0 0 1 0 9" />
+            </>
+          )}
+        </svg>
+        {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
       </button>
       <div className="hud-card hud-title">
         <h1>Winter Market</h1>
