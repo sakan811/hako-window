@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { setMuted, startAmbience, updateAmbience } from '../../audio/ambience'
 import { useWorld } from '../core/store'
+import { gust } from '../core/wind'
 
 /** Starts the soundscape on the first key or click, follows the mute flag, and mixes the crowd by player position. */
 export function AmbientAudio() {
@@ -26,12 +27,12 @@ export function AmbientAudio() {
     }
   }, [])
 
-  useFrame(() => {
+  useFrame(({ clock }) => {
     const { x, z } = useWorld.getState().player
     // louder in the market lanes than out on the hallway axis, and quieter in the far north by the river
     const lane = Math.min(1, Math.abs(x) / 8)
     const south = Math.max(0, Math.min(1, (z + 8) / 20))
-    updateAmbience(x, 0.35 + 0.65 * lane * south)
+    updateAmbience(x, 0.35 + 0.65 * lane * south, gust(clock.elapsedTime))
   })
 
   return null

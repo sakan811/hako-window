@@ -9,6 +9,9 @@ type Engine = {
 
 let engine: Engine | null = null
 let muted = false
+let windFilterRef: BiquadFilterNode | null = null
+let windGainRef: GainNode | null = null
+let stepSide = 1
 
 function noiseBuffer(ctx: AudioContext, seconds: number): AudioBuffer {
   const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * seconds), ctx.sampleRate)
@@ -47,8 +50,10 @@ export function startAmbience(): void {
   const windFilter = ctx.createBiquadFilter()
   windFilter.type = 'lowpass'
   windFilter.frequency.value = 420
+  windFilterRef = windFilter
   const windGain = ctx.createGain()
   windGain.gain.value = 0.22
+  windGainRef = windGain
   const lfo = ctx.createOscillator()
   lfo.frequency.value = 0.07
   const lfoDepth = ctx.createGain()
@@ -78,12 +83,57 @@ export function setMuted(m: boolean): void {
 }
 
 /** Called each frame: the crowd gets brighter and louder toward the east (Tokyo) and when walking in the market lanes. */
-export function updateAmbience(playerX: number, crowd: number): void {
+export function updateAmbience(playerX: number, crowd: number, gust = 0): void {
   if (!engine) return
   const t = engine.ctx.currentTime
+  // gusts brighten and strengthen the wind bed (the slow LFO still rides on top)
+  windFilterRef?.frequency.setTargetAtTime(420 + 480 * gust, t, 0.4)
+  windGainRef?.gain.setTargetAtTime(0.22 + 0.16 * gust, t, 0.4)
   const east = Math.max(-1, Math.min(1, playerX / 30))
   engine.murmurFilter.frequency.setTargetAtTime(520 + east * 160, t, 0.3)
   engine.murmurGain.gain.setTargetAtTime(0.03 + 0.06 * crowd, t, 0.4)
+}
+
+/** A soft snow footstep: a low thump plus a few brief high crunch bursts. Alternates pitch left/right. */
+export function footstep(): void {
+  if (!engine || muted) return
+  const { ctx, master } = engine
+  const t = ctx.currentTime
+  stepSide = -stepSide
+  const pitch = 1 + 0.06 * stepSide
+  const src = ctx.createBufferSource()
+  src.buffer = noiseBuffer(ctx, 0.3)
+  src.playbackRate.value = pitch
+  // thump
+  const low = ctx.createBiquadFilter()
+  low.type = 'lowpass'
+  low.frequency.value = 180 * pitch
+  const lowGain = ctx.createGain()
+  lowGain.gain.setValueAtTime(0.0001, t)
+  lowGain.gain.exponentialRampToValueAtTime(0.25, t + 0.008)
+  lowGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.09)
+  src.connect(low).connect(lowGain).connect(master)
+  // crunch: two or three short bandpassed bursts
+  const crunch = ctx.createBufferSource()
+  crunch.buffer = noiseBuffer(ctx, 0.2)
+  const band = ctx.createBiquadFilter()
+  band.type = 'bandpass'
+  band.frequency.value = (2500 + Math.random() * 2500) * pitch
+  band.Q.value = 1.5
+  const crunchGain = ctx.createGain()
+  crunchGain.gain.setValueAtTime(0.0001, t)
+  const bursts = 2 + Math.floor(Math.random() * 2)
+  for (let i = 0; i < bursts; i++) {
+    const s = t + 0.01 + i * (0.02 + Math.random() * 0.02)
+    crunchGain.gain.setValueAtTime(0.0001, s)
+    crunchGain.gain.exponentialRampToValueAtTime(0.08, s + 0.004)
+    crunchGain.gain.exponentialRampToValueAtTime(0.0001, s + 0.02 + Math.random() * 0.02)
+  }
+  crunch.connect(band).connect(crunchGain).connect(master)
+  src.start(t)
+  src.stop(t + 0.12)
+  crunch.start(t)
+  crunch.stop(t + 0.2)
 }
 
 /** A short soft blip for each dialogue letter. `pitch` is in Hz. */

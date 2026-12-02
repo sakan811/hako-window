@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { useWorld } from '../core/store'
+import { gust } from '../core/wind'
 import { rng } from './util'
 
 const COUNT = 1500
@@ -59,6 +60,7 @@ export function Snow() {
 
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime
+    const g = gust(t)
     const attr = geometry.getAttribute('position') as THREE.BufferAttribute
     const arr = attr.array as Float32Array
     const { x: px, z: pz } = useWorld.getState().player
@@ -69,7 +71,8 @@ export function Snow() {
       let y = (arr[i * 3 + 1] as number) - fall * dt
       if (y < 0) y += TOP
       arr[i * 3 + 1] = y
-      let x = (arr[i * 3] as number) + Math.sin(t * 0.6 + phase) * amp * dt * 0.5
+      let x = (arr[i * 3] as number) + Math.sin(t * 0.6 + phase) * amp * dt * 0.5 * (1 + 2 * g) + g * 2.5 * dt
+      if (x > HALF_X) x -= 2 * HALF_X
       let z = arr[i * 3 + 2] as number
       // flakes near the player get swept aside, as if the walker stirs the air
       if (y < 3) {
