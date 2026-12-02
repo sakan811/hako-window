@@ -20,6 +20,7 @@ const STEAM: V3[] = [
   [0.05, 0.28, 0.02],
   [-0.04, 0.55, -0.02],
 ]
+const WREATH_BERRIES: V3[] = [[-0.5, 1.09, 1.08]]
 
 /** A tiny timber warming hut by the ice rink, with a lit window and a bench and skate rack out front. */
 export function WarmingHut() {
@@ -69,7 +70,7 @@ export function WarmingHut() {
       <Box size={[0.5, 0.5, 0.04]} pos={[0.5, 1.0, 1.035]} color={P.warmLight} lit={2.2} />
       {/* tiny wreath on the door */}
       <mesh geometry={wreathGeo} material={pencil(P.pineLight)} position={[-0.5, 1.25, 1.06]} castShadow />
-      <Dots points={[[-0.5, 1.09, 1.08]]} material={pencil(P.red)} radius={0.04} />
+      <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.04} />
 
       {/* bench on the +z side */}
       <Box size={[1.2, 0.06, 0.35]} pos={[-0.3, 0.45, 1.5]} color={P.wood} />

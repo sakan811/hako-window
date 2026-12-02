@@ -148,11 +148,11 @@ const stepBuffers: { thump: AudioBuffer[]; crunch: AudioBuffer[] } = { thump: []
 /** Footstep noise is generated once (3 variants each) and reused with varying pitch, not rebuilt per step. */
 function stepBuffer(ctx: AudioContext, kind: 'thump' | 'crunch'): AudioBuffer {
   const list = stepBuffers[kind]
-  if (list.length === 0 || list[0].sampleRate !== ctx.sampleRate) {
+  if (list.length === 0 || list[0]?.sampleRate !== ctx.sampleRate) {
     list.length = 0
     for (let i = 0; i < 3; i++) list.push(noiseBuffer(ctx, kind === 'thump' ? 0.3 : 0.2))
   }
-  return list[Math.floor(Math.random() * list.length)]
+  return list[Math.floor(Math.random() * list.length)] ?? list[0]!
 }
 
 /** A soft snow footstep: a low thump plus a few brief high crunch bursts. Alternates pitch left/right. */

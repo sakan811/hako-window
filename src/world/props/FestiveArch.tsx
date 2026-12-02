@@ -4,7 +4,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { rng, instanced, xf } from '../scenery/util'
-import { Box, Collide, Cyl, archCurve, starGeometry } from './parts'
+import { Box, Collide, Cyl, archCurve, starGeometry, useDisposable } from './parts'
 
 // Arch rises this far above the post tops at its peak.
 const RISE = 0.9
@@ -18,13 +18,13 @@ export function FestiveArch() {
   const { x, z, span, height } = LAYOUT.festiveArch
   const curve = useMemo(() => archCurve(span, RISE, height), [span, height])
 
-  const garlandGeo = useMemo(() => new THREE.TubeGeometry(curve, 64, 0.16, 8, false), [curve])
-  const postGeo = useMemo(() => new THREE.CylinderGeometry(0.12, 0.14, height, 8), [height])
-  const baubleGeo = useMemo(() => new THREE.SphereGeometry(0.13, 10, 8), [])
-  const clumpGeo = useMemo(() => new THREE.IcosahedronGeometry(0.2, 0), [])
-  const bulbGeo = useMemo(() => new THREE.SphereGeometry(0.06, 6, 4), [])
-  const smallStarGeo = useMemo(() => starGeometry(0.2, 0.085, 0.05), [])
-  const bigStarGeo = useMemo(() => starGeometry(0.4, 0.17, 0.08), [])
+  const garlandGeo = useDisposable(() => new THREE.TubeGeometry(curve, 64, 0.16, 8, false), [curve])
+  const postGeo = useDisposable(() => new THREE.CylinderGeometry(0.12, 0.14, height, 8), [height])
+  const baubleGeo = useDisposable(() => new THREE.SphereGeometry(0.13, 10, 8), [])
+  const clumpGeo = useDisposable(() => new THREE.IcosahedronGeometry(0.2, 0), [])
+  const bulbGeo = useDisposable(() => new THREE.SphereGeometry(0.06, 6, 4), [])
+  const smallStarGeo = useDisposable(() => starGeometry(0.2, 0.085, 0.05), [])
+  const bigStarGeo = useDisposable(() => starGeometry(0.4, 0.17, 0.08), [])
 
   // Instanced fir clumps scattered around the garland band, in two greens.
   const clumps = useMemo(() => {
@@ -37,7 +37,7 @@ export function FestiveArch() {
       ms.push(xf(p.x + (r() - 0.5) * 0.32, p.y + (r() - 0.5) * 0.14, p.z + (r() - 0.5) * 0.2, { s, sy: s * 0.7 }))
       cols.push(r() < 0.5 ? P.pine : P.pineLight)
     }
-    return instanced(clumpGeo, pencil('#ffffff'), ms, cols)
+    return instanced(clumpGeo, pencil(P.white), ms, cols)
   }, [curve, clumpGeo])
 
   // Big hanging baubles under the garland.
@@ -47,9 +47,9 @@ export function FestiveArch() {
     for (let k = 0; k < ORNAMENTS; k++) {
       const p = curve.getPointAt((k + 0.5) / ORNAMENTS)
       ms.push(xf(p.x + 0.12, p.y - 0.34, p.z))
-      cols.push(BAUBLE_COLORS[k % BAUBLE_COLORS.length])
+      cols.push(BAUBLE_COLORS[k % BAUBLE_COLORS.length] ?? P.red)
     }
-    return instanced(baubleGeo, pencil('#ffffff'), ms, cols)
+    return instanced(baubleGeo, pencil(P.white), ms, cols)
   }, [curve, baubleGeo])
 
   // Fairy-light bulbs on a sagging string along the front of the garland.

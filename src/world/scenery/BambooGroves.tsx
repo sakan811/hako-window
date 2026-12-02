@@ -31,7 +31,7 @@ export function BambooGroves() {
       }
     }
     return {
-      stalks: instanced(new THREE.CylinderGeometry(0.045, 0.06, 1, 6), pencil('#ffffff'), stalkMs, stalkCols),
+      stalks: instanced(new THREE.CylinderGeometry(0.045, 0.06, 1, 6), pencil(P.white), stalkMs, stalkCols),
       tufts: instanced(new THREE.IcosahedronGeometry(0.42, 0).scale(1, 0.55, 1), pencil(P.pineLight), tuftMs),
       snow: instanced(new THREE.SphereGeometry(0.3, 6, 4).scale(1, 0.3, 1), pencil(P.snow), snowMs),
     }

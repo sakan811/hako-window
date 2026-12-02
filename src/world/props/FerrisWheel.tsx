@@ -102,7 +102,7 @@ export function FerrisWheel() {
                   gondolaRefs.current[i] = el
                 }}
               >
-                <Gondola color={GONDOLA_COLORS[i % GONDOLA_COLORS.length]} />
+                <Gondola color={GONDOLA_COLORS[i % GONDOLA_COLORS.length] ?? P.red} />
               </group>
             )
           })}

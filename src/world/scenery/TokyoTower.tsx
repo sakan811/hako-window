@@ -57,15 +57,20 @@ function buildLattice(): { red: THREE.Matrix4[]; white: THREE.Matrix4[] } {
     const b = corners(k + 1)
     for (let c = 0; c < 4; c++) {
       const n = (c + 1) % 4
-      out.push(strut(a[c], b[c], LEG_T)) // leg segment
-      out.push(strut(a[c], a[n], RING_T)) // ring at the bottom of this band
-      out.push(strut(a[c], b[n], BRACE_T)) // X bracing across the face c..n
-      out.push(strut(a[n], b[c], BRACE_T))
+      const ac = a[c], an = a[n], bc = b[c], bn = b[n]
+      if (!ac || !an || !bc || !bn) continue
+      out.push(strut(ac, bc, LEG_T)) // leg segment
+      out.push(strut(ac, an, RING_T)) // ring at the bottom of this band
+      out.push(strut(ac, bn, BRACE_T)) // X bracing across the face c..n
+      out.push(strut(an, bc, BRACE_T))
     }
   }
   const top = corners(SEGS)
   const topOut = SEGS % 2 === 0 ? bands.red : bands.white
-  for (let c = 0; c < 4; c++) topOut.push(strut(top[c], top[(c + 1) % 4], RING_T))
+  for (let c = 0; c < 4; c++) {
+    const tc = top[c], tn = top[(c + 1) % 4]
+    if (tc && tn) topOut.push(strut(tc, tn, RING_T))
+  }
   return bands
 }
 

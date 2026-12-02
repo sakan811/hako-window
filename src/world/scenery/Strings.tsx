@@ -1,29 +1,15 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useFlicker } from './flicker'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Collide } from '../props/parts'
+import { Collide, wireGeometry, wirePoint } from '../props/parts'
 import { instanced, xf } from './util'
 
 type End = { x: number; z: number; y: number }
 
 const SAG = 0.5
-
-/** A point on a sagging wire between a and b (t in 0..1). */
-function wirePoint(a: End, b: End, t: number, sag: number): THREE.Vector3 {
-  return new THREE.Vector3(
-    a.x + (b.x - a.x) * t,
-    a.y + (b.y - a.y) * t - sag * 4 * t * (1 - t),
-    a.z + (b.z - a.z) * t,
-  )
-}
-
-function wireGeometry(a: End, b: End, sag: number): THREE.TubeGeometry {
-  const curve = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => wirePoint(a, b, i / 8, sag)))
-  return new THREE.TubeGeometry(curve, 32, 0.012, 4, false)
-}
 
 // A three-sided prism, point down: reads as a pennant from every angle.
 const FLAG_GEO = new THREE.ConeGeometry(0.17, 0.38, 3).rotateX(Math.PI).scale(1, 1, 0.35)
@@ -45,8 +31,9 @@ export function Bunting() {
         cols.push(BUNTING_COLORS[i % BUNTING_COLORS.length] ?? P.red)
       }
     }
-    return { wires, flags: instanced(FLAG_GEO, pencil('#ffffff'), ms, cols) }
+    return { wires, flags: instanced(FLAG_GEO, pencil(P.white), ms, cols) }
   }, [])
+  useEffect(() => () => wires.forEach((g) => g.dispose()), [wires])
 
   return (
     <group>
@@ -90,6 +77,7 @@ export function LanternRuns() {
       poles: [...seen.values()],
     }
   }, [])
+  useEffect(() => () => wires.forEach((g) => g.dispose()), [wires])
   useFlicker([lanternsRed, lanternsWhite], 0.07, 2.2)
 
   return (

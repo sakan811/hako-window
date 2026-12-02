@@ -23,19 +23,22 @@ const HALL = LAYOUT.hallway
 const PATHS: Seg[] = [
   // the hallway: a broad paved promenade from the riverside walk to the market hall
   { ax: 0, az: HALL.minZ, bx: 0, bz: HALL.maxZ + 0.5, w: HALL.halfWidth * 2 },
-  { ax: -42, az: -10.5, bx: 42, bz: -10.5, w: 1.4 }, // riverside walkway (full width)
+  { ax: -39, az: -10.5, bx: 39, bz: -10.5, w: 1.4 }, // riverside walkway (full width)
   // west (London): lanes to the pub, wheel, carousel, rink and the chalet street
   { ax: -5, az: -4.5, bx: -22, bz: -4.5, w: 2.2 },
   { ax: -15, az: -4.5, bx: -15, bz: -6.5, w: 1.4 }, // spur to the double-decker
   { ax: -22, az: -4.5, bx: -23.5, bz: -6.8, w: 1.6 },
-  { ax: -22, az: -4.5, bx: -32, bz: -6.0, w: 1.6 }, // spur to Elizabeth Tower
+  { ax: -22, az: -4.5, bx: -22, bz: -10.2, w: 1.6 }, // spur north around the pub to Elizabeth Tower
+  { ax: -22, az: -10.2, bx: -32, bz: -10.2, w: 1.6 },
+  { ax: -32, az: -10.2, bx: -32, bz: -6.8, w: 1.6 },
   { ax: -5, az: 5, bx: -23, bz: 5, w: 1.8 },
   { ax: -12, az: 5, bx: -12, bz: 13.5, w: 1.4 }, // spur to the warming hut
   { ax: -12, az: 13.5, bx: -10.0, bz: 15.2, w: 1.4 },
   { ax: -10.0, az: 15.2, bx: -12, bz: 17.0, w: 1.4 }, // around to the +z door
   { ax: -23, az: 5, bx: -23, bz: 6.6, w: 1.4 },
-  { ax: -23, az: 6.6, bx: -34, bz: 6.6, w: 1.4 }, // link to the igloo
-  { ax: -34, az: 6.6, bx: -34, bz: 13.5, w: 1.4 }, // igloo doorstep
+  { ax: -23, az: 6.6, bx: -37.2, bz: 6.6, w: 1.4 }, // link west around the igloo
+  { ax: -37.2, az: 6.6, bx: -37.2, bz: 14.2, w: 1.4 },
+  { ax: -37.2, az: 14.2, bx: -34, bz: 14.2, w: 1.4 }, // igloo +z doorstep
   { ax: -5, az: 22, bx: -33, bz: 22, w: 2.0 }, // chalet street aisle
   { ax: -33, az: 22, bx: -33, bz: 26.2, w: 1.4 }, // spur around to the reindeer pen gate
   { ax: -33, az: 26.2, bx: -36.5, bz: 26.2, w: 1.4 },
@@ -54,9 +57,10 @@ const PATHS: Seg[] = [
   { ax: 5, az: 4.4, bx: 21, bz: 4.4, w: 2.2 },
   { ax: 24, az: 4.4, bx: 34, bz: 4.4, w: 1.8 }, // continue east from koi pond bridge
   { ax: 34, az: 4.4, bx: 34, bz: 7.0, w: 1.8 }, // link to star flyer
-  { ax: 5, az: 22, bx: 33, bz: 22, w: 2.2 },
-  { ax: 33, az: 22, bx: 34, bz: 26, w: 1.6 }, // east link toward konbini
-  { ax: 34, az: 26, bx: 34, bz: 35.5, w: 1.6 },
+  { ax: 5, az: 22, bx: 34.2, bz: 22, w: 2.2 },
+  { ax: 34.2, az: 22, bx: 34.2, bz: 28.8, w: 1.6 }, // east link around izakaya row B
+  { ax: 34.2, az: 28.8, bx: 29.5, bz: 28.8, w: 1.6 },
+  { ax: 29.5, az: 28.8, bx: 29.5, bz: 35.5, w: 1.6 },
   { ax: 5, az: 30.5, bx: 29.5, bz: 30.5, w: 1.8 },
   { ax: 14.5, az: 30.5, bx: 14.5, bz: 33.5, w: 1.4 }, // spur to the east pavilion
   { ax: 24.5, az: 30.5, bx: 24.5, bz: 33.5, w: 1.4 }, // spur to the imagawayaki cart
@@ -248,7 +252,7 @@ function FlowerBed({ x, z, seed }: { x: number; z: number; seed: number }) {
       bMs.push(xf(Math.cos(a) * 1.0, 0.2, Math.sin(a) * 1.0, { sy: 0.8, s: 1 }))
     }
     return {
-      flowers: instanced(new THREE.SphereGeometry(0.1, 6, 4), pencil('#ffffff'), fMs, fCols),
+      flowers: instanced(new THREE.SphereGeometry(0.1, 6, 4), pencil(P.white), fMs, fCols),
       bushes: instanced(new THREE.IcosahedronGeometry(0.3, 0), pencil(P.pine), bMs),
     }
   }, [seed])

@@ -73,7 +73,7 @@ export function Carousel() {
                   horseRefs.current[i] = el
                 }}
               >
-                <Horse color={HORSE_COLORS[i % HORSE_COLORS.length]} />
+                <Horse color={HORSE_COLORS[i % HORSE_COLORS.length] ?? P.cream} />
               </group>
             </group>
           )

@@ -80,16 +80,16 @@ export const LAYOUT = {
   ]),
   // covered glass market hall closes the south end (open front faces north)
   marketHall: { x: 0, z: 36.5, width: 14, depth: 6 },
-  sleigh: { x: -3.8, z: 35.2 },
+  sleigh: { x: -4.0, z: 36.2 },
   bells: [
     { x: 3, z: 35, y: 4.2 },
     { x: 5, z: 36, y: 4.6 },
   ],
   hallTrees: [
-    { x: -6.2, z: 38.4 },
-    { x: -4.0, z: 38.4 },
-    { x: 4.0, z: 38.4 },
-    { x: 6.2, z: 38.4 },
+    { x: -5.9, z: 37.9 },
+    { x: -4.0, z: 37.9 },
+    { x: -8.2, z: 36.5 },
+    { x: 8.2, z: 36.5 },
   ],
   flowerbeds: [
     { x: -2.6, z: 11 },
@@ -124,7 +124,7 @@ export const LAYOUT = {
   pillarBoxes: [{ x: -7.4, z: 13 }],
   // the London Eye-style wheel
   ferrisWheel: { x: -20, z: -0.5 },
-  carousel: { x: -32.5, z: 1.5 },
+  carousel: { x: -33.2, z: 2.2 },
   iceRink: { x: -23, z: 11.5, width: 14, depth: 9 },
   igloo: { x: -34, z: 11.5, r: 1.9 },
   snowman: { x: -11.5, z: 32.8 },
@@ -150,9 +150,9 @@ export const LAYOUT = {
     { x: 9.5, z: 22, rotY: Math.PI / 2, span: 5.2 },
   ],
   // stone lanterns (tōrō) flanking the shrine forecourt at the end of the Nakamise lane (z = -4.5)
-  stoneLanterns: [33.1, 39.3].flatMap((x) => [
-    { x, z: -6.3 },
-    { x, z: -2.7 },
+  stoneLanterns: [32.4, 39.0].flatMap((x) => [
+    { x, z: -4.9 },
+    { x, z: -2.5 },
   ]),
   // the shrine faces south onto the lane's end, so the default camera sees its front
   shrine: { x: 36.2, z: -7.2, rotY: 0 },
@@ -165,7 +165,7 @@ export const LAYOUT = {
   bambooGroves: [
     { x: 38.5, z: 3, r: 1.2 },
     { x: 38.5, z: 19, r: 1.3 },
-    { x: 13.0, z: -10.2, r: 0.6 },
+    { x: 13.0, z: -9.0, r: 0.6 },
   ],
   // pines wrapped in snow-ropes (yukitsuri)
   yukitsuriPines: [
@@ -194,13 +194,13 @@ export const LAYOUT = {
   // vending machine banks (3 machines side by side, front faces local +z) and a convenience store
   vendingMachines: [
     { x: 9.5, z: 29.5, rotY: 0 },
-    { x: 27.5, z: 32, rotY: 0 },
+    { x: 26.5, z: 32, rotY: 0 },
   ],
-  konbini: { x: 34.0, z: 31.5, rotY: 0 },
+  konbini: { x: 33.0, z: 31.5, rotY: 0 },
   // hexagonal kiosk with barrel tables (sells amazake and cocoa)
   cocoaHut: { x: 14.5, z: 2.5, rotY: Math.PI / 4 },
   standingTables: [
-    { x: 17.4, z: 1.2 },
+    { x: 17.4, z: 2.0 },
     { x: 17.2, z: 5.6 },
   ],
   // star-flyer swing tower ride (collider radius ~2.5 at the base)
@@ -211,7 +211,7 @@ export const LAYOUT = {
 
   // ---- extras added by the map-design pass ----
   /** Senso-ji-style votive plaques and a prayer bell, front faces +z */
-  emaWall: { x: 31.6, z: -9.2, width: 3.0, rotY: 0 },
+  emaWall: { x: 32.2, z: -9.4, width: 2.4, rotY: 0 },
   /** Marunouchi-style gold-lit trees along the tunnel exit */
   goldTrees: [12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 14.3 })),
   /** carol bandstand, far south-west plaza; radius ~2.8 */
@@ -222,11 +222,11 @@ export const LAYOUT = {
   reindeerPen: { x: -36.5, z: 23.0 },
   /** wayfinding signboards at the kerb-gap mouths; front faces +z, arrow points away from the hallway */
   signboards: [
-    { x: -6.0, z: -6.5 },
-    { x: 6.0, z: -2.8 },
+    { x: -6.3, z: -6.0 },
+    { x: 6.3, z: -3.0 },
     ...[10.8, 20.4, 29.2].flatMap((z) => [
-      { x: -6.0, z },
-      { x: 6.0, z },
+      { x: -6.2, z },
+      { x: 6.2, z },
     ]),
   ],
   /** imagawayaki cart, south-east plaza */
@@ -235,10 +235,10 @@ export const LAYOUT = {
   warmingHut: { x: -12.0, z: 15, rotY: 0 },
   /** glowing lantern posts that lead the way to the star flyer */
   pathLanterns: [
-    { x: 29, z: 11.4 },
-    { x: 29, z: 8.9 },
-    { x: 30.5, z: 10.9 },
-    { x: 30.5, z: 8.4 },
+    { x: 28.0, z: 11.1 },
+    { x: 28.0, z: 8.2 },
+    { x: 29.5, z: 11.1 },
+    { x: 29.5, z: 8.2 },
   ],
   /** snow-dusted pergola over the Nakamise lane entry; spans the lane (z) */
   pergola: { x: 13.0, z: -4.5, spanZ: 3.2 },
@@ -254,7 +254,7 @@ export const LAYOUT = {
   // baroque domed hall backdrop outside the walkable area (far west, not collidable)
   domedHall: { x: -46, z: 2 },
   bareTrees: [
-    { x: -9.4, z: 5.2 },
+    { x: -9.4, z: 6.5 },
     { x: -9.2, z: 29.5 },
     { x: 9.6, z: 6 },
     { x: 8.2, z: 26.5 },
@@ -270,7 +270,7 @@ export const LAYOUT = {
     { x: 38.9, z: 39.5 },
     { x: 38.9, z: 28 },
     { x: 38.9, z: 14 },
-    { x: 39.0, z: -1.0 },
+    { x: 39.0, z: 1.5 },
   ],
   playerSpawn: { x: 0, z: 10 },
 } as const

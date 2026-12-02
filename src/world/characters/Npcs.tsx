@@ -4,6 +4,7 @@ import { Billboard } from '@react-three/drei'
 import { BoxGeometry, CircleGeometry } from 'three'
 import type { Group } from 'three'
 import { P } from '../core/palette'
+import { LAYOUT } from '../core/layout'
 import { glow } from '../core/materials'
 import { resolveMovement, useWorld } from '../core/store'
 import { newFollower, steerTarget, type Follower } from '../core/nav'
@@ -114,7 +115,7 @@ function activeRoute(def: NpcDef, t: number): NpcRoute {
 
 function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const { outfit } = def
-  const start: Point = def.route.kind === 'idle' ? def.route : def.route.points[0]
+  const start: Point = def.route.kind === 'idle' ? def.route : (def.route.points[0] ?? { x: 0, z: 0 })
 
   const root = useRef<Group>(null)
   const bubble = useRef<Group>(null)
@@ -179,7 +180,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     const sr = stepRes.current
     sr.moving = false
     if (!near && !talking && !greeting) {
-      if (route.kind === 'wander') {
+      if (route.kind === 'wander' && route.points.length > 0) {
         if (pause.current > 0) {
           pause.current -= dt
         } else {
@@ -189,7 +190,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
             pause.current = 1 + Math.random() * 2
           }
         }
-      } else if (def.schedule && !scheduleDone.current) {
+      } else if (def.schedule && route.kind === 'idle' && !scheduleDone.current) {
         if (walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id, sr)) {
           scheduleDone.current = true
         }
@@ -249,7 +250,10 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
 
     const g = root.current
     if (g) {
-      g.position.set(p.x, 0, p.z)
+      const rink = LAYOUT.iceRink
+      const onIce =
+        Math.abs(p.x - rink.x) < rink.width / 2 && Math.abs(p.z - rink.z) < rink.depth / 2
+      g.position.set(p.x, onIce ? 0.1 : 0, p.z)
       g.rotation.y = yaw.current
     }
     registry.set(def.id, p)

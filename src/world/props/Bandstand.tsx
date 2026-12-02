@@ -41,7 +41,7 @@ const BULBS: V3[] = ringPoints(8, 1.75, 2.55)
 
 const BAYS = BUNTING_ORDER.slice(0, -1).map((a, i) => ({
   a: polar(a, POST_R),
-  b: polar(BUNTING_ORDER[i + 1], POST_R),
+  b: polar(BUNTING_ORDER[i + 1] ?? 0, POST_R),
 }))
 
 const FLAGS: Array<{ x: number; z: number; rot: number; red: boolean }> = []

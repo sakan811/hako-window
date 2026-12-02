@@ -1,7 +1,7 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
-import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
+import { Box, Chochin, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
 
 type Kind = (typeof LAYOUT.yatai)[number]['kind']
@@ -19,17 +19,6 @@ const ODEN: V3[] = [
 ]
 const NOREN_X = [-1.05, -0.35, 0.35, 1.05]
 const NOREN_COLORS = [P.indigo, P.indigo, P.indigo, P.indigo]
-
-/** Paper lantern (chōchin): red glowing drum with black caps. */
-function Chochin({ pos }: { pos: V3 }) {
-  return (
-    <group position={pos}>
-      <Cyl r={0.17} h={0.34} pos={[0, 0, 0]} color={P.red} lit={2.2} seg={10} />
-      <Cyl r={0.14} h={0.04} pos={[0, 0.19, 0]} color={P.iron} seg={10} />
-      <Cyl r={0.14} h={0.04} pos={[0, -0.19, 0]} color={P.iron} seg={10} />
-    </group>
-  )
-}
 
 /** Street-food stall: wooden cart under a snowy roof, indigo noren curtain, red lanterns and a banner. */
 function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind: Kind }) {

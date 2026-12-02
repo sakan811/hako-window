@@ -112,6 +112,18 @@ const COLLIDERS: Collider[] = [
 
 // ---------- small pieces ----------
 
+const MANTEL_BERRIES: V3[] = [
+  [2.15, 1.4, -3.3],
+  [2.5, 1.4, -3.3],
+  [2.85, 1.4, -3.3],
+]
+const KETTLE_STEAM: V3[] = [
+  [-0.2, 0.26, 0],
+  [-0.23, 0.34, 0.02],
+  [-0.19, 0.42, -0.01],
+]
+const JAR_COLS = [P.red, P.coatMustard, P.sage, P.cream] as const
+
 function Present({ p, s, c, r, rot = 0 }: { p: V3; s: V3; c: string; r: string; rot?: number }) {
   return (
     <group position={p} rotation={[0, rot, 0]}>
@@ -240,15 +252,7 @@ function Fireplace() {
       <Candle p={[3.3, 1.33, -3.4]} h={0.12} c={P.red} />
       <Candle p={[1.7, 1.33, -3.4]} h={0.14} c={P.red} />
       <Box size={[0.9, 0.06, 0.12]} pos={[2.5, 1.36, -3.3]} color={P.pine} />
-      <Dots
-        points={[
-          [2.15, 1.4, -3.3],
-          [2.5, 1.4, -3.3],
-          [2.85, 1.4, -3.3],
-        ]}
-        material={M_BERRY}
-        radius={0.04}
-      />
+      <Dots points={MANTEL_BERRIES} material={M_BERRY} radius={0.04} />
       {/* stockings */}
       <Stocking p={[1.9, 1.05, -3.08]} c={P.red} />
       <Stocking p={[2.5, 1.05, -3.08]} c={P.coatGreen} />
@@ -435,15 +439,7 @@ function KitchenCorner() {
         <Cyl r={0.06} h={0.03} pos={[0, 0.185, 0]} color={P.teal} seg={10} />
         <Box size={[0.1, 0.03, 0.03]} pos={[-0.15, 0.13, 0]} rot={[0, 0, 0.5]} color={P.teal} />
         <Box size={[0.03, 0.12, 0.03]} pos={[0.12, 0.14, 0]} rot={[0, 0, -0.3]} color={P.goldLight} />
-        <Dots
-          points={[
-            [-0.2, 0.26, 0],
-            [-0.23, 0.34, 0.02],
-            [-0.19, 0.42, -0.01],
-          ]}
-          material={M_SNOW}
-          radius={0.025}
-        />
+        <Dots points={KETTLE_STEAM} material={M_SNOW} radius={0.025} />
       </group>
       {/* gift-wrapping corner */}
       <group position={[4.45, 0.96, 2.7]}>
@@ -457,7 +453,7 @@ function KitchenCorner() {
       {/* wall shelf with jars */}
       <Box size={[0.25, 0.05, 1.5]} pos={[4.7, 1.55, 2.4]} color={P.woodDark} />
       {[1.8, 2.15, 2.5, 2.85].map((sz, i) => (
-        <Cyl key={sz} r={0.07} h={0.2} pos={[4.7, 1.67, sz]} color={[P.red, P.coatMustard, P.sage, P.cream][i]} seg={8} />
+        <Cyl key={sz} r={0.07} h={0.2} pos={[4.7, 1.67, sz]} color={JAR_COLS[i] ?? P.red} seg={8} />
       ))}
     </group>
   )

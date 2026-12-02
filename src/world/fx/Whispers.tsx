@@ -84,9 +84,14 @@ export function Whispers() {
       }
       if (o > 0) {
         v.set(s.x, s.y, s.z).project(camera)
-        const sx = (v.x * 0.5 + 0.5) * size.width
-        const sy = (-v.y * 0.5 + 0.5) * size.height
-        el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`
+        if (v.z > 1 || v.z < -1) {
+          el.style.opacity = '0'
+          el.dataset.o = '0.00'
+        } else {
+          const sx = (v.x * 0.5 + 0.5) * size.width
+          const sy = (-v.y * 0.5 + 0.5) * size.height
+          el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`
+        }
       }
     }
   })

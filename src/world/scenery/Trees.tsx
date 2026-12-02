@@ -92,7 +92,7 @@ function BigTree() {
 
   const baubles = useMemo(() => {
     const { ms, cols } = scatter(BIG_TIERS, 70, 555, [P.gold, P.goldLight, P.purple, P.plum], bigRadius)
-    return instanced(new THREE.SphereGeometry(0.13, 8, 6), pencil('#ffffff'), ms, cols)
+    return instanced(new THREE.SphereGeometry(0.13, 8, 6), pencil(P.white), ms, cols)
   }, [])
 
   return (
@@ -130,7 +130,7 @@ function HallTree({ x, z }: { x: number; z: number }) {
     const { ms, cols } = scatter(HALL_TIERS, 14, 400 + x * 10 + z, [P.red, P.redDeep, P.gold], hallRadius)
     return {
       bulbs: instanced(new THREE.SphereGeometry(0.05, 6, 4), glow(P.warmLight, 3), bulbMs),
-      baubles: instanced(new THREE.SphereGeometry(0.09, 7, 5), pencil('#ffffff'), ms, cols),
+      baubles: instanced(new THREE.SphereGeometry(0.09, 7, 5), pencil(P.white), ms, cols),
     }
   }, [x, z])
 

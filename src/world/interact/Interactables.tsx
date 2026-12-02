@@ -189,12 +189,12 @@ export function Interactables() {
 
     // Cozy house fireplace (local 2.5, -3.35)
     const house = LAYOUT.christmasHouse
-    const fx = house.x + 2.5
-    const fz = house.z - 2.3
+    const [fx, fz] = localToWorld(house.x, house.z, 0, 2.5, -2.3)
+    const [fireX, fireZ] = localToWorld(house.x, house.z, 0, 2.5, -3.35)
     add('fireplace', fx, fz, 1.9, 'warm your hands by the fire', () => {
       softTone(196, 0.9)
       softTone(261.63, 0.9)
-      spawn({ kind: 'steam', x: house.x + 2.5, y: 0.9, z: house.z - 3.35 })
+      spawn({ kind: 'steam', x: fireX, y: 0.9, z: fireZ })
     })
 
     // Grand Christmas tree in the hallway
@@ -206,9 +206,11 @@ export function Interactables() {
 
     // London red telephone box
     const phone = LAYOUT.phoneBoxes[0]
-    add('phone', phone.x, phone.z + 1.0, 1.7, 'pick up the red phone', () => {
-      chime([698.46, 880.0])
-    })
+    if (phone) {
+      add('phone', phone.x, phone.z + 1.0, 1.7, 'pick up the red phone', () => {
+        chime([698.46, 880.0])
+      })
+    }
 
     // Snowman & snowman family
     add('snowman', LAYOUT.snowman.x, LAYOUT.snowman.z, 1.8, 'wave to the snowman', () => {

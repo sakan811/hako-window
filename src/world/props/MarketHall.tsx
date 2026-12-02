@@ -1,9 +1,8 @@
-import { useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil, pencilGradient } from '../core/materials'
-import { Box, Collide, Cyl } from './parts'
+import { Box, Collide, Cyl, useDisposable } from './parts'
 import type { V3 } from './parts'
 
 const { x: HX, z: HZ } = LAYOUT.marketHall
@@ -28,9 +27,10 @@ const LANTERNS: V3[] = [-4.5, -1.5, 1.5].flatMap((x) => [
 const WALL_H = 1.1
 const BACK_WALL_XS = Array.from({ length: 12 }, (_, i) => -6.6 + i * 1.2)
 const SIDE_WALL_ZS = [0.3, 1.2, 2.1, 2.9]
+const LANTERN_GEO = new THREE.SphereGeometry(0.22, 12, 10)
 
 export function MarketHall() {
-  const glassGeo = useMemo(() => {
+  const glassGeo = useDisposable(() => {
     const inner = ARC_R - GLASS_T
     const pts = [
       ...arcXs.map((x) => new THREE.Vector2(x, archY(x))),
@@ -40,7 +40,7 @@ export function MarketHall() {
     g.translate(0, 0, -HALF_D)
     return g
   }, [])
-  const glassMat = useMemo(
+  const glassMat = useDisposable(
     () =>
       new THREE.MeshToonMaterial({
         color: P.coolLight,
@@ -52,7 +52,7 @@ export function MarketHall() {
       }),
     [],
   )
-  const ribGeo = useMemo(() => {
+  const ribGeo = useDisposable(() => {
     const curve = new THREE.CatmullRomCurve3(arcXs.map((x) => new THREE.Vector3(x, archY(x), 0)))
     return new THREE.TubeGeometry(curve, 80, 0.09, 6, false)
   }, [])
@@ -117,11 +117,10 @@ function Lantern({ x, z }: { x: number; z: number }) {
   const cy = top - 1.1
   const rodTop = top
   const rodBottom = cy + 0.22
-  const globeGeo = useMemo(() => new THREE.SphereGeometry(0.22, 12, 10), [])
   return (
     <>
       <Cyl r={0.02} h={rodTop - rodBottom} pos={[x, (rodTop + rodBottom) / 2, z]} color={P.iron} seg={4} />
-      <mesh position={[x, cy, z]} geometry={globeGeo} material={glow(P.warmLight, 2.4)} />
+      <mesh position={[x, cy, z]} geometry={LANTERN_GEO} material={glow(P.warmLight, 2.4)} />
     </>
   )
 }

@@ -127,7 +127,7 @@ export const NPCS: readonly NpcDef[] = [
       'My oven is older than Tower Bridge, and twice as stubborn.',
     ],
     outfit: { coat: P.coatRed, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa' },
-    route: { kind: 'idle', x: -9.6, z: 27.2, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -10.5, z: 20.6, rotY: Math.PI / 4 },
   },
   {
     id: 'scarves',
@@ -160,7 +160,7 @@ export const NPCS: readonly NpcDef[] = [
     },
   },
   {
-    id: 'chestnut-pavilion',
+    id: 'mulled-cider',
     name: 'Hugo',
     lines: [
       'Mulled cider from the chalet right across the lane. Steaming, spiced, and worth the queue.',
@@ -217,7 +217,7 @@ export const NPCS: readonly NpcDef[] = [
       speed: 1.2,
       // out on the open grass between the carousel (r 2.8) and the wheel, clear of the rink
       points: [
-        { x: -26.5, z: 0.8 },
+        { x: -26.5, z: 1.8 },
         { x: -26.5, z: 4.5 },
       ],
     },
