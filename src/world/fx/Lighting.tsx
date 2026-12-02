@@ -8,7 +8,7 @@ export function Lighting() {
     <>
       <fog attach="fog" args={[P.nightDeep, 60, 170]} />
 
-      <hemisphereLight args={[P.dusk, '#5a3f2e', 0.9]} />
+      <hemisphereLight args={[P.dusk, P.woodDark, 0.9]} />
       <ambientLight color={P.night} intensity={0.25} />
 
       <directionalLight

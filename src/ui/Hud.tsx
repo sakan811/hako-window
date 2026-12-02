@@ -27,7 +27,7 @@ export function Hud() {
         <DialogueBox
           key={`${dialogue.speaker}:${dialogue.index}`}
           speaker={dialogue.speaker}
-          text={dialogue.lines[dialogue.index]}
+          text={dialogue.lines[dialogue.index] ?? ""}
           onNext={advance}
         />
       )}

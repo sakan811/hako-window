@@ -31,9 +31,9 @@ export const NPCS: readonly NpcDef[] = [
       'Hold still, the snow keeps catching in your hair.',
     ],
     outfit: { coat: P.purple, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: -2.0, z: 1.5, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -2.4, z: 1.5, rotY: Math.PI / 4 },
     companion: {
-      x: -0.6,
+      x: -1.2,
       z: 1.8,
       outfit: { coat: P.coatGreen, hat: P.roofBlue, scarf: P.red, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
     },
@@ -90,7 +90,7 @@ export const NPCS: readonly NpcDef[] = [
       "My oven's older than Tower Bridge, and twice as stubborn.",
     ],
     outfit: { coat: P.coatRed, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa' },
-    route: { kind: 'idle', x: -10.4, z: 26.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -9.6, z: 27.2, rotY: Math.PI / 4 },
   },
   {
     id: 'scarves',
@@ -126,7 +126,7 @@ export const NPCS: readonly NpcDef[] = [
     id: 'chestnut-pavilion',
     name: 'Hugo',
     lines: [
-      'Mulled cider from the chalet by the arch. Steaming, spiced, and worth the queue.',
+      'Mulled cider from the chalet just behind me. Steaming, spiced, and worth the queue.',
       'Careful, the mug is hot. Your fingers will not thank you twice.',
       'Greta up the road says I am too generous with the cinnamon. She is right.',
     ],
@@ -222,11 +222,11 @@ export const NPCS: readonly NpcDef[] = [
     name: 'Ingrid',
     lines: [
       'Skates for hire, two coins a go. Sizes are a guess, so wiggle your toes.',
-      'Lace them tight, but not so tight you cannot feel your toes.',
+      'Lace them tight, but not so tight you lose feeling in your feet.',
       'Hold the rail on your first lap. Nobody here judges rail-holders.',
     ],
     outfit: { coat: P.coatGreen, hat: P.pineLight, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
-    route: { kind: 'idle', x: -14.2, z: 9.6, rotY: -Math.PI / 2 },
+    route: { kind: 'idle', x: -13.6, z: 9.6, rotY: -Math.PI / 2 },
   },
   {
     id: 'snow-kid',
@@ -245,7 +245,7 @@ export const NPCS: readonly NpcDef[] = [
     lines: [
       'Where to, love? Hop in, the heater works if you whack the dashboard.',
       'I have The Knowledge, every street in London, and I still get lost in Croydon.',
-      'Mince pies in the glovebox. One for you, one for me, none for the meter maid.',
+      'Mince pies in the glovebox. One for you, one for me, none for the traffic warden.',
     ],
     outfit: { coat: P.iron, hat: P.iron, scarf: P.gold, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie' },
     route: { kind: 'idle', x: -8.2, z: 0.6, rotY: Math.PI / 4 },
@@ -278,7 +278,7 @@ export const NPCS: readonly NpcDef[] = [
     id: 'miko',
     name: 'Sakura',
     lines: [
-      'Welcome to our Asakusa shrine. Bow once at the gate, and winter will be kind.',
+      'Welcome to our little Asakusa shrine. Bow once at the gate, and winter will be kind.',
       'The paper strips on the rope are shide. They keep the snow spirits happy.',
       'Make a wish at the offering box. A small one, please. The box is small too.',
     ],
@@ -379,10 +379,10 @@ export const NPCS: readonly NpcDef[] = [
       'Our first date was in Shibuya. Our second was here, and it was better.',
     ],
     outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.plum, skin: P.skin, hair: P.plum, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 21.0, z: 11.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 21.0, z: 14.2, rotY: Math.PI / 4 },
     companion: {
       x: 22.2,
-      z: 11.8,
+      z: 14.4,
       outfit: { coat: P.indigo, hat: P.snow, scarf: P.gold, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
     },
   },
