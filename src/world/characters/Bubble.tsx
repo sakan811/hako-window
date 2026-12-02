@@ -5,7 +5,7 @@ import { P } from '../core/palette'
 const cache = new Map<string, THREE.CanvasTexture>()
 
 /** Round cream speech bubble with a single glyph, drawn once per glyph and shared. */
-export function glyphTexture(glyph: string): THREE.CanvasTexture {
+function glyphTexture(glyph: string): THREE.CanvasTexture {
   let tex = cache.get(glyph)
   if (!tex) {
     const c = document.createElement('canvas')

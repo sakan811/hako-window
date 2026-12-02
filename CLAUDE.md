@@ -49,7 +49,9 @@ src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (B
                             tooth streaks, sparse hatching in deep shadow, pastel grade, vignette)
 src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips); started on first key/click, M mutes
 src/world/fx/               also Footprints (fading prints in the snow), AmbientAudio (starts audio, mixes by position)
-src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx flakes swirl away from the player
+src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial; flakes swirl away from the player)
+src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by click-to-move and NPC routes
+src/world/core/motion.ts    motion.reduced mirrors prefers-reduced-motion (calms gusts and snow); App pauses the frameloop while the tab is hidden
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
@@ -69,7 +71,7 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
   - Things facing the camera should face **+z or +x**: the default view looks from the south-east, so a shrine or stall front that faces -x or -z shows only its back.
   Put new things in `LAYOUT` first, in the strip that matches their theme.
 - **Colour and materials:** always use `P.*` with `pencil()` / `glow()`. Don't create ad-hoc materials unless you need transparency (e.g. the hall glass).
-- **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). Long objects use several circles. Wanderers do not register colliders, but they still go through `resolveMovement`.
+- **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). Long objects use several circles. Wanderers do not register colliders, but they still go through `resolveMovement`. Walkers (NPC routes, click-to-move) path around colliders with `core/nav.ts`; keep waypoints off colliders, because a waypoint inside one is snapped to the nearest free cell.
 - **Performance:** use `instancedMesh` for repeated small items (bulbs, baubles, cobbles) and `useMemo` geometries. Few real `pointLight`s; glow + bloom fake the rest. Per-frame logic goes in `useFrame` with refs; read the store with `useWorld.getState()`, never with React re-renders.
 - **Walls near the camera** (+x / +z sides) must stay low, or they hide what's behind them.
 - **Pencil shader tuning:** uniforms `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx`. The night scene is mostly dark, so keep hatching thresholds low or it covers everything like a net.

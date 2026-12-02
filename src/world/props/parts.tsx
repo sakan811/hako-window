@@ -18,7 +18,7 @@ export function boxGeo(size: V3): THREE.BoxGeometry {
 }
 
 const cylCache = new Map<string, THREE.CylinderGeometry>()
-export function cylGeo(r: number, h: number, seg: number): THREE.CylinderGeometry {
+function cylGeo(r: number, h: number, seg: number): THREE.CylinderGeometry {
   const key = `${r},${h},${seg}`
   let g = cylCache.get(key)
   if (!g) {

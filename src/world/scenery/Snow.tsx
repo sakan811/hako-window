@@ -1,7 +1,8 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
+import { motion } from '../core/motion'
 import { useWorld } from '../core/store'
 import { gust } from '../core/wind'
 import { rng } from './util'
@@ -29,9 +30,13 @@ function makeFlakeTexture(): THREE.CanvasTexture {
   return new THREE.CanvasTexture(canvas)
 }
 
-/** Gentle falling snow over the map. */
+/**
+ * Gentle falling snow over the map. Flake motion runs in the vertex shader (fall, sway, wind drift and the
+ * stir around the player are pure functions of time), so the CPU only updates four uniforms per frame.
+ * The stock PointsMaterial is kept (patched with onBeforeCompile) so fog, the sprite map and sizing still work.
+ */
 export function Snow() {
-  const { geometry, material, drift } = useMemo(() => {
+  const { geometry, material, uniforms } = useMemo(() => {
     const r = rng(99)
     const pos = new Float32Array(COUNT * 3)
     // per flake: fall speed, sway phase, sway amplitude
@@ -46,6 +51,14 @@ export function Snow() {
     }
     const geometry = new THREE.BufferGeometry()
     geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    geometry.setAttribute('aDrift', new THREE.BufferAttribute(drift, 3))
+    const uniforms = {
+      uTime: { value: 0 },
+      uWind: { value: 0 }, // accumulated wind drift in metres
+      uSway: { value: 1 }, // 1 + 2 * gust: gusts widen the sway
+      uCalm: { value: 1 }, // 1, or lower with reduced motion
+      uPlayer: { value: new THREE.Vector2() },
+    }
     const material = new THREE.PointsMaterial({
       map: makeFlakeTexture(),
       color: P.snow,
@@ -55,51 +68,55 @@ export function Snow() {
       depthWrite: false,
       alphaTest: 0.05,
     })
-    return { geometry, material, drift }
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms)
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+attribute vec3 aDrift;
+uniform float uTime, uWind, uSway, uCalm;
+uniform vec2 uPlayer;`,
+        )
+        .replace(
+          '#include <begin_vertex>',
+          `vec3 transformed = position;
+float fall = aDrift.x * uCalm;
+transformed.y = mod(position.y - fall * uTime, ${TOP.toFixed(1)});
+float sway = -cos(uTime * 0.6 + aDrift.y) / 0.6 * aDrift.z * 0.5 * uSway * uCalm;
+transformed.x = mod(position.x + sway + uWind + ${HALF_X.toFixed(1)}, ${(2 * HALF_X).toFixed(1)}) - ${HALF_X.toFixed(1)};
+// near the ground, flakes are swept aside as if the walker stirs the air (stateless, so nothing accumulates)
+if (transformed.y < 3.0) {
+  vec2 d = transformed.xz - uPlayer;
+  float dist = length(d);
+  if (dist < 1.5 && dist > 0.01) transformed.xz += d / dist * (1.0 - dist / 1.5) * 0.9;
+}`,
+        )
+    }
+    return { geometry, material, uniforms }
   }, [])
 
+  const u = useRef(uniforms)
+
+  useEffect(
+    () => () => {
+      material.map?.dispose()
+      material.dispose()
+      geometry.dispose()
+    },
+    [geometry, material],
+  )
+
   useFrame(({ clock }, delta) => {
-    const dt = Math.min(delta, 0.05)
     const t = clock.elapsedTime
     const g = gust(t)
-    const attr = geometry.getAttribute('position') as THREE.BufferAttribute
-    const arr = attr.array as Float32Array
-    const { x: px, z: pz } = useWorld.getState().player
-    for (let i = 0; i < COUNT; i++) {
-      const fall = drift[i * 3] as number
-      const phase = drift[i * 3 + 1] as number
-      const amp = drift[i * 3 + 2] as number
-      let y = (arr[i * 3 + 1] as number) - fall * dt
-      if (y < 0) {
-        y += TOP
-        // respawn on a fresh column so pushed flakes don't accumulate in a ring
-        arr[i * 3] = (Math.random() * 2 - 1) * HALF_X
-        arr[i * 3 + 2] = Z0 + Math.random() * Z_SPAN
-      }
-      arr[i * 3 + 1] = y
-      let x = (arr[i * 3] as number) + Math.sin(t * 0.6 + phase) * amp * dt * 0.5 * (1 + 2 * g) + g * 2.5 * dt
-      if (x > HALF_X) x -= 2 * HALF_X
-      else if (x < -HALF_X) x += 2 * HALF_X
-      let z = arr[i * 3 + 2] as number
-      // swept flakes drift back into their column and wrap, so snow never thins out along the player's path
-      if (z < Z0) z += Z_SPAN
-      else if (z > Z0 + Z_SPAN) z -= Z_SPAN
-      // flakes near the player get swept aside, as if the walker stirs the air
-      if (y < 3) {
-        const dx = x - px
-        const dz = z - pz
-        const d2 = dx * dx + dz * dz
-        if (d2 < 2.25 && d2 > 1e-4) {
-          const d = Math.sqrt(d2)
-          const push = (1 - d / 1.5) * 3 * dt
-          x += (dx / d) * push
-          z += (dz / d) * push
-        }
-      }
-      arr[i * 3] = x
-      arr[i * 3 + 2] = z
-    }
-    attr.needsUpdate = true
+    const dt = Math.min(delta, 0.05)
+    const { x, z } = useWorld.getState().player
+    u.current.uTime.value = t
+    u.current.uWind.value += g * 2.5 * dt
+    u.current.uSway.value = 1 + 2 * g
+    u.current.uCalm.value = motion.reduced ? 0.5 : 1
+    u.current.uPlayer.value.set(x, z)
   })
 
   return <points geometry={geometry} material={material} frustumCulled={false} />

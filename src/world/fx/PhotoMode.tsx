@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { P } from '../core/palette'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWorld } from '../core/store'
 
@@ -19,7 +20,7 @@ export function PhotoMode() {
       padding: '8px 20px',
       fontFamily: "'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif",
       fontSize: '18px',
-      color: '#3b2516',
+      color: P.woodDark,
       pointerEvents: 'none',
       display: 'none',
       zIndex: '10',

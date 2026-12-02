@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { newFollower, steerTarget } from '../core/nav'
 import { stick, typing } from '../core/input'
 import { resolveMovement, useWorld } from '../core/store'
 import { Character } from './Character'
@@ -25,6 +26,7 @@ export function Player() {
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
   keys.current ??= new Set<string>()
   const stall = useRef(0)
+  const follower = useRef(newFollower())
   const pos = useRef<{ x: number; z: number }>({ x: LAYOUT.playerSpawn.x, z: LAYOUT.playerSpawn.z })
   const yaw = useRef(Math.PI / 4)
   const sent = useRef<{ x: number; z: number } | null>(null)
@@ -125,11 +127,14 @@ export function Player() {
       if (f !== 0 || r !== 0) {
         if (w.moveTarget) w.setMoveTarget(null)
       } else if (w.moveTarget) {
-        const tx = w.moveTarget.x - pos.current.x
-        const tz = w.moveTarget.z - pos.current.z
-        if (Math.hypot(tx, tz) < 0.25) w.setMoveTarget(null)
+        const goal = w.moveTarget
+        // path around colliders; null means arrived (or the closest reachable point is reached)
+        const wp = Math.hypot(goal.x - pos.current.x, goal.z - pos.current.z) < 0.25 ? null : steerTarget(follower.current, pos.current.x, pos.current.z, goal.x, goal.z)
+        if (!wp) w.setMoveTarget(null)
         else {
-          // invert the screen-relative mapping below so the character walks straight at the target
+          const tx = wp.x - pos.current.x
+          const tz = wp.z - pos.current.z
+          // invert the screen-relative mapping below so the character walks straight at the waypoint
           const cy0 = Math.cos(w.camYaw)
           const sy0 = Math.sin(w.camYaw)
           const wx = tx * cy0 - tz * sy0
