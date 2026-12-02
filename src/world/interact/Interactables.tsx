@@ -207,7 +207,8 @@ export function Interactables() {
     // London red telephone box
     const phone = LAYOUT.phoneBoxes[0]
     if (phone) {
-      add('phone', phone.x, phone.z + 1.0, 1.7, 'pick up the red phone', () => {
+      const [px, pz] = localToWorld(phone.x, phone.z, phone.rotY, 0, 1.0)
+      add('phone', px, pz, 1.7, 'pick up the red phone', () => {
         chime([698.46, 880.0])
       })
     }

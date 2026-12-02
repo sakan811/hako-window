@@ -1,6 +1,8 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
+import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { instanced, rng, xf } from '../scenery/util'
@@ -32,6 +34,21 @@ export function KoiPond() {
   const fishGeo = useMemo(() => new THREE.SphereGeometry(1, 8, 5), [])
   const snowGeo = useMemo(() => new THREE.SphereGeometry(1, 7, 4).scale(1, 0.25, 1), [])
 
+  const koiRefs = useRef<Array<THREE.Mesh | null>>([])
+
+  useFrame(({ clock }) => {
+    const speed = motion.reduced ? 0.08 : 0.25
+    const t = clock.elapsedTime * speed
+    for (let i = 0; i < KOI.length; i++) {
+      const k = KOI[i]
+      const mesh = koiRefs.current[i]
+      if (!k || !mesh) continue
+      const a = k.a + t * (i % 2 === 0 ? 1 : -0.8)
+      mesh.position.set(Math.cos(a) * k.r, 0.1, Math.sin(a) * k.r)
+      mesh.rotation.y = -a + (i % 2 === 0 ? 0 : Math.PI)
+    }
+  })
+
   return (
     <group position={[x, 0, z]}>
       <mesh geometry={iceGeo} material={pencil(P.coolLight)} position={[0, 0.04, 0]} receiveShadow />
@@ -39,10 +56,13 @@ export function KoiPond() {
       {KOI.map((k, i) => (
         <mesh
           key={i}
+          ref={(el) => {
+            koiRefs.current[i] = el
+          }}
           geometry={fishGeo}
           material={pencil(k.c)}
           position={[Math.cos(k.a) * k.r, 0.1, Math.sin(k.a) * k.r]}
-          rotation={[0, k.a + 1.3, 0]}
+          rotation={[0, -k.a, 0]}
           scale={[0.42, 0.03, 0.17]}
         />
       ))}

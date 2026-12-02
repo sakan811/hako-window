@@ -228,7 +228,10 @@ export function ChristmasHouse() {
       }
       const op = 1 - k
       const needTrans = op < 1
-      for (const m of [fm.roof, fm.snow, fm.gable, fm.warm, fm.red]) {
+      const fadeList = [fm.roof, fm.snow, fm.gable, fm.warm, fm.red]
+      for (let i = 0; i < fadeList.length; i++) {
+        const m = fadeList[i]
+        if (!m) continue
         m.opacity = op
         if (m.transparent !== needTrans) {
           m.transparent = needTrans

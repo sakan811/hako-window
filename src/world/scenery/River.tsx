@@ -81,6 +81,7 @@ export function River() {
       attr.setZ(i, Math.sin(x * 0.35 + t * 1.1) * 0.03 + Math.cos(y * 0.9 + t * 0.8) * 0.02)
     }
     attr.needsUpdate = true
+    geo.computeVertexNormals()
   })
 
   return (

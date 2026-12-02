@@ -154,8 +154,8 @@ export const NPCS: readonly NpcDef[] = [
       speed: 1.2,
       // open lane between two stall gaps, clear of the lamps at x -14.25 and -21.25
       points: [
-        { x: -15.1, z: 21.5 },
-        { x: -20.4, z: 21.5 },
+        { x: -15.3, z: 21.5 },
+        { x: -20.2, z: 21.5 },
       ],
     },
   },
@@ -217,7 +217,7 @@ export const NPCS: readonly NpcDef[] = [
       speed: 1.2,
       // out on the open grass between the carousel (r 2.8) and the wheel, clear of the rink
       points: [
-        { x: -26.5, z: 1.8 },
+        { x: -26.5, z: 2.2 },
         { x: -26.5, z: 4.5 },
       ],
     },
@@ -420,7 +420,7 @@ export const NPCS: readonly NpcDef[] = [
       'A stroll down Nakamise lane always feels warmer with a sweet rice cup in hand.',
     ],
     outfit: { coat: P.teal, hat: P.cream, scarf: P.red, skin: P.skin, hair: P.plum, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 18.5, z: 1.5, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 18.8, z: 1.5, rotY: Math.PI / 4 },
   },
   {
     id: 'star-operator',

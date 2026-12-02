@@ -95,13 +95,14 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float lumEdge = smoothstep(0.25, 0.7, length(vec2(gx, gy)));
   lumEdge *= 1.0 - smoothstep(0.7, 0.95, L);
 
-  // Depth discontinuities (silhouettes against the background or other objects).
+  // Depth discontinuities (silhouettes), scaled by view distance so far backdrops stay clean.
   float zc = pcViewZ(c);
   float dz = max(
     max(abs(zc - pcViewZ(c + vec2(d.x, 0.0))), abs(zc - pcViewZ(c - vec2(d.x, 0.0)))),
     max(abs(zc - pcViewZ(c + vec2(0.0, d.y))), abs(zc - pcViewZ(c - vec2(0.0, d.y))))
   );
-  float depthEdge = smoothstep(0.25, 0.8, dz);
+  float depthThresh = 0.25 + 0.012 * abs(zc);
+  float depthEdge = smoothstep(depthThresh, depthThresh + 0.55, dz);
 
   // Lines are not perfectly continuous: noise breaks them a little.
   float brk = 0.7 + 0.3 * pcNoise(frag / (6.0 * px) + seed);
@@ -160,9 +161,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   vec3 ink = vec3(0.23, 0.18, 0.165);
   col = mix(col, ink, outlineMask * 0.9);
 
-  // Slightly desaturated, mildly posterised pastel grade.
-  col = mix(vec3(pcLum(col)), col, 0.82);
+  // Slightly desaturated, mildly posterised pastel grade with a warm lift on lit areas.
+  col = mix(vec3(pcLum(col)), col, 0.84);
   col = mix(col, floor(col * 12.0 + 0.5) / 12.0, 0.2);
+  col += col * vec3(0.08, 0.04, 0.0) * smoothstep(0.45, 0.9, L);
 
   // Pigment pools along edges (darker rim) and blacks are lifted to warm paper brown instead of pure dark.
   col *= 1.0 - 0.1 * lumEdge * uOutline;

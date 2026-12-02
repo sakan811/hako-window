@@ -58,7 +58,16 @@ function BoxSet({ boxes, color }: { boxes: Item[]; color: string }) {
 /** Convenience store from LAYOUT.konbini: glowing window, sign band, double sliding door, outside clutter. */
 export function Konbini() {
   const { x, z, rotY } = LAYOUT.konbini
-  const colliders = [-2.4, -0.8, 0.8, 2.4].map((lx) => localToWorld(x, z, rotY, lx, 0))
+  const colliders = [
+    ...[-2.4, -0.8, 0.8, 2.4].flatMap((lx) => [
+      { at: localToWorld(x, z, rotY, lx, -1.0), r: 1.2 },
+      { at: localToWorld(x, z, rotY, lx, 1.15), r: 1.15 },
+    ]),
+    // outside bench, bin and crates on the +z apron
+    { at: localToWorld(x, z, rotY, -2.0, 3.1), r: 0.55 },
+    { at: localToWorld(x, z, rotY, 2.2, 2.9), r: 0.35 },
+    { at: localToWorld(x, z, rotY, 3.4, 3.2), r: 0.65 },
+  ]
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
       <Box size={[7.0, 0.12, 4.5]} pos={[0, 0.06, 0]} color={P.stone} receive />
@@ -112,8 +121,8 @@ export function Konbini() {
       <Box size={[0.66, 0.04, 0.66]} pos={[3.0, 0.97, 3.2]} color={P.snow} />
       <Box size={[0.7, 0.5, 0.7]} pos={[3.8, 0.25, 3.2]} color={P.woodDark} />
 
-      {colliders.map(([cx, cz], i) => (
-        <Collide key={i} x={cx} z={cz} r={1.2} />
+      {colliders.map(({ at: [cx, cz], r }, i) => (
+        <Collide key={i} x={cx} z={cz} r={r} />
       ))}
     </group>
   )

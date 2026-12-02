@@ -4,6 +4,7 @@ import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { Collide } from '../props/parts'
+import { useFlicker } from './flicker'
 import { coneRadiusAt, faceted, instanced, rng, spiral, xf } from './util'
 import type { Tier } from './util'
 
@@ -94,6 +95,7 @@ function BigTree() {
     const { ms, cols } = scatter(BIG_TIERS, 70, 555, [P.gold, P.goldLight, P.purple, P.plum], bigRadius)
     return instanced(new THREE.SphereGeometry(0.13, 8, 6), pencil(P.white), ms, cols)
   }, [])
+  useFlicker(useMemo(() => [bulbs], [bulbs]), 0.16, 2.8)
 
   return (
     <group position={[x, 0, z]}>

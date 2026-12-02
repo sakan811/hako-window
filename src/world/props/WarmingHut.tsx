@@ -27,6 +27,8 @@ export function WarmingHut() {
   const { x, z, rotY } = LAYOUT.warmingHut
   const cabinA = localToWorld(x, z, rotY, -0.6, 0)
   const cabinB = localToWorld(x, z, rotY, 0.6, 0)
+  const bench = localToWorld(x, z, rotY, -0.3, 1.5)
+  const rack = localToWorld(x, z, rotY, 0.85, 1.5)
   const wreathGeo = useMemo(() => new THREE.TorusGeometry(0.15, 0.04, 6, 14), [])
   const gableGeo = useMemo(() => {
     const shape = new THREE.Shape()
@@ -87,9 +89,11 @@ export function WarmingHut() {
       <Box size={[0.2, 0.1, 0.12]} pos={[0.97, 0.555, 1.53]} color={P.cream} />
       <Box size={[0.22, 0.02, 0.14]} pos={[0.85, 0.555, 1.6]} color={P.iron} />
 
-      {/* colliders on the cabin body only */}
+      {/* colliders on the cabin body, bench and skate rack */}
       <Collide x={cabinA[0]} z={cabinA[1]} r={0.8} />
       <Collide x={cabinB[0]} z={cabinB[1]} r={0.8} />
+      <Collide x={bench[0]} z={bench[1]} r={0.45} />
+      <Collide x={rack[0]} z={rack[1]} r={0.4} />
     </group>
   )
 }

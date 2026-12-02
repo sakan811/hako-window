@@ -242,8 +242,8 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       }
       nextBark.current = now + (neighbour ? 7 + Math.random() * 6 : 20 + Math.random() * 20)
       if (d2p < 10 * 10) {
-        const pool = neighbour ? (['…', '!', '♪'] as const) : BARK_GLYPHS
-        setGlyph(barkMat, pool[Math.floor(Math.random() * pool.length)])
+        const g = neighbour ? BARK_GLYPHS[Math.floor(Math.random() * 3)] : BARK_GLYPHS[Math.floor(Math.random() * BARK_GLYPHS.length)]
+        setGlyph(barkMat, g ?? '…')
         barkUntil.current = now + 3
       }
     }
