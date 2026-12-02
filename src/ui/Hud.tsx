@@ -10,11 +10,13 @@ export function Hud() {
   const nearby = useWorld((s) => s.nearbyNpc)
   const dialogue = useWorld((s) => s.dialogue)
   const advance = useWorld((s) => s.advanceDialogue)
+  const interact = useWorld((s) => s.nearbyInteract)
+  const photo = useWorld((s) => s.photo)
   const muted = useWorld((s) => s.muted)
   const setMuted = useWorld((s) => s.setMuted)
 
   return (
-    <div className="hud">
+    <div className={photo ? 'hud is-photo' : 'hud'}>
       <button type="button" className="hud-card hud-sound" onClick={() => setMuted(!muted)} aria-pressed={muted}>
         {muted ? '🔇 sound off' : '🔊 sound on'} <kbd>M</kbd>
       </button>
@@ -26,6 +28,12 @@ export function Hud() {
       {nearby && !dialogue && (
         <div className="hud-card hud-prompt">
           Press <kbd>E</kbd> to talk to {nearby.name}
+        </div>
+      )}
+
+      {interact && !nearby && !dialogue && (
+        <div className="hud-card hud-prompt">
+          Press <kbd>E</kbd> to {interact.prompt}
         </div>
       )}
 

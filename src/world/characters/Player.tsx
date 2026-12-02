@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { stick } from '../core/input'
 import { resolveMovement, useWorld } from '../core/store'
 import { Character } from './Character'
 import { lerpAngle } from './angle'
@@ -40,9 +41,25 @@ export function Player() {
         else if (ADVANCE_KEYS.has(code) && !e.repeat) w.advanceDialogue()
         return
       }
-      if (INTERACT_KEYS.has(code) && !e.repeat && w.nearbyNpc) {
-        const def = findNpc(w.nearbyNpc.id)
-        if (def) w.openDialogue(def.name, [...def.lines])
+      if (w.photo) {
+        if (code === 'KeyP' || code === 'Escape') w.setPhoto(false)
+        return
+      }
+      if (code === 'KeyP' && !e.repeat) {
+        w.setPhoto(true)
+        return
+      }
+      if (e.repeat) return
+      if (code === 'Digit1') w.setEmote(w.emote === 'wave' ? null : 'wave')
+      else if (code === 'Digit2') w.setEmote(w.emote === 'dance' ? null : 'dance')
+      else if (code === 'Digit3') w.setEmote(w.emote === 'sit' ? null : 'sit')
+      if (INTERACT_KEYS.has(code)) {
+        if (w.nearbyNpc) {
+          const def = findNpc(w.nearbyNpc.id)
+          if (def) w.openDialogue(def.name, [...def.lines])
+        } else if (w.nearbyInteract) {
+          w.interactables[w.nearbyInteract.id]?.run()
+        }
       }
     }
     const up = (e: KeyboardEvent) => {
@@ -70,11 +87,32 @@ export function Player() {
 
     let f = 0
     let r = 0
-    if (!w.dialogue) {
+    const frozen = w.dialogue !== null || w.photo
+    if (!frozen) {
       if (held('KeyW', 'ArrowUp')) f += 1
       if (held('KeyS', 'ArrowDown')) f -= 1
       if (held('KeyD', 'ArrowRight')) r += 1
       if (held('KeyA', 'ArrowLeft')) r -= 1
+      f += stick.y
+      r += stick.x
+      // click/tap-to-move: steer toward the target until close; any manual input cancels it
+      if (f !== 0 || r !== 0) {
+        if (w.moveTarget) w.setMoveTarget(null)
+      } else if (w.moveTarget) {
+        const tx = w.moveTarget.x - pos.current.x
+        const tz = w.moveTarget.z - pos.current.z
+        if (Math.hypot(tx, tz) < 0.25) w.setMoveTarget(null)
+        else {
+          // invert the screen-relative mapping below so the character walks straight at the target
+          const cy0 = Math.cos(w.camYaw)
+          const sy0 = Math.sin(w.camYaw)
+          const wx = tx * cy0 - tz * sy0
+          const wz = tx * sy0 + tz * cy0
+          const n = Math.hypot(wx, wz)
+          r = (wx / n - wz / n) * SQRT_HALF
+          f = (-wx / n - wz / n) * SQRT_HALF
+        }
+      }
     }
 
     // forward = (-1,0,-1)/√2 (screen-up), right = (1,0,-1)/√2
@@ -88,6 +126,7 @@ export function Player() {
     dx = rx
     const len = Math.hypot(dx, dz)
     const moving = len > 0
+    if (moving && w.emote) w.setEmote(null)
     if (moving) {
       dx /= len
       dz /= len
@@ -109,6 +148,20 @@ export function Player() {
       movingRef.current = moving
       setWalking(moving)
     }
+
+    // nearest usable thing within range drives the prompt
+    let best: { id: string; prompt: string } | null = null
+    let bestD = Infinity
+    if (!frozen) {
+      for (const it of Object.values(w.interactables)) {
+        const d = Math.hypot(it.x - p.x, it.z - p.z)
+        if (d < it.r && d < bestD) {
+          bestD = d
+          best = { id: it.id, prompt: it.prompt }
+        }
+      }
+    }
+    w.setNearbyInteract(best)
 
     const last = sent.current
     if (!last || Math.abs(last.x - p.x) > 1e-3 || Math.abs(last.z - p.z) > 1e-3) {

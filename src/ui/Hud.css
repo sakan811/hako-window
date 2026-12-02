@@ -151,3 +151,8 @@ kbd {
   cursor: pointer;
   pointer-events: auto;
 }
+
+/* photo mode hides every card */
+.hud.is-photo > * {
+  display: none;
+}

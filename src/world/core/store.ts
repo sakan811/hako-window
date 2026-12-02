@@ -4,6 +4,10 @@ import { LAYOUT } from './layout'
 /** Circle collider on the XZ ground plane. */
 export type Collider = { id: string; x: number; z: number; r: number }
 
+/** A thing the player can use with E (ring a bell, sit on a bench...). Registered by props; `run` is called on E. */
+export type Interactable = { id: string; x: number; z: number; r: number; prompt: string; run: () => void }
+export type Emote = 'wave' | 'dance' | 'sit'
+
 export type Dialogue = { speaker: string; lines: string[]; index: number }
 
 type WorldState = {
@@ -21,6 +25,25 @@ type WorldState = {
   /** NPC the player is near enough to talk to (shown as a prompt). */
   nearbyNpc: { id: string; name: string } | null
   setNearbyNpc: (n: { id: string; name: string } | null) => void
+
+  interactables: Record<string, Interactable>
+  addInteractable: (i: Interactable) => void
+  removeInteractable: (id: string) => void
+  /** Nearest interactable in range (drives the prompt). */
+  nearbyInteract: { id: string; prompt: string } | null
+  setNearbyInteract: (n: { id: string; prompt: string } | null) => void
+
+  /** Current emote, cancelled by walking. Keys 1 wave, 2 dance, 3 sit. */
+  emote: Emote | null
+  setEmote: (e: Emote | null) => void
+
+  /** Photo mode: HUD hidden, NPCs frozen, player input ignored. Toggled with P. */
+  photo: boolean
+  setPhoto: (p: boolean) => void
+
+  /** Click/tap-to-move destination on the ground plane. */
+  moveTarget: { x: number; z: number } | null
+  setMoveTarget: (t: { x: number; z: number } | null) => void
 
   /** Sound is muted (toggled with M or the HUD button). */
   muted: boolean
@@ -50,6 +73,26 @@ export const useWorld = create<WorldState>((set) => ({
 
   nearbyNpc: null,
   setNearbyNpc: (n) => set((s) => (s.nearbyNpc?.id === n?.id ? s : { nearbyNpc: n })),
+
+  interactables: {},
+  addInteractable: (i) => set((s) => ({ interactables: { ...s.interactables, [i.id]: i } })),
+  removeInteractable: (id) =>
+    set((s) => {
+      const next = { ...s.interactables }
+      delete next[id]
+      return { interactables: next }
+    }),
+  nearbyInteract: null,
+  setNearbyInteract: (n) => set((s) => (s.nearbyInteract?.id === n?.id ? s : { nearbyInteract: n })),
+
+  emote: null,
+  setEmote: (e) => set({ emote: e }),
+
+  photo: false,
+  setPhoto: (p) => set({ photo: p }),
+
+  moveTarget: null,
+  setMoveTarget: (t) => set({ moveTarget: t }),
 
   muted: false,
   setMuted: (m) => set({ muted: m }),
