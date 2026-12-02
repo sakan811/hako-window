@@ -168,7 +168,7 @@ export const NPCS: readonly NpcDef[] = [
       'Greta up the road says I am too generous with the cinnamon. She is right.',
     ],
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'santa' },
-    route: { kind: 'idle', x: -25.0, z: 27.3, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -23.0, z: 22.8, rotY: Math.PI / 4 },
   },
   {
     id: 'pub-landlord',
@@ -217,7 +217,7 @@ export const NPCS: readonly NpcDef[] = [
       speed: 1.2,
       // out on the open grass between the carousel (r 2.8) and the wheel, clear of the rink
       points: [
-        { x: -26.5, z: 0.0 },
+        { x: -26.5, z: 0.8 },
         { x: -26.5, z: 4.5 },
       ],
     },
@@ -263,7 +263,7 @@ export const NPCS: readonly NpcDef[] = [
       'Hold the rail on your first lap. Nobody here judges rail-holders.',
     ],
     outfit: { coat: P.coatGreen, hat: P.pineLight, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
-    route: { kind: 'idle', x: -13.6, z: 9.6, rotY: -Math.PI / 2 },
+    route: { kind: 'idle', x: -13.6, z: 9.6, rotY: Math.PI / 4 },
   },
   {
     id: 'snow-kid',
@@ -274,7 +274,7 @@ export const NPCS: readonly NpcDef[] = [
       'Do not tell him about spring. He would be so sad.',
     ],
     outfit: { coat: P.coatRed, hat: P.pineLight, scarf: P.goldLight, skin: P.skinTan, hair: P.iron, hatStyle: 'bobble' },
-    route: { kind: 'idle', x: -24.6, z: 33.8, rotY: -0.83 },
+    route: { kind: 'idle', x: -24.6, z: 33.8, rotY: -0.12 },
   },
   {
     id: 'cab-driver',
@@ -376,7 +376,7 @@ export const NPCS: readonly NpcDef[] = [
       'Wait for them to cool. Everyone says it, and everyone forgets.',
     ],
     outfit: { coat: P.indigo, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 16.4, z: -6.0, rotY: Math.PI },
+    route: { kind: 'idle', x: 15.0, z: -6.0, rotY: Math.PI / 4 },
   },
   {
     id: 'yakitori',
@@ -387,7 +387,7 @@ export const NPCS: readonly NpcDef[] = [
       'Smoke gets in your coat. It is the best perfume there is.',
     ],
     outfit: { coat: P.roof, hat: P.vermilion, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none' },
-    route: { kind: 'idle', x: 19.4, z: -6.0, rotY: Math.PI },
+    route: { kind: 'idle', x: 18.5, z: -6.0, rotY: Math.PI / 4 },
   },
   {
     id: 'oden',
@@ -398,7 +398,7 @@ export const NPCS: readonly NpcDef[] = [
       'On a cold night like this, a warm bowl is a hug you can hold.',
     ],
     outfit: { coat: P.plum, hat: P.snow, scarf: P.indigo, skin: P.skin, hair: P.snow, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 24.0, z: -6.0, rotY: Math.PI },
+    route: { kind: 'idle', x: 25.5, z: -6.0, rotY: Math.PI / 4 },
   },
   {
     id: 'cocoa',
@@ -409,7 +409,7 @@ export const NPCS: readonly NpcDef[] = [
       'Vending machine cocoa is fine in a pinch. Mine is better, and the snow agrees.',
     ],
     outfit: { coat: P.coatMustard, hat: P.cocoa, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 14.5, z: 5.6, rotY: Math.PI },
+    route: { kind: 'idle', x: 14.5, z: 5.6, rotY: Math.PI / 4 },
   },
   {
     id: 'cocoa-guest',
@@ -420,7 +420,7 @@ export const NPCS: readonly NpcDef[] = [
       'Funny how a warm drink tastes better when your nose is cold.',
     ],
     outfit: { coat: P.teal, hat: P.cream, scarf: P.red, skin: P.skin, hair: P.plum, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 19.6, z: 2.0, rotY: -Math.PI / 2 },
+    route: { kind: 'idle', x: 18.4, z: 1.4, rotY: Math.PI / 4 },
   },
   {
     id: 'star-operator',
