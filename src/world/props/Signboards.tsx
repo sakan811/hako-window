@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
-import { glow, pencil } from '../core/materials'
+import { pencil } from '../core/materials'
 import { Box, Collide, Cyl } from './parts'
 
 /** Length of the arrow plank from the post face to the tip. */
@@ -57,6 +57,3 @@ function SignBoard({ x, z, arrowGeo }: { x: number; z: number; arrowGeo: THREE.C
     </group>
   )
 }
-
-// glow() is imported for parity with other props' lit surfaces; the lantern uses Cyl's `lit` path.
-void glow
