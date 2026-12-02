@@ -273,6 +273,32 @@ export const NPCS: readonly NpcDef[] = [
     route: { kind: 'idle', x: -21.6, z: -8.6, rotY: Math.PI / 4 },
   },
 
+  // ---------------- far south-west: Christmas cottage (interior, centre -32.9, 32.6) ----------------
+  {
+    id: 'cottage-baker',
+    name: 'Edith',
+    lines: [
+      'Mind the flour, love. Gingerbread for the whole lane, and the dough is still warm.',
+      'That cat in the basket has eaten three gingerbread men. Do not tell her I counted.',
+      'Sit by the fire a while. Nobody leaves my kitchen without a warm cup.',
+    ],
+    outfit: { coat: P.cocoa, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.snow, hatStyle: 'beanie' },
+    // local (2.5, -1.0) by the fireplace; world = centre + local
+    route: { kind: 'idle', x: -30.4, z: 31.6, rotY: Math.PI / 4 },
+  },
+  {
+    id: 'cottage-traveller',
+    name: 'Tove',
+    lines: [
+      'Almost done wrapping. Ribbon never lines up on the first try, does it?',
+      'These are for the children at the market. Shh, do not tell them what is inside.',
+      'Came in on the night train with a suitcase full of parcels. Worth every bump.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.pink, scarf: P.teal, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
+    // local (-2.5, 1.0) near the dining table; world = centre + local
+    route: { kind: 'idle', x: -35.4, z: 33.6, rotY: Math.PI / 4 },
+  },
+
   // ---------------- east: Tokyo winter market ----------------
   {
     id: 'miko',

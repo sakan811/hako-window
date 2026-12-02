@@ -51,6 +51,14 @@ export const P = {
   coatRed: '#b5473f',
   coatMustard: '#d1a23f',
   scarf: '#d65a5a',
+  // cottage interior
+  ember: '#ff8a3a',
+  flame: '#ffc94d',
+  floorWood: '#b98a5e',
+  brick: '#b4755a',
+  sage: '#8fae8a',
+  fur: '#d9904f',
+  kraft: '#c9a679',
 } as const
 
 export type PaletteKey = keyof typeof P
