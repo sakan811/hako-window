@@ -57,7 +57,12 @@ export function Player() {
       if (INTERACT_KEYS.has(code)) {
         if (w.nearbyNpc) {
           const def = findNpc(w.nearbyNpc.id)
-          if (def) w.openDialogue(def.name, [...def.lines])
+          if (def) {
+            const n = w.markTalked(def.id)
+            const rep = def.repeat
+            const lines = n > 0 && rep && rep.length > 0 ? rep[(n - 1) % rep.length] : def.lines
+            w.openDialogue(def.name, [...lines])
+          }
         } else if (w.nearbyInteract) {
           w.interactables[w.nearbyInteract.id]?.run()
         }

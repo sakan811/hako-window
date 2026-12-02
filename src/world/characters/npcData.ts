@@ -11,6 +11,8 @@ export type NpcDef = {
   id: string
   name: string
   lines: readonly string[]
+  /** Optional lines for return visits; cycled in order (each entry is one short conversation). Without it, `lines` repeat. */
+  repeat?: readonly (readonly string[])[]
   outfit: Outfit
   route: NpcRoute
   /** Small ambient motion while standing still: glance around or sway. */
@@ -27,6 +29,9 @@ export const NPCS: readonly NpcDef[] = [
   {
     id: 'couple',
     name: 'Ruth & Hal',
+    repeat: [
+      ['Back again? Hal is still staring at that tree.', 'Go on, make a wish on a bauble.'],
+    ],
     lines: [
       'Look at that tree, Hal. Every bauble tells a story.',
       'We come every winter. This long walk of lights is our favourite part.',
@@ -44,6 +49,9 @@ export const NPCS: readonly NpcDef[] = [
     id: 'grandpa',
     name: 'Grandpa Olaf',
     idle: 'look',
+    repeat: [
+      ['Ha! That one is called Brenda. She takes the crumbs and tells the others nothing.', 'Stand still a while. They warm to you.'],
+    ],
     lines: [
       'Shh, the pigeons have opinions about crumbs.',
       'Forty winters I have fed these fellows. Never missed one.',
@@ -64,6 +72,9 @@ export const NPCS: readonly NpcDef[] = [
     id: 'elf',
     name: 'Pip',
     idle: 'sway',
+    repeat: [
+      ['Still lost? Joking! Nobody is lost in a market.', 'Try the cocoa hut in the east. Tell them Pip sent you.'],
+    ],
     lines: [
       'Welcome to the market! London is west, Tokyo is east, and this lane is all of us.',
       'The sleigh in the glass hall is for looking, not for sale.',
@@ -75,6 +86,9 @@ export const NPCS: readonly NpcDef[] = [
   {
     id: 'carol',
     name: 'Agnes',
+    repeat: [
+      ['Oh, you came back! Shall we try a verse? ...No? Next winter, then.'],
+    ],
     lines: [
       'La la la... Oh! Forgive me, I was warming up for the carols.',
       'The acoustics in this long walk are splendid. Even the pigeons listen.',
@@ -88,6 +102,9 @@ export const NPCS: readonly NpcDef[] = [
   {
     id: 'chestnut',
     name: 'Greta',
+    repeat: [
+      ['Another? You have good taste. Hold out your hands.', 'There. Cheeks warm, heart warmer.'],
+    ],
     lines: [
       'Hot chestnuts! Two for a smile, one for a warm pocket.',
       "Careful, they're roasting. Mind your mittens.",

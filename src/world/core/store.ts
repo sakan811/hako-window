@@ -50,12 +50,16 @@ type WorldState = {
   setMuted: (m: boolean) => void
 
   dialogue: Dialogue | null
+  /** How many times the player has talked to each NPC this visit (id -> count). */
+  talked: Record<string, number>
+  /** Returns the previous count and increments it. */
+  markTalked: (id: string) => number
   openDialogue: (speaker: string, lines: string[]) => void
   advanceDialogue: () => void
   closeDialogue: () => void
 }
 
-export const useWorld = create<WorldState>((set) => ({
+export const useWorld = create<WorldState>((set, get) => ({
   player: { x: LAYOUT.playerSpawn.x, z: LAYOUT.playerSpawn.z },
   setPlayer: (x, z) => set({ player: { x, z } }),
 
@@ -98,6 +102,12 @@ export const useWorld = create<WorldState>((set) => ({
   setMuted: (m) => set({ muted: m }),
 
   dialogue: null,
+  talked: {},
+  markTalked: (id) => {
+    const n = get().talked[id] ?? 0
+    set((s) => ({ talked: { ...s.talked, [id]: n + 1 } }))
+    return n
+  },
   openDialogue: (speaker, lines) => set({ dialogue: { speaker, lines, index: 0 } }),
   advanceDialogue: () =>
     set((s) => {

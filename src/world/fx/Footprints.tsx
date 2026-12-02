@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
+import { footstep } from '../../audio/ambience'
 import { useWorld } from '../core/store'
 
 const MAX = 120
@@ -53,6 +54,7 @@ export function Footprints() {
           s.z[i] = z - Math.sin(yaw) * 0.16 * s.side
           s.yaw[i] = yaw
           s.born[i] = t
+          footstep()
         }
       }
       s.last.x = x
