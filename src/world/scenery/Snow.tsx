@@ -58,7 +58,8 @@ export function Snow() {
     return { geometry, material, drift }
   }, [])
 
-  useFrame(({ clock }, dt) => {
+  useFrame(({ clock }, delta) => {
+    const dt = Math.min(delta, 0.05)
     const t = clock.elapsedTime
     const g = gust(t)
     const attr = geometry.getAttribute('position') as THREE.BufferAttribute
@@ -69,11 +70,20 @@ export function Snow() {
       const phase = drift[i * 3 + 1] as number
       const amp = drift[i * 3 + 2] as number
       let y = (arr[i * 3 + 1] as number) - fall * dt
-      if (y < 0) y += TOP
+      if (y < 0) {
+        y += TOP
+        // respawn on a fresh column so pushed flakes don't accumulate in a ring
+        arr[i * 3] = (Math.random() * 2 - 1) * HALF_X
+        arr[i * 3 + 2] = Z0 + Math.random() * Z_SPAN
+      }
       arr[i * 3 + 1] = y
       let x = (arr[i * 3] as number) + Math.sin(t * 0.6 + phase) * amp * dt * 0.5 * (1 + 2 * g) + g * 2.5 * dt
       if (x > HALF_X) x -= 2 * HALF_X
+      else if (x < -HALF_X) x += 2 * HALF_X
       let z = arr[i * 3 + 2] as number
+      // swept flakes drift back into their column and wrap, so snow never thins out along the player's path
+      if (z < Z0) z += Z_SPAN
+      else if (z > Z0 + Z_SPAN) z -= Z_SPAN
       // flakes near the player get swept aside, as if the walker stirs the air
       if (y < 3) {
         const dx = x - px

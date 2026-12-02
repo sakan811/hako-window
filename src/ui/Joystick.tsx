@@ -14,7 +14,11 @@ export function Joystick() {
     const mq = window.matchMedia('(pointer: coarse)')
     const on = () => setCoarse(mq.matches)
     mq.addEventListener('change', on)
-    return () => mq.removeEventListener('change', on)
+    return () => {
+      mq.removeEventListener('change', on)
+      stick.x = 0
+      stick.y = 0
+    }
   }, [])
 
   if (!coarse) return null

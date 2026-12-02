@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
-import { stick } from '../core/input'
+import { stick, typing } from '../core/input'
 import { resolveMovement, useWorld } from '../core/store'
 import { Character } from './Character'
 import { lerpAngle } from './angle'
@@ -22,7 +22,9 @@ const ADVANCE_KEYS = new Set(['KeyE', 'Space', 'Enter'])
  */
 export function Player() {
   const group = useRef<Group>(null)
-  const keys = useRef(new Set<string>())
+  const keys = useRef<Set<string>>(null as unknown as Set<string>)
+  keys.current ??= new Set<string>()
+  const stall = useRef(0)
   const pos = useRef<{ x: number; z: number }>({ x: LAYOUT.playerSpawn.x, z: LAYOUT.playerSpawn.z })
   const yaw = useRef(Math.PI / 4)
   const sent = useRef<{ x: number; z: number } | null>(null)
@@ -41,7 +43,10 @@ export function Player() {
         const pick = code === 'Digit1' ? 0 : code === 'Digit2' ? 1 : code === 'Digit3' ? 2 : -1
         if (code === 'Escape') w.closeDialogue()
         else if (pick >= 0 && !e.repeat) w.chooseDialogue(pick)
-        else if (ADVANCE_KEYS.has(code) && !e.repeat) w.advanceDialogue()
+        else if (ADVANCE_KEYS.has(code) && !e.repeat) {
+          if (typing.done) w.advanceDialogue()
+          else typing.finish?.()
+        }
         return
       }
       if (w.photo) {
@@ -157,6 +162,15 @@ export function Player() {
     if (moving) {
       const speed = held('ShiftLeft', 'ShiftRight') ? RUN_SPEED : WALK_SPEED
       const next = resolveMovement(p.x + dx * speed * dt, p.z + dz * speed * dt, 0.4)
+      // click-to-move: give up when a collider or the map edge pins us (little real progress for ~1 s)
+      if (w.moveTarget) {
+        const step = Math.hypot(next.x - p.x, next.z - p.z)
+        stall.current = step < speed * dt * 0.3 ? stall.current + dt : 0
+        if (stall.current > 1) {
+          w.setMoveTarget(null)
+          stall.current = 0
+        }
+      } else stall.current = 0
       p.x = next.x
       p.z = next.z
       yaw.current = lerpAngle(yaw.current, Math.atan2(dx, dz), 1 - Math.exp(-14 * dt))
