@@ -54,6 +54,8 @@ src/world/core/nav.ts       grid A* built from the colliders: findPath(), and st
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
 src/world/core/motion.ts    motion.reduced mirrors prefers-reduced-motion (calms gusts and snow); App pauses the frameloop while the tab is hidden
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
+src/world/core/settings.ts  useSettings: master volume + render scale (auto | 1..3x), persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
+                            AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/fx/Breath.tsx     breath puffs; App.tsx PerformanceMonitor scales dpr and MSAA
@@ -72,7 +74,8 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
   - Things facing the camera should face **+z or +x**: the default view looks from the south-east, so a shrine or stall front that faces -x or -z shows only its back. Deliberate exceptions: rows that face each other across a lane (chalet row at z 24.8, yatai row at z -1.1, izakaya row B) so one row always shows its back, and the market hall's open front (-z). Single pieces (benches, signboards) should face +x or +z.
   Put new things in `LAYOUT` first, in the strip that matches their theme.
 - **Colour and materials:** always use `P.*` with `pencil()` / `glow()`. Don't create ad-hoc materials unless you need transparency (e.g. the hall glass).
-- **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). Long objects use several circles. Wanderers do not register colliders, but they still go through `resolveMovement`. Walkers (NPC routes, click-to-move) path around colliders with `core/nav.ts`; keep waypoints off colliders, because a waypoint inside one is snapped to the nearest free cell.
+- **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). Long objects use several circles, spaced so the player (radius 0.4) cannot slip between two (rule of thumb: spacing <= 2 * (r + 0.4) - 0.5, and a fence chain of r 0.3 every 0.8 m). Keep gates >= 2 m wide. Run `playtest.mjs --collision --invariants --no-shots` after adding fences or buildings: it fails on rails the player can cross and on sealed pockets. Wanderers do not register colliders, but they still go through `resolveMovement`. Walkers (NPC routes, click-to-move) path around colliders with `core/nav.ts`; keep waypoints off colliders, because a waypoint inside one is snapped to the nearest free cell.
+- **Layering flat things:** ground decals, rugs, slabs and sheens that overlap must sit >= 10 mm apart in y or they z-fight (flicker) on weak GPUs. `playtest.mjs --zfight --no-shots` lists coplanar overlaps.
 - **Performance:** use `instancedMesh` for repeated small items (bulbs, baubles, cobbles) and `useMemo` geometries. Few real `pointLight`s; glow + bloom fake the rest. Per-frame logic goes in `useFrame` with refs; read the store with `useWorld.getState()`, never with React re-renders.
 - **Walls near the camera** (+x / +z sides) must stay low, or they hide what's behind them.
 - **Pencil shader tuning:** uniforms `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx`. The night scene is mostly dark, so keep hatching thresholds low or it covers everything like a net.
