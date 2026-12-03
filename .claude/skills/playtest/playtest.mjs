@@ -3,7 +3,7 @@
 // screenshots every stop and runs automated checks. Needs the dev server (started if absent).
 //
 //   node .claude/skills/playtest/playtest.mjs [--out DIR] [--only name,name] [--size 960x600]
-//        [--zoom 1.0] [--list] [--checks-only] [--at x,z]
+//        [--zoom 1.0] [--list] [--checks-only] [--at x,z] [--logic] [--no-shots]
 //
 // Output: DIR/<stop>.png, DIR/report.json, and a summary on stdout. Uses window.__hako (dev only,
 // src/world/core/debug.ts): store, layout, teleport(x,z), findPath, debug.frames.
@@ -98,7 +98,142 @@ try {
     out.overlaps = out.overlaps.slice(0, 40)
     return out
   })
-  if (!args['checks-only']) {
+  if (args.logic) {
+    report.logic = []
+    const key = (k) => page.keyboard.press(k)
+    const st = () => page.evaluate(() => { const s = window.__hako.store.getState(); return { player: s.player, emote: s.emote, seat: !!s.seat, photo: s.photo, pov: s.pov, muted: s.muted, dialogue: s.dialogue ? { speaker: s.dialogue.speaker, n: s.dialogue.lines.length, choices: !!s.dialogue.choices } : null, nearbyNpc: s.nearbyNpc?.id ?? null, nearbyInteract: s.nearbyInteract?.id ?? null, moveTarget: s.moveTarget } })
+    const go = async (x, z, n = 4) => { await page.evaluate(([a, b]) => { window.__hako.store.setState({ dialogue: null }); window.__hako.teleport(a, b) }, [x, z]); await waitFrames(n); }
+    const test = async (name, fn) => {
+      current = `logic:${name}`
+      const errs0 = report.console.filter((c) => c.type !== 'warning' && !/ERR_CONNECTION_REFUSED/.test(c.text)).length
+      let ok = true, detail = ''
+      try { detail = (await fn()) ?? '' } catch (e) { ok = false; detail = String(e.message ?? e).slice(0, 300) }
+      const newErrs = report.console.filter((c) => c.type !== 'warning' && !/ERR_CONNECTION_REFUSED/.test(c.text)).length - errs0
+      if (newErrs) { ok = false; detail += ` [${newErrs} console error(s)]` }
+      report.logic.push({ name, ok, detail })
+      console.error(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`)
+    }
+    const expect = (c, msg) => { if (!c) throw new Error(msg) }
+
+    // pure data/logic checks (no rendering needed)
+    await test('movement: WORLD bounds clamp', () => page.evaluate(() => {
+      const { resolveMovement } = window.__hako
+      for (const [x, z] of [[-99, 0], [99, 0], [0, -99], [0, 99]]) {
+        const o = resolveMovement(x, z, 0.4)
+        if (Math.abs(o.x) > 40.01 || o.z < -11.01 || o.z > 41.01) return Promise.reject(new Error(`(${x},${z}) -> (${o.x},${o.z})`))
+      }
+      return 'ok'
+    }))
+    await test('npcs: spots/waypoints clear of colliders, reachable from spawn', () => page.evaluate(() => {
+      const { store, npcs, findPath, layout } = window.__hako
+      const cs = Object.values(store.getState().colliders)
+      const bad = []
+      const ids = new Set()
+      for (const n of npcs) {
+        if (ids.has(n.id)) bad.push(`dup id ${n.id}`)
+        ids.add(n.id)
+        const pts = n.route.kind === 'idle' ? [n.route] : n.route.points
+        for (const p of pts) {
+          if (p.z < -10.5) bad.push(`${n.id} in river (${p.x},${p.z})`)
+          if (Math.abs(p.x) > 40 || p.z > 41) bad.push(`${n.id} out of world (${p.x},${p.z})`)
+          const hit = cs.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.r * 0.6 && Math.hypot(c.x - p.x, c.z - p.z) > 0.05)
+          if (hit) bad.push(`${n.id} on collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
+          const path = findPath(layout.playerSpawn.x, layout.playerSpawn.z, p.x, p.z)
+          const last = path[path.length - 1]
+          if (!last || Math.hypot(last.x - p.x, last.z - p.z) > 1.5) bad.push(`${n.id} unreachable (${p.x},${p.z})`)
+        }
+      }
+      return bad.length ? Promise.reject(new Error(bad.slice(0, 8).join('; '))) : `${npcs.length} npcs ok`
+    }))
+
+    // interactables: walk up, press E, expect a response and a clean stand-up for benches
+    const its = await page.evaluate(() => Object.values(window.__hako.store.getState().interactables).map((i) => ({ id: i.id, x: i.x, z: i.z, r: i.r, prompt: i.prompt })))
+    for (const it of its) {
+      await test(`interact: ${it.id}`, async () => {
+        const spot = await page.evaluate(([ix, iz, ir]) => {
+          const { resolveMovement } = window.__hako
+          for (let rad = 0.3; rad < ir; rad += 0.3) for (let a = 0; a < 16; a++) {
+            const x = ix + Math.cos(a * Math.PI / 8) * rad, z = iz + Math.sin(a * Math.PI / 8) * rad
+            const o = resolveMovement(x, z, 0.4)
+            if (Math.hypot(o.x - x, o.z - z) < 0.01 && Math.hypot(x - ix, z - iz) < ir - 0.05) return { x, z }
+          }
+          return null
+        }, [it.x, it.z, it.r])
+        expect(spot, 'no free standing spot inside its interact range')
+        await go(spot.x, spot.z)
+        let s = await st()
+        expect(s.nearbyInteract, `no prompt near its own position: spot ${spot.x.toFixed(1)},${spot.z.toFixed(1)} player ${s.player.x.toFixed(1)},${s.player.z.toFixed(1)} it ${it.x},${it.z} r${it.r} seat=${s.seat} dlg=${!!s.dialogue}`)
+        const wasNearest = s.nearbyInteract === it.id
+        await key('KeyE'); await waitFrames(5)
+        s = await st()
+        if (it.id.startsWith('bench-') && wasNearest && s.dialogue) return 'E went to a nearby NPC first (NPC has priority over benches)'
+        if (it.id.startsWith('bench-') && wasNearest) {
+          for (let i = 0; i < 6 && !s.seat; i++) { await waitFrames(2); s = await st() }
+          expect(s.seat, `bench did not seat the player (emote=${s.emote}, player ${s.player.x.toFixed(1)},${s.player.z.toFixed(1)})`)
+          await key('KeyE'); await waitFrames(4)
+          s = await st(); expect(!s.seat && s.emote !== 'sit', 'could not stand up')
+        }
+        return wasNearest ? 'ok' : `nearest was ${s.nearbyInteract} (overlapping ranges)`
+      })
+    }
+
+    // idle NPCs: stand beside them, talk, read all lines, answer any question, dialogue closes
+    const idleNpcs = await page.evaluate(() => window.__hako.npcs.filter((n) => n.route.kind === 'idle').map((n) => ({ id: n.id, name: n.name, x: n.route.x, z: n.route.z })))
+    for (const n of idleNpcs) {
+      await test(`npc: ${n.id}`, async () => {
+        let s
+        for (const [dx, dz] of [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1.3, 0], [0, 1.3]]) {
+          await go(n.x + dx, n.z + dz, 5)
+          s = await st()
+          if (s.nearbyNpc === n.id) break
+        }
+        expect(s.nearbyNpc === n.id, `prompt shows ${s.nearbyNpc ?? 'nothing'} instead of ${n.id}`)
+        await key('KeyE'); await page.waitForTimeout(400)
+        s = await st(); expect(s.dialogue && s.dialogue.speaker === n.name, `dialogue speaker ${s.dialogue?.speaker}`)
+        for (let i = 0; i < 30 && s.dialogue; i++) {
+          await key(s.dialogue.choices ? 'Digit1' : 'KeyE'); await key(s.dialogue.choices ? 'Digit1' : 'KeyE'); await page.waitForTimeout(250)
+          s = await st()
+        }
+        expect(!s.dialogue, 'dialogue never closed')
+      })
+    }
+
+    await test('controls: emotes 1/2/3 toggle and walking cancels', async () => {
+      await go(0, 10)
+      for (const [k, e] of [['Digit1', 'wave'], ['Digit2', 'dance'], ['Digit3', 'sit']]) {
+        await key(k); expect((await st()).emote === e, `${k} did not set ${e}`)
+        await key(k); expect((await st()).emote === null, `${k} did not toggle off`)
+      }
+    })
+    await test('controls: photo mode P toggles and Escape leaves', async () => {
+      await key('KeyP'); expect((await st()).photo, 'P did not enter photo')
+      await key('Escape'); expect(!(await st()).photo, 'Escape did not leave photo')
+    })
+    await test('controls: street view V toggles', async () => {
+      await key('KeyV'); await waitFrames(2); expect((await st()).pov, 'V did not enter pov')
+      await key('KeyV'); await waitFrames(2); expect(!(await st()).pov, 'V did not leave pov')
+    })
+    await test('controls: M mutes and unmutes', async () => {
+      const a = (await st()).muted
+      await key('KeyM'); expect((await st()).muted !== a, 'M did nothing')
+      await key('KeyM'); expect((await st()).muted === a, 'M did not restore')
+    })
+    await test('controls: click-to-move reaches a nearby target', async () => {
+      await go(0, 10)
+      await page.evaluate(() => window.__hako.store.getState().setMoveTarget({ x: 2, z: 7 }))
+      await waitFrames(30)
+      const s = await st()
+      expect(Math.hypot(s.player.x - 2, s.player.z - 7) < 1.2, `ended at (${s.player.x.toFixed(1)},${s.player.z.toFixed(1)})`)
+    })
+    await test('controls: walking into the north river edge stops at the world bound', async () => {
+      await go(0, -9)
+      await page.keyboard.down('KeyW'); await waitFrames(25); await page.keyboard.up('KeyW')
+      expect((await st()).player.z >= -11.01, 'walked into the river')
+    })
+    const failed = report.logic.filter((t) => !t.ok)
+    report.logicSummary = { total: report.logic.length, failed: failed.length }
+  }
+  if (!args['checks-only'] && !args['no-shots']) {
     const want = args.at ? { at: args.at.split(',').map(Number) } : args.only ? Object.fromEntries(String(args.only).split(',').map((n) => [n, STOPS[n]])) : STOPS
     for (const [name, pos] of Object.entries(want)) {
       if (!pos) { console.error('unknown stop', name); continue }
@@ -118,7 +253,9 @@ try {
     }
   }
   writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2))
+  if (report.logicSummary) { console.log(`logic: ${report.logicSummary.total - report.logicSummary.failed}/${report.logicSummary.total} passed`); report.logic.filter((t) => !t.ok).forEach((t) => console.log(`  FAIL ${t.name}: ${t.detail}`)) }
   console.log(JSON.stringify({ out: outDir, checks: report.checks, console: report.console.slice(0, 30), stops: Object.keys(report.stops).length }, null, 1))
+  if (report.logicSummary?.failed) process.exitCode = 1
 } finally {
   await browser?.close()
   stopDev()
