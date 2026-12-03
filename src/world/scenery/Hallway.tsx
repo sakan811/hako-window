@@ -64,7 +64,7 @@ export function Hallway() {
     const plazaZ1 = LAYOUT.bigTree.z + LAYOUT.plazaRadius + 0.3
     for (let z = minZ + 1; z < maxZ; z += 3) {
       if (z > plazaZ0 && z < plazaZ1) continue
-      bandMs.push(xf(0, 0.017, z))
+      bandMs.push(xf(0, 0.04, z))
     }
 
     return {
@@ -94,7 +94,7 @@ export function Hallway() {
         geometry={runnerGeo}
         material={pencil(P.cobble)}
         rotation={[-Math.PI / 2, 0, 0]}
-        position={[0, 0.015, (minZ + maxZ) / 2]}
+        position={[0, 0.028, (minZ + maxZ) / 2]}
         receiveShadow
       />
       <primitive object={parts.bands} />

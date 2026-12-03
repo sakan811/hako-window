@@ -484,16 +484,16 @@ function Rugs() {
       ))}
       {/* big living rug */}
       <Box size={[4.0, 0.03, 2.6]} pos={[0.3, 0.065, -0.2]} color={P.redDeep} receive />
-      <Box size={[3.6, 0.03, 2.2]} pos={[0.3, 0.07, -0.2]} color={P.cream} receive />
-      <Box size={[3.3, 0.03, 1.9]} pos={[0.3, 0.075, -0.2]} color={P.pine} receive />
-      <Box size={[1.7, 0.03, 1.7]} pos={[0.3, 0.08, -0.2]} rot={[0, Math.PI / 4, 0]} color={P.red} receive />
-      <Box size={[0.9, 0.03, 0.9]} pos={[0.3, 0.085, -0.2]} rot={[0, Math.PI / 4, 0]} color={P.goldLight} receive />
+      <Box size={[3.6, 0.03, 2.2]} pos={[0.3, 0.08, -0.2]} color={P.cream} receive />
+      <Box size={[3.3, 0.03, 1.9]} pos={[0.3, 0.095, -0.2]} color={P.pine} receive />
+      <Box size={[1.7, 0.03, 1.7]} pos={[0.3, 0.11, -0.2]} rot={[0, Math.PI / 4, 0]} color={P.red} receive />
+      <Box size={[0.9, 0.03, 0.9]} pos={[0.3, 0.125, -0.2]} rot={[0, Math.PI / 4, 0]} color={P.goldLight} receive />
       {[-1.6, -1.3, -1.0, 1.0, 1.3, 1.6].map((dx) => (
-        <Box key={dx} size={[0.05, 0.02, 0.18]} pos={[0.3 + dx * 1.3, 0.065, -1.6]} color={P.cream} />
+        <Box key={dx} size={[0.05, 0.02, 0.18]} pos={[0.3 + dx * 1.3, 0.1, -1.6]} color={P.cream} />
       ))}
       {/* hearth rug */}
       <Box size={[1.6, 0.02, 0.5]} pos={[2.5, 0.07, -2.7]} color={P.cream} receive />
-      <Box size={[1.5, 0.02, 0.4]} pos={[2.5, 0.075, -2.7]} color={P.coatBlue} receive />
+      <Box size={[1.5, 0.02, 0.4]} pos={[2.5, 0.085, -2.7]} color={P.coatBlue} receive />
     </group>
   )
 }

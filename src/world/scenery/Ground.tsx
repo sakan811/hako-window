@@ -128,7 +128,7 @@ function PathStrip({ seg }: { seg: Seg }) {
   const yaw = Math.atan2(-dz, dx)
   const geo = useMemo(() => new THREE.PlaneGeometry(len, seg.w), [len, seg.w])
   return (
-    <group position={[(seg.ax + seg.bx) / 2, 0.012, (seg.az + seg.bz) / 2]} rotation={[0, yaw, 0]}>
+    <group position={[(seg.ax + seg.bx) / 2, 0.018, (seg.az + seg.bz) / 2]} rotation={[0, yaw, 0]}>
       <mesh geometry={geo} material={pencil(seg.color ?? P.path)} rotation={[-Math.PI / 2, 0, 0]} receiveShadow />
     </group>
   )
@@ -159,7 +159,7 @@ function Pebbles() {
     for (let i = 0; i < 28; i++) {
       const a = (i / 28) * Math.PI * 2
       plazaMs.push(
-        xf(PLAZA.x + Math.cos(a) * (PLAZA.r - 0.55), 0.05, PLAZA.z + Math.sin(a) * (PLAZA.r - 0.55), {
+        xf(PLAZA.x + Math.cos(a) * (PLAZA.r - 0.55), 0.065, PLAZA.z + Math.sin(a) * (PLAZA.r - 0.55), {
           ry: Math.atan2(-Math.cos(a), -Math.sin(a)),
         }),
       )
@@ -167,7 +167,7 @@ function Pebbles() {
     for (let i = 0; i < 70; i++) {
       const a = r() * Math.PI * 2
       const d = Math.sqrt(r()) * (PLAZA.r - 0.8)
-      plazaMs.push(xf(PLAZA.x + Math.cos(a) * d, 0.045, PLAZA.z + Math.sin(a) * d, { ry: r() * Math.PI }))
+      plazaMs.push(xf(PLAZA.x + Math.cos(a) * d, 0.06, PLAZA.z + Math.sin(a) * d, { ry: r() * Math.PI }))
     }
     // Cobble border running round the outside of the ice rink.
     const rinkMs: THREE.Matrix4[] = []
@@ -185,7 +185,7 @@ function Pebbles() {
       const n = Math.round(Math.hypot(bx - ax, bz - az) / 0.4)
       for (let k = 0; k < n; k++) {
         const t = k / n
-        rinkMs.push(xf(RINK.x + ax + (bx - ax) * t, 0.03, RINK.z + az + (bz - az) * t, { ry: r() * Math.PI }))
+        rinkMs.push(xf(RINK.x + ax + (bx - ax) * t, 0.06, RINK.z + az + (bz - az) * t, { ry: r() * Math.PI }))
       }
     }
     return {
@@ -211,14 +211,14 @@ function Snowdrifts() {
       const z = -11 + r() * 52
       if (blocked(x, z)) continue
       const s = 0.35 + r() * 0.6
-      snowMs.push(xf(x, 0.02, z, { sx: s * (1 + r() * 0.6), sz: s }))
+      snowMs.push(xf(x, 0.032, z, { sx: s * (1 + r() * 0.6), sz: s }))
     }
     for (let i = 0; i < 4000 && darkMs.length < 170; i++) {
       const x = -40 + r() * 80
       const z = -11 + r() * 52
       if (blocked(x, z)) continue
       const s = 0.8 + r() * 1.4
-      darkMs.push(xf(x, 0.006, z, { sx: s, sz: s * (0.6 + r() * 0.6), ry: r() * Math.PI }))
+      darkMs.push(xf(x, 0.01, z, { sx: s, sz: s * (0.6 + r() * 0.6), ry: r() * Math.PI }))
     }
     const disc = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2)
     const discDark = new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2)

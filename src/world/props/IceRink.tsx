@@ -92,7 +92,7 @@ export function IceRink() {
       <group position={[x, 0, z]}>
         {/* ice: pale blue slab with a thin glossy sheen on top */}
         <mesh geometry={iceGeo} material={pencil(P.coolLight)} position={[0, ICE_H / 2, 0]} receiveShadow />
-        <mesh geometry={sheenGeo} material={glow(P.coolLight, 0.9)} position={[0, ICE_H + 0.004, 0]} />
+        <mesh geometry={sheenGeo} material={glow(P.coolLight, 0.9)} position={[0, ICE_H + 0.012, 0]} />
         <Scratches w={w} d={d} />
 
         {/* wooden rail fence, north side open */}
@@ -139,7 +139,7 @@ function Scratches({ w, d }: { w: number; d: number }) {
     const s = new THREE.Vector3()
     const p = new THREE.Vector3()
     for (let i = 0; i < SCRATCHES; i++) {
-      p.set((rand(i, 2) - 0.5) * (w - 1.2), ICE_H + 0.012, (rand(i, 3) - 0.5) * (d - 1.2))
+      p.set((rand(i, 2) - 0.5) * (w - 1.2), ICE_H + 0.026, (rand(i, 3) - 0.5) * (d - 1.2))
       q.setFromEuler(e.set(0, rand(i, 4) * Math.PI, 0))
       s.set(0.8 + rand(i, 1) * 1.6, 1, 1)
       m.compose(p, q, s)
