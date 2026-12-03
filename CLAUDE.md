@@ -40,6 +40,8 @@ src/world/props/            shared: glass market hall, sleigh, bells, benches, s
                             phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
                             east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
                             izakaya alley, vending machines, konbini, illumination tunnel, torii
+                            enterable: Enterable.tsx (generic walk-in shell: walls with a door gap, camera-side walls and the roof squash away while the player is inside,
+                            perimeter colliders; used by Pub + PubInterior and Konbini + KonbiniInterior; ChristmasHouse is the older bespoke version)
                             extras: ema wall, bandstand, reindeer pen, signboards, imagawayaki cart, warming hut, path lanterns, pergola, snowman family
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
 src/world/characters/       Character (chibi mesh + walk anim), Player (WASD), Npcs (+ npcData.ts
@@ -84,6 +86,13 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 - **Now:** one map (Winter Market, with its London / hallway / Tokyo strips). `LAYOUT`, `WORLD` bounds, `scenery/`, `props/`, `npcData.ts`, the lighting mood and the HUD title all belong to it.
 - **Later:** each map gets its own folder named by its Romaji id (e.g. `src/maps/fuyu-no-ichi/`) holding its layout, bounds, scenery, props, NPCs and mood (lighting, fog, palette accents). Shared code (`core/` materials, store, colliders, `characters/Character`, Player, CameraRig, `fx/PencilEffects`, the HUD) stays map-agnostic.
 - Don't do this split up front. Do it when the second map is actually added. Until then, avoid new hard-coded Winter Market assumptions in shared code (e.g. read positions from `LAYOUT`, not literals).
+
+## Enterable buildings
+Walk-in buildings: Xmas cottage (bespoke), Pub and Konbini (via `props/Enterable.tsx`). To make another building enterable, render `<Enterable x z rotY W D wallH wall trim floor windows roof interior>` (rotY a multiple of PI/2), put everything above the walls (upper floor, roof, sign band) in `roof` and furniture in `interior`, and register furniture with `LocalColliders`. Rules:
+- Walls get 0.3 m collider circles (r 0.3), the door gap is 2 m. Walls are thick, so the walkable interior is about 0.7 m smaller on every side: size the footprint accordingly (pub 8 x 6, konbini 8 x 6).
+- NPCs and interactables must stand on open floor, not in pockets behind a counter or between shelves: nav pads colliders by 0.4 and an NPC is itself a collider, so a spot with less than ~1.6 m clear around it fails the `npcs: reachable` check.
+- Keep the camera-facing interior reachable and readable: the +x / +z walls drop to a curb, so put furniture against the back (-x/-z side in the world) walls.
+- Add a `STOPS` entry in `playtest.mjs` for each interior.
 
 ## Adding an NPC
 Add an entry to `src/world/characters/npcData.ts` (name, outfit, dialogue lines, optional `repeat` lines for return visits, optional `ask` (choices, keys 1-3) + `flagLines`, optional `schedule` per phase, either a fixed spot or waypoints). NPCs turn their head toward you, greet you with a wave and show glyph bubbles on their own. Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.

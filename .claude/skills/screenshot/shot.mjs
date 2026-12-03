@@ -77,7 +77,7 @@ try {
     await page.waitForTimeout(1500)
   }
 
-  await page.screenshot({ path: out })
+  await page.screenshot({ path: out, timeout: 180000 })
   console.log(out)
 } finally {
   await browser?.close()

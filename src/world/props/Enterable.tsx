@@ -1,0 +1,342 @@
+import { useMemo, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { useFrame } from '@react-three/fiber'
+import type * as THREE from 'three'
+import { P } from '../core/palette'
+import { useWorld } from '../core/store'
+import { Box, Collide, localToWorld } from './parts'
+
+// Generic walk-in building shell. Local frame: origin at the footprint centre on the ground,
+// +z is the front (door), +x east, footprint W (x) x D (z). rotY must be a multiple of PI/2.
+// Walls facing the camera (+x / +z in the world) shrink to a low curb while the player is inside,
+// and the `roof` group squashes flat, so the interior is visible from the iso camera.
+
+const WALL_T = 0.3
+const DOOR_H = 2.3
+const LOW_WALL = 0.5
+const WALL_R = 0.3 // collider radius along walls
+const FADE_RATE = 6
+
+type Side = { name: 'front' | 'back' | 'right' | 'left'; angle: number; len: 'W' | 'D' }
+const SIDES: Side[] = [
+  { name: 'front', angle: 0, len: 'W' },
+  { name: 'back', angle: Math.PI, len: 'W' },
+  { name: 'right', angle: Math.PI / 2, len: 'D' },
+  { name: 'left', angle: -Math.PI / 2, len: 'D' },
+]
+
+/** True when a local direction angle (0 = +z) points toward the camera once the building is rotated. */
+const facesCamera = (angle: number, rotY: number) => Math.sin(angle + rotY) + Math.cos(angle + rotY) > 0.5
+const cornersCamera = (sx: number, sz: number, rotY: number) => {
+  const [wx, wz] = localToWorld(0, 0, rotY, sx, sz)
+  return wx + wz > 1.5
+}
+
+export type EnterableProps = {
+  x: number
+  z: number
+  rotY: number
+  W: number
+  D: number
+  wallH: number
+  doorW?: number
+  wall: string
+  trim: string
+  plinth?: string
+  floor: string
+  /** window centres (local x along the side) per side */
+  windows?: Partial<Record<Side['name'], number[]>>
+  /** glow tint of the window panes */
+  pane?: string
+  /** everything above the walls: upper floor, roof, chimney, string lights. Squashes while inside. */
+  roof?: ReactNode
+  /** rest-of-building decoration that stays put (porch, sign, outside clutter) */
+  children?: ReactNode
+  /** interior furniture; also local, floor top at y = 0.06 */
+  interior?: ReactNode
+}
+
+function Windows({ xs, y, wallH, color, baseY, pane }: { xs: number[]; y: number; wallH: number; color: string; baseY: number; pane: string }) {
+  if (y - 0.6 < baseY + 0.05 || y + 0.6 > wallH) return null
+  return (
+    <>
+      {xs.map((wx) => (
+        <group key={wx} position={[wx, y - baseY, 0]}>
+          <Box size={[1.3, 1.2, WALL_T + 0.1]} pos={[0, 0, 0]} color={color} />
+          <Box size={[1.05, 0.95, WALL_T + 0.14]} pos={[0, 0, 0]} color={pane} lit={1.7} />
+          <Box size={[0.07, 0.95, WALL_T + 0.18]} pos={[0, 0, 0]} color={color} />
+          <Box size={[1.05, 0.07, WALL_T + 0.18]} pos={[0, 0, 0]} color={color} />
+          <Box size={[1.5, 0.1, 0.34]} pos={[0, -0.65, WALL_T / 2 + 0.1]} color={P.snow} />
+        </group>
+      ))}
+    </>
+  )
+}
+
+/** One wall run along local x (outward +z) covering y in [baseY, h]: plaster, optional door gap and windows. */
+function WallBody({
+  length,
+  h,
+  baseY,
+  gap,
+  windows,
+  wall,
+  trim,
+  plinth,
+  pane,
+}: {
+  length: number
+  h: number
+  baseY: number
+  gap?: number
+  windows: number[]
+  wall: string
+  trim: string
+  plinth?: string
+  pane: string
+}) {
+  const segs: [number, number][] = gap
+    ? [
+        [-length / 2, -gap / 2],
+        [gap / 2, length / 2],
+      ]
+    : [[-length / 2, length / 2]]
+  const bh = h - baseY
+  const doorTop = DOOR_H - baseY
+  return (
+    <group>
+      {segs.map(([a, b], i) => {
+        const l = b - a
+        const c = (a + b) / 2
+        return (
+          <group key={i}>
+            <Box size={[l, bh, WALL_T]} pos={[c, bh / 2, 0]} color={wall} receive />
+            {baseY === 0 && plinth && <Box size={[l, 0.4, WALL_T + 0.08]} pos={[c, 0.2, 0]} color={plinth} />}
+            <Box size={[l, 0.16, WALL_T + 0.08]} pos={[c, bh - 0.08, 0]} color={trim} />
+          </group>
+        )
+      })}
+      {gap !== undefined && (
+        <>
+          <Box size={[gap, h - DOOR_H, WALL_T]} pos={[0, doorTop + (h - DOOR_H) / 2, 0]} color={wall} />
+          <Box size={[gap + 0.4, 0.22, WALL_T + 0.12]} pos={[0, doorTop + 0.11, 0]} color={trim} />
+          {baseY === 0 && (
+            <>
+              <Box size={[0.16, doorTop, WALL_T + 0.1]} pos={[-gap / 2, doorTop / 2, 0]} color={trim} />
+              <Box size={[0.16, doorTop, WALL_T + 0.1]} pos={[gap / 2, doorTop / 2, 0]} color={trim} />
+            </>
+          )}
+        </>
+      )}
+      <Windows xs={windows} y={1.75} wallH={h} color={trim} baseY={baseY} pane={pane} />
+    </group>
+  )
+}
+
+/** Low permanent curb (0..LOW_WALL) that stays under a dropping wall. */
+function Curb({ length, gap, trim, plinth }: { length: number; gap?: number; trim: string; plinth: string }) {
+  const segs: [number, number][] = gap
+    ? [
+        [-length / 2, -gap / 2],
+        [gap / 2, length / 2],
+      ]
+    : [[-length / 2, length / 2]]
+  return (
+    <group>
+      {segs.map(([a, b], i) => (
+        <group key={i}>
+          <Box size={[b - a, 0.36, WALL_T + 0.08]} pos={[(a + b) / 2, 0.18, 0]} color={plinth} />
+          <Box size={[b - a, 0.04, WALL_T + 0.06]} pos={[(a + b) / 2, LOW_WALL - 0.02, 0]} color={trim} />
+        </group>
+      ))}
+      {gap !== undefined &&
+        [-1, 1].map((s) => <Box key={s} size={[0.16, LOW_WALL + 0.02, WALL_T + 0.1]} pos={[(s * gap) / 2, (LOW_WALL + 0.02) / 2, 0]} color={trim} />)}
+    </group>
+  )
+}
+
+function chain(ax: number, az: number, bx: number, bz: number, maxStep = 0.7): [number, number][] {
+  const len = Math.hypot(bx - ax, bz - az)
+  const n = Math.max(1, Math.ceil(len / maxStep))
+  return Array.from({ length: n + 1 }, (_, i) => [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n])
+}
+
+export function Enterable({
+  x,
+  z,
+  rotY,
+  W,
+  D,
+  wallH,
+  doorW = 2,
+  wall,
+  trim,
+  plinth = P.stoneShade,
+  floor,
+  windows = {},
+  pane = P.warmLight,
+  roof,
+  children,
+  interior,
+}: EnterableProps) {
+  const dropRef = useRef<THREE.Group>(null)
+  const roofRef = useRef<THREE.Group>(null)
+  const fade = useRef(0)
+  const halfW = W / 2
+  const halfD = D / 2
+
+  const colliders = useMemo(() => {
+    const g = doorW / 2 + WALL_R
+    const local = [
+      ...chain(-halfW, -halfD, halfW, -halfD),
+      ...chain(-halfW, -halfD, -halfW, halfD),
+      ...chain(halfW, -halfD, halfW, halfD),
+      ...chain(-halfW, halfD, -g, halfD),
+      ...chain(g, halfD, halfW, halfD),
+    ]
+    const seen = new Set<string>()
+    return local
+      .map(([lx, lz]) => localToWorld(x, z, rotY, lx, lz))
+      .filter(([wx, wz]) => {
+        const k = `${wx.toFixed(2)},${wz.toFixed(2)}`
+        if (seen.has(k)) return false
+        seen.add(k)
+        return true
+      })
+  }, [x, z, rotY, halfW, halfD, doorW])
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05)
+    const { player: p, pov } = useWorld.getState()
+    const c = Math.cos(rotY)
+    const s = Math.sin(rotY)
+    const dx = p.x - x
+    const dz = p.z - z
+    const lx = dx * c - dz * s
+    const lz = dx * s + dz * c
+    const inside = Math.abs(lx) < halfW + 0.1 && Math.abs(lz) < halfD + 0.1
+    const doorway = Math.abs(lx) < doorW / 2 + 0.2 && lz > 0 && lz < halfD + 1.2
+    const target = !pov && (inside || doorway) ? 1 : 0
+    if (fade.current === target) return
+    fade.current += (target - fade.current) * Math.min(1, dt * FADE_RATE)
+    if (Math.abs(target - fade.current) < 0.003) fade.current = target
+    const k = fade.current
+    const sy = Math.max(0.001, 1 - k)
+    if (dropRef.current) {
+      dropRef.current.scale.y = sy
+      dropRef.current.visible = k < 0.98
+    }
+    if (roofRef.current) {
+      roofRef.current.scale.y = sy
+      roofRef.current.visible = k < 0.98
+    }
+  })
+
+  const dropping = SIDES.filter((sd) => facesCamera(sd.angle, rotY))
+  const corners: [number, number][] = [
+    [-1, -1],
+    [1, -1],
+    [-1, 1],
+    [1, 1],
+  ]
+  const sideLen = (sd: Side) => (sd.len === 'W' ? W : D)
+  const sidePos = (sd: Side): [number, number, number] =>
+    sd.name === 'front' ? [0, 0, halfD] : sd.name === 'back' ? [0, 0, -halfD] : sd.name === 'right' ? [halfW, 0, 0] : [-halfW, 0, 0]
+
+  return (
+    <>
+      <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
+        {/* floor and doorstep */}
+        <Box size={[W - WALL_T, 0.06, D - WALL_T]} pos={[0, 0.03, 0]} color={floor} receive />
+        <Box size={[doorW + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
+
+        {/* walls that stay standing; the camera-facing ones get a curb here and drop below */}
+        {SIDES.map((sd) => {
+          const drops = dropping.includes(sd)
+          const gap = sd.name === 'front' ? doorW : undefined
+          return (
+            <group key={sd.name} position={sidePos(sd)} rotation={[0, sd.angle, 0]}>
+              {drops ? (
+                <Curb length={sideLen(sd)} gap={gap} trim={trim} plinth={plinth} />
+              ) : (
+                <WallBody
+                  length={sideLen(sd)}
+                  h={wallH}
+                  baseY={0}
+                  gap={gap}
+                  windows={windows[sd.name] ?? []}
+                  wall={wall}
+                  trim={trim}
+                  plinth={plinth}
+                  pane={pane}
+                />
+              )}
+            </group>
+          )
+        })}
+
+        {/* corner posts: full height unless they touch a camera-facing wall */}
+        {corners.map(([sx, sz]) => {
+          const drops = cornersCamera(sx, sz, rotY)
+          return drops ? (
+            <Box key={`${sx}${sz}`} size={[0.4, LOW_WALL + 0.04, 0.4]} pos={[sx * halfW, (LOW_WALL + 0.04) / 2, sz * halfD]} color={trim} />
+          ) : (
+            <Box key={`${sx}${sz}`} size={[0.4, wallH + 0.1, 0.4]} pos={[sx * halfW, (wallH + 0.1) / 2, sz * halfD]} color={trim} />
+          )
+        })}
+
+        {/* upper parts of the camera-facing walls: shrink to nothing while the player is inside */}
+        <group ref={dropRef} position={[0, LOW_WALL, 0]}>
+          {dropping.map((sd) => (
+            <group key={sd.name} position={sidePos(sd)} rotation={[0, sd.angle, 0]}>
+              <WallBody
+                length={sideLen(sd)}
+                h={wallH}
+                baseY={LOW_WALL}
+                gap={sd.name === 'front' ? doorW : undefined}
+                windows={windows[sd.name] ?? []}
+                wall={wall}
+                trim={trim}
+                pane={pane}
+              />
+            </group>
+          ))}
+          {corners
+            .filter(([sx, sz]) => cornersCamera(sx, sz, rotY))
+            .map(([sx, sz]) => (
+              <Box
+                key={`${sx}${sz}`}
+                size={[0.4, wallH + 0.1 - LOW_WALL, 0.4]}
+                pos={[sx * halfW, (wallH + 0.1 - LOW_WALL) / 2, sz * halfD]}
+                color={trim}
+              />
+            ))}
+        </group>
+
+        {/* upper floor + roof: squashes flat onto the wall tops */}
+        <group position={[0, wallH, 0]} ref={roofRef}>
+          <group position={[0, -wallH, 0]}>{roof}</group>
+        </group>
+
+        {children}
+        {interior}
+      </group>
+
+      {colliders.map(([cx, cz], i) => (
+        <Collide key={i} x={cx} z={cz} r={WALL_R} />
+      ))}
+    </>
+  )
+}
+
+/** Registers furniture colliders given in a building's local frame as [lx, lz, r]. */
+export function LocalColliders({ x, z, rotY, list }: { x: number; z: number; rotY: number; list: readonly (readonly [number, number, number])[] }) {
+  return (
+    <>
+      {list.map(([lx, lz, r], i) => {
+        const [wx, wz] = localToWorld(x, z, rotY, lx, lz)
+        return <Collide key={i} x={wx} z={wz} r={r} />
+      })}
+    </>
+  )
+}

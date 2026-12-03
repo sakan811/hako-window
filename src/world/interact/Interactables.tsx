@@ -207,6 +207,30 @@ export function Interactables() {
       spawn({ kind: 'steam', x: fireX, y: 0.9, z: fireZ })
     })
 
+    // Pub interior (local frame: bar at z -0.7, hearth on the +x wall)
+    const pub = LAYOUT.pub
+    const [pbx, pbz] = localToWorld(pub.x, pub.z, pub.rotY, -1.3, 0.3)
+    add('pub-pint', pbx, pbz, 1.8, 'raise a glass at the bar', () => {
+      chime([392.0, 493.88, 587.33])
+      spawn({ kind: 'heart', x: pbx, y: 1.6, z: pbz })
+    })
+    const [pfx, pfz] = localToWorld(pub.x, pub.z, pub.rotY, 2.4, -0.6)
+    const [pfireX, pfireZ] = localToWorld(pub.x, pub.z, pub.rotY, 3.25, -0.6)
+    add('pub-fire', pfx, pfz, 1.8, 'warm your hands by the pub fire', () => {
+      softTone(174.61, 0.9)
+      softTone(220, 0.9)
+      spawn({ kind: 'steam', x: pfireX, y: 0.9, z: pfireZ })
+    })
+
+    // Konbini interior (checkout counter along the -x wall)
+    const kb = LAYOUT.konbini
+    const [kcx, kcz] = localToWorld(kb.x, kb.z, kb.rotY, -1.3, 1.4)
+    const [kpotX, kpotZ] = localToWorld(kb.x, kb.z, kb.rotY, -2.15, 1.5)
+    add('konbini-oden', kcx, kcz, 1.8, 'buy a hot oden', () => {
+      chime([783.99, 987.77])
+      spawn({ kind: 'steam', x: kpotX, y: 1.5, z: kpotZ })
+    })
+
     // Grand Christmas tree in the hallway
     const tree = LAYOUT.bigTree
     add('big-tree', tree.x, tree.z, 2.8, 'admire the grand tree', () => {

@@ -179,7 +179,8 @@ export const NPCS: readonly NpcDef[] = [
       'Pulling pints on this corner since before Big Ben had its chimes.',
     ],
     outfit: { coat: P.roof, hat: P.redDeep, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'none' },
-    route: { kind: 'idle', x: -23.4, z: -6.2, rotY: Math.PI / 2 },
+    // leaning on the bar, local (-2.2, 0.7)
+    route: { kind: 'idle', x: -26.3, z: -2.0, rotY: Math.PI / 4 },
   },
   {
     id: 'bus-cafe',
@@ -336,6 +337,36 @@ export const NPCS: readonly NpcDef[] = [
     route: { kind: 'idle', x: -35.4, z: 33.6, rotY: Math.PI / 4 },
   },
 
+  // ---------------- west: the pub (interior, centre -27, -4.2, rotated: world = (x + lz, z - lx)) ----------------
+  {
+    id: 'pub-regular',
+    name: 'Alf',
+    lines: [
+      'That is my stool, mate. Fine, borrow it. Everyone gets one carol and a half.',
+      'The best seat is by the hearth, but Marge says I talk too much and moves me.',
+      'Snow outside, fire inside, a pint in hand. That is England, that is.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.iron, scarf: P.red, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie' },
+    // by the hearth, local (2.6, -1.6)
+    route: { kind: 'idle', x: -28.6, z: -6.8, rotY: Math.PI / 4 },
+    idle: 'look',
+  },
+
+  // ---------------- east: the konbini (interior, centre 33, 31.5, unrotated: world = centre + local) ----------------
+  {
+    id: 'konbini-shopper',
+    name: 'Mio',
+    lines: [
+      'I only came in for one onigiri. Now I am holding four things and a hot can of corn soup.',
+      'Konbini at midnight in winter is the best place in the city. Warm light, no questions.',
+      'Do not tell the clerk, but I read the whole magazine rack.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.pink, scarf: P.indigo, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
+    // beside the magazine rack, local (2.6, 1.0)
+    route: { kind: 'idle', x: 35.6, z: 32.5, rotY: Math.PI / 4 },
+    idle: 'look',
+  },
+
   // ---------------- east: Tokyo winter market ----------------
   {
     id: 'miko',
@@ -458,7 +489,7 @@ export const NPCS: readonly NpcDef[] = [
       'Eat it here or take a bag? The steamed buns are warm either way.',
     ],
     outfit: { coat: P.teal, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 34.6, z: 35.3, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 31.7, z: 32.4, rotY: Math.PI / 4 },
   },
   {
     id: 'izakaya-master',
