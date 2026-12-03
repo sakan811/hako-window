@@ -1,4 +1,4 @@
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import { Suspense, useEffect, useState } from 'react'
 import { P } from './world/core/palette'
@@ -19,6 +19,16 @@ import { ClickToMove } from './world/fx/ClickToMove'
 import { PhotoMode } from './world/fx/PhotoMode'
 import { Whispers } from './world/fx/Whispers'
 import { Hud } from './ui/Hud'
+import { debug } from './world/core/debug'
+
+/** Dev only: hands the scene to window.__hako for the collision footprint audit. */
+function SceneProbe() {
+  const scene = useThree((s) => s.scene)
+  useEffect(() => {
+    debug.scene = scene
+  }, [scene])
+  return null
+}
 
 export default function App() {
   // adaptive quality: PerformanceMonitor scales resolution and drops MSAA when the frame rate sags
@@ -46,6 +56,7 @@ export default function App() {
       >
         <color attach="background" args={[P.nightDeep]} />
         <Suspense fallback={null}>
+          {import.meta.env.DEV && <SceneProbe />}
           <Lighting />
           <Scenery />
           <Props />

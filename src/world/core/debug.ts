@@ -12,6 +12,8 @@ export const debug = {
   teleport: null as { x: number; z: number } | null,
   /** Incremented by Player every frame, so a script can wait for N rendered frames. */
   frames: 0,
+  /** The three.js scene, set by SceneProbe in App (dev only), for footprint audits. */
+  scene: null as import('three').Scene | null,
 }
 
 if (import.meta.env.DEV) {
