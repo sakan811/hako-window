@@ -40,7 +40,14 @@ function Izakaya({ x, z, rotY, variant }: Shop) {
   const wall = WALLS[v] ?? P.wood
   const noren = NORENS[v] ?? P.indigo
   const sign = SIGNS[v] ?? P.gold
-  const colliders = [-1.3, 0, 1.3].map((lx) => localToWorld(x, z, rotY, lx, 0))
+  // two rows of circles: the back half and the glass front (z = +1.8), so nobody stands inside the shopfront
+  const colliders = [-0.6, 1.0].flatMap((lz) => [-1.3, 0, 1.3].map((lx) => ({ at: localToWorld(x, z, rotY, lx, lz), r: 0.8 })))
+  // outside seating: two stools and the barrel table
+  colliders.push(
+    { at: localToWorld(x, z, rotY, -1.1, 2.6), r: 0.22 },
+    { at: localToWorld(x, z, rotY, -0.4, 2.75), r: 0.22 },
+    { at: localToWorld(x, z, rotY, 0.8, 2.7), r: 0.36 },
+  )
 
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
@@ -92,8 +99,8 @@ function Izakaya({ x, z, rotY, variant }: Shop) {
       <Stool pos={[-0.4, 0, 2.75]} />
       <BarrelTable pos={[0.8, 0, 2.7]} />
 
-      {colliders.map(([cx, cz], i) => (
-        <Collide key={i} x={cx} z={cz} r={0.8} />
+      {colliders.map(({ at: [cx, cz], r }, i) => (
+        <Collide key={i} x={cx} z={cz} r={r} />
       ))}
     </group>
   )

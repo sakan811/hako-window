@@ -8,8 +8,10 @@ import type { V3 } from './parts'
 
 // Pen is 5x5 m, centred on LAYOUT.reindeerPen. Local frame: +z is the gate side.
 const HALF = 2.5
-const GATE = 0.6
+const GATE = 1.1 // half-width of the gate: wide enough for the player (collision radius 0.4) to pass
 const RAIL_T = 0.07
+const FENCE_R = 0.3 // rail collider radius
+const FENCE_STEP = 0.8 // spacing, tight enough that the player (radius 0.4) cannot slip between two circles
 
 type Seg = { a: [number, number]; b: [number, number] }
 const SEGMENTS: Seg[] = [
@@ -19,6 +21,21 @@ const SEGMENTS: Seg[] = [
   { a: [-HALF, HALF], b: [-GATE, HALF] }, // south, west of gate
   { a: [GATE, HALF], b: [HALF, HALF] }, // south, east of gate
 ]
+/** Collider centres along every rail run, ends included (pen-local XZ). The gate side is left open. */
+const FENCE_POINTS: Array<[number, number]> = dedupe(SEGMENTS.flatMap(({ a, b }) => {
+  const n = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / FENCE_STEP))
+  return Array.from({ length: n + 1 }, (_, i): [number, number] => [a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n])
+}))
+
+/** Neighbouring runs share their corner, so keep each point once. */
+function dedupe(pts: Array<[number, number]>): Array<[number, number]> {
+  const seen = new Set<string>()
+  return pts.filter(([px, pz]) => {
+    const k = `${px.toFixed(3)},${pz.toFixed(3)}`
+    return seen.has(k) ? false : (seen.add(k), true)
+  })
+}
+
 const POSTS: Array<[number, number]> = [
   [-HALF, -HALF],
   [HALF, -HALF],
@@ -161,13 +178,10 @@ export function ReindeerPen() {
         <FirTree x={1.9} z={1.7} />
       </group>
 
-      {/* colliders: west and east walls at mid-height, north wall in two spans; the gate side stays open */}
-      <Collide x={x - HALF} z={z} r={0.6} />
-      <Collide x={x + HALF} z={z} r={0.6} />
-      <Collide x={x - 1.4} z={z - HALF} r={0.6} />
-      <Collide x={x + 1.4} z={z - HALF} r={0.6} />
-      <Collide x={x - 2.0} z={z + HALF} r={0.5} />
-      <Collide x={x + 2.0} z={z + HALF} r={0.5} />
+      {/* colliders: a tight chain of circles along every rail run; the gate side stays open */}
+      {FENCE_POINTS.map(([px, pz]) => (
+        <Collide key={`${px},${pz}`} x={x + px} z={z + pz} r={FENCE_R} />
+      ))}
     </>
   )
 }

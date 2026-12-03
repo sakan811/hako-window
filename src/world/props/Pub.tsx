@@ -39,7 +39,7 @@ export function Pub() {
   }, [])
 
   const colliders = [
-    ...[-3, -1, 1, 3].map((lx) => [...localToWorld(x, z, rotY, lx, 0), 2.3] as const),
+    ...[-3, -1, 1, 3].map((lx) => [...localToWorld(x, z, rotY, lx, 0), 2.45] as const),
     ...[-3.3, 3.3].map((lx) => [...localToWorld(x, z, rotY, lx, D / 2 + 0.9), 0.4] as const),
   ]
   const roofCenterY = (UPPER_TOP + RIDGE) / 2 + 0.05
