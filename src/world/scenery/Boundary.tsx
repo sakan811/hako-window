@@ -10,11 +10,14 @@ const POST_STEP = 2
 const RAIL_LOW = 0.26
 const RAIL_HIGH = 0.5
 
+/** The fence stands this far outside WORLD, so the player (collision radius 0.4) stops in front of it, not on it. */
+const INSET = 0.5
+
 /** Each side of the walkable area that gets a fence. The river side (z = minZ) is the embankment. */
 const SIDES: Array<{ ax: number; az: number; bx: number; bz: number }> = [
-  { ax: WORLD.minX, az: WORLD.minZ, bx: WORLD.minX, bz: WORLD.maxZ }, // west
-  { ax: WORLD.maxX, az: WORLD.minZ, bx: WORLD.maxX, bz: WORLD.maxZ }, // east
-  { ax: WORLD.minX, az: WORLD.maxZ, bx: WORLD.maxX, bz: WORLD.maxZ }, // south
+  { ax: WORLD.minX - INSET, az: WORLD.minZ, bx: WORLD.minX - INSET, bz: WORLD.maxZ + INSET }, // west
+  { ax: WORLD.maxX + INSET, az: WORLD.minZ, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // east
+  { ax: WORLD.minX - INSET, az: WORLD.maxZ + INSET, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // south
 ]
 
 /** Low wooden post-and-rail fence with snow along the rails, on the open sides of the walkable area. */
