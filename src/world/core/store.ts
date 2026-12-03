@@ -173,7 +173,8 @@ function colliderList(): Collider[] {
 /** Push a point out of every collider and clamp to world bounds. Repeats so a push never ends inside a neighbour. */
 export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number; z: number } {
   const list = colliderList()
-  for (let pass = 0; pass < 3; pass++) {
+  // Overlapping circles (shop fronts, rail chains) can push a point back and forth, so allow several passes.
+  for (let pass = 0; pass < 8; pass++) {
     let moved = false
     for (const c of list) {
       const dx = x - c.x
@@ -191,24 +192,30 @@ export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number;
         moved = true
       }
     }
+    // Clamp inside the loop. If the clamp drags the point back into a collider that sits against a world edge
+    // (a lamp on the riverbank), slide along the edge instead of ghosting through it.
+    const cl = clampToWorld(x, z)
+    const hitX = cl.x !== x
+    const hitZ = cl.z !== z
+    x = cl.x
+    z = cl.z
+    if (hitX || hitZ) {
+      for (const c of list) {
+        const min = c.r + selfR
+        const dx = x - c.x
+        const dz = z - c.z
+        if (dx * dx + dz * dz >= min * min) continue
+        if (hitZ && Math.abs(dz) < min) x = c.x + (dx >= 0 ? 1 : -1) * Math.sqrt(min * min - dz * dz)
+        else if (hitX && Math.abs(dx) < min) z = c.z + (dz >= 0 ? 1 : -1) * Math.sqrt(min * min - dx * dx)
+        moved = true
+      }
+      const again = clampToWorld(x, z)
+      x = again.x
+      z = again.z
+    }
     if (!moved) break
   }
-  // clamp, then push out once more so an edge clamp cannot leave us inside an edge collider
-  const c0 = clampToWorld(x, z)
-  x = c0.x
-  z = c0.z
-  for (const c of list) {
-    const dx = x - c.x
-    const dz = z - c.z
-    const min = c.r + selfR
-    const d2 = dx * dx + dz * dz
-    if (d2 < min * min && d2 > 1e-6) {
-      const d = Math.sqrt(d2)
-      x = c.x + (dx / d) * min
-      z = c.z + (dz / d) * min
-    }
-  }
-  return clampToWorld(x, z)
+  return { x, z }
 }
 
 export function clampToWorld(x: number, z: number) {
