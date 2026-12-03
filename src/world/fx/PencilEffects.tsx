@@ -1,6 +1,31 @@
+import { Points, type Scene } from 'three'
+import type { NormalPass } from 'postprocessing'
+import { useThree } from '@react-three/fiber'
 import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo } from 'react'
 import { Bloom, EffectComposer, EffectComposerContext } from '@react-three/postprocessing'
 import { PencilEffect } from './pencilEffect'
+
+/**
+ * The normal pass's override material draws every THREE.Points as solid squares (it ignores the sprite map),
+ * and the Sobel outline then traces them. Hide points for that pass only. Returns an undo function.
+ */
+function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
+  const original = pass.render.bind(pass)
+  pass.render = (...args: Parameters<typeof original>) => {
+    const hidden: Points[] = []
+    scene.traverse((o) => {
+      if (o instanceof Points && o.visible) {
+        o.visible = false
+        hidden.push(o)
+      }
+    })
+    original(...args)
+    for (const o of hidden) o.visible = true
+  }
+  return () => {
+    pass.render = original
+  }
+}
 
 /** React wrapper for PencilEffect. The effect instance is created once per mount. */
 const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_props, ref) {
@@ -11,6 +36,9 @@ const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_pro
     effect.setNormalBuffer(normalPass?.texture ?? null)
   }, [effect, normalPass])
   useEffect(() => () => effect.dispose(), [effect])
+
+  const scene = useThree((s) => s.scene)
+  useEffect(() => (normalPass ? hidePointsDuringPass(normalPass, scene) : undefined), [normalPass, scene])
   return <primitive object={effect} />
 })
 
