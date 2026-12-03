@@ -120,8 +120,8 @@ function BigTree() {
   )
 }
 
-/** Smaller decorated Christmas tree (red baubles, warm lights) for the market hall. */
-function HallTree({ x, z }: { x: number; z: number }) {
+/** Smaller decorated Christmas tree (red baubles, warm lights) for the market hall. `s` scales the whole tree. */
+function HallTree({ x, z, s = 1 }: { x: number; z: number; s?: number }) {
   const tierGeos = useMemo(
     () => HALL_TIERS.map((t, i) => faceted(new THREE.ConeGeometry(t.r, t.h, 7, 1, false), 0.08, 200 + i)),
     [],
@@ -138,7 +138,7 @@ function HallTree({ x, z }: { x: number; z: number }) {
   }, [x, z])
 
   return (
-    <group position={[x, 0, z]}>
+    <group position={[x, 0, z]} scale={s}>
       <mesh geometry={trunkGeo} material={pencil(P.wood)} position={[0, 0.35, 0]} castShadow />
       {HALL_TIERS.map((t, i) => (
         <mesh
@@ -200,9 +200,13 @@ function BareTree({ x, z, seed }: { x: number; z: number; seed: number }) {
   )
 }
 
+/** Perimeter conifers are about 55% of their full height so the iso camera sees over them. */
+const EDGE_PINE_SCALE = 0.55
+
 /**
  * Backdrop ring of pines just outside the walkable bounds (west, east and south).
- * Instanced, no colliders. The west ring skips the z range of the domed hall.
+ * Instanced, no colliders. Spaced out and about 55% of full height so they read as a
+ * low tree line, not a wall. The west ring skips the z range of the domed hall.
  */
 function BackdropPines() {
   useWindUniforms()
@@ -211,16 +215,16 @@ function BackdropPines() {
     const darkMs: THREE.Matrix4[] = []
     const lightMs: THREE.Matrix4[] = []
     const add = (x: number, z: number) => {
-      const s = 0.9 + r() * 0.7
+      const s = 0.5 + r() * 0.4
       const m = xf(x, 0, z, { s, ry: r() * Math.PI })
       ;(r() < 0.5 ? darkMs : lightMs).push(m)
     }
-    for (let z = -12; z <= 44; z += 1.7) add(41.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
-    for (let z = -12; z <= 44; z += 1.7) {
+    for (let z = -12; z <= 44; z += 3) add(41.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
+    for (let z = -12; z <= 44; z += 3) {
       if (z > -9 && z < 13) continue // domed hall
       add(-41.6 - r() * 0.8, z + (r() - 0.5) * 0.8) // west
     }
-    for (let x = -43; x <= 43; x += 1.7) add(x + (r() - 0.5) * 0.8, 42.3 + r() * 0.5) // south
+    for (let x = -43; x <= 43; x += 3) add(x + (r() - 0.5) * 0.8, 42.3 + r() * 0.5) // south
     const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
     const darkMat = withWindSway(pencil(P.pine), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
     const lightMat = withWindSway(pencil(P.pineLight), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
@@ -259,7 +263,8 @@ export function Trees() {
         i % 3 === 0 ? (
           <BareTree key={`p${i}`} x={t.x} z={t.z} seed={i + 20} />
         ) : (
-          <HallTree key={`p${i}`} x={t.x} z={t.z} />
+          // edge conifers are kept low so they don't wall off the buildings behind them
+          <HallTree key={`p${i}`} x={t.x} z={t.z} s={EDGE_PINE_SCALE} />
         ),
       )}
       <BackdropPines />

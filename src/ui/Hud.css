@@ -20,6 +20,7 @@
   left: 18px;
   padding: 10px 22px 12px;
   max-width: min(400px, calc(100vw - 36px));
+  transition: padding 0.4s ease;
 }
 
 .hud-title h1 {
@@ -28,12 +29,65 @@
   font-weight: 400;
   line-height: 1.1;
   color: #8f2a2e;
+  transition: font-size 0.4s ease;
 }
 
 .hud-title p {
   margin: 2px 0 0;
   font-size: 17px;
   opacity: 0.85;
+  max-height: 3em;
+  overflow: hidden;
+  transition:
+    opacity 0.4s ease,
+    max-height 0.4s ease,
+    margin 0.4s ease,
+    visibility 0.4s;
+}
+
+/* collapsed: only the small title remains; H brings the controls back */
+.hud-title.is-collapsed {
+  padding: 6px 16px 7px;
+}
+
+.hud-title.is-collapsed h1 {
+  font-size: 22px;
+}
+
+.hud-title.is-collapsed p {
+  opacity: 0;
+  max-height: 0;
+  margin: 0;
+  visibility: hidden;
+}
+
+/* short or narrow windows (e.g. 960x600): smaller card so it covers less of the view */
+@media (max-height: 640px) {
+  .hud-title {
+    top: 12px;
+    left: 12px;
+    padding: 6px 16px 8px;
+  }
+  .hud-title h1 {
+    font-size: 24px;
+  }
+  .hud-title p {
+    font-size: 14px;
+  }
+  .hud-title.is-collapsed {
+    padding: 4px 12px 5px;
+  }
+  .hud-title.is-collapsed h1 {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-title,
+  .hud-title h1,
+  .hud-title p {
+    transition: none;
+  }
 }
 
 .hud-prompt {

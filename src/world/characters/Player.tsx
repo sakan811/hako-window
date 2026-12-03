@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type { Group } from 'three'
+import { debug } from '../core/debug'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { newFollower, steerTarget } from '../core/nav'
 import { stick, typing } from '../core/input'
 import { resolveMovement, useWorld, type Seat } from '../core/store'
 import { Character } from './Character'
+import { PlayerSilhouette } from './PlayerSilhouette'
 import { lerpAngle } from './angle'
 import { findNpc } from './npcData'
 
@@ -178,6 +180,13 @@ export function Player() {
     }
 
     const p = pos.current
+    debug.frames++
+    if (debug.teleport) {
+      p.x = debug.teleport.x
+      p.z = debug.teleport.z
+      debug.teleport = null
+      w.setMoveTarget(null)
+    }
     let seatY = 0
     const activeSeat = w.seat
     if (activeSeat && w.emote === 'sit' && !moving) {
@@ -277,6 +286,8 @@ export function Player() {
         walking={walking}
         emote={emote}
       />
+      {/* x-ray cue so the player stays visible behind buildings */}
+      <PlayerSilhouette />
     </group>
   )
 }

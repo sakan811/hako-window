@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
 import { useWorld } from '../world/core/store'
 import { typing } from '../world/core/input'
@@ -6,9 +6,47 @@ import { Joystick } from './Joystick'
 import './Hud.css'
 
 const TYPE_MS = 24
+/** The title card collapses to its small form after this long, or on the first key press. */
+const TITLE_IDLE_MS = 8000
+
+/**
+ * Title card state: collapsed (title only) after TITLE_IDLE_MS or the first key press,
+ * whichever comes first. H toggles it at any time.
+ */
+function useTitleCollapsed() {
+  const [collapsed, setCollapsed] = useState(false)
+  // true until the auto-collapse has happened or the player has taken over with H
+  const auto = useRef(true)
+
+  useEffect(() => {
+    const collapse = () => {
+      if (!auto.current) return
+      auto.current = false
+      setCollapsed(true)
+    }
+    const timer = window.setTimeout(collapse, TITLE_IDLE_MS)
+    const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return
+      if (e.code === 'KeyH') {
+        auto.current = false
+        setCollapsed((c) => !c)
+      } else {
+        collapse()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('keydown', onKey)
+    }
+  }, [])
+
+  return collapsed
+}
 
 /** DOM overlay: title card, talk prompt, and the dialogue box. */
 export function Hud() {
+  const titleCollapsed = useTitleCollapsed()
   const nearby = useWorld((s) => s.nearbyNpc)
   const dialogue = useWorld((s) => s.dialogue)
   const advance = useWorld((s) => s.advanceDialogue)
@@ -46,7 +84,7 @@ export function Hud() {
           {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
         </button>
       </div>
-      <div className="hud-card hud-title">
+      <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
         <h1>Winter Market</h1>
         <p>
           {pov
