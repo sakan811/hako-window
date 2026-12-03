@@ -46,7 +46,14 @@ function along(s: Seg, step: number): Pt[] {
 function buildRink(hw: number, hd: number) {
   const segs = railSegments(hw, hd)
   const posts = segs.flatMap((s) => along(s, POST_STEP))
-  const colliders = segs.flatMap((s) => along(s, COLLIDE_STEP))
+  // adjacent segments share their corner points, so drop repeats to register each collider once
+  const seen = new Set<string>()
+  const colliders = segs.flatMap((s) => along(s, COLLIDE_STEP)).filter(([px, pz]) => {
+    const key = `${px.toFixed(3)},${pz.toFixed(3)}`
+    if (seen.has(key)) return false
+    seen.add(key)
+    return true
+  })
   const bulbs: V3[] = segs.flatMap((s) => along(s, BULB_STEP)).map(([px, pz]) => [px, BULB_Y, pz])
   // fir garland sagging between each pair of posts
   const garland: V3[] = []

@@ -75,7 +75,7 @@ export const LAYOUT = {
   // benches line both kerbs, facing into the hallway (west: +x, east: -x)
   hallwayBenches: [0.5, 13.8, 17.8].flatMap((z) => [
     { x: -4.0, z, rotY: Math.PI / 2 },
-    { x: 4.0, z, rotY: Math.PI / 2 },
+    { x: 4.0, z, rotY: -Math.PI / 2 },
   ]),
   // covered glass market hall closes the south end (open front faces north)
   marketHall: { x: 0, z: 36.5, width: 14, depth: 6 },
@@ -179,8 +179,8 @@ export const LAYOUT = {
   ]) as ReadonlyArray<{ x: number; z: number; rotY: number; kind: 'takoyaki' | 'yakitori' | 'taiyaki' | 'oden' | 'mochi' }>,
   // paper-lantern (chōchin) runs hung between wooden poles over the Nakamise lane (poles along lane edges)
   lanternRuns: [
-    [{ x: 15.0, z: -6.7, y: 3.7 }, { x: 22.0, z: -2.3, y: 3.7 }],
-    [{ x: 22.0, z: -2.3, y: 3.7 }, { x: 29.5, z: -6.7, y: 3.7 }],
+    [{ x: 15.0, z: -6.2, y: 3.7 }, { x: 22.0, z: -2.8, y: 3.7 }],
+    [{ x: 22.0, z: -2.8, y: 3.7 }, { x: 29.5, z: -6.2, y: 3.7 }],
   ],
   // izakaya alley (Omoide-yokocho style): two rows of small shopfronts facing the aisle at z = 22.
   // Single-storey with a signboard, ~3.8 m wide x 3.6 m deep, front at local +z. Row A faces +z, row B faces -z.

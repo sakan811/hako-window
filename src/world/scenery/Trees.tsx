@@ -224,7 +224,8 @@ function BackdropPines() {
       if (z > -9 && z < 13) continue // domed hall
       add(-41.6 - r() * 0.8, z + (r() - 0.5) * 0.8) // west
     }
-    for (let x = -43; x <= 43; x += 3) add(x + (r() - 0.5) * 0.8, 42.3 + r() * 0.5) // south
+    // south: 30 pines from -43 to +43 inclusive (spacing 86/29 ≈ 2.97 m), so both ends match
+    for (let i = 0; i <= 29; i++) add(-43 + (i * 86) / 29 + (r() - 0.5) * 0.8, 42.3 + r() * 0.5)
     const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
     const darkMat = withWindSway(pencil(P.pine), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
     const lightMat = withWindSway(pencil(P.pineLight), { heightScale: 3.6, freq: 1.7, amp: 1.1 })

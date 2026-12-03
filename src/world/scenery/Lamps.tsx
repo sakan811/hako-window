@@ -17,7 +17,7 @@ interface LampSpot {
 // Lamp rows down both sides of the hallway, plus the chalet street on the west side.
 // (The east yatai street is lit by paper lanterns instead, see Strings.tsx.)
 // Only a few lamps get a real point light; the rest rely on glow + bloom.
-const HALLWAY_LIT = new Set(['-4.4,-3', '4.4,9', '-4.4,27'])
+const HALLWAY_LIT = new Set(['-4.4,-1.5', '4.4,12.2', '-4.4,25'])
 
 const LAMPS: LampSpot[] = [
   ...LAYOUT.riversideLamps.map((l, i) => ({ x: l.x, z: l.z, light: i === 4 || i === 9 })),

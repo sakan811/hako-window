@@ -6,11 +6,24 @@ import { Joystick } from './Joystick'
 import './Hud.css'
 
 const TYPE_MS = 24
-/** The title card collapses to its small form after this long, or on the first key press. */
+/** Wait this long after mount, so the scene is visible before the idle countdown starts. */
+const TITLE_DELAY_MS = 3000
+/** The title card collapses to its small form this long after the delay, or on the first key press. */
 const TITLE_IDLE_MS = 8000
+/** Bare modifier presses (e.g. Shift to run) do not count as interaction. */
+const MODIFIER_CODES = new Set([
+  'ShiftLeft',
+  'ShiftRight',
+  'ControlLeft',
+  'ControlRight',
+  'AltLeft',
+  'AltRight',
+  'MetaLeft',
+  'MetaRight',
+])
 
 /**
- * Title card state: collapsed (title only) after TITLE_IDLE_MS or the first key press,
+ * Title card state: collapsed (title only) after TITLE_DELAY_MS + TITLE_IDLE_MS or the first key press,
  * whichever comes first. H toggles it at any time.
  */
 function useTitleCollapsed() {
@@ -24,13 +37,15 @@ function useTitleCollapsed() {
       auto.current = false
       setCollapsed(true)
     }
-    const timer = window.setTimeout(collapse, TITLE_IDLE_MS)
+    const timer = window.setTimeout(collapse, TITLE_DELAY_MS + TITLE_IDLE_MS)
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return
       if (e.code === 'KeyH') {
+        // leave Ctrl/Cmd/Alt+H to the browser and other shortcuts
+        if (e.ctrlKey || e.metaKey || e.altKey) return
         auto.current = false
         setCollapsed((c) => !c)
-      } else {
+      } else if (!MODIFIER_CODES.has(e.code)) {
         collapse()
       }
     }
@@ -88,8 +103,8 @@ export function Hud() {
         <h1>Winter Market</h1>
         <p>
           {pov
-            ? 'Street View · drag or Q/R to look · WASD to walk · scroll to zoom · V / Esc to exit'
-            : 'WASD / arrows to walk · Shift to run · E to talk · V street view · scroll to zoom · right-drag or Q/R to rotate'}
+            ? 'Street View · drag or Q/R to look · WASD to walk · scroll to zoom · V / Esc to exit · H hides/shows this'
+            : 'WASD / arrows to walk · Shift to run · E to talk · V street view · scroll to zoom · right-drag or Q/R to rotate · H hides/shows this'}
         </p>
       </div>
 
