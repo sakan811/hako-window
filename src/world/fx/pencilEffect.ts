@@ -76,12 +76,18 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   vec2 d = texelSize * px;
   vec2 frag = uv * resolution;
 
-  // Boiling wobble: a fresh random offset every 0.25 s, applied to edge sampling only.
-  float tq = floor(uTime * 4.0) / 4.0;
-  vec2 seed = vec2(pcHash(vec2(tq, 3.1)), pcHash(vec2(tq, 9.7))) * 250.0;
-  vec2 wobUv = frag / (14.0 * px) + seed;
-  vec2 wob = vec2(pcNoise(wobUv), pcNoise(wobUv + vec2(31.7, 11.1))) - 0.5;
-  vec2 c = uv + wob * d * 1.6;
+  // Boiling wobble: the offset field changes every 0.6 s, but cross-fades between the old and new field instead of
+  // snapping, so outlines drift like a hand redrawing them rather than flashing (hard 0.25 s jumps strobed at low fps).
+  float tt = uTime / 0.6;
+  float tq = floor(tt);
+  float blend = smoothstep(0.0, 1.0, fract(tt));
+  vec2 seed = vec2(pcHash(vec2(tq + 1.0, 3.1)), pcHash(vec2(tq + 1.0, 9.7))) * 250.0;
+  vec2 seedPrev = vec2(pcHash(vec2(tq, 3.1)), pcHash(vec2(tq, 9.7))) * 250.0;
+  vec2 wobBase = frag / (14.0 * px);
+  vec2 wobNew = vec2(pcNoise(wobBase + seed), pcNoise(wobBase + seed + vec2(31.7, 11.1)));
+  vec2 wobOld = vec2(pcNoise(wobBase + seedPrev), pcNoise(wobBase + seedPrev + vec2(31.7, 11.1)));
+  vec2 wob = mix(wobOld, wobNew, blend) - 0.5;
+  vec2 c = uv + wob * d * 1.1;
 
   // Sobel on luminance (bloomed bulbs are excluded so they keep glowing).
   float tl = pcLum(texture2D(inputBuffer, c + vec2(-d.x,  d.y)).rgb);
@@ -127,7 +133,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   }
 
   // Lines are not perfectly continuous: noise breaks them a little.
-  float brk = 0.7 + 0.3 * pcNoise(frag / (6.0 * px) + seed);
+  float brk = 0.7 + 0.3 * mix(pcNoise(frag / (6.0 * px) + seedPrev), pcNoise(frag / (6.0 * px) + seed), blend);
   float edge = max(max(lumEdge, depthEdge), normalEdge * 0.85);
   float outlineMask = clamp(edge * brk, 0.0, 1.0) * uOutline;
 
