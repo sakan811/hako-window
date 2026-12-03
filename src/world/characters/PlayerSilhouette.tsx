@@ -5,20 +5,26 @@ import type { Group } from 'three'
 import { P } from '../core/palette'
 import { useWorld } from '../core/store'
 
-// Always-on x-ray cue: a flat, translucent copy of the player's silhouette that
-// ignores depth, so the player stays findable behind tall buildings (izakaya
-// aisle, hallway kerbs). Depth is neither tested nor written, so the pencil
-// post-pass outlines and occlusion of everything else are unchanged.
+// X-ray cue: a translucent copy of the player's silhouette that is drawn ONLY where
+// something nearer hides the player (izakaya aisle, hallway kerbs, buildings). It
+// uses a GreaterDepth test: a pixel passes only if the depth buffer already holds
+// something closer than the silhouette. The copy is scaled a little larger than the
+// real figure, so it sits in front of the figure's own surface and never tints it
+// (an always-on overlay made the player look see-through). Depth is not written.
 function xray(color: string) {
   const m = new THREE.MeshBasicMaterial({
     color,
     transparent: true,
     opacity: 0.25,
-    depthTest: false,
+    depthTest: true,
+    depthFunc: THREE.GreaterDepth,
     depthWrite: false,
   })
   return m
 }
+
+// Slightly larger than the figure so its front surface is always nearer than the figure's.
+const SCALE = 1.12
 
 // Module-scope materials: created once, reused for every frame (no per-frame allocation).
 const coat = xray(P.coatMustard)
@@ -42,7 +48,7 @@ export function PlayerSilhouette() {
     if (g.visible !== v) g.visible = v
   })
   return (
-    <group ref={group} renderOrder={999}>
+    <group ref={group} renderOrder={999} scale={SCALE}>
       {/* body */}
       <mesh position={[0, 0.66, 0]} material={coat} renderOrder={999}>
         <capsuleGeometry args={[0.28, 0.16, 6, 12]} />
