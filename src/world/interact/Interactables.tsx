@@ -194,7 +194,7 @@ export function Interactables() {
     add('imagawayaki', ix, iz, 1.8, 'get a warm imagawayaki', () => {
       softTone(220, 0.8)
       softTone(293.66, 0.8)
-      spawn({ kind: 'steam', x: cart.x, y: 1.2, z: cart.z })
+      spawn({ kind: 'steam', x: ix, y: 1.35, z: iz })
     })
 
     // Cozy house fireplace (local 2.5, -3.35)

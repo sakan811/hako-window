@@ -15,11 +15,29 @@ const WIN_XS = [-3.4, -1.7, 0, 1.7, 3.4]
 const ROOF_BULBS: V3[] = Array.from({ length: 18 }, (_, i) => [-4.4 + i * 0.52, 4.07, 1.22] as V3)
 const STRIPES = 8
 
+const UPPER_Y = BODY_Y + DECK_H + 0.12 // underside of the upper deck
+// Little roof tree: a cone centred on (TREE_X, TREE_CY, 0), 1.2 m tall, base radius 0.6.
+const TREE_X = -3
+const TREE_CY = UPPER_Y + 2.1
+const TREE_H = 1.2
+const TREE_BASE_R = 0.6
+const FAIRY_COUNT = 7
+/** Fairy lights spiralling up the cone surface, a touch outside it (group-local space). */
+const FAIRY_BULBS: V3[] = Array.from({ length: FAIRY_COUNT }, (_, i) => {
+  const v = -0.45 + (i / (FAIRY_COUNT - 1)) * 0.85 // height on the cone, relative to its centre
+  const r = (TREE_BASE_R * (TREE_H / 2 - v)) / TREE_H + 0.05 // cone radius at v, plus a bulb offset
+  const a = i * 2.3
+  return [TREE_X + r * Math.cos(a), TREE_CY + v, r * Math.sin(a)] as V3
+})
+const STAR_Y = TREE_CY + TREE_H / 2 + 0.08
+
 /** Red double-decker bus parked as a hot-drinks café: serving hatch and striped awning on the +z side. */
 export function DoubleDecker() {
   const { x, z, rotY } = LAYOUT.doubleDecker
-  const upperY = BODY_Y + DECK_H + 0.12
-  const treeGeo = useMemo(() => new THREE.ConeGeometry(0.6, 1.2, 7), [])
+  const upperY = UPPER_Y
+  const treeGeo = useMemo(() => new THREE.ConeGeometry(TREE_BASE_R, TREE_H, 7), [])
+  const starGeo = useMemo(() => new THREE.OctahedronGeometry(0.11, 0).scale(1, 1.4, 1), [])
+  const starMat = glow(P.gold, 2.8)
 
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
@@ -71,8 +89,10 @@ export function DoubleDecker() {
 
       {/* fairy lights along the roof and a little tree on top */}
       <Dots points={ROOF_BULBS} material={glow(P.warmLight, 2.4)} radius={0.05} />
-      <Cyl r={0.06} h={0.3} pos={[-3, upperY + 1.6, 0]} color={P.woodDark} seg={6} />
-      <mesh geometry={treeGeo} material={pencil(P.pine)} position={[-3, upperY + 2.1, 0]} castShadow />
+      <Cyl r={0.06} h={0.3} pos={[TREE_X, upperY + 1.6, 0]} color={P.woodDark} seg={6} />
+      <mesh geometry={treeGeo} material={pencil(P.pine)} position={[TREE_X, TREE_CY, 0]} castShadow />
+      <Dots points={FAIRY_BULBS} material={glow(P.warmLight, 2.4)} radius={0.045} />
+      <mesh geometry={starGeo} material={starMat} position={[TREE_X, STAR_Y, 0]} />
 
       {[-3.5, -1.75, 0, 1.75, 3.5].map((lx) => {
         const [cx, cz] = localToWorld(x, z, rotY, lx, 0)

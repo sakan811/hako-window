@@ -117,6 +117,22 @@ export function Player() {
     const g = group.current
     if (!g) return
     const dt = Math.min(delta, 0.05)
+    if (import.meta.env.DEV) {
+      // dev-only playtest hook: runs before the state snapshot below, so a teleport
+      // out of a seat is seen by the rest of this frame
+      debug.frames++
+      if (debug.teleport) {
+        const t = resolveMovement(debug.teleport.x, debug.teleport.z, 0.4)
+        pos.current.x = t.x
+        pos.current.z = t.z
+        debug.teleport = null
+        lastSeat.current = null
+        const s = useWorld.getState()
+        s.setMoveTarget(null)
+        s.setSeat(null)
+        s.setEmote(null)
+      }
+    }
     const w = useWorld.getState()
     const k = keys.current
     const held = (...codes: string[]) => codes.some((c) => k.has(c))
@@ -180,13 +196,6 @@ export function Player() {
     }
 
     const p = pos.current
-    debug.frames++
-    if (debug.teleport) {
-      p.x = debug.teleport.x
-      p.z = debug.teleport.z
-      debug.teleport = null
-      w.setMoveTarget(null)
-    }
     let seatY = 0
     const activeSeat = w.seat
     if (activeSeat && w.emote === 'sit' && !moving) {

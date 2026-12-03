@@ -1,5 +1,9 @@
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import type { Group } from 'three'
 import { P } from '../core/palette'
+import { useWorld } from '../core/store'
 
 // Always-on x-ray cue: a flat, translucent copy of the player's silhouette that
 // ignores depth, so the player stays findable behind tall buildings (izakaya
@@ -9,7 +13,7 @@ function xray(color: string) {
   const m = new THREE.MeshBasicMaterial({
     color,
     transparent: true,
-    opacity: 0.35,
+    opacity: 0.25,
     depthTest: false,
     depthWrite: false,
   })
@@ -27,8 +31,18 @@ const snow = xray(P.snow)
  * Sits inside Player's group, so it follows the player and the seat/PoV handling.
  */
 export function PlayerSilhouette() {
+  const group = useRef<Group>(null)
+  // Hidden while seated (the real figure is dropped onto the bench, the cue would float above it)
+  // and in Street View. Read the store per frame, no re-renders.
+  useFrame(() => {
+    const g = group.current
+    if (!g) return
+    const w = useWorld.getState()
+    const v = !w.pov && !w.seat && w.emote !== 'sit'
+    if (g.visible !== v) g.visible = v
+  })
   return (
-    <group renderOrder={999}>
+    <group ref={group} renderOrder={999}>
       {/* body */}
       <mesh position={[0, 0.66, 0]} material={coat} renderOrder={999}>
         <capsuleGeometry args={[0.28, 0.16, 6, 12]} />

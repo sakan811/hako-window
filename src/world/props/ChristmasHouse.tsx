@@ -205,7 +205,14 @@ export function ChristmasHouse() {
     out.push(...chain(x + halfW, z - halfD, x + halfW, z + halfD)) // east
     out.push(...chain(x - halfW, z + halfD, x - g, z + halfD)) // south, left of door
     out.push(...chain(x + g, z + halfD, x + halfW, z + halfD)) // south, right of door
-    return out
+    // the wall runs share their corner points, so drop repeats to register each collider once
+    const seen = new Set<string>()
+    return out.filter(([px, pz]) => {
+      const key = `${px.toFixed(3)},${pz.toFixed(3)}`
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
   }, [x, z, halfW, halfD, doorWidth])
 
   useFrame(({ clock }, delta) => {
