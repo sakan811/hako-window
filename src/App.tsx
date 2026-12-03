@@ -3,6 +3,7 @@ import { PerformanceMonitor } from '@react-three/drei'
 import { Suspense, useEffect, useState } from 'react'
 import { P } from './world/core/palette'
 import { quality } from './world/core/quality'
+import { AUTO_MAX_DPR, useSettings } from './world/core/settings'
 import { Scenery } from './world/scenery'
 import { Props } from './world/props'
 import { Player } from './world/characters/Player'
@@ -21,7 +22,10 @@ import { Hud } from './ui/Hud'
 
 export default function App() {
   // adaptive quality: PerformanceMonitor scales resolution and drops MSAA when the frame rate sags
-  const [dpr, setDpr] = useState(1.5)
+  const [autoDpr, setAutoDpr] = useState(Math.min(2, AUTO_MAX_DPR))
+  const resolution = useSettings((s) => s.resolution)
+  // a fixed render scale from the settings panel wins over the adaptive one
+  const dpr = resolution === 'auto' ? autoDpr : resolution
   const [msaa, setMsaa] = useState(4)
   // stop rendering while the tab is hidden (the clock then resumes without a catch-up burst)
   const [hidden, setHidden] = useState(() => document.hidden)
@@ -51,12 +55,12 @@ export default function App() {
           <PerformanceMonitor
             flipflops={3}
             onChange={({ factor }) => {
-              setDpr(Math.round((0.75 + 1.25 * factor) * 20) / 20)
+              setAutoDpr(Math.round((0.75 + (AUTO_MAX_DPR - 0.75) * factor) * 20) / 20)
               setMsaa(factor > 0.8 ? 4 : 0)
               quality.level = factor > 0.8 ? 2 : factor > 0.4 ? 1 : 0
             }}
             onFallback={() => {
-              setDpr(0.75)
+              setAutoDpr(0.75)
               setMsaa(0)
               quality.level = 0
             }}

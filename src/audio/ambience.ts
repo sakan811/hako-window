@@ -9,6 +9,8 @@ type Engine = {
 
 let engine: Engine | null = null
 let muted = false
+/** Master volume 0..1, set from the settings panel. */
+let volume = 0.8
 let windFilterRef: BiquadFilterNode | null = null
 let windGainRef: GainNode | null = null
 let stepSide = 1
@@ -90,7 +92,7 @@ export function startAmbience(): void {
   if (!Ctor) return
   const ctx = new Ctor()
   const master = ctx.createGain()
-  master.gain.value = muted ? 0 : 0.8
+  master.gain.value = muted ? 0 : volume
   master.connect(ctx.destination)
 
   // wind: low-passed noise with a slow swell
@@ -128,7 +130,13 @@ export function startAmbience(): void {
 
 export function setMuted(m: boolean): void {
   muted = m
-  if (engine) engine.master.gain.setTargetAtTime(m ? 0 : 0.8, engine.ctx.currentTime, 0.05)
+  if (engine) engine.master.gain.setTargetAtTime(m ? 0 : volume, engine.ctx.currentTime, 0.05)
+}
+
+/** Master volume 0..1 (squared so the slider feels even to the ear). */
+export function setVolume(v: number): void {
+  volume = 1.25 * v * v // 0.8 on the slider = the original 0.8 gain
+  if (engine && !muted) engine.master.gain.setTargetAtTime(volume, engine.ctx.currentTime, 0.05)
 }
 
 /** Called each frame: the crowd gets brighter and louder toward the east (Tokyo) and when walking in the market lanes. */

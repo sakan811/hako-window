@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
 import { useWorld } from '../world/core/store'
+import { AUTO_MAX_DPR, RESOLUTION_STEPS, useSettings } from '../world/core/settings'
 import { typing } from '../world/core/input'
 import { Joystick } from './Joystick'
 import './Hud.css'
@@ -59,6 +60,81 @@ function useTitleCollapsed() {
   return collapsed
 }
 
+/** Sound volume and render resolution. Opens from the settings button; closes on Esc or a click elsewhere. */
+function SettingsPanel({ onClose }: { onClose: () => void }) {
+  const volume = useSettings((s) => s.volume)
+  const resolution = useSettings((s) => s.resolution)
+  const setVolume = useSettings((s) => s.setVolume)
+  const setResolution = useSettings((s) => s.setResolution)
+  const muted = useWorld((s) => s.muted)
+  const setMuted = useWorld((s) => s.setMuted)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => e.code === 'Escape' && onClose()
+    const down = (e: PointerEvent) => {
+      const t = e.target as HTMLElement | null
+      if (ref.current && t && !ref.current.contains(t) && !t.closest('.hud-settings-toggle')) onClose()
+    }
+    window.addEventListener('keydown', key)
+    window.addEventListener('pointerdown', down)
+    return () => {
+      window.removeEventListener('keydown', key)
+      window.removeEventListener('pointerdown', down)
+    }
+  }, [onClose])
+
+  // hand the keyboard back to the game after a slider or button, so arrows and Space keep walking
+  const release = (e: { currentTarget: HTMLElement }) => e.currentTarget.blur()
+  const pct = Math.round(volume * 100)
+
+  return (
+    <div className="hud-card hud-settings" ref={ref} role="dialog" aria-label="Settings">
+      <label className="hud-setting">
+        <span>
+          sound volume <b>{muted ? 'muted' : `${pct}%`}</b>
+        </span>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={1}
+          value={pct}
+          aria-label="Sound volume"
+          onChange={(e) => {
+            setVolume(Number(e.target.value) / 100)
+            if (muted && Number(e.target.value) > 0) setMuted(false)
+          }}
+          onPointerUp={release}
+          onKeyUp={release}
+        />
+      </label>
+      <div className="hud-setting">
+        <span>
+          resolution <b>{resolution === 'auto' ? `auto (up to ${AUTO_MAX_DPR}x)` : `${resolution}x`}</b>
+        </span>
+        <div className="hud-seg" role="group" aria-label="Resolution">
+          {(['auto', ...RESOLUTION_STEPS] as const).map((r) => (
+            <button
+              key={r}
+              type="button"
+              className="hud-seg-btn"
+              aria-pressed={resolution === r}
+              onClick={(e) => {
+                setResolution(r)
+                release(e)
+              }}
+            >
+              {r === 'auto' ? 'auto' : `${r}x`}
+            </button>
+          ))}
+        </div>
+        <small>Higher is sharper but heavier. Auto lowers it when the frame rate drops.</small>
+      </div>
+    </div>
+  )
+}
+
 /** DOM overlay: title card, talk prompt, and the dialogue box. */
 export function Hud() {
   const titleCollapsed = useTitleCollapsed()
@@ -73,6 +149,7 @@ export function Hud() {
   const setPov = useWorld((s) => s.setPov)
   const muted = useWorld((s) => s.muted)
   const setMuted = useWorld((s) => s.setMuted)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   return (
     <div className={photo ? 'hud is-photo' : 'hud'}>
@@ -98,7 +175,17 @@ export function Hud() {
           </svg>
           {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
         </button>
+        <button type="button" className="hud-card hud-action hud-settings-toggle" onClick={() => setSettingsOpen((o) => !o)} aria-pressed={settingsOpen} aria-expanded={settingsOpen}>
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '5px' }}>
+            <path d="M2 4.5h12M2 8h12M2 11.5h12" />
+            <circle cx="5" cy="4.5" r="1.5" fill="currentColor" />
+            <circle cx="10.5" cy="8" r="1.5" fill="currentColor" />
+            <circle cx="6.5" cy="11.5" r="1.5" fill="currentColor" />
+          </svg>
+          settings
+        </button>
       </div>
+      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
       <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
         <h1>Winter Market</h1>
         <p>

@@ -216,6 +216,73 @@ kbd {
   background: #e9d6b3;
 }
 
+/* settings panel: volume slider and render resolution */
+.hud-settings {
+  position: absolute;
+  top: 64px;
+  right: 18px;
+  width: min(330px, calc(100vw - 36px));
+  padding: 14px 16px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  font-size: 17px;
+  pointer-events: auto;
+}
+
+.hud-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.hud-setting > span {
+  display: flex;
+  justify-content: space-between;
+}
+
+.hud-setting b {
+  font-weight: normal;
+  opacity: 0.7;
+}
+
+.hud-setting small {
+  font-size: 14px;
+  opacity: 0.6;
+  line-height: 1.25;
+}
+
+.hud-setting input[type='range'] {
+  width: 100%;
+  accent-color: #a8332b;
+  cursor: pointer;
+}
+
+.hud-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hud-seg-btn {
+  flex: 1 1 0;
+  min-width: 44px;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.hud-seg-btn[aria-pressed='true'] {
+  background: #e9d6b3;
+  border-color: #a8332b;
+  color: #a8332b;
+}
+
 /* photo mode hides every card */
 .hud.is-photo > * {
   display: none;

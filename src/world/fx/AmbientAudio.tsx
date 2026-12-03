@@ -1,12 +1,14 @@
 import { useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { duckMusic, setMuted, startAmbience, updateAmbience } from '../../audio/ambience'
+import { duckMusic, setMuted, setVolume, startAmbience, updateAmbience } from '../../audio/ambience'
+import { useSettings } from '../core/settings'
 import { useWorld } from '../core/store'
 import { gust } from '../core/wind'
 
 /** Starts the soundscape on the first key or click, follows the mute flag, and mixes the crowd by player position. */
 export function AmbientAudio() {
   useEffect(() => {
+    setVolume(useSettings.getState().volume)
     const start = () => startAmbience()
     const key = (e: KeyboardEvent) => {
       startAmbience()
@@ -21,7 +23,11 @@ export function AmbientAudio() {
       if (s.muted !== prev.muted) setMuted(s.muted)
       if ((s.dialogue !== null) !== (prev.dialogue !== null)) duckMusic(s.dialogue !== null)
     })
+    const unsubVolume = useSettings.subscribe((s, prev) => {
+      if (s.volume !== prev.volume) setVolume(s.volume)
+    })
     return () => {
+      unsubVolume()
       window.removeEventListener('keydown', key)
       window.removeEventListener('pointerdown', start)
       unsub()
