@@ -1,6 +1,7 @@
 import { LAYOUT } from './layout'
 import { findPath } from './nav'
-import { useWorld } from './store'
+import { resolveMovement, useWorld } from './store'
+import { NPCS } from '../characters/npcData'
 
 /**
  * Dev-only playtest hook (`window.__hako`), used by `.claude/skills/playtest/playtest.mjs`.
@@ -20,6 +21,8 @@ if (import.meta.env.DEV) {
       layout: LAYOUT,
       debug,
       findPath,
+      resolveMovement,
+      npcs: NPCS,
       teleport: (x: number, z: number) => {
         debug.teleport = { x, z }
       },

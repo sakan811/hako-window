@@ -89,7 +89,7 @@ Add an entry to `src/world/characters/npcData.ts` (name, outfit, dialogue lines,
 There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. Use `node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png [--keys "KeyW:3000,KeyE"]`. It runs the cached Playwright chromium with `--use-gl=angle --use-angle=gl-egl` and starts `pnpm dev` if needed. Then open the PNG.
 
 ## Claude tooling (`.claude/`)
-- **Skills:** `check` (typecheck, lint, build), `screenshot`, `add-npc`, `add-prop`.
+- **Skills:** `check` (typecheck, lint, build), `screenshot`, `playtest` (teleport tour + logic suite), `visual-hunt`, `logic-hunt`, `stress-test` (both hunts, fix, verify), `add-npc`, `add-prop`.
 - **Agents** (all Haiku; use them to keep logs and lookups out of the main context):
   - `checker`: runs the checks and returns failures as `path:line`.
   - `screenshotter`: takes and inspects screenshots, optionally after walking or talking.

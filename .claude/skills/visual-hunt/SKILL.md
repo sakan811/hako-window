@@ -1,0 +1,32 @@
+---
+name: visual-hunt
+description: Strict visual bug hunt over the whole map. Runs the playtest screenshot tour, shards the PNGs across Haiku reviewer agents, then verifies and ranks what they report. Use after visual changes, before releases, or when asked to "hunt visual bugs" or "look over the whole map".
+---
+
+# Visual hunt
+
+1. **Tour (you run it, once, alone).** Parallel runs fight over port 5173, so never let a subagent start the dev server while a tour is running.
+   ```bash
+   node .claude/skills/playtest/playtest.mjs --out <scratchpad>/vh-N > <scratchpad>/vh-N.log 2>&1   # run_in_background, ~5 min
+   ```
+   Then read `report.json`: any non-noise `console` entry (ignore `GPU stall`, `THREE.Clock`, `PCFSoftShadowMap`) is a bug already.
+2. **Shard the PNGs** into 3 groups of about 15 by region and spawn one Haiku `general-purpose` agent per group, in parallel, read-only (no edits, no dev server):
+   - centre + river: `spawn big-tree hall-statue light-tree market-hall hall-south-end hall-bench-w river-w river-e tower-bridge elizabeth-tower pub double-decker cabs phone-boxes`
+   - London west: `london-eye carousel ice-rink igloo warming-hut chalet-street festive-arch xmas-cottage bandstand snowman-family reindeer-pen sw-plaza w-edge sw-corner`
+   - Tokyo east: `kaminarimon nakamise shrine ema-wall cocoa-hut koi-pond star-flyer tunnel gold-trees izakaya torii vending konbini imagawayaki e-edge se-corner`
+   Keep the stop list in sync with `STOPS` in `playtest.mjs` (`--list`).
+3. **Reviewer prompt** must include: the PNG directory, the file list, "player (red bobble hat, plus a faint ghost silhouette that is intended) is at screen centre, filename = location", what to look for (z-fighting, floating/buried props, clipping, wrong facing, black or untextured meshes, stretched geometry, glow/bloom overshoot, shader artifacts, HUD overlap or clipping, trees/walls hiding the player or buildings), the **known and deliberate list** to skip (see below), and the report format: file, screen position, what is wrong, confidence high/med/low, "none" for clean shots.
+4. **Verify before fixing.** Haiku over-reports. Open every med+ finding's PNG yourself (Read tool), and re-shoot it with `playtest.mjs --only <stop>` or `--at x,z` after a change. Drop what you cannot see. Cross-check recurring findings against the code (the cone on the bus roof was an intentional tree, for instance).
+5. **Rank** (visible to the player and recurring first) and report with stop name and coordinates. Fixes go through `stress-test` step 5 or a normal edit; always re-run the affected stops after.
+
+## Known / deliberate (skip these)
+- Near rows (chalet row B, yatai row B, izakaya row B) show their backs to the default camera.
+- The ground slab floats over a dark void at the south, west and east edges (open question, not a regression).
+- The big tree, statue and light tree are solid on the hallway axis.
+- The player x-ray silhouette is intended; it is hidden while seated, in photo mode and in street view.
+- HUD title card collapses to a small bar after about 11 s or on a key press; H toggles it.
+
+## Pitfalls
+- The player is at the centre of each shot; a shot with a prompt bubble means a real interactable or NPC is in range.
+- 1 fps headless: shots show the scene after about 7 frames, so NPCs may be mid-stride; do not report animation as a bug.
+- Do not run `pkill -f playtest.mjs` from the shell tool: it matches its own command line and kills the shell.
