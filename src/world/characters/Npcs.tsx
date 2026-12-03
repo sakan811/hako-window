@@ -304,17 +304,26 @@ export function Npcs() {
   const registry = useMemo<Registry>(() => new Map(), [])
 
   useFrame(() => {
-    const { player, setNearbyNpc } = useWorld.getState()
+    const { player, playerYaw, nearbyNpc, setNearbyNpc } = useWorld.getState()
+    const fx = Math.sin(playerYaw)
+    const fz = Math.cos(playerYaw)
+    // Score = distance, minus a bonus for who you face, plus a penalty for passers-by so stall keepers
+    // win over wanderers and ties are deterministic. The current target gets a small stickiness bonus.
     let best: NpcDef | null = null
-    let bestD2 = NEAR_DIST * NEAR_DIST
+    let bestScore = Infinity
     for (const def of NPCS) {
       const p = registry.get(def.id)
       if (!p) continue
       const dx = p.x - player.x
       const dz = p.z - player.z
-      const d2 = dx * dx + dz * dz
-      if (d2 < bestD2) {
-        bestD2 = d2
+      const d = Math.sqrt(dx * dx + dz * dz)
+      if (d >= NEAR_DIST) continue
+      const facing = d > 0.01 ? (dx * fx + dz * fz) / d : 1
+      let score = d - 0.5 * Math.max(0, facing)
+      if (def.route.kind === 'wander') score += 0.3
+      if (nearbyNpc?.id === def.id) score -= 0.3
+      if (score < bestScore) {
+        bestScore = score
         best = def
       }
     }
