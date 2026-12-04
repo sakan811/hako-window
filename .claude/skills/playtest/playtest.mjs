@@ -3,7 +3,7 @@
 // screenshots every stop and runs automated checks. Needs the dev server (started if absent).
 //
 //   node .claude/skills/playtest/playtest.mjs [--out DIR] [--only name,name] [--size 960x600]
-//        [--zoom 1.0] [--list] [--checks-only] [--at x,z] [--logic] [--collision] [--invariants] [--zfight] [--no-shots]
+//        [--zoom 1.0] [--list] [--checks-only] [--at x,z] [--logic] [--collision] [--invariants] [--zfight] [--geometry] [--no-shots]
 //
 // Output: DIR/<stop>.png, DIR/report.json, and a summary on stdout. Uses window.__hako (dev only,
 // src/world/core/debug.ts): store, layout, teleport(x,z), findPath, debug.frames.
@@ -395,6 +395,98 @@ try {
     // fail only on overlaps of 1 m2 or more (a visible flicker); smaller path-stone overlaps are listed as warnings above
     const big = zf.hits.filter((h) => h.area >= 1)
     if (big.length) { report.logicSummary.failed += 1; report.logic.push({ name: 'zfight: coplanar surfaces', ok: false, detail: `${big.length} overlap(s) >= 1 m2` }) }
+  }
+
+  if (args.geometry) {
+    // Geometry audit (in-page, no rendering): ground support and terrain sanity, found by raycasting the scene.
+    //  - void: a walkable cell (free of colliders, inside WORLD) with nothing below it, or only water
+    //  - float: a solid mesh whose underside hovers 5-150 mm above the surface directly beneath (visible gap)
+    //  - unsupported: a solid mesh standing at ground level with no ground under part of its footprint
+    //  - step: walkable ground whose height jumps > 6 cm between neighbouring 0.5 m cells
+    await page.waitForFunction(() => window.__hako.debug.scene, { timeout: 30000 })
+    const geo = await page.evaluate(() => {
+      const { debug, resolveMovement } = window.__hako
+      const scene = debug.scene
+      scene.updateMatrixWorld(true)
+      const V = scene.position.constructor
+      const rc = new debug.Raycaster()
+      rc.far = 60
+      const down = new V(0, -1, 0)
+      const meshes = []
+      scene.traverse((o) => {
+        if (!o.isMesh || !o.visible || !o.geometry) return
+        const m = Array.isArray(o.material) ? o.material[0] : o.material
+        if (!m || m.transparent || m.depthWrite === false) return
+        o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere?.()
+        meshes.push(o)
+      })
+      const isWater = (o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return m && (m.isShaderMaterial || /water|river/i.test(o.name || '')) }
+      // top surface under (x, z) starting from yFrom, ignoring `skip`. Returns {y, water} or null.
+      const under = (x, z, yFrom, skip) => {
+        rc.set(new V(x, yFrom, z), down)
+        const hits = rc.intersectObjects(meshes.filter((m) => m !== skip), false)
+        const h = hits.find((i) => i.point.y <= yFrom + 1e-6)
+        return h ? { y: h.point.y, water: isWater(h.object), obj: h.object } : null
+      }
+      const label = (o) => { const c = []; let n = o; while (n && c.length < 4) { c.push(`${n.position.x.toFixed(1)},${n.position.z.toFixed(1)}`); n = n.parent } return c.join(' < ') }
+      const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
+      // 1) walkable cells: void / water / steps
+      const voids = [], heights = new Map()
+      for (let x = -39; x <= 39; x += 1) for (let z = -10; z <= 40; z += 1) {
+        if (!free(x, z)) continue
+        const h = under(x, z, 3)
+        if (!h) voids.push({ x, z, why: 'nothing below' })
+        else if (h.water) voids.push({ x, z, why: 'water below' })
+        else heights.set(x + ',' + z, h.y)
+      }
+      const steps = []
+      for (const [k, y] of heights) {
+        const [x, z] = k.split(',').map(Number)
+        for (const [dx, dz] of [[1, 0], [0, 1]]) {
+          const y2 = heights.get(x + dx + ',' + (z + dz))
+          if (y2 !== undefined && Math.abs(y2 - y) > 0.06 && Math.abs(y2 - y) < 0.2) steps.push({ x: x + dx / 2, z: z + dz / 2, dy: +(y2 - y).toFixed(3) })
+        }
+      }
+      // 2) floating / unsupported solids (chunky, near-ground; instances sampled at their own centre)
+      const floats = new Map(), unsupported = new Map()
+      const M = scene.matrixWorld.constructor
+      const visit = (o, mat) => {
+        const bb = o.geometry.boundingBox.clone().applyMatrix4(mat)
+        const h = bb.max.y - bb.min.y, ex = bb.max.x - bb.min.x, ez = bb.max.z - bb.min.z
+        if (h < 0.15 || bb.min.y < -0.5 || bb.min.y > 2.5 || ex > 30 || ez > 30 || ex < 0.15 || ez < 0.15) return
+        const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2
+        const pts = [[cx, cz], [bb.min.x + ex * 0.2, bb.min.z + ez * 0.2], [bb.max.x - ex * 0.2, bb.min.z + ez * 0.2], [bb.min.x + ex * 0.2, bb.max.z - ez * 0.2], [bb.max.x - ex * 0.2, bb.max.z - ez * 0.2]]
+        let gap = null, missing = 0
+        for (const [x, z] of pts) {
+          const u = under(x, z, bb.min.y + 0.06, o)
+          if (!u) { missing++; continue }
+          const d = bb.min.y - u.y
+          if (d > 0.005 && d < 0.06) gap = Math.max(gap ?? 0, d)
+        }
+        const key = label(o) + '|' + (bb.min.y).toFixed(2)
+        if (gap !== null && gap >= 0.02 && missing === 0) floats.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], y: +bb.min.y.toFixed(3), gap: +gap.toFixed(3), where: label(o) })
+        else if (missing >= 2 && bb.min.y > 0.01 && bb.min.y < 0.3 && Math.min(ex, ez) >= 0.4 && ex * ez >= 1.2 && cz > -12 && Math.abs(cx) < 70) unsupported.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], missing, size: [+ex.toFixed(1), +ez.toFixed(1)], where: label(o) })
+      }
+      for (const o of meshes) {
+        if (isWater(o)) continue
+        if (o.isInstancedMesh) { const t = new M(), m = new M(); for (let i = 0; i < Math.min(o.count, 400); i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); visit(o, m) } }
+        else visit(o, o.matrixWorld)
+      }
+      return { cells: heights.size, voids, steps: steps.slice(0, 60), floats: [...floats.values()].sort((a, b) => b.gap - a.gap), unsupported: [...unsupported.values()] }
+    })
+    report.geometry = geo
+    console.error(`geometry: ${geo.cells} walkable cells, ${geo.voids.length} void, ${geo.steps.length} steps, ${geo.floats.length} floating, ${geo.unsupported.length} unsupported`)
+    for (const v of geo.voids.slice(0, 20)) console.error(`  VOID walkable (${v.x}, ${v.z}) ${v.why}`)
+    for (const s of geo.steps.slice(0, 15)) console.error(`  STEP at (${s.x}, ${s.z}) dy ${s.dy}`)
+    for (const f of geo.floats.slice(0, 30)) console.error(`  FLOAT at (${f.at}) y ${f.y} gap ${f.gap} ${f.where}`)
+    for (const u of geo.unsupported.slice(0, 30)) console.error(`  UNSUPPORTED at (${u.at}) ${u.size[0]}x${u.size[1]} missing ${u.missing}/5 ${u.where}`)
+    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
+    report.logic = report.logic ?? []
+    report.logicSummary.total += 1
+    // stacked parts (lamp heads, roof trim) hover by design: only ground-level floats (<0.3 m) fail the run
+    const groundFloats = geo.floats.filter((f) => f.y < 0.3)
+    const bad = geo.voids.length + groundFloats.length + geo.unsupported.length
+    if (bad) { report.logicSummary.failed += 1; report.logic.push({ name: 'geometry: ground support', ok: false, detail: `${geo.voids.length} void, ${groundFloats.length} ground-level floating, ${geo.unsupported.length} unsupported` }) }
   }
 
   if (args.collision) {

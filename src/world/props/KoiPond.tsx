@@ -6,7 +6,7 @@ import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { instanced, rng, xf } from '../scenery/util'
-import { Box } from './parts'
+import { Box, Collide } from './parts'
 
 const ROCKS = 16
 const KOI = [
@@ -22,13 +22,16 @@ export function KoiPond() {
   const rocks = useMemo(() => {
     const rand = rng(88)
     const rockMs: THREE.Matrix4[] = []
+    const blockers: { x: number; z: number; r: number }[] = []
     for (let i = 0; i < ROCKS; i++) {
       const a = (i / ROCKS) * Math.PI * 2 + rand() * 0.2
       const d = r + 0.1 + rand() * 0.25
       const s = 0.22 + rand() * 0.2
+      // rocks collide except at the two bridge landings (bridge runs along x)
+      if (Math.abs(Math.sin(a)) > 0.45) blockers.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, r: s * 1.1 })
       rockMs.push(xf(Math.cos(a) * d, s * 0.35, Math.sin(a) * d, { sx: s * 1.3, sy: s * 0.8, sz: s, ry: rand() * Math.PI }))
     }
-    return instanced(new THREE.IcosahedronGeometry(1, 0), pencil(P.stoneShade), rockMs)
+    return { mesh: instanced(new THREE.IcosahedronGeometry(1, 0), pencil(P.stoneShade), rockMs), blockers }
   }, [r])
   const iceGeo = useMemo(() => new THREE.CylinderGeometry(r, r, 0.08, 24), [r])
   const sheenGeo = useMemo(() => new THREE.CylinderGeometry(r - 0.25, r - 0.25, 0.01, 24), [r])
@@ -43,7 +46,7 @@ export function KoiPond() {
 
   useEffect(
     () => () => {
-      rocks.geometry.dispose()
+      rocks.mesh.geometry.dispose()
       iceGeo.dispose()
       sheenGeo.dispose()
       fishGeo.dispose()
@@ -128,7 +131,10 @@ export function KoiPond() {
           position={[0, 0.096, 0]}
         />
       ))}
-      <primitive object={rocks} />
+      <primitive object={rocks.mesh} />
+      {rocks.blockers.map((b, i) => (
+        <Collide key={i} x={x + b.x} z={z + b.z} r={b.r} />
+      ))}
       <mesh geometry={snowGeo} material={pencil(P.snow)} position={[-r + 0.15, 0.36, 0.4]} scale={0.35} />
 
       {/* arched bridge along x: stepped planks rising to the middle, red rails */}

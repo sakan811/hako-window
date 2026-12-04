@@ -1,3 +1,4 @@
+import { Raycaster } from 'three'
 import { LAYOUT } from './layout'
 import { findPath } from './nav'
 import { resolveMovement, useWorld } from './store'
@@ -14,6 +15,8 @@ export const debug = {
   frames: 0,
   /** The three.js scene, set by SceneProbe in App (dev only), for footprint audits. */
   scene: null as import('three').Scene | null,
+  /** three's Raycaster constructor, so audit scripts can probe the scene without importing three. */
+  Raycaster,
 }
 
 if (import.meta.env.DEV) {

@@ -129,7 +129,7 @@ export function ElizabethTower() {
         </group>
       ))}
 
-      <Collide x={x} z={z} r={2.4} />
+      <Collide x={x} z={z} r={2.6} />
     </group>
   )
 }

@@ -18,6 +18,7 @@ An isometric sim world in Three.js for strolling around as if you were inside a 
 - `pnpm dev`: dev server
 - `pnpm build`: typecheck (`tsc -b`) and production build
 - `pnpm exec tsc -b --noEmit`: typecheck only
+- `node .claude/skills/playtest/playtest.mjs --checks-only --geometry --collision --zfight`: scene-wide audits found by raycasting and bounding boxes (walkable void/water, floating or unsupported solids, ground steps, rail leaks, walkable solids, coplanar z-fight). Run after moving anything; fix reports rather than eyeballing.
 - `pnpm lint`: oxlint. The only expected warnings are fast-refresh warnings in `props/parts.tsx`.
 
 ## Layout

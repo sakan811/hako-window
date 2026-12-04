@@ -348,7 +348,7 @@ export const NPCS: readonly NpcDef[] = [
     ],
     outfit: { coat: P.coatGreen, hat: P.iron, scarf: P.red, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie' },
     // by the hearth, local (2.6, -1.6)
-    route: { kind: 'idle', x: -28.6, z: -6.8, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -28.4, z: -6.2, rotY: Math.PI / 4 },
     idle: 'look',
   },
 
@@ -363,7 +363,7 @@ export const NPCS: readonly NpcDef[] = [
     ],
     outfit: { coat: P.coatMustard, hat: P.pink, scarf: P.indigo, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
     // beside the magazine rack, local (2.6, 1.0)
-    route: { kind: 'idle', x: 35.6, z: 32.5, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 35.2, z: 32.9, rotY: Math.PI / 4 },
     idle: 'look',
   },
 
@@ -489,7 +489,7 @@ export const NPCS: readonly NpcDef[] = [
       'Eat it here or take a bag? The steamed buns are warm either way.',
     ],
     outfit: { coat: P.teal, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 31.7, z: 32.4, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 32.0, z: 32.4, rotY: Math.PI / 4 },
   },
   {
     id: 'izakaya-master',

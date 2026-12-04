@@ -26,7 +26,9 @@ void main() {
   vUv = uv;
   vec3 pos = position;
   float w = (sin(pos.x * 0.35 + uTime * 1.1) * 0.035 + cos(pos.y * 0.9 + uTime * 0.8) * 0.025) * uCalm;
-  pos.z += w;
+  // damp the swell towards both banks so the surface never bobs against the stone
+  float edge = smoothstep(0.0, 0.18, uv.y) * smoothstep(1.0, 0.82, uv.y);
+  pos.z += w * edge;
   vec4 wp = modelMatrix * vec4(pos, 1.0);
   vWorld = wp.xyz;
   vec4 mvPosition = viewMatrix * wp;
@@ -168,6 +170,7 @@ export function River() {
 
   const railGeo = useMemo(() => new THREE.BoxGeometry(SPAN, 0.05, 0.05), [])
   const wallGeo = useMemo(() => new THREE.BoxGeometry(SPAN, 1.4, 0.5), [])
+  const slopeGeo = useMemo(() => new THREE.PlaneGeometry(SPAN, 1.67, 1, 1), [])
   const copingGeo = useMemo(() => new THREE.BoxGeometry(SPAN + 0.2, 0.14, 0.72), [])
 
   const uniformsRef = useRef(waterMat.uniforms)
@@ -179,8 +182,9 @@ export function River() {
       railGeo.dispose()
       wallGeo.dispose()
       copingGeo.dispose()
+      slopeGeo.dispose()
     },
-    [waterGeo, waterMat, railGeo, wallGeo, copingGeo],
+    [waterGeo, waterMat, railGeo, wallGeo, copingGeo, slopeGeo],
   )
 
   useFrame(({ clock }) => {
@@ -197,6 +201,14 @@ export function River() {
       {/* Embankment wall, coping and railing */}
       <mesh geometry={wallGeo} material={pencil(P.stoneShade)} position={[0, -0.2, LAYOUT.embankmentZ - 0.2]} castShadow receiveShadow />
       <mesh geometry={copingGeo} material={pencil(P.stone)} position={[0, 0.57, LAYOUT.embankmentZ - 0.2]} castShadow />
+      {/* Far bank: the grass shelves down into the water instead of ending in a vertical cliff */}
+      <mesh
+        geometry={slopeGeo}
+        material={pencil(P.grassDark)}
+        rotation={[-Math.PI / 2 + Math.atan2(-WATER_Y + 0.02, 1.6), 0, 0]}
+        position={[0, WATER_Y / 2, z - width / 2 + 0.5 + 0.8]}
+        receiveShadow
+      />
       <primitive object={railing} />
       <mesh geometry={railGeo} material={pencil(P.iron)} position={[0, 1.3, embZ]} />
       <mesh geometry={railGeo} material={pencil(P.iron)} position={[0, 1.0, embZ]} />
