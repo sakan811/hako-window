@@ -3,6 +3,8 @@ import { useFrame } from '@react-three/fiber'
 import type { Group, Mesh } from 'three'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
+import { gust } from '../core/wind'
+import { motion } from '../core/motion'
 
 export type HatStyle = 'beanie' | 'bobble' | 'none' | 'santa'
 
@@ -15,10 +17,12 @@ export type Outfit = {
   hatStyle: HatStyle
 }
 
+export type CharacterEmote = 'wave' | 'dance' | 'sit' | 'sip' | 'pray' | 'warm' | 'pet' | 'ring'
+
 export type CharacterProps = Outfit & {
   walking: boolean
   scale?: number
-  emote?: 'wave' | 'dance' | 'sit' | null
+  emote?: CharacterEmote | null
   /** Freeze all animation (photo mode). */
   paused?: boolean
   /** Head turn relative to the body, radians; written by the parent each frame (read in useFrame, no re-render). */
@@ -38,21 +42,49 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
   const legR = useRef<Group>(null)
   const armL = useRef<Group>(null)
   const armR = useRef<Group>(null)
+  const pom = useRef<Mesh>(null)
+  const tailA = useRef<Mesh>(null)
+  const tailB = useRef<Mesh>(null)
+  const eyeL = useRef<Mesh>(null)
+  const eyeR = useRef<Mesh>(null)
   const amp = useRef(0)
   const phase = useRef(0)
   const wv = useRef(0)
   const dn = useRef(0)
   const st = useRef(0)
   const clock = useRef(0)
+  // weights for the work-pose emotes, eased like the others
+  const ex = useRef({ sip: 0, pray: 0, warm: 0, pet: 0, ring: 0, rub: 0, shiver: 0 })
+  const blinkAt = useRef(2.5)
+  const blinkT = useRef(-1)
+  const hopT = useRef(0)
+  const prevEmote = useRef<CharacterProps['emote']>(null)
+  const idleFor = useRef(0)
+  const seed = useRef(0)
 
   useFrame((_, delta) => {
     if (paused) return
+    if (seed.current === 0) {
+      seed.current = 1 + Math.random() * 100
+      blinkAt.current = 1 + Math.random() * 3
+    }
     const dt = Math.min(delta, 0.05)
     clock.current += dt
     const k = 1 - Math.exp(-8 * dt)
+    const calm = motion.reduced ? 0.3 : 1
     wv.current += ((emote === 'wave' ? 1 : 0) - wv.current) * k
     dn.current += ((emote === 'dance' ? 1 : 0) - dn.current) * k
     st.current += ((emote === 'sit' ? 1 : 0) - st.current) * k
+    const x = ex.current
+    x.sip += ((emote === 'sip' ? 1 : 0) - x.sip) * k
+    x.pray += ((emote === 'pray' ? 1 : 0) - x.pray) * k
+    x.warm += ((emote === 'warm' ? 1 : 0) - x.warm) * k
+    x.pet += ((emote === 'pet' ? 1 : 0) - x.pet) * k
+    x.ring += ((emote === 'ring' ? 1 : 0) - x.ring) * k
+    if (emote !== prevEmote.current) {
+      if (emote === 'wave' && !motion.reduced) hopT.current = 0.45
+      prevEmote.current = emote
+    }
     const ew = wv.current
     const ed = dn.current
     const es = st.current
@@ -63,9 +95,22 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
     const s = Math.sin(phase.current)
     const t = clock.current
     const idle = 1 - a
+    const pose = Math.min(1, ew + ed + es + x.sip + x.pray + x.warm + x.pet + x.ring)
+    const free = idle * (1 - pose)
+    const g = gust(t)
+
+    // idle in the cold: shiver in gusts, now and then rub hands together
+    idleFor.current = walking || emote ? 0 : idleFor.current + dt
+    const rubWant = idleFor.current > 5 && (idleFor.current - 5) % 16 < 3 ? 1 : 0
+    x.rub += (rubWant - x.rub) * k
+    x.shiver += ((g > 0.35 && free > 0.5 ? 1 : 0) - x.shiver) * k
+    const rub = x.rub * free
+    const shv = x.shiver * free * calm
 
     const dz = Math.sin(t * 6)
     const dx = Math.sin(t * 3)
+    const hp = x.pray + x.warm + rub
+    const sipPhase = Math.sin(t * 1.6) * 0.5 + 0.5
     if (legL.current) {
       legL.current.rotation.x = s * 0.6 * a * (1 - es) - 1.4 * es
       legL.current.rotation.z = -0.1 * es
@@ -74,23 +119,84 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
       legR.current.rotation.x = -s * 0.6 * a * (1 - es) - 1.4 * es
       legR.current.rotation.z = 0.1 * es
     }
+    const rubJig = Math.sin(t * 16) * 0.12 * rub
     if (armL.current) {
-      armL.current.rotation.x = -s * 0.7 * a + Math.sin(t * 1.4) * 0.05 * idle + dz * 0.5 * ed
-      armL.current.rotation.z = -(1.3 + dx * 0.5) * ed - 0.2 * es
+      armL.current.rotation.x =
+        -s * 0.7 * a + Math.sin(t * 1.4) * 0.05 * idle * (1 - hp) + dz * 0.5 * ed - 1.5 * x.pray - 1.35 * x.warm - 1.3 * rub + rubJig + Math.sin(t * 9) * 0.04 * x.warm
+      armL.current.rotation.z = -(1.3 + dx * 0.5) * ed - 0.2 * es + 0.35 * x.pray + 0.18 * x.warm + 0.3 * rub
     }
     if (armR.current) {
-      armR.current.rotation.x = s * 0.7 * a * (1 - ew) - Math.sin(t * 1.4) * 0.05 * idle * (1 - ew) - dz * 0.5 * ed
-      armR.current.rotation.z = (2.5 + Math.sin(t * 10) * 0.35) * ew + (1.3 - dx * 0.5) * ed + 0.2 * es
+      armR.current.rotation.x =
+        s * 0.7 * a * (1 - ew) - Math.sin(t * 1.4) * 0.05 * idle * (1 - ew) * (1 - hp) - dz * 0.5 * ed -
+        1.5 * x.pray - 1.35 * x.warm - 1.3 * rub - rubJig -
+        (2.3 + sipPhase * 0.15) * x.sip -
+        (0.9 + Math.sin(t * 5) * 0.25) * x.pet +
+        (Math.sin(t * 4.5) * 0.5 - 0.3) * x.ring
+      armR.current.rotation.z =
+        (2.5 + Math.sin(t * 10) * 0.35) * ew + (1.3 - dx * 0.5) * ed + 0.2 * es - 0.35 * x.pray - 0.18 * x.warm - 0.3 * rub - 0.25 * x.sip + 2.4 * x.ring
+    }
+    // hop on greeting, squash on landing
+    let hop = 0
+    let squash = 0
+    if (hopT.current > 0) {
+      hopT.current = Math.max(0, hopT.current - dt)
+      const pr = 1 - hopT.current / 0.45
+      hop = Math.sin(Math.PI * pr) * 0.16
+      squash = pr > 0.85 ? (pr - 0.85) / 0.15 : 0
     }
     if (bob.current) {
-      bob.current.position.y = Math.abs(s) * 0.03 * a + Math.abs(dz) * 0.08 * ed - 0.28 * es
-      bob.current.rotation.z = s * 0.025 * a + dx * 0.12 * ed
+      const step = 1 - Math.abs(s)
+      const land = 0.04 * a * step * step * step * step * calm + 0.06 * squash
+      bob.current.position.y = Math.abs(s) * 0.03 * a + Math.abs(dz) * 0.08 * ed - 0.28 * es + hop - land * 0.3
+      bob.current.scale.set(1 + land * 0.5, 1 - land, 1 + land * 0.5)
+      bob.current.rotation.z = s * 0.025 * a + dx * 0.12 * ed + Math.sin(t * 38 + seed.current) * 0.02 * shv
       bob.current.rotation.y = dx * 0.25 * ed
+      // lean into the walk (more into a gust), bow to pray, bend to pet
+      bob.current.rotation.x = (0.07 + 0.05 * g) * a * calm + 0.22 * x.pet + 0.12 * x.pray + 0.05 * x.sip + 0.05 * rub + Math.sin(t * 30) * 0.015 * shv
     }
-    if (head.current) head.current.rotation.y += ((lookRef?.current ?? 0) - head.current.rotation.y) * k
+    if (head.current) {
+      head.current.rotation.y += ((lookRef?.current ?? 0) - head.current.rotation.y) * k
+      // idle look-around and curious tilt
+      const n = seed.current
+      head.current.rotation.z = (Math.sin(t * 0.6 + n) * 0.07 + Math.sin(t * 1.3 + n * 2) * 0.03) * free * calm + Math.sin(t * 3) * 0.04 * x.pet
+      head.current.rotation.x = (Math.sin(t * 0.45 + n) * 0.04) * free * calm - 0.25 * x.pray - 0.12 * x.pet + 0.12 * x.sip * sipPhase + 0.05 * Math.sin(t * 2) * x.warm
+    }
     if (torso.current) {
       const breath = Math.sin(t * 2.2) * 0.012 * idle
       torso.current.scale.set(1 + breath * 0.5, 1 + breath, 1 + breath * 0.5)
+    }
+    // blink
+    if (eyeL.current && eyeR.current) {
+      let ey = 1
+      if (blinkT.current < 0) {
+        blinkAt.current -= dt
+        if (blinkAt.current <= 0) blinkT.current = 0
+      } else {
+        blinkT.current += dt
+        const b = blinkT.current / 0.16
+        ey = b >= 1 ? 1 : Math.max(0.1, Math.abs(b * 2 - 1))
+        if (b >= 1) {
+          blinkT.current = -1
+          blinkAt.current = 2 + Math.random() * 4
+        }
+      }
+      eyeL.current.scale.y = ey
+      eyeR.current.scale.y = ey
+    }
+    // bobble and scarf tails swing with walking and wind
+    const swing = (a * 0.5 + g * 0.6 + 0.08) * calm
+    if (pom.current) {
+      pom.current.position.x = Math.sin(t * 5 + seed.current) * 0.03 * swing - 0.03 * a * s
+      pom.current.position.z = -0.04 * (a * 0.8 + g) * calm - Math.abs(s) * 0.02 * a
+      pom.current.position.y = 0.5 + Math.sin(t * 7) * 0.008 * swing
+    }
+    if (tailA.current) {
+      tailA.current.rotation.x = -0.12 - (0.25 * a + 0.45 * g) * calm - Math.abs(s) * 0.15 * a * calm
+      tailA.current.rotation.z = Math.sin(t * 4 + 1) * 0.12 * swing
+    }
+    if (tailB.current) {
+      tailB.current.rotation.x = -0.2 - (0.3 * a + 0.5 * g) * calm - Math.abs(s) * 0.18 * a * calm
+      tailB.current.rotation.z = 0.12 + Math.sin(t * 4.6) * 0.15 * swing
     }
   })
 
@@ -108,10 +214,10 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
         <mesh castShadow position={[0, 0.86, 0]} rotation={[Math.PI / 2, 0, 0]} material={pencil(scarf)}>
           <torusGeometry args={[0.25, 0.075, 10, 22]} />
         </mesh>
-        <mesh castShadow position={[0.07, 0.66, 0.27]} rotation={[-0.12, 0, 0]} material={pencil(scarf)}>
+        <mesh ref={tailA} castShadow position={[0.07, 0.66, 0.27]} rotation={[-0.12, 0, 0]} material={pencil(scarf)}>
           <capsuleGeometry args={[0.07, 0.26, 4, 8]} />
         </mesh>
-        <mesh castShadow position={[-0.03, 0.7, 0.28]} rotation={[-0.2, 0, 0.12]} material={pencil(scarf)}>
+        <mesh ref={tailB} castShadow position={[-0.03, 0.7, 0.28]} rotation={[-0.2, 0, 0.12]} material={pencil(scarf)}>
           <capsuleGeometry args={[0.06, 0.18, 4, 8]} />
         </mesh>
 
@@ -159,10 +265,10 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
           <mesh position={[0, 0.01, 0]} material={pencil(hair)}>
             <sphereGeometry args={[0.292, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
           </mesh>
-          <mesh position={[-0.1, 0.02, 0.255]} material={pencil(P.iron)}>
+          <mesh ref={eyeL} position={[-0.1, 0.02, 0.255]} material={pencil(P.iron)}>
             <sphereGeometry args={[0.038, 8, 6]} />
           </mesh>
-          <mesh position={[0.1, 0.02, 0.255]} material={pencil(P.iron)}>
+          <mesh ref={eyeR} position={[0.1, 0.02, 0.255]} material={pencil(P.iron)}>
             <sphereGeometry args={[0.038, 8, 6]} />
           </mesh>
           <mesh position={[-0.16, -0.05, 0.215]} scale={[1, 0.7, 0.5]} material={pencil(P.pink)}>
@@ -187,7 +293,7 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
             </group>
           )}
           {hatStyle === 'bobble' && (
-            <mesh castShadow position={[0, 0.5, 0]} material={pencil(P.snow)}>
+            <mesh ref={pom} castShadow position={[0, 0.5, 0]} material={pencil(P.snow)}>
               <sphereGeometry args={[0.1, 10, 8]} />
             </mesh>
           )}

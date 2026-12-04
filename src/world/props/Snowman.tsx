@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
+import { Sway } from './Motion'
 import { Box, Collide, Cyl, Dots } from './parts'
 import type { V3 } from './parts'
 
@@ -42,7 +43,9 @@ export function SnowmanFigure({ x, z, s = 1, scarf = P.red, hat = 'top', r }: Sn
         <Dots points={BUTTONS} material={pencil(P.iron)} radius={0.04} />
         <mesh geometry={NOSE_GEO} material={pencil(P.carrot)} position={[0, 1.76, 0.36]} rotation={[Math.PI / 2, 0, 0]} castShadow />
         <Cyl r={0.33} h={0.09} pos={[0, 1.5, 0]} color={scarf} seg={14} />
-        <Box size={[0.12, 0.34, 0.06]} pos={[0.22, 1.36, 0.28]} color={scarf} />
+        <Sway pivot={[0.22, 1.52, 0.28]} rx={0.12} rz={0.1} gustRx={0.7} gustRz={0.5} speed={2.1} phase={x}>
+          <Box size={[0.12, 0.34, 0.06]} pos={[0.22, 1.36, 0.28]} color={scarf} />
+        </Sway>
         {hat === 'top' && (
           <>
             <Cyl r={0.27} h={0.04} pos={[0, 2.02, 0]} color={P.iron} seg={12} />
@@ -52,7 +55,9 @@ export function SnowmanFigure({ x, z, s = 1, scarf = P.red, hat = 'top', r }: Sn
         {hat === 'bobble' && (
           <>
             <Cyl r={0.3} h={0.16} pos={[0, 1.9, 0]} color={P.red} seg={14} />
-            <Dots points={POMPOM} material={pencil(P.cream)} radius={0.09} />
+            <Sway pivot={[0, 2.0, 0]} rx={0.02} rz={0.02} gustRx={0.3} gustRz={0.3} speed={2.4} phase={x + 1}>
+              <Dots points={POMPOM} material={pencil(P.cream)} radius={0.09} />
+            </Sway>
           </>
         )}
         <Box size={[0.7, 0.04, 0.04]} pos={[-0.52, 1.3, 0]} rot={[0, 0, 0.5]} color={P.woodDark} />

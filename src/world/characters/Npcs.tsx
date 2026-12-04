@@ -9,13 +9,15 @@ import { glow } from '../core/materials'
 import { resolveMovement, useWorld } from '../core/store'
 import { newFollower, steerTarget, type Follower } from '../core/nav'
 import { useCollider } from '../core/useCollider'
-import { Character } from './Character'
+import { Character, type CharacterEmote } from './Character'
 import { lerpAngle } from './angle'
 import { marketPhase } from '../core/phase'
 import { BARK_GLYPHS, setGlyph, useBubbleMaterial } from './Bubble'
 import { NPCS, type NpcDef, type NpcRoute, type Point } from './npcData'
 import { npcPoses } from './npcPoses'
-import { occupied, pickActivity, type Activity } from '../interact/activities'
+import { occupied, pickActivity, type Activity, type ActivityKind } from '../interact/activities'
+
+const DOING_EMOTE: Partial<Record<ActivityKind, CharacterEmote>> = { wave: 'wave', play: 'dance', sip: 'sip', wish: 'pray', warm: 'warm', pet: 'pet', ring: 'ring' }
 
 const NEAR_DIST = 2.2
 const FACE_DIST = 3.5
@@ -150,8 +152,8 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const act = useRef<{ spot: Activity; stage: 'go' | 'do'; until: number; faceYaw: number } | null>(null)
   const nextOuting = useRef(0)
   const seatY = useRef(0)
-  const [doing, setDoing] = useState<'sit' | 'wave' | 'dance' | null>(null)
-  const doingRef = useRef<'sit' | 'wave' | 'dance' | null>(null)
+  const [doing, setDoing] = useState<CharacterEmote | null>(null)
+  const doingRef = useRef<CharacterEmote | null>(null)
 
   useFrame(({ clock: three }, delta) => {
     const w = useWorld.getState()
@@ -233,7 +235,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       }
     }
     const doNow = act.current?.stage === 'do' ? act.current : null
-    const wantDoing = doNow ? (doNow.spot.seat ? 'sit' : doNow.spot.kind === 'wave' ? 'wave' : doNow.spot.kind === 'play' ? 'dance' : null) : null
+    const wantDoing: CharacterEmote | null = doNow ? (doNow.spot.seat ? 'sit' : (DOING_EMOTE[doNow.spot.kind] ?? null)) : null
     if (doingRef.current !== wantDoing) {
       doingRef.current = wantDoing
       setDoing(wantDoing)

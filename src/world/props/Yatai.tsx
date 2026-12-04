@@ -1,3 +1,4 @@
+import { Sway } from './Motion'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
@@ -41,10 +42,10 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
 
       {/* indigo noren curtain: four panels with a pale mark */}
       {NOREN_X.map((nx, i) => (
-        <group key={nx}>
+        <Sway key={nx} pivot={[nx, 2.26, 1.12]} rx={0.05} gustRx={0.3} speed={1.7} phase={i * 0.8}>
           <Box size={[0.66, 0.56, 0.03]} pos={[nx, 1.98, 1.12]} color={NOREN_COLORS[i] ?? P.indigo} />
           <Box size={[0.16, 0.16, 0.035]} pos={[nx, 2.0, 1.14]} color={P.cream} />
-        </group>
+        </Sway>
       ))}
 
       {/* counter */}
@@ -55,8 +56,12 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       <Goods kind={kind} />
 
       {/* lanterns at the front corners, banner pole at the right */}
-      <Chochin pos={[-1.2, 1.85, 1.12]} />
-      <Chochin pos={[1.2, 1.85, 1.12]} />
+      <Sway pivot={[-1.2, 2.05, 1.12]} rx={0.04} rz={0.05} gustRx={0.1} gustRz={0.14} speed={1.2} phase={0.5}>
+        <Chochin pos={[-1.2, 1.85, 1.12]} />
+      </Sway>
+      <Sway pivot={[1.2, 2.05, 1.12]} rx={0.04} rz={0.05} gustRx={0.1} gustRz={0.14} speed={1.2} phase={2.4}>
+        <Chochin pos={[1.2, 1.85, 1.12]} />
+      </Sway>
       <Cyl r={0.025} h={2.6} pos={[1.55, 1.4, 1.0]} color={P.woodDark} seg={5} />
       <Box size={[0.04, 1.5, 0.36]} pos={[1.55, 1.85, 1.2]} color={kind === 'oden' || kind === 'yakitori' ? P.red : P.indigo} />
       <Box size={[0.05, 0.9, 0.2]} pos={[1.55, 1.9, 1.2]} color={P.cream} />

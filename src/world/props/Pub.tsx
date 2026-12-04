@@ -1,3 +1,4 @@
+import { Sway } from './Motion'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
@@ -112,11 +113,13 @@ export function Pub() {
         <Dots points={HOLLY_BERRIES} material={pencil(P.red)} radius={0.06} />
         <Cyl r={0.34} h={0.05} pos={[0, 2.6, D / 2 + 0.2]} rot={[Math.PI / 2, 0, 0]} color={P.pine} seg={14} />
         <Box size={[0.07, 0.07, 1.0]} pos={[W / 2 - 0.5, 2.75, D / 2 + 0.55]} color={P.iron} />
-        <Box size={[0.025, 0.3, 0.025]} pos={[W / 2 - 0.5, 2.55, D / 2 + 0.2]} color={P.iron} />
-        <Box size={[0.025, 0.3, 0.025]} pos={[W / 2 - 0.5, 2.55, D / 2 + 0.9]} color={P.iron} />
-        <Box size={[0.06, 0.8, 0.9]} pos={[W / 2 - 0.5, 2.1, D / 2 + 0.55]} color={P.woodDark} />
-        <Box size={[0.08, 0.6, 0.7]} pos={[W / 2 - 0.5, 2.1, D / 2 + 0.55]} color={P.pine} />
-        <Cyl r={0.2} h={0.1} pos={[W / 2 - 0.5, 2.1, D / 2 + 0.55]} rot={[0, 0, Math.PI / 2]} color={P.gold} lit={1.4} seg={12} />
+        <Sway pivot={[W / 2 - 0.5, 2.7, D / 2 + 0.55]} rx={0.04} gustRx={0.16} speed={1.3} phase={1}>
+          <Box size={[0.025, 0.3, 0.025]} pos={[W / 2 - 0.5, 2.55, D / 2 + 0.2]} color={P.iron} />
+          <Box size={[0.025, 0.3, 0.025]} pos={[W / 2 - 0.5, 2.55, D / 2 + 0.9]} color={P.iron} />
+          <Box size={[0.06, 0.8, 0.9]} pos={[W / 2 - 0.5, 2.1, D / 2 + 0.55]} color={P.woodDark} />
+          <Box size={[0.08, 0.6, 0.7]} pos={[W / 2 - 0.5, 2.1, D / 2 + 0.55]} color={P.pine} />
+          <Cyl r={0.2} h={0.1} pos={[W / 2 - 0.5, 2.1, D / 2 + 0.55]} rot={[0, 0, Math.PI / 2]} color={P.gold} lit={1.4} seg={12} />
+        </Sway>
 
         {/* barrel tables by the door */}
         {[3.4, -3.4].map((bx) => (
