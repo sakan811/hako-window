@@ -347,7 +347,7 @@ export const NPCS: readonly NpcDef[] = [
   // ---------------- west: the pub (interior, centre -27, -4.2, rotated: world = (x + lz, z - lx)) ----------------
   {
     id: 'pub-regular',
-    name: 'Alf',
+    name: 'Stan',
     lines: [
       'That is my stool, mate. Fine, borrow it. Everyone gets one carol and a half.',
       'The best seat is by the hearth, but Marge says I talk too much and moves me.',
@@ -452,7 +452,7 @@ export const NPCS: readonly NpcDef[] = [
   },
   {
     id: 'cocoa-guest',
-    name: 'Mio',
+    name: 'Aoi',
     lines: [
       'I came for one cup of amazake. This is my third. Do not tell Bram.',
       'From this barrel table you can watch the steam drift toward the koi pond.',
