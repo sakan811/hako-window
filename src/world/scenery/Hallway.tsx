@@ -53,7 +53,7 @@ export function Hallway() {
           if (pz <= WALL_START + 0.01 || pz >= maxZ - 0.01) continue
           pierMs.push(xf(x, PIER_H / 2, pz))
           pierCapMs.push(xf(x, PIER_H + 0.04, pz))
-          lanternMs.push(xf(x, PIER_H + 0.27, pz))
+          lanternMs.push(xf(x, PIER_H + 0.25, pz))
         }
       }
     }
@@ -64,7 +64,7 @@ export function Hallway() {
     const plazaZ1 = LAYOUT.bigTree.z + LAYOUT.plazaRadius + 0.3
     for (let z = minZ + 1; z < maxZ; z += 3) {
       if (z > plazaZ0 && z < plazaZ1) continue
-      bandMs.push(xf(0, 0.04, z))
+      bandMs.push(xf(0, 0.028, z))
     }
 
     return {

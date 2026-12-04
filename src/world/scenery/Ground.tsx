@@ -73,7 +73,7 @@ const PATHS: Seg[] = [
 const FLOWERBEDS = LAYOUT.flowerbeds
 
 // Walkable bounds and grass: the grass plane covers the whole map plus a margin.
-const GRASS = { minX: -45, maxX: 45, minZ: -12, maxZ: 46 }
+const GRASS = { minX: -53, maxX: 45, minZ: -12, maxZ: 46 }
 const FAR_BANK_WIDTH = 130
 
 const FLOWER_COLS = [P.pink, P.red, P.cream, P.gold, P.purple]
@@ -115,7 +115,7 @@ const SOLID_DISCS = [
 /** True where decorative ground (snow, grass tufts) should be kept off. */
 function blocked(x: number, z: number): boolean {
   if (Math.hypot(x - PLAZA.x, z - PLAZA.z) < PLAZA.r + 0.4) return true
-  if (PATHS.some((s) => distToSeg(x, z, s) < s.w / 2 + 0.4)) return true
+  if (PATHS.some((s) => distToSeg(x, z, s) < s.w / 2 + 1.2)) return true
   if (FLOWERBEDS.some((b) => Math.hypot(x - b.x, z - b.z) < 1.4)) return true
   if (Math.abs(x - RINK.x) < RINK.width / 2 + 0.6 && Math.abs(z - RINK.z) < RINK.depth / 2 + 0.6) return true
   return SOLID_DISCS.some((d) => Math.hypot(x - d.x, z - d.z) < d.r)
@@ -159,7 +159,7 @@ function Pebbles() {
     for (let i = 0; i < 28; i++) {
       const a = (i / 28) * Math.PI * 2
       plazaMs.push(
-        xf(PLAZA.x + Math.cos(a) * (PLAZA.r - 0.55), 0.065, PLAZA.z + Math.sin(a) * (PLAZA.r - 0.55), {
+        xf(PLAZA.x + Math.cos(a) * (PLAZA.r - 0.55), 0.06, PLAZA.z + Math.sin(a) * (PLAZA.r - 0.55), {
           ry: Math.atan2(-Math.cos(a), -Math.sin(a)),
         }),
       )
@@ -185,7 +185,7 @@ function Pebbles() {
       const n = Math.round(Math.hypot(bx - ax, bz - az) / 0.4)
       for (let k = 0; k < n; k++) {
         const t = k / n
-        rinkMs.push(xf(RINK.x + ax + (bx - ax) * t, 0.06, RINK.z + az + (bz - az) * t, { ry: r() * Math.PI }))
+        rinkMs.push(xf(RINK.x + ax + (bx - ax) * t, 0.02, RINK.z + az + (bz - az) * t, { ry: r() * Math.PI }))
       }
     }
     return {
