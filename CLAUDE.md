@@ -53,6 +53,7 @@ src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (B
 src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips, a sparse generative music box that ducks during dialogue); started on first key/click, M mutes
 src/world/fx/               also Footprints (fading prints in the snow), AmbientAudio (starts audio, mixes by position)
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial; flakes swirl away from the player)
+src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area the player stands in
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by click-to-move and NPC routes
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
 src/world/core/motion.ts    motion.reduced mirrors prefers-reduced-motion (calms gusts and snow); App pauses the frameloop while the tab is hidden

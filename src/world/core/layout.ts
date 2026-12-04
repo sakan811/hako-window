@@ -267,5 +267,34 @@ export const LAYOUT = {
     { x: 38.9, z: 14 },
     { x: 39.0, z: 1.5 },
   ],
+  /**
+   * Named areas for the HUD title. Rectangles in world x/z; the FIRST match wins, so list small areas
+   * before the big ones around them. Anything left over falls back to its strip (see core/regions.ts).
+   */
+  regions: [
+    // centre: hallway (|x| < 5); the glass hall comes first because it is wider than the hallway
+    { id: 'market-hall', name: 'Glass Market Hall', strip: 'Hallway', minX: -7, maxX: 7, minZ: 33, maxZ: 42 },
+    { id: 'tree-plaza', name: 'Grand Tree Plaza', strip: 'Hallway', minX: -5, maxX: 5, minZ: -12, maxZ: 2.5 },
+    { id: 'statue-walk', name: 'Statue Walk', strip: 'Hallway', minX: -5, maxX: 5, minZ: 2.5, maxZ: 13.5 },
+    { id: 'light-avenue', name: 'Light Tree Avenue', strip: 'Hallway', minX: -5, maxX: 5, minZ: 13.5, maxZ: 27 },
+    { id: 'hall-plaza', name: 'Market Hall Plaza', strip: 'Hallway', minX: -5, maxX: 5, minZ: 27, maxZ: 33 },
+    // west: London
+    { id: 'clock-tower', name: 'Elizabeth Tower Corner', strip: 'London', minX: -41, maxX: -29, minZ: -12, maxZ: 0 },
+    { id: 'westminster-street', name: 'Westminster Street', strip: 'London', minX: -29, maxX: -5, minZ: -12, maxZ: 0 },
+    { id: 'carousel-green', name: 'Carousel Green', strip: 'London', minX: -41, maxX: -29, minZ: 0, maxZ: 7.5 },
+    { id: 'london-eye', name: 'London Eye Square', strip: 'London', minX: -29, maxX: -5, minZ: 0, maxZ: 7.5 },
+    { id: 'ice-rink', name: 'Skating Rink', strip: 'London', minX: -41, maxX: -5, minZ: 7.5, maxZ: 17.5 },
+    { id: 'chalet-street', name: 'Winter Wonderland Chalets', strip: 'London', minX: -41, maxX: -5, minZ: 17.5, maxZ: 27.5 },
+    { id: 'carol-green', name: 'Carol Green', strip: 'London', minX: -41, maxX: -5, minZ: 27.5, maxZ: 42 },
+    // east: Tokyo
+    { id: 'kaminarimon', name: 'Kaminarimon Gate', strip: 'Tokyo', minX: 5, maxX: 13.5, minZ: -12, maxZ: 0.5 },
+    { id: 'nakamise', name: 'Nakamise Street', strip: 'Tokyo', minX: 13.5, maxX: 31, minZ: -12, maxZ: 0.5 },
+    { id: 'shrine', name: 'Shrine Grounds', strip: 'Tokyo', minX: 31, maxX: 41, minZ: -12, maxZ: 0.5 },
+    { id: 'star-flyer', name: 'Star Flyer Green', strip: 'Tokyo', minX: 31, maxX: 41, minZ: 0.5, maxZ: 16.5 },
+    { id: 'koi-pond', name: 'Koi Pond & Cocoa Hut', strip: 'Tokyo', minX: 5, maxX: 31, minZ: 0.5, maxZ: 8.2 },
+    { id: 'illumination', name: 'Illumination Tunnel', strip: 'Tokyo', minX: 5, maxX: 31, minZ: 8.2, maxZ: 13.5 },
+    { id: 'izakaya-alley', name: 'Izakaya Alley', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 13.5, maxZ: 28 },
+    { id: 'konbini-plaza', name: 'Konbini Plaza', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 28, maxZ: 42 },
+  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'London' | 'Tokyo'; minX: number; maxX: number; minZ: number; maxZ: number }>,
   playerSpawn: { x: 0, z: 10 },
 } as const
