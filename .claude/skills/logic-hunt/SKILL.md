@@ -10,7 +10,7 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
    node .claude/skills/playtest/playtest.mjs --logic --no-shots --out <scratchpad>/lh-N 2>&1 | grep -E "PASS|FAIL|logic:"
    ```
    It exits non-zero when anything fails. It covers: colliders push a point out, WORLD bounds clamp, NPC spots/waypoints (duplicate ids, river, off-world, on colliders, reachable from spawn), every interactable (prompt shows, E responds, benches seat and stand up), every idle NPC (prompt, dialogue opens with the right speaker, all lines and questions play through, dialogue closes), emotes 1/2/3, photo P, street view V, mute M, click-to-move, and the river edge. Any new console error during a test fails that test.
-2. **In parallel, read-only Haiku agents** (they must not start the dev server):
+2. **In parallel, read-only Haiku agents** (`model: "haiku"`; never Opus) (they must not start the dev server):
    - `bug-hunter`: "Hunt bugs in src/, focused on the latest commit then the rest. Report path:line with a concrete failure scenario."
    - `placement-auditor`: "Audit placement; resolve anonymous collider overlaps to props; report real defects only."
    - `npc-auditor` when `npcData.ts` changed.
