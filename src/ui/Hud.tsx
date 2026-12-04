@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
 import { useWorld } from '../world/core/store'
+import { regionAt } from '../world/core/regions'
 import { AUTO_MAX_DPR, RESOLUTION_STEPS, useSettings } from '../world/core/settings'
 import { typing } from '../world/core/input'
 import { Joystick } from './Joystick'
@@ -150,6 +151,9 @@ export function Hud() {
   const muted = useWorld((s) => s.muted)
   const setMuted = useWorld((s) => s.setMuted)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  // selector returns a primitive key, so the HUD re-renders only when the player crosses into another area
+  const regionKey = useWorld((s) => regionAt(s.player.x, s.player.z).id)
+  const region = regionAt(useWorld.getState().player.x, useWorld.getState().player.z)
 
   return (
     <div className={photo ? 'hud is-photo' : 'hud'}>
@@ -187,7 +191,8 @@ export function Hud() {
       </div>
       {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
       <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
-        <h1>Winter Market</h1>
+        <span className="hud-region-sub">Winter Market · {region.strip}</span>
+        <h1 key={regionKey}>{region.name}</h1>
         <p>
           {pov
             ? 'Street View · drag or Q/R to look · WASD to walk · scroll to zoom · V / Esc to exit · H hides/shows this'
