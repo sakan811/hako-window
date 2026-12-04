@@ -478,13 +478,14 @@ try {
     console.error(`geometry: ${geo.cells} walkable cells, ${geo.voids.length} void, ${geo.steps.length} steps, ${geo.floats.length} floating, ${geo.unsupported.length} unsupported`)
     for (const v of geo.voids.slice(0, 20)) console.error(`  VOID walkable (${v.x}, ${v.z}) ${v.why}`)
     for (const s of geo.steps.slice(0, 15)) console.error(`  STEP at (${s.x}, ${s.z}) dy ${s.dy}`)
+    for (const f of geo.floats.filter((f) => f.y < 0.3 && f.gap >= 0.05)) console.error(`  GROUND-FLOAT at (${f.at}) y ${f.y} gap ${f.gap} ${f.where}`)
     for (const f of geo.floats.slice(0, 30)) console.error(`  FLOAT at (${f.at}) y ${f.y} gap ${f.gap} ${f.where}`)
     for (const u of geo.unsupported.slice(0, 30)) console.error(`  UNSUPPORTED at (${u.at}) ${u.size[0]}x${u.size[1]} missing ${u.missing}/5 ${u.where}`)
     report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
     report.logic = report.logic ?? []
     report.logicSummary.total += 1
-    // stacked parts (lamp heads, roof trim) hover by design: only ground-level floats (<0.3 m) fail the run
-    const groundFloats = geo.floats.filter((f) => f.y < 0.3)
+    // stacked parts (lamp heads, roof trim) hover by design: only ground-level floats (<0.3 m, gap >= 5 cm) fail the run; 2-5 cm gaps are objects resting on decals
+    const groundFloats = geo.floats.filter((f) => f.y < 0.3 && f.gap >= 0.05)
     const bad = geo.voids.length + groundFloats.length + geo.unsupported.length
     if (bad) { report.logicSummary.failed += 1; report.logic.push({ name: 'geometry: ground support', ok: false, detail: `${geo.voids.length} void, ${groundFloats.length} ground-level floating, ${geo.unsupported.length} unsupported` }) }
   }

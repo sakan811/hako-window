@@ -221,7 +221,7 @@ function Fireplace() {
       {/* firebox back and glowing embers */}
       <Box size={[1.2, 0.9, 0.08]} pos={[2.5, 0.55, -3.76]} color={P.nightDeep} />
       <Box size={[1.1, 0.06, 0.45]} pos={[2.5, 0.12, -3.52]} color={P.ember} lit={2.2} />
-      <Cyl r={0.06} h={0.95} pos={[2.5, 0.2, -3.62]} rot={[0, 0, Math.PI / 2]} color={P.woodDark} />
+      <Cyl r={0.06} h={0.95} pos={[2.5, 0.16, -3.62]} rot={[0, 0, Math.PI / 2]} color={P.woodDark} />
       <Cyl r={0.055} h={0.8} pos={[2.5, 0.19, -3.42]} rot={[0.1, 0.5, Math.PI / 2]} color={P.cocoa} />
       {flameDefs.map((f, i) => (
         <mesh
