@@ -10,6 +10,16 @@ import { quality } from '../core/quality'
 const DEPTH = -250
 const N_STARS = 260
 
+// seeded so the star field is stable and render stays pure
+function mulberry(a: number) {
+  return () => {
+    a = (a + 0x6d2b79f5) | 0
+    let t = Math.imul(a ^ (a >>> 15), 1 | a)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
 const starVert = /* glsl */ `
   attribute float aSize;
   attribute float aPhase;
@@ -75,22 +85,25 @@ export function Sky() {
   const st = useRef({ next: 8, age: -1, x: 0, y: 0, dx: 0, dy: 0 })
 
   const starGeo = useMemo(() => {
+    const rnd = mulberry(7)
     const g = new THREE.BufferGeometry()
     const pos = new Float32Array(N_STARS * 3)
     const size = new Float32Array(N_STARS)
     const ph = new Float32Array(N_STARS)
     for (let i = 0; i < N_STARS; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 170
-      pos[i * 3 + 1] = (Math.random() - 0.3) * 80
+      pos[i * 3] = (rnd() - 0.5) * 170
+      pos[i * 3 + 1] = (rnd() - 0.3) * 80
       pos[i * 3 + 2] = DEPTH
-      size[i] = 2 + Math.random() * 3.5
-      ph[i] = Math.random()
+      size[i] = 2 + rnd() * 3.5
+      ph[i] = rnd()
     }
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
     g.setAttribute('aSize', new THREE.BufferAttribute(size, 1))
     g.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1))
     return g
   }, [])
+  const starRef = useRef<THREE.ShaderMaterial>(null)
+  const auroraRef = useRef<THREE.ShaderMaterial>(null)
   const starMat = useMemo(
     () =>
       new THREE.ShaderMaterial({
@@ -119,7 +132,7 @@ export function Sky() {
       }),
     [],
   )
-  const tex = useMemo(haloTex, [])
+  const tex = useMemo(() => haloTex(), [])
   const haloMat = useMemo(
     () => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(P.coolLight).multiplyScalar(0.9), transparent: true, opacity: 0.35, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending }),
     [tex],
@@ -145,9 +158,13 @@ export function Sky() {
     g.position.copy(camera.position)
     g.quaternion.copy(camera.quaternion)
     const t = clock.elapsedTime
-    starMat.uniforms.uTime!.value = t
-    starMat.uniforms.uCalm!.value = motion.reduced ? 0 : 1
-    auroraMat.uniforms.uTime!.value = motion.reduced ? 0 : t
+    const sm = starRef.current
+    const am = auroraRef.current
+    if (sm) {
+      sm.uniforms.uTime!.value = t
+      sm.uniforms.uCalm!.value = motion.reduced ? 0 : 1
+    }
+    if (am) am.uniforms.uTime!.value = motion.reduced ? 0 : t
     // shooting star: one every ~25-60 s, a quick streak that fades
     const sh = shoot.current
     const s = st.current
@@ -180,10 +197,12 @@ export function Sky() {
 
   return (
     <group ref={root} renderOrder={-10}>
-      <points geometry={starGeo} material={starMat} frustumCulled={false} />
+      <points geometry={starGeo} frustumCulled={false}>
+        <primitive object={starMat} ref={starRef} attach="material" />
+      </points>
       <mesh position={[0, 24, DEPTH - 1]} frustumCulled={false}>
         <planeGeometry args={[190, 46]} />
-        <primitive object={auroraMat} attach="material" />
+        <primitive object={auroraMat} ref={auroraRef} attach="material" />
       </mesh>
       <mesh position={[-30, 18, DEPTH + 0.5]} frustumCulled={false} material={haloMat}>
         <planeGeometry args={[24, 24]} />
