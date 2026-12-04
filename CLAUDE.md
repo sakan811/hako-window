@@ -61,6 +61,10 @@ src/world/core/settings.ts  useSettings: master volume + render scale (auto | 1.
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
+src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
+src/world/props/Motion.tsx  <Sway>: pivoted wind/idle swing for signs, noren, lanterns (reads gust(t), honours motion.reduced)
+src/world/fx/Sky.tsx, SkyLanterns.tsx, PlayerFx.tsx   stars + aurora + moon + shooting stars (camera-attached), rising sky lanterns, run kick-up and dance sparkles
+src/world/interact/bursts.ts  spawn({kind: heart|steam|note|sparkle|snow|ripple|ember}); drained by Interactables' Effects pool
 src/world/fx/Breath.tsx     breath puffs; App.tsx PerformanceMonitor scales dpr and MSAA
 src/world/interact/         activities.ts: ACTIVITIES, the one table of things to do (bells, benches, reindeer, cocoa, fires, tables...); Interactables registers each as an E prompt and NPCs
                             with `hobbies` (npcData.ts, wanderers only) walk to free ones, do them for a while and carry on. Add a new activity there, not in Interactables.
