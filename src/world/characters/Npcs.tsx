@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
 import { BoxGeometry, CircleGeometry } from 'three'
@@ -27,7 +27,7 @@ const GREET_COOLDOWN = 90
 const HEAD_DIST = 6
 
 /** Live NPC positions, keyed by id, written by each Speaker every frame. */
-type Registry = Map<string, Point>
+type Registry = Record<string, Point>
 
 // the "!" prompt bubble: shared geometry and cached materials instead of fresh ones per NPC
 const BUBBLE_DISC = new CircleGeometry(0.2, 20)
@@ -36,7 +36,14 @@ const BUBBLE_DOT = new CircleGeometry(0.04, 12)
 const CREAM = glow(P.cream, 1)
 const RED = glow(P.redDeep, 1)
 
+/** Plain-object registry write (kept out of component scope; plain objects iterate without per-frame allocation). */
+function publish(registry: Registry, id: string, p: Point) {
+  registry[id] = p
+}
+
 const SEP_DIST = 1.1
+/** dev only: unreachable waypoints already reported (npc id + waypoint), so the warning is not repeated per frame */
+const warnedUnreachable = new Set<string>()
 type StepOut = { moving: boolean; yaw: number }
 
 /**
@@ -54,10 +61,21 @@ function walkStep(
   registry: Registry,
   selfId: string,
   out: StepOut,
+  wpIdx: number | string,
 ): boolean {
   out.moving = false
   const wp = steerTarget(f, p.x, p.z, tx, tz, 0.08)
-  if (!wp) return true
+  if (!wp) {
+    // an empty path far from the goal means unreachable (not arrived); keep treating it as done but make it visible in dev
+    if (import.meta.env.DEV && f.path.length === 0 && Math.hypot(tx - p.x, tz - p.z) > 0.5) {
+      const key = `${selfId}#${wpIdx}`
+      if (!warnedUnreachable.has(key)) {
+        warnedUnreachable.add(key)
+        console.warn(`[npc] ${selfId}: waypoint ${wpIdx} (${tx}, ${tz}) is unreachable from (${p.x.toFixed(1)}, ${p.z.toFixed(1)})`)
+      }
+    }
+    return true
+  }
   const ex = wp.x - p.x
   const ez = wp.z - p.z
   const dist = Math.hypot(ex, ez)
@@ -65,8 +83,9 @@ function walkStep(
   const step = Math.min(dist, speed * dt)
   let vx = (ex / dist) * step
   let vz = (ez / dist) * step
-  for (const [id, q] of registry) {
+  for (const id in registry) {
     if (id === selfId) continue
+    const q = registry[id] as Point
     const dx = p.x - q.x
     const dz = p.z - q.z
     const d2 = dx * dx + dz * dz
@@ -153,6 +172,16 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const nextOuting = useRef(0)
   const seatY = useRef(0)
   const [doing, setDoing] = useState<CharacterEmote | null>(null)
+  // scheduled NPCs only block the player while they stand still at an idle spot
+  const colliderId = useId()
+  const hasCollider = useRef(false)
+  useEffect(
+    () => () => {
+      if (hasCollider.current) useWorld.getState().removeCollider(colliderId)
+      hasCollider.current = false
+    },
+    [colliderId],
+  )
   const doingRef = useRef<CharacterEmote | null>(null)
 
   useFrame(({ clock: three }, delta) => {
@@ -203,7 +232,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       nextOuting.current = now + 25 + Math.random() * 35
     } else if (cur && !near && !talking && !greeting && cur.stage === 'go') {
       const s0 = cur.spot
-      const arrived = walkStep(p, follower.current, stall, s0.x, s0.z, 0.95, dt, registry, def.id, sr) || Math.hypot(p.x - s0.x, p.z - s0.z) < 0.7
+      const arrived = walkStep(p, follower.current, stall, s0.x, s0.z, 0.95, dt, registry, def.id, sr, `hobby:${s0.id}`) || Math.hypot(p.x - s0.x, p.z - s0.z) < 0.7
       if (arrived && Math.hypot(p.x - s0.x, p.z - s0.z) > 1.5) {
         // walkStep gave up (pinned or unreachable): drop the outing instead of snapping onto a far-away seat
         sr.moving = false
@@ -253,13 +282,13 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
           pause.current -= dt
         } else {
           const pt = route.points[pointIdx.current % route.points.length]
-          if (pt && walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id, sr)) {
+          if (pt && walkStep(p, follower.current, stall, pt.x, pt.z, route.speed, dt, registry, def.id, sr, pointIdx.current % route.points.length)) {
             pointIdx.current = (pointIdx.current + 1) % route.points.length
             pause.current = 1 + Math.random() * 2
           }
         }
       } else if (def.schedule && route.kind === 'idle' && !scheduleDone.current) {
-        if (walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id, sr)) {
+        if (walkStep(p, follower.current, stall, route.x, route.z, 0.9, dt, registry, def.id, sr, 'schedule')) {
           scheduleDone.current = true
         }
       }
@@ -306,7 +335,8 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     if (nextBark.current === 0) nextBark.current = now + 6 + Math.random() * 25
     if (now > nextBark.current && now > barkUntil.current) {
       let neighbour = false
-      for (const [id, q] of registry) {
+      for (const id in registry) {
+        const q = registry[id] as Point
         if (id !== def.id && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 3.5 * 3.5) neighbour = true
       }
       nextBark.current = now + (neighbour ? 7 + Math.random() * 6 : 20 + Math.random() * 20)
@@ -325,7 +355,17 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       g.position.set(p.x, seatY.current || (onIce ? 0.1 : 0), p.z)
       g.rotation.y = yaw.current
     }
-    registry.set(def.id, p)
+    publish(registry, def.id, p)
+    if (def.schedule) {
+      const standing = route.kind === 'idle' && scheduleDone.current && !act.current && !moving
+      if (standing && !hasCollider.current) {
+        useWorld.getState().addCollider({ id: colliderId, x: p.x, z: p.z, r: 0.4 })
+        hasCollider.current = true
+      } else if (!standing && hasCollider.current && (route.kind !== 'idle' || !scheduleDone.current)) {
+        useWorld.getState().removeCollider(colliderId)
+        hasCollider.current = false
+      }
+    }
     const pose = npcPoses.get(def.id)
     if (pose) {
       pose.x = p.x
@@ -369,7 +409,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
  * it to the store (only changes when the answer changes).
  */
 export function Npcs() {
-  const registry = useMemo<Registry>(() => new Map(), [])
+  const registry = useMemo<Registry>(() => ({}), [])
 
   useFrame(() => {
     const { player, playerYaw, nearbyNpc, setNearbyNpc } = useWorld.getState()
@@ -380,7 +420,7 @@ export function Npcs() {
     let best: NpcDef | null = null
     let bestScore = Infinity
     for (const def of NPCS) {
-      const p = registry.get(def.id)
+      const p = registry[def.id]
       if (!p) continue
       const dx = p.x - player.x
       const dz = p.z - player.z
