@@ -1,3 +1,4 @@
+import { Sway } from './Motion'
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
@@ -98,12 +99,14 @@ function Reindeer({ pos: [x, z], rotY, coat, nose = false }: ReindeerProps) {
         <Box key={`${lx},${lz}`} size={[0.1, 0.42, 0.1]} pos={[lx, 0.21, lz]} color={P.woodDark} />
       ))}
       <Box size={[0.22, 0.34, 0.22]} pos={[0, 0.86, 0.4]} rot={[-0.45, 0, 0]} color={coat} />
-      <Box size={[0.34, 0.32, 0.36]} pos={[0, 1.02, 0.52]} color={coat} />
+      <Sway pivot={[0, 0.9, 0.4]} rx={0.07} rz={0.03} gustRx={0.05} speed={0.8} phase={x * 3 + z}>
+        <Box size={[0.34, 0.32, 0.36]} pos={[0, 1.02, 0.52]} color={coat} />
       <Box size={[0.1, 0.1, 0.12]} pos={[0, 0.7, -0.48]} color={P.snow} />
-      {ANTLERS.map((a, i) => (
-        <Box key={i} size={a.size} pos={a.pos} rot={a.rot} color={P.woodDark} />
-      ))}
-      {nose && <Box size={[0.1, 0.1, 0.1]} pos={[0, 0.98, 0.72]} color={P.red} lit={2.5} />}
+        {ANTLERS.map((a, i) => (
+          <Box key={i} size={a.size} pos={a.pos} rot={a.rot} color={P.woodDark} />
+        ))}
+        {nose && <Box size={[0.1, 0.1, 0.1]} pos={[0, 0.98, 0.72]} color={P.red} lit={2.5} />}
+      </Sway>
     </group>
   )
 }
