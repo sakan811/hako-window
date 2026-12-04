@@ -508,7 +508,7 @@ export const NPCS: readonly NpcDef[] = [
       'Come back when the lanterns are lit. The alley is prettiest then.',
     ],
     outfit: { coat: P.woodDark, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 18.2, z: 21.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 18.2, z: 21.5, rotY: Math.PI / 4 },
   },
   {
     id: 'salaryman',
