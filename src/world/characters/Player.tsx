@@ -8,7 +8,6 @@ import { newFollower, steerTarget } from '../core/nav'
 import { stick, typing } from '../core/input'
 import { resolveMovement, useWorld, type Seat } from '../core/store'
 import { Character } from './Character'
-import { PlayerSilhouette } from './PlayerSilhouette'
 import { lerpAngle } from './angle'
 import { findNpc } from './npcData'
 
@@ -295,8 +294,6 @@ export function Player() {
         walking={walking}
         emote={emote}
       />
-      {/* x-ray cue so the player stays visible behind buildings */}
-      <PlayerSilhouette />
     </group>
   )
 }
