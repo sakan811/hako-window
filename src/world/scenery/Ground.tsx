@@ -104,6 +104,7 @@ const SOLID_DISCS = [
   { x: LAYOUT.cocoaHut.x, z: LAYOUT.cocoaHut.z, r: 2 },
   { x: LAYOUT.lightTree.x, z: LAYOUT.lightTree.z, r: 1.6 },
   { x: LAYOUT.statue.x, z: LAYOUT.statue.z, r: 1.4 },
+  { x: LAYOUT.reindeerPen.x, z: LAYOUT.reindeerPen.z, r: 3.8 },
   { x: LAYOUT.igloo.x, z: LAYOUT.igloo.z, r: LAYOUT.igloo.r + 0.4 },
   ...LAYOUT.pavilions.map((p) => ({ x: p.x, z: p.z, r: 2.2 })),
   ...LAYOUT.marketStalls.map((p) => ({ x: p.x, z: p.z, r: 2.2 })),
@@ -206,11 +207,13 @@ function Snowdrifts() {
     const r = rng(21)
     const snowMs: THREE.Matrix4[] = []
     const darkMs: THREE.Matrix4[] = []
-    for (let i = 0; i < 4000 && snowMs.length < 380; i++) {
+    // Drifts follow a smooth noise field, so snow lies in connected sheets with grassy gaps instead of polka dots.
+    const cover = (x: number, z: number) => 0.5 + 0.25 * Math.sin(x * 0.21 + z * 0.13) + 0.25 * Math.sin(z * 0.37 - x * 0.17 + 1.3)
+    for (let i = 0; i < 9000 && snowMs.length < 900; i++) {
       const x = -40 + r() * 80
       const z = -11 + r() * 52
-      if (blocked(x, z)) continue
-      const s = 0.35 + r() * 0.6
+      if (blocked(x, z) || cover(x, z) < 0.42 + r() * 0.3) continue
+      const s = 0.45 + r() * 0.7
       snowMs.push(xf(x, 0.032, z, { sx: s * (1 + r() * 0.6), sz: s }))
     }
     for (let i = 0; i < 4000 && darkMs.length < 170; i++) {
@@ -274,7 +277,26 @@ export function Ground() {
   const plazaGeo = useMemo(() => new THREE.CylinderGeometry(PLAZA.r, PLAZA.r, 0.04, 28), [])
   const gw = GRASS.maxX - GRASS.minX
   const gd = GRASS.maxZ - GRASS.minZ
-  const grassGeo = useMemo(() => new THREE.PlaneGeometry(gw, gd), [gw, gd])
+  const grassGeo = useMemo(() => {
+    // Subdivided so the margin beyond the walkable area can roll up into a soft berm. Inside WORLD the ground
+    // stays dead flat (collision, nav, props and the geometry audit all assume y = 0 there).
+    const g = new THREE.PlaneGeometry(gw, gd, Math.round(gw / 1.5), Math.round(gd / 1.5))
+    const pos = g.attributes.position as THREE.BufferAttribute
+    const cx = (GRASS.minX + GRASS.maxX) / 2
+    const cz = (GRASS.minZ + GRASS.maxZ) / 2
+    for (let i = 0; i < pos.count; i++) {
+      const wx = pos.getX(i) + cx
+      const wz = -pos.getY(i) + cz
+      // only the east and south margins rise; west holds the dome backdrop, north is the river
+      const out = Math.max(wx - 41, wz - 42, 0)
+      if (out <= 0) continue
+      const k = Math.min(1, out / 4)
+      const noise = 0.65 + 0.35 * Math.sin(wx * 0.37) * Math.cos(wz * 0.29)
+      pos.setZ(i, k * k * (3 - 2 * k) * 0.55 * noise)
+    }
+    g.computeVertexNormals()
+    return g
+  }, [gw, gd])
   const farBankGeo = useMemo(() => new THREE.PlaneGeometry(FAR_BANK_WIDTH, 26), [])
   return (
     <group>
