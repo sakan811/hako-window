@@ -15,6 +15,7 @@ import { marketPhase } from '../core/phase'
 import { BARK_GLYPHS, setGlyph, useBubbleMaterial } from './Bubble'
 import { NPCS, type NpcDef, type NpcRoute, type Point } from './npcData'
 import { npcPoses } from './npcPoses'
+import { occupied, pickActivity, type Activity } from '../interact/activities'
 
 const NEAR_DIST = 2.2
 const FACE_DIST = 3.5
@@ -145,6 +146,12 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const greetUntil = useRef(0)
   const barkUntil = useRef(0)
   const nextBark = useRef(0)
+  // a hobby in progress: walking to the spot ('go'), then doing it ('do')
+  const act = useRef<{ spot: Activity; stage: 'go' | 'do'; until: number; faceYaw: number } | null>(null)
+  const nextOuting = useRef(0)
+  const seatY = useRef(0)
+  const [doing, setDoing] = useState<'sit' | 'wave' | 'dance' | null>(null)
+  const doingRef = useRef<'sit' | 'wave' | 'dance' | null>(null)
 
   useFrame(({ clock: three }, delta) => {
     const w = useWorld.getState()
@@ -180,7 +187,58 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     let moveYaw: number | null = null
     const sr = stepRes.current
     sr.moving = false
-    if (!near && !talking && !greeting) {
+    const cur = act.current
+    if (cur && cur.stage === 'do' && now >= cur.until && !talking) {
+      // done: stand up from a seat, free the spot and carry on with the route
+      if (cur.spot.seat) {
+        p.x = cur.spot.x
+        p.z = cur.spot.z
+        seatY.current = 0
+      }
+      occupied.delete(cur.spot.id)
+      act.current = null
+      pause.current = 1.5
+      nextOuting.current = now + 25 + Math.random() * 35
+    } else if (cur && !near && !talking && !greeting && cur.stage === 'go') {
+      const s0 = cur.spot
+      const arrived = walkStep(p, follower.current, stall, s0.x, s0.z, 0.95, dt, registry, def.id, sr) || Math.hypot(p.x - s0.x, p.z - s0.z) < 0.7
+      if (arrived) {
+        sr.moving = false
+        if (s0.seat) {
+          p.x = s0.seat.x
+          p.z = s0.seat.z
+          seatY.current = s0.seat.y
+        }
+        cur.stage = 'do'
+        cur.until = now + s0.secs * (0.8 + Math.random() * 0.5)
+        cur.faceYaw = s0.seat ? s0.seat.rotY : Math.atan2(s0.tx - p.x, s0.tz - p.z)
+        s0.perform(d2p < 12 * 12)
+      }
+      if (sr.moving) {
+        moving = true
+        moveYaw = sr.yaw
+      }
+    }
+    if (!act.current && def.hobbies && route.kind === 'wander' && now > nextOuting.current && !near && !talking) {
+      if (nextOuting.current === 0) nextOuting.current = now + 8 + Math.random() * 20
+      else {
+        nextOuting.current = now + 10
+        const spot = pickActivity(def.hobbies, p.x, p.z, 26, w.player)
+        if (spot) {
+          occupied.set(spot.id, def.id)
+          act.current = { spot, stage: 'go', until: 0, faceYaw: 0 }
+          follower.current.version = -1
+          stall.current = 0
+        }
+      }
+    }
+    const doNow = act.current?.stage === 'do' ? act.current : null
+    const wantDoing = doNow ? (doNow.spot.seat ? 'sit' : doNow.spot.kind === 'wave' ? 'wave' : doNow.spot.kind === 'play' ? 'dance' : null) : null
+    if (doingRef.current !== wantDoing) {
+      doingRef.current = wantDoing
+      setDoing(wantDoing)
+    }
+    if (!near && !talking && !greeting && !act.current) {
       if (route.kind === 'wander' && route.points.length > 0) {
         if (pause.current > 0) {
           pause.current -= dt
@@ -208,7 +266,8 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       wavingRef.current = wantWave
       setWaving(wantWave)
     }
-    if (route.kind === 'idle' && !moving) baseYaw.current = route.rotY
+    if (doNow && !moving) baseYaw.current = doNow.faceYaw
+    else if (route.kind === 'idle' && !moving) baseYaw.current = route.rotY
     else if (moveYaw !== null) baseYaw.current = moveYaw
     let offset = 0
     if (!moving) {
@@ -254,7 +313,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       const rink = LAYOUT.iceRink
       const onIce =
         Math.abs(p.x - rink.x) < rink.width / 2 && Math.abs(p.z - rink.z) < rink.depth / 2
-      g.position.set(p.x, onIce ? 0.1 : 0, p.z)
+      g.position.set(p.x, seatY.current || (onIce ? 0.1 : 0), p.z)
       g.rotation.y = yaw.current
     }
     registry.set(def.id, p)
@@ -280,7 +339,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
 
   return (
     <group ref={root} position={[start.x, 0, start.z]}>
-      <Character {...outfit} walking={walking} emote={waving ? 'wave' : null} paused={photo} lookRef={look} />
+      <Character {...outfit} walking={walking} emote={doing ?? (waving ? 'wave' : null)} paused={photo} lookRef={look} />
       <Billboard ref={barkGroup} position={[0, 1.85, 0]} visible={false}>
         <mesh material={barkMat}>
           <planeGeometry args={[0.4, 0.4]} />
