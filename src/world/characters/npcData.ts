@@ -1,5 +1,6 @@
 import { P } from '../core/palette'
 import type { Outfit } from './Character'
+import type { ActivityKind } from '../interact/activities'
 
 export type Point = { x: number; z: number }
 
@@ -23,6 +24,8 @@ export type NpcDef = {
   flagLines?: Readonly<Record<string, readonly string[]>>
   /** Small ambient motion while standing still: glance around or sway. */
   idle?: 'look' | 'sway'
+  /** Wanderers only: what they like doing in the market. Every so often they walk to a free spot of one of these kinds, do it for a while, then carry on. */
+  hobbies?: readonly ActivityKind[]
   /** Optional second figure standing beside an idle NPC (e.g. a couple). */
   companion?: { x: number; z: number; outfit: Outfit }
 }
@@ -74,6 +77,7 @@ export const NPCS: readonly NpcDef[] = [
     // after the first stretch of the evening he rests on the spot he likes best, then walks again
     schedule: [{ phase: 1, route: { kind: 'idle', x: -2.2, z: -7.2, rotY: Math.PI / 4 } }],
     outfit: { coat: P.cobble, hat: P.snow, scarf: P.roofBlue, skin: P.skin, hair: P.snow, hatStyle: 'beanie' },
+    hobbies: ['sit', 'admire', 'watch'],
     route: {
       kind: 'wander',
       speed: 0.6,
@@ -149,6 +153,7 @@ export const NPCS: readonly NpcDef[] = [
       'Mum says I can have one candy cane. I am negotiating for two.',
     ],
     outfit: { coat: P.coatGreen, hat: P.gold, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
+    hobbies: ['sip', 'pet', 'wave', 'watch'],
     route: {
       kind: 'wander',
       speed: 1.2,
@@ -213,6 +218,7 @@ export const NPCS: readonly NpcDef[] = [
       'Shh. If I stand really still, maybe it will start sooner.',
     ],
     outfit: { coat: P.teal, hat: P.gold, scarf: P.pink, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
+    hobbies: ['pet', 'wave', 'ring', 'watch', 'sip'],
     route: {
       kind: 'wander',
       speed: 1.2,
@@ -243,6 +249,7 @@ export const NPCS: readonly NpcDef[] = [
       'Mince pie after this. I have earned at least one.',
     ],
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie' },
+    hobbies: ['watch', 'sit', 'sip', 'warm'],
     route: {
       kind: 'wander',
       speed: 1.1,
@@ -388,6 +395,7 @@ export const NPCS: readonly NpcDef[] = [
       'Shh. If you listen closely, the pines creak under their ropes.',
     ],
     outfit: { coat: P.vermilion, hat: P.cream, scarf: P.indigo, skin: P.skin, hair: P.iron, hatStyle: 'bobble' },
+    hobbies: ['wish', 'sip', 'watch', 'wave'],
     route: {
       kind: 'wander',
       speed: 1.1,
@@ -522,6 +530,7 @@ export const NPCS: readonly NpcDef[] = [
       'Look up at the paper lanterns. They sway like they are dancing with the snow.',
     ],
     outfit: { coat: P.carrot, hat: P.cream, scarf: P.indigo, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
+    hobbies: ['sip', 'wish', 'watch', 'ring'],
     route: {
       kind: 'wander',
       speed: 1.1,
@@ -529,6 +538,66 @@ export const NPCS: readonly NpcDef[] = [
       points: [
         { x: 12.8, z: 22.4 },
         { x: 29.8, z: 22.4 },
+      ],
+    },
+  },
+  // ---------------- strollers: wander the whole market and use what they find ----------------
+  {
+    id: 'stroller-nan',
+    name: 'Nan',
+    idle: 'look',
+    lines: [
+      'I do a lap of the whole market every night. Bench, bells, cocoa, repeat.',
+      'The trick is to never hurry. The lights are not going anywhere.',
+    ],
+    repeat: [['Oh, it is you again. Have you tried the bells in the hall? Ring them twice, for luck.']],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.pine, skin: P.skin, hair: P.snow, hatStyle: 'beanie' },
+    hobbies: ['sit', 'ring', 'sip', 'admire', 'warm', 'watch'],
+    route: {
+      kind: 'wander',
+      speed: 0.75,
+      points: [
+        { x: 2.6, z: 4.4 },
+        { x: 2.6, z: 11.0 },
+      ],
+    },
+  },
+  {
+    id: 'stroller-ken',
+    name: 'Ken',
+    lines: [
+      'Work was awful, so I came here. Warm canned coffee and a lantern to stare at. Perfect.',
+      'You can tell a good night by how long you forget your phone.',
+    ],
+    repeat: [['Still here? Good. The shrine is lovely this time of night. Make a wish, it is cheap.']],
+    outfit: { coat: P.indigo, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'none' },
+    hobbies: ['sip', 'wish', 'watch', 'sit', 'post', 'admire'],
+    route: {
+      kind: 'wander',
+      speed: 0.8,
+      points: [
+        { x: -2.8, z: 5.6 },
+        { x: -2.8, z: 8.8 },
+      ],
+    },
+  },
+  {
+    id: 'stroller-mia',
+    name: 'Mia',
+    idle: 'sway',
+    lines: [
+      'I am collecting every sound in this market. So far: bells, a reindeer sniff, and Ken sighing.',
+      'Have you tried the bandstand? Nobody stops me. Nobody stops anyone, it is wonderful.',
+    ],
+    repeat: [['I recorded a pigeon. It was rude about it.']],
+    outfit: { coat: P.pine, hat: P.gold, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
+    hobbies: ['play', 'pet', 'ring', 'wave', 'watch', 'sip'],
+    route: {
+      kind: 'wander',
+      speed: 0.9,
+      points: [
+        { x: 2.4, z: 12.2 },
+        { x: 2.4, z: 9.0 },
       ],
     },
   },

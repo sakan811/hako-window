@@ -62,7 +62,8 @@ src/world/core/settings.ts  useSettings: master volume + render scale (auto | 1.
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/fx/Breath.tsx     breath puffs; App.tsx PerformanceMonitor scales dpr and MSAA
-src/world/interact/         Interactables: registers E-usable things in the store (bells, benches, reindeer, cocoa); add new ones there
+src/world/interact/         activities.ts: ACTIVITIES, the one table of things to do (bells, benches, reindeer, cocoa, fires, tables...); Interactables registers each as an E prompt and NPCs
+                            with `hobbies` (npcData.ts, wanderers only) walk to free ones, do them for a while and carry on. Add a new activity there, not in Interactables.
 src/world/fx/               also ClickToMove (tap/click ground), PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
                             Keys: 1/2/3 emotes (wave/dance/sit), P photo mode, M mute. Touch: ui/Joystick.tsx writes core/input.ts
 src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt, typewriter dialogue
