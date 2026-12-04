@@ -1,7 +1,7 @@
 import { LAYOUT } from '../core/layout'
 import { localToWorld } from '../props/parts'
 import { chime, softTone } from '../../audio/ambience'
-import { spawn } from './bursts'
+import { spawn, type Burst } from './bursts'
 
 /**
  * Things in the world that can be done: the player does them with E (see Interactables), NPCs do them as hobbies
@@ -45,7 +45,7 @@ const tone = (hz: number[]) => (audible: boolean) => {
   if (audible) hz.forEach((h) => softTone(h, 0.9))
 }
 
-function make(a: Omit<Activity, 'perform'> & { sound?: (audible: boolean) => void; fx?: { kind: 'heart' | 'steam'; x: number; y: number; z: number } }): Activity {
+function make(a: Omit<Activity, 'perform'> & { sound?: (audible: boolean) => void; fx?: Burst }): Activity {
   const { sound, fx, ...rest } = a
   return {
     ...rest,
@@ -69,7 +69,7 @@ function build(): Activity[] {
     [440.0, 554.37, 659.25],
   ]
   let bellN = 0
-  add({ id: 'bells', kind: 'ring', x: bx, z: bz, tx: bx, tz: bz, r: 3.2, prompt: 'ring the bells', secs: 4, sound: (au) => au && chime(bellChords[bellN++ % bellChords.length] ?? []) })
+  add({ id: 'bells', kind: 'ring', x: bx, z: bz, tx: bx, tz: bz, r: 3.2, prompt: 'ring the bells', secs: 4, sound: (au) => au && chime(bellChords[bellN++ % bellChords.length] ?? []), fx: { kind: 'sparkle', x: bx, y: 1.6, z: bz } })
 
   LAYOUT.hallwayBenches.forEach((b, i) => {
     const [sx, sz] = localToWorld(b.x, b.z, b.rotY, 0, 0.08)
@@ -91,14 +91,14 @@ function build(): Activity[] {
 
   const shrine = LAYOUT.shrine
   const [shx, shz] = localToWorld(shrine.x, shrine.z, shrine.rotY, 0, 2.3)
-  add({ id: 'shrine', kind: 'wish', x: shx, z: shz, tx: shrine.x, tz: shrine.z, r: 2.0, prompt: 'make a wish at the shrine', secs: 6, sound: chord([659.25, 880.0, 1046.5]), fx: { kind: 'heart', x: shx, y: 1.4, z: shz } })
+  add({ id: 'shrine', kind: 'wish', x: shx, z: shz, tx: shrine.x, tz: shrine.z, r: 2.0, prompt: 'make a wish at the shrine', secs: 6, sound: chord([659.25, 880.0, 1046.5]), fx: { kind: 'sparkle', x: shx, y: 1.4, z: shz } })
 
   const ema = LAYOUT.emaWall
   const [emx, emz] = localToWorld(ema.x, ema.z, ema.rotY, 0, 1.0)
-  add({ id: 'ema', kind: 'wish', x: emx, z: emz, tx: ema.x, tz: ema.z, r: 1.8, prompt: 'hang a wish plaque', secs: 6, sound: tone([440, 554.37]), fx: { kind: 'heart', x: emx, y: 1.5, z: emz } })
+  add({ id: 'ema', kind: 'wish', x: emx, z: emz, tx: ema.x, tz: ema.z, r: 1.8, prompt: 'hang a wish plaque', secs: 6, sound: tone([440, 554.37]), fx: { kind: 'sparkle', x: emx, y: 1.5, z: emz } })
 
   const pond = LAYOUT.pond
-  add({ id: 'pond', kind: 'watch', x: pond.x, z: pond.z, tx: pond.x, tz: pond.z, r: pond.r + 1.1, prompt: 'watch the koi under the ice', secs: 9, sound: chord([587.33, 783.99]), fx: { kind: 'heart', x: pond.x, y: 0.9, z: pond.z } })
+  add({ id: 'pond', kind: 'watch', x: pond.x, z: pond.z, tx: pond.x, tz: pond.z, r: pond.r + 1.1, prompt: 'watch the koi under the ice', secs: 9, sound: chord([587.33, 783.99]), fx: { kind: 'ripple', x: pond.x, y: 0.9, z: pond.z } })
 
   const cart = LAYOUT.imagawayakiCart
   const [imx, imz] = localToWorld(cart.x, cart.z, cart.rotY, 0, 1.4)
@@ -107,14 +107,14 @@ function build(): Activity[] {
   const house = LAYOUT.christmasHouse
   const [fx, fz] = localToWorld(house.x, house.z, 0, 2.5, -2.3)
   const [fireX, fireZ] = localToWorld(house.x, house.z, 0, 2.5, -3.35)
-  add({ id: 'fireplace', kind: 'warm', x: fx, z: fz, tx: fireX, tz: fireZ, r: 1.9, prompt: 'warm your hands by the fire', secs: 9, sound: tone([196, 261.63]), fx: { kind: 'steam', x: fireX, y: 0.9, z: fireZ } })
+  add({ id: 'fireplace', kind: 'warm', x: fx, z: fz, tx: fireX, tz: fireZ, r: 1.9, prompt: 'warm your hands by the fire', secs: 9, sound: tone([196, 261.63]), fx: { kind: 'ember', x: fireX, y: 0.9, z: fireZ } })
 
   const pub = LAYOUT.pub
   const [pbx, pbz] = localToWorld(pub.x, pub.z, pub.rotY, -1.3, 0.3)
   add({ id: 'pub-pint', kind: 'sip', x: pbx, z: pbz, tx: pbx, tz: pbz, r: 1.8, prompt: 'raise a glass at the bar', secs: 8, sound: chord([392.0, 493.88, 587.33]), fx: { kind: 'heart', x: pbx, y: 1.6, z: pbz } })
   const [pfx, pfz] = localToWorld(pub.x, pub.z, pub.rotY, 2.4, -0.6)
   const [pfireX, pfireZ] = localToWorld(pub.x, pub.z, pub.rotY, 3.25, -0.6)
-  add({ id: 'pub-fire', kind: 'warm', x: pfx, z: pfz, tx: pfireX, tz: pfireZ, r: 1.8, prompt: 'warm your hands by the pub fire', secs: 9, sound: tone([174.61, 220]), fx: { kind: 'steam', x: pfireX, y: 0.9, z: pfireZ } })
+  add({ id: 'pub-fire', kind: 'warm', x: pfx, z: pfz, tx: pfireX, tz: pfireZ, r: 1.8, prompt: 'warm your hands by the pub fire', secs: 9, sound: tone([174.61, 220]), fx: { kind: 'ember', x: pfireX, y: 0.9, z: pfireZ } })
 
   const kb = LAYOUT.konbini
   const [kcx, kcz] = localToWorld(kb.x, kb.z, kb.rotY, -1.3, 1.4)
@@ -122,7 +122,7 @@ function build(): Activity[] {
   add({ id: 'konbini-oden', kind: 'sip', x: kcx, z: kcz, tx: kpx, tz: kpz, r: 1.8, prompt: 'buy a hot oden', secs: 6, sound: chord([783.99, 987.77]), fx: { kind: 'steam', x: kpx, y: 1.5, z: kpz } })
 
   const tree = LAYOUT.bigTree
-  add({ id: 'big-tree', kind: 'admire', x: tree.x, z: tree.z, tx: tree.x, tz: tree.z, r: 2.8, prompt: 'admire the grand tree', secs: 7, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'heart', x: tree.x, y: 1.8, z: tree.z } })
+  add({ id: 'big-tree', kind: 'admire', x: tree.x, z: tree.z, tx: tree.x, tz: tree.z, r: 2.8, prompt: 'admire the grand tree', secs: 7, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: tree.x, y: 1.8, z: tree.z } })
 
   const phone = LAYOUT.phoneBoxes[0]
   if (phone) {
@@ -137,10 +137,10 @@ function build(): Activity[] {
 
   // ---- added so the market has more to do ----
   const bs = LAYOUT.bandstand
-  add({ id: 'bandstand', kind: 'play', x: bs.x + bs.r + 1.2, z: bs.z, tx: bs.x, tz: bs.z, r: 2.4, prompt: 'strum a tune at the bandstand', secs: 8, sound: chord([392.0, 523.25, 659.25]), fx: { kind: 'heart', x: bs.x, y: 1.8, z: bs.z } })
+  add({ id: 'bandstand', kind: 'play', x: bs.x + bs.r + 1.2, z: bs.z, tx: bs.x, tz: bs.z, r: 2.4, prompt: 'strum a tune at the bandstand', secs: 8, sound: chord([392.0, 523.25, 659.25]), fx: { kind: 'note', x: bs.x, y: 1.8, z: bs.z } })
 
   const sl = LAYOUT.sleigh
-  add({ id: 'sleigh', kind: 'admire', x: sl.x, z: sl.z - 3.4, tx: sl.x, tz: sl.z, r: 3.0, prompt: 'peek at the sleigh', secs: 6, sound: tone([261.63, 329.63]), fx: { kind: 'heart', x: sl.x, y: 1.4, z: sl.z } })
+  add({ id: 'sleigh', kind: 'admire', x: sl.x, z: sl.z - 3.4, tx: sl.x, tz: sl.z, r: 3.0, prompt: 'peek at the sleigh', secs: 6, sound: tone([261.63, 329.63]), fx: { kind: 'sparkle', x: sl.x, y: 1.4, z: sl.z } })
 
   const st = LAYOUT.statue
   add({ id: 'statue', kind: 'admire', x: st.x, z: st.z + 2.4, tx: st.x, tz: st.z, r: 2.4, prompt: 'read the statue plaque', secs: 6, sound: tone([293.66]) })
@@ -163,7 +163,7 @@ function build(): Activity[] {
   add({ id: 'carousel', kind: 'watch', x: ca.x, z: ca.z + 4.8, tx: ca.x, tz: ca.z, r: 3.5, prompt: 'watch the carousel go round', secs: 8, sound: chord([659.25, 783.99, 987.77]) })
 
   const wh = LAYOUT.warmingHut
-  add({ id: 'warming-hut', kind: 'warm', x: wh.x, z: wh.z + 2.6, tx: wh.x, tz: wh.z, r: 2.2, prompt: 'warm up by the hut brazier', secs: 9, sound: tone([196, 246.94]), fx: { kind: 'steam', x: wh.x, y: 1.2, z: wh.z + 1.2 } })
+  add({ id: 'warming-hut', kind: 'warm', x: wh.x, z: wh.z + 2.6, tx: wh.x, tz: wh.z, r: 2.2, prompt: 'warm up by the hut brazier', secs: 9, sound: tone([196, 246.94]), fx: { kind: 'ember', x: wh.x, y: 1.2, z: wh.z + 1.2 } })
 
   LAYOUT.standingTables.forEach((t, i) => {
     add({ id: `table-${i}`, kind: 'sip', x: t.x - 1.0, z: t.z, tx: t.x, tz: t.z, r: 1.6, prompt: 'sip a drink at the table', secs: 8, sound: tone([220, 277.18]), fx: { kind: 'steam', x: t.x, y: 1.2, z: t.z } })

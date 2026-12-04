@@ -20,6 +20,7 @@ import { LightPools } from './LightPools'
 import { Birds } from './Birds'
 import { Smoke } from './Smoke'
 import { RiverMist } from './RiverMist'
+import { RiverFx } from './RiverFx'
 
 export function Scenery() {
   return (
@@ -44,6 +45,7 @@ export function Scenery() {
       <Birds />
       <Smoke />
       <RiverMist />
+      <RiverFx />
       <Fireflies />
       <Snow />
       <Sparkle />

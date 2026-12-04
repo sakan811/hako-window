@@ -13,6 +13,9 @@ import { Lighting } from './world/fx/Lighting'
 import { PencilEffects } from './world/fx/PencilEffects'
 import { Breath } from './world/fx/Breath'
 import { Steam } from './world/fx/Steam'
+import { Sky } from './world/fx/Sky'
+import { SkyLanterns } from './world/fx/SkyLanterns'
+import { PlayerFx } from './world/fx/PlayerFx'
 import { Footprints } from './world/fx/Footprints'
 import { AmbientAudio } from './world/fx/AmbientAudio'
 import { ClickToMove } from './world/fx/ClickToMove'
@@ -76,6 +79,9 @@ export default function App() {
               quality.level = 0
             }}
           />
+          <Sky />
+          <SkyLanterns />
+          <PlayerFx />
           <Footprints />
           <Breath />
           <Steam />

@@ -1,0 +1,96 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
+import * as THREE from 'three'
+import { LAYOUT } from '../core/layout'
+import { motion } from '../core/motion'
+import { P } from '../core/palette'
+import { glow, pencil } from '../core/materials'
+import { quality } from '../core/quality'
+import { rng } from './util'
+
+const WATER_Y = -0.45
+const HALF = 50
+const FLOES = 9
+const GLITTER = 28
+
+/** Slow ice floes bobbing east on the river, and a column of moon glitter that twinkles on the water. */
+export function RiverFx() {
+  const floeRef = useRef<THREE.InstancedMesh>(null)
+  const glitRef = useRef<THREE.InstancedMesh>(null)
+  const { floeGeo, glitGeo, floes, glit } = useMemo(() => {
+    const r = rng(5150)
+    const floes = Array.from({ length: FLOES }, () => ({
+      x: r() * HALF * 2 - HALF,
+      z: LAYOUT.river.z + (r() - 0.5) * 4.5,
+      sp: 0.12 + r() * 0.12,
+      s: 0.5 + r() * 0.6,
+      rot: r() * 6.28,
+      ph: r() * 6.28,
+    }))
+    // glitter clusters in a loose column below the moon (toward the camera side of the water)
+    const glit = Array.from({ length: GLITTER }, () => ({
+      x: 6 + (r() - 0.5) * 8,
+      z: LAYOUT.river.z + (r() - 0.5) * 6,
+      ph: r() * 6.28,
+      sp: 1.5 + r() * 2.5,
+    }))
+    return {
+      floeGeo: new THREE.CylinderGeometry(1, 1.1, 0.08, 7).scale(1, 1, 0.7),
+      glitGeo: new THREE.PlaneGeometry(0.22, 0.05).rotateX(-Math.PI / 2),
+      floes,
+      glit,
+    }
+  }, [])
+  useEffect(
+    () => () => {
+      floeGeo.dispose()
+      glitGeo.dispose()
+    },
+    [floeGeo, glitGeo],
+  )
+  const m = useMemo(() => new THREE.Matrix4(), [])
+  const q = useMemo(() => new THREE.Quaternion(), [])
+  const p = useMemo(() => new THREE.Vector3(), [])
+  const s = useMemo(() => new THREE.Vector3(), [])
+  const ax = useMemo(() => new THREE.Vector3(0, 1, 0), [])
+
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    const calm = motion.reduced ? 0.3 : 1
+    const fm = floeRef.current
+    if (fm) {
+      for (let i = 0; i < FLOES; i++) {
+        const f = floes[i]
+        if (!f) continue
+        const x = ((((f.x + t * f.sp * calm + HALF) % (HALF * 2)) + HALF * 2) % (HALF * 2)) - HALF
+        p.set(x, WATER_Y + 0.03 + Math.sin(t * 0.9 + f.ph) * 0.015 * calm, f.z)
+        q.setFromAxisAngle(ax, f.rot + t * 0.03 * calm)
+        s.set(f.s, 1, f.s)
+        fm.setMatrixAt(i, m.compose(p, q, s))
+      }
+      fm.count = quality.level === 0 ? 4 : FLOES
+      fm.instanceMatrix.needsUpdate = true
+    }
+    const gm = glitRef.current
+    if (gm) {
+      q.identity()
+      for (let i = 0; i < GLITTER; i++) {
+        const g = glit[i]
+        if (!g) continue
+        const k = Math.max(0, Math.sin(t * g.sp + g.ph))
+        p.set(g.x + Math.sin(t * 0.4 + g.ph) * 0.3, WATER_Y + 0.1, g.z)
+        s.set(k * k + 0.001, 1, 1)
+        gm.setMatrixAt(i, m.compose(p, q, s))
+      }
+      gm.count = quality.level === 0 ? 10 : quality.level === 1 ? 18 : GLITTER
+      gm.instanceMatrix.needsUpdate = true
+    }
+  })
+
+  return (
+    <group>
+      <instancedMesh ref={floeRef} args={[floeGeo, pencil(P.snow), FLOES]} frustumCulled={false} />
+      <instancedMesh ref={glitRef} args={[glitGeo, glow(P.coolLight, 1.6), GLITTER]} frustumCulled={false} />
+    </group>
+  )
+}
