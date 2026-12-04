@@ -204,7 +204,14 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     } else if (cur && !near && !talking && !greeting && cur.stage === 'go') {
       const s0 = cur.spot
       const arrived = walkStep(p, follower.current, stall, s0.x, s0.z, 0.95, dt, registry, def.id, sr) || Math.hypot(p.x - s0.x, p.z - s0.z) < 0.7
-      if (arrived) {
+      if (arrived && Math.hypot(p.x - s0.x, p.z - s0.z) > 1.5) {
+        // walkStep gave up (pinned or unreachable): drop the outing instead of snapping onto a far-away seat
+        sr.moving = false
+        occupied.delete(s0.id)
+        act.current = null
+        pause.current = 1.5
+        nextOuting.current = now + 25 + Math.random() * 35
+      } else if (arrived) {
         sr.moving = false
         if (s0.seat) {
           p.x = s0.seat.x
