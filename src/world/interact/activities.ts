@@ -2,6 +2,7 @@ import { LAYOUT } from '../core/layout'
 import { localToWorld } from '../props/parts'
 import { chime, softTone } from '../../audio/ambience'
 import { spawn, type Burst } from './bursts'
+import { npcPoses } from '../characters/npcPoses'
 
 /**
  * Things in the world that can be done: the player does them with E (see Interactables), NPCs do them as hobbies
@@ -74,7 +75,7 @@ function build(): Activity[] {
   LAYOUT.hallwayBenches.forEach((b, i) => {
     const [sx, sz] = localToWorld(b.x, b.z, b.rotY, 0, 0.08)
     const [ex, ez] = localToWorld(b.x, b.z, b.rotY, 0, 1.0)
-    add({ id: `bench-${i}`, kind: 'sit', x: ex, z: ez, tx: b.x, tz: b.z, r: 1.8, prompt: 'sit down', secs: 14, seat: { x: sx, y: 0.44, z: sz, rotY: b.rotY } })
+    add({ id: `bench-${i}`, kind: 'sit', x: ex, z: ez, tx: b.x, tz: b.z, r: 1.8, prompt: 'sit down', secs: 14, sound: tone([261.63]), seat: { x: sx, y: 0.44, z: sz, rotY: b.rotY } })
   })
 
   const pen = LAYOUT.reindeerPen
@@ -98,7 +99,7 @@ function build(): Activity[] {
   add({ id: 'ema', kind: 'wish', x: emx, z: emz, tx: ema.x, tz: ema.z, r: 1.8, prompt: 'hang a wish plaque', secs: 6, sound: tone([440, 554.37]), fx: { kind: 'sparkle', x: emx, y: 1.5, z: emz } })
 
   const pond = LAYOUT.pond
-  add({ id: 'pond', kind: 'watch', x: pond.x, z: pond.z, tx: pond.x, tz: pond.z, r: pond.r + 1.1, prompt: 'watch the koi under the ice', secs: 9, sound: chord([587.33, 783.99]), fx: { kind: 'ripple', x: pond.x, y: 0.9, z: pond.z } })
+  add({ id: 'pond', kind: 'watch', x: pond.x, z: pond.z, tx: pond.x, tz: pond.z, r: pond.r + 1.1, prompt: 'watch the koi under the ice', secs: 9, sound: chord([587.33, 783.99]), fx: { kind: 'ripple', x: pond.x, y: 0.12, z: pond.z } })
 
   const cart = LAYOUT.imagawayakiCart
   const [imx, imz] = localToWorld(cart.x, cart.z, cart.rotY, 0, 1.4)
@@ -179,6 +180,30 @@ export const ACTIVITIES: readonly Activity[] = build()
 
 /** Who is using which activity right now (NPC id), so two NPCs never share a bench or a brazier. */
 export const occupied = new Map<string, string>()
+
+/** True when the player may use this activity: it is free, or the player already holds it. */
+export const isFreeForPlayer = (id: string) => {
+  const o = occupied.get(id)
+  return !o || o === 'player'
+}
+
+/**
+ * When both an NPC and an interactable are in range, the nearer one gets the prompt and the E key.
+ * Takes the pieces of world state it needs so it works as a zustand selector and inside the E handler.
+ */
+export function interactableWins(s: {
+  player: { x: number; z: number }
+  nearbyNpc: { id: string } | null
+  nearbyInteract: { id: string } | null
+  interactables: Record<string, { x: number; z: number }>
+}): boolean {
+  if (!s.nearbyInteract) return false
+  if (!s.nearbyNpc) return true
+  const it = s.interactables[s.nearbyInteract.id]
+  const pose = npcPoses.get(s.nearbyNpc.id)
+  if (!it || !pose) return !pose
+  return Math.hypot(it.x - s.player.x, it.z - s.player.z) < Math.hypot(pose.x - s.player.x, pose.z - s.player.z)
+}
 
 /** Pick a free activity of one of `kinds` within `range` of (x, z), weighted toward the nearer ones. */
 export function pickActivity(kinds: readonly ActivityKind[], x: number, z: number, range: number, avoid: { x: number; z: number }): Activity | null {
