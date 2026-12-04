@@ -10,12 +10,12 @@ description: Strict visual bug hunt over the whole map. Runs the playtest screen
    node .claude/skills/playtest/playtest.mjs --out <scratchpad>/vh-N > <scratchpad>/vh-N.log 2>&1   # run_in_background, ~5 min
    ```
    Then read `report.json`: any non-noise `console` entry (ignore `GPU stall`, `THREE.Clock`, `PCFSoftShadowMap`) is a bug already.
-2. **Shard the PNGs** into 3 groups of about 15 by region and spawn one Haiku `general-purpose` agent per group, in parallel, read-only (no edits, no dev server):
+2. **Shard the PNGs** into 3 groups of about 15 by region and spawn one `general-purpose` agent per group with `model: "haiku"` (never Opus), in parallel, read-only (no edits, no dev server):
    - centre + river: `spawn big-tree hall-statue light-tree market-hall hall-south-end hall-bench-w river-w river-e tower-bridge elizabeth-tower pub double-decker cabs phone-boxes`
    - London west: `london-eye carousel ice-rink igloo warming-hut chalet-street festive-arch xmas-cottage bandstand snowman-family reindeer-pen sw-plaza w-edge sw-corner`
    - Tokyo east: `kaminarimon nakamise shrine ema-wall cocoa-hut koi-pond star-flyer tunnel gold-trees izakaya torii vending konbini imagawayaki e-edge se-corner`
    Keep the stop list in sync with `STOPS` in `playtest.mjs` (`--list`).
-3. **Reviewer prompt** must include: the PNG directory, the file list, "player (red bobble hat, plus a faint ghost silhouette that is intended) is at screen centre, filename = location", what to look for (z-fighting, floating/buried props, clipping, wrong facing, black or untextured meshes, stretched geometry, glow/bloom overshoot, shader artifacts, HUD overlap or clipping, trees/walls hiding the player or buildings), the **known and deliberate list** to skip (see below), and the report format: file, screen position, what is wrong, confidence high/med/low, "none" for clean shots.
+3. **Reviewer prompt** must include: the PNG directory, the file list, "player (red bobble hat, fully opaque) is at screen centre, filename = location", what to look for (z-fighting, floating/buried props, clipping, wrong facing, black or untextured meshes, stretched geometry, glow/bloom overshoot, shader artifacts, HUD overlap or clipping, trees/walls hiding the player or buildings), the **known and deliberate list** to skip (see below), and the report format: file, screen position, what is wrong, confidence high/med/low, "none" for clean shots.
 4. **Verify before fixing.** Haiku over-reports. Open every med+ finding's PNG yourself (Read tool), and re-shoot it with `playtest.mjs --only <stop>` or `--at x,z` after a change. Drop what you cannot see. Cross-check recurring findings against the code (the cone on the bus roof was an intentional tree, for instance).
 5. **Rank** (visible to the player and recurring first) and report with stop name and coordinates. Fixes go through `stress-test` step 5 or a normal edit; always re-run the affected stops after.
 

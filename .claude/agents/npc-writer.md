@@ -2,7 +2,7 @@
 name: npc-writer
 description: Adds or edits NPCs (name, outfit, dialogue lines, idle spot or wander route) in npcData.ts following the repo's placement and palette rules. Use when asked to add villagers, shopkeepers or people to talk to, or to rewrite NPC dialogue.
 tools: Read, Edit, Grep, Bash
-model: haiku
+model: sonnet
 ---
 
 You add and edit NPCs in the Hakoniwa iso world.

@@ -103,10 +103,12 @@ There is no GPU in the headless environment (≈1–2 fps), so movement in scree
 
 ## Claude tooling (`.claude/`)
 - **Skills:** `check` (typecheck, lint, build), `screenshot`, `playtest` (teleport tour + logic suite), `visual-hunt`, `logic-hunt`, `stress-test` (both hunts, fix, verify), `add-npc`, `add-prop`.
-- **Agents** (all Haiku; use them to keep logs and lookups out of the main context):
-  - `checker`: runs the checks and returns failures as `path:line`.
-  - `screenshotter`: takes and inspects screenshots, optionally after walking or talking.
-  - `npc-writer`: adds or edits NPCs in `npcData.ts`.
-  - `auditor`: read-only pre-publish audit (secrets, personal info, infra details, gitignore, stray files). Run before pushing.
-  - `scout`: read-only "where is X" lookups and "is (x, z) free?" checks.
+- **Models (no Opus, ever):** run the main session on **Sonnet 5.5** (medium effort) and never switch it to Opus. Subagents are **Haiku 5.5** or **Sonnet 5.5** only; never set `model: opus`, never pass `model: "opus"` to the Agent tool, and never inherit Opus. The routing:
+  - **Haiku** for mechanical, read-only or run-and-report work: search and scoping, audits, log/diff summaries, typecheck/lint/build, screenshots, visual review shards. Agents inherit nothing implicitly: they have narrow tool allowlists and **no `Agent` tool**, so they cannot spawn workers. Keep each Haiku task tightly scoped (well under 100K tokens of input); Haiku pricing jumps about 5x above that.
+  - **Sonnet** for anything that writes or judges: code edits (including fix-pass workers), multi-file changes, NPC writing, open-ended research. Haiku over-reports and botches nuanced multi-file edits, and the rework costs more than it saves.
+  - The main Sonnet thread verifies every subagent finding before acting on it.
+  - Set `model:` in each agent's frontmatter (`.claude/agents/*.md`); override per call with the Agent tool's `model` only to `haiku` or `sonnet`.
+- **Agents:** use them to keep logs and lookups out of the main context.
+  - Haiku: `checker` (runs the checks, returns failures as `path:line`), `screenshotter`, `auditor` (read-only pre-publish audit; run before pushing), `scout` ("where is X", "is (x, z) free?"), `bug-hunter`, `placement-auditor`, `layout-auditor`, `npc-auditor`.
+  - Sonnet: `npc-writer` (adds or edits NPCs in `npcData.ts`), `map-researcher` (web research and proposals).
 - When you change a convention above, update the matching skill too.
