@@ -10,6 +10,7 @@ import { resolveMovement, useWorld, type Seat } from '../core/store'
 import { Character } from './Character'
 import { lerpAngle } from './angle'
 import { findNpc } from './npcData'
+import { interactableWins, isFreeForPlayer } from '../interact/activities'
 
 const WALK_SPEED = 4.5
 const RUN_SPEED = 7.5
@@ -70,14 +71,16 @@ export function Player() {
         return
       }
       if (e.repeat) return
-      if (code === 'Digit1') w.setEmote(w.emote === 'wave' ? null : 'wave')
+      if (w.seat) {
+        // number-key emotes would clear the seat silently; E stands up
+      } else if (code === 'Digit1') w.setEmote(w.emote === 'wave' ? null : 'wave')
       else if (code === 'Digit2') w.setEmote(w.emote === 'dance' ? null : 'dance')
       else if (code === 'Digit3') w.setEmote(w.emote === 'sit' ? null : 'sit')
       if (INTERACT_KEYS.has(code)) {
         if (w.seat) {
           w.setSeat(null)
           w.setEmote(null)
-        } else if (w.nearbyNpc) {
+        } else if (w.nearbyNpc && !interactableWins(w)) {
           const def = findNpc(w.nearbyNpc.id)
           if (def) {
             const n = w.markTalked(def.id)
@@ -247,7 +250,9 @@ export function Player() {
     let bestPrompt = ''
     let bestD = Infinity
     if (!frozen) {
-      for (const it of Object.values(w.interactables)) {
+      for (const id in w.interactables) {
+        const it = w.interactables[id]!
+        if (!isFreeForPlayer(it.id)) continue
         const d = Math.hypot(it.x - p.x, it.z - p.z)
         if (d < it.r && d < bestD) {
           bestD = d

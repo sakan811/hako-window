@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
 import { useWorld } from '../world/core/store'
+import { interactableWins } from '../world/interact/activities'
 import { regionAt } from '../world/core/regions'
 import { AUTO_MAX_DPR, RESOLUTION_STEPS, useSettings } from '../world/core/settings'
 import { typing } from '../world/core/input'
@@ -144,6 +145,7 @@ export function Hud() {
   const advance = useWorld((s) => s.advanceDialogue)
   const choose = useWorld((s) => s.chooseDialogue)
   const interact = useWorld((s) => s.nearbyInteract)
+  const interactFirst = useWorld(interactableWins)
   const seat = useWorld((s) => s.seat)
   const photo = useWorld((s) => s.photo)
   const pov = useWorld((s) => s.pov)
@@ -206,13 +208,13 @@ export function Hud() {
         </div>
       )}
 
-      {nearby && !seat && !dialogue && (
+      {nearby && !interactFirst && !seat && !dialogue && (
         <div className="hud-card hud-prompt">
           Press <kbd>E</kbd> to talk to {nearby.name}
         </div>
       )}
 
-      {interact && !nearby && !seat && !dialogue && (
+      {interact && interactFirst && !seat && !dialogue && (
         <div className="hud-card hud-prompt">
           Press <kbd>E</kbd> to {interact.prompt}
         </div>

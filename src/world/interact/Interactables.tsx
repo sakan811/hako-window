@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { useWorld } from '../core/store'
-import { ACTIVITIES } from './activities'
+import { ACTIVITIES, occupied } from './activities'
 import { bursts, type Burst } from './bursts'
 import { quality } from '../core/quality'
 import { motion } from '../core/motion'
@@ -161,7 +161,9 @@ export function Interactables() {
               if (s.seat) {
                 s.setSeat(null)
                 s.setEmote(null)
-              } else {
+              } else if (!occupied.has(a.id)) {
+                occupied.set(a.id, 'player')
+                a.perform(true)
                 s.setSeat({ ...a.seat!, exitX: a.x, exitZ: a.z })
               }
             }
@@ -172,7 +174,15 @@ export function Interactables() {
       addInteractable({ id: a.id, x: a.x, z: a.z, r: a.r, prompt: a.prompt, run })
     }
 
-    return () => ids.forEach(removeInteractable)
+    // release the bench the player holds whenever the seat clears, however that happens
+    const unsub = useWorld.subscribe((s, prev) => {
+      if (prev.seat && !s.seat) for (const [id, who] of occupied) if (who === 'player') occupied.delete(id)
+    })
+
+    return () => {
+      unsub()
+      ids.forEach(removeInteractable)
+    }
   }, [])
 
   return <Effects />
