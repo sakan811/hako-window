@@ -1,10 +1,15 @@
 import { useEffect, useMemo } from 'react'
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Dots, wireGeometry, wirePoint } from '../props/parts'
-import type { V3 } from '../props/parts'
+import { wireGeometry, wirePoint } from '../props/parts'
+import { useFlicker } from './flicker'
+import { instanced, xf } from './util'
+import { useWindUniforms, withWindSway } from './windSway'
+
+type V3 = readonly [number, number, number]
+const BULB_GEO = new THREE.SphereGeometry(0.06, 8, 6)
 
 // Hung just under the lamp lanterns so the wire reads as tied to the post.
 const HANG_Y = 2.62
@@ -13,7 +18,8 @@ const BULB_SPACING = 0.45
 
 /** Strings of warm and red festoon bulbs looping between lamp posts. */
 export function Festoon() {
-  const { wires, warm, red } = useMemo(() => {
+  useWindUniforms()
+  const { wires, warmMesh, redMesh, mats } = useMemo(() => {
     const wires: THREE.TubeGeometry[] = []
     const warm: V3[] = []
     const red: V3[] = []
@@ -26,17 +32,29 @@ export function Festoon() {
         ;(i % 3 === 0 ? red : warm).push([p.x, p.y - 0.06, p.z])
       }
     }
-    return { wires, warm, red }
+    const sway = { heightScale: -0.6, freq: 2.8, amp: 0.7 }
+    const warmMat = withWindSway(glow(P.warmLight, 2.4), sway)
+    const redMat = withWindSway(glow(P.red, 2.6), sway)
+    const mk = (pts: V3[], mat: THREE.Material) => instanced(BULB_GEO, mat, pts.map((p) => xf(p[0], p[1], p[2])))
+    return { wires, warmMesh: mk(warm, warmMat), redMesh: mk(red, redMat), mats: [warmMat, redMat] }
   }, [])
-  useEffect(() => () => wires.forEach((g) => g.dispose()), [wires])
+  useEffect(
+    () => () => {
+      wires.forEach((g) => g.dispose())
+      mats.forEach((m) => m.dispose())
+    },
+    [wires, mats],
+  )
+  // slow twinkle, a touch livelier than the lamps
+  useFlicker([warmMesh, redMesh], 0.18, 2.6)
 
   return (
     <group>
       {wires.map((g, i) => (
         <mesh key={i} geometry={g} material={pencil(P.iron)} />
       ))}
-      <Dots points={warm} material={glow(P.warmLight, 2.4)} radius={0.06} />
-      <Dots points={red} material={glow(P.red, 2.6)} radius={0.06} />
+      <primitive object={warmMesh} />
+      <primitive object={redMesh} />
     </group>
   )
 }

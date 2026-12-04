@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { motion } from '../core/motion'
 import { PARTICLE_SHARE, quality } from '../core/quality'
@@ -122,5 +123,78 @@ if (transformed.y < 3.0) {
     if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })
 
-  return <points geometry={geometry} material={material} frustumCulled={false} />
+  return (
+    <>
+      <points geometry={geometry} material={material} frustumCulled={false} />
+      <HallwayGust map={material.map} />
+    </>
+  )
+}
+
+const GUST_COUNT = 140
+const HALL_Z0 = LAYOUT.hallway.minZ
+const HALL_LEN = LAYOUT.hallway.maxZ - LAYOUT.hallway.minZ
+
+/** When a wind swell peaks, a ribbon of flakes sweeps south along the hallway in a loose spiral. */
+function HallwayGust({ map }: { map: THREE.Texture | null }) {
+  const { geometry, material, uniforms } = useMemo(() => {
+    const r = rng(31)
+    const pos = new Float32Array(GUST_COUNT * 3)
+    const seed = new Float32Array(GUST_COUNT * 3)
+    for (let i = 0; i < GUST_COUNT; i++) {
+      pos[i * 3] = (r() * 2 - 1) * 3
+      pos[i * 3 + 1] = 0.3 + r() * 2.2
+      pos[i * 3 + 2] = r() * HALL_LEN
+      seed[i * 3] = r() * 6.28
+      seed[i * 3 + 1] = 0.6 + r() * 0.8
+      seed[i * 3 + 2] = 0.5 + r() * 1.0
+    }
+    const geometry = new THREE.BufferGeometry()
+    geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    geometry.setAttribute('aSeed', new THREE.BufferAttribute(seed, 3))
+    const uniforms = { uTime: { value: 0 }, uTravel: { value: 0 } }
+    const material = new THREE.PointsMaterial({
+      map,
+      color: P.snow,
+      size: 5,
+      sizeAttenuation: false,
+      transparent: true,
+      depthWrite: false,
+      alphaTest: 0.05,
+    })
+    material.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, uniforms)
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\nattribute vec3 aSeed;\nuniform float uTime, uTravel;`)
+        .replace(
+          '#include <begin_vertex>',
+          `vec3 transformed = position;
+float zz = mod(position.z + uTravel * aSeed.y, ${HALL_LEN.toFixed(1)});
+transformed.z = ${HALL_Z0.toFixed(1)} + zz;
+float ang = zz * 0.5 * aSeed.z + aSeed.x + uTime * 1.2;
+transformed.x = position.x * 0.6 + sin(ang) * 1.1;
+transformed.y = position.y + cos(ang) * 0.5 + 0.3;`,
+        )
+    }
+    return { geometry, material, uniforms }
+  }, [map])
+  useEffect(
+    () => () => {
+      geometry.dispose()
+      material.dispose()
+    },
+    [geometry, material],
+  )
+  const u = useRef(uniforms)
+  useFrame(({ clock }, delta) => {
+    const t = clock.elapsedTime
+    const g = gust(t)
+    u.current.uTime.value = t
+    u.current.uTravel.value += (2 + g * 14) * Math.min(delta, 0.05)
+    // only visible while the swell is strong
+    const share = PARTICLE_SHARE[quality.level] ?? 1
+    const n = g > 0.25 ? Math.floor(GUST_COUNT * share * Math.min(1, (g - 0.25) * 3)) : 0
+    if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
+  })
+  return <points geometry={geometry} material={material} frustumCulled={false} visible />
 }

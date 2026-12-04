@@ -1,0 +1,199 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import * as THREE from 'three'
+import { P } from '../core/palette'
+import { motion } from '../core/motion'
+import { quality } from '../core/quality'
+
+// Everything here lives in camera space at the far plane, so it only shows where the
+// background is bare (above the river and backdrops) and is occluded by the whole map.
+const DEPTH = -250
+const N_STARS = 260
+
+const starVert = /* glsl */ `
+  attribute float aSize;
+  attribute float aPhase;
+  uniform float uTime;
+  uniform float uPx;
+  uniform float uCalm;
+  varying float vTw;
+  void main() {
+    vTw = 0.55 + 0.45 * sin(uTime * (0.6 + aPhase * 0.5) + aPhase * 40.0) * uCalm + 0.45 * (1.0 - uCalm);
+    gl_PointSize = aSize * uPx * (0.8 + 0.4 * vTw);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+const starFrag = /* glsl */ `
+  varying float vTw;
+  void main() {
+    vec2 c = gl_PointCoord - 0.5;
+    float d = length(c);
+    float a = smoothstep(0.5, 0.0, d);
+    // tiny pencil cross glint
+    a += 0.5 * smoothstep(0.06, 0.0, min(abs(c.x), abs(c.y))) * smoothstep(0.5, 0.1, d);
+    gl_FragColor = vec4(vec3(1.0, 0.96, 0.85) * 1.4, a * vTw);
+  }
+`
+const auroraFrag = /* glsl */ `
+  uniform float uTime;
+  uniform float uAmp;
+  varying vec2 vUv;
+  void main() {
+    float x = vUv.x * 6.0;
+    float wave = sin(x * 1.3 + uTime * 0.12) * 0.12 + sin(x * 2.9 - uTime * 0.2) * 0.05;
+    float y = vUv.y - 0.35 - wave;
+    float band = smoothstep(0.0, 0.05, y) * smoothstep(0.55, 0.05, y);
+    // vertical curtain streaks
+    float streak = 0.55 + 0.45 * sin(x * 14.0 + sin(x * 3.0 + uTime * 0.3) * 2.0);
+    float sweep = 0.5 + 0.5 * sin(vUv.x * 3.0 + uTime * 0.07);
+    vec3 col = mix(vec3(0.25, 0.85, 0.62), vec3(0.45, 0.4, 0.9), smoothstep(0.1, 0.5, y) * 0.8 + 0.2 * sweep);
+    float edge = smoothstep(0.0, 0.5, vUv.x) * smoothstep(1.0, 0.5, vUv.x);
+    gl_FragColor = vec4(col, band * streak * edge * uAmp);
+  }
+`
+
+function haloTex() {
+  const c = document.createElement('canvas')
+  c.width = c.height = 128
+  const ctx = c.getContext('2d')
+  if (ctx) {
+    const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+    g.addColorStop(0, 'rgba(255,255,255,0.9)')
+    g.addColorStop(0.25, 'rgba(255,255,255,0.3)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 128, 128)
+  }
+  return new THREE.CanvasTexture(c)
+}
+
+/** Night sky: twinkling stars, a faint aurora band, a soft moon with a halo and a rare shooting star. */
+export function Sky() {
+  const root = useRef<THREE.Group>(null)
+  const shoot = useRef<THREE.Mesh>(null)
+  const dpr = useThree((s) => s.gl.getPixelRatio())
+  const st = useRef({ next: 8, age: -1, x: 0, y: 0, dx: 0, dy: 0 })
+
+  const starGeo = useMemo(() => {
+    const g = new THREE.BufferGeometry()
+    const pos = new Float32Array(N_STARS * 3)
+    const size = new Float32Array(N_STARS)
+    const ph = new Float32Array(N_STARS)
+    for (let i = 0; i < N_STARS; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 170
+      pos[i * 3 + 1] = (Math.random() - 0.3) * 80
+      pos[i * 3 + 2] = DEPTH
+      size[i] = 2 + Math.random() * 3.5
+      ph[i] = Math.random()
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+    g.setAttribute('aSize', new THREE.BufferAttribute(size, 1))
+    g.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1))
+    return g
+  }, [])
+  const starMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uPx: { value: dpr }, uCalm: { value: 1 } },
+        vertexShader: starVert,
+        fragmentShader: starFrag,
+        transparent: true,
+        depthWrite: false,
+        fog: false,
+        toneMapped: false,
+      }),
+    [dpr],
+  )
+  const auroraMat = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uAmp: { value: 0.13 } },
+        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+        fragmentShader: auroraFrag,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        side: THREE.DoubleSide,
+        fog: false,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const tex = useMemo(haloTex, [])
+  const haloMat = useMemo(
+    () => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(P.coolLight).multiplyScalar(0.9), transparent: true, opacity: 0.35, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending }),
+    [tex],
+  )
+  const moonMat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(P.cream).multiplyScalar(1.3), fog: false, toneMapped: false }), [])
+  const shootMat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(P.goldLight).multiplyScalar(1.8), transparent: true, depthWrite: false, fog: false, toneMapped: false }), [])
+  useEffect(
+    () => () => {
+      starGeo.dispose()
+      starMat.dispose()
+      auroraMat.dispose()
+      tex.dispose()
+      haloMat.dispose()
+      moonMat.dispose()
+      shootMat.dispose()
+    },
+    [starGeo, starMat, auroraMat, tex, haloMat, moonMat, shootMat],
+  )
+
+  useFrame(({ camera, clock }, dt) => {
+    const g = root.current
+    if (!g) return
+    g.position.copy(camera.position)
+    g.quaternion.copy(camera.quaternion)
+    const t = clock.elapsedTime
+    starMat.uniforms.uTime!.value = t
+    starMat.uniforms.uCalm!.value = motion.reduced ? 0 : 1
+    auroraMat.uniforms.uTime!.value = motion.reduced ? 0 : t
+    // shooting star: one every ~25-60 s, a quick streak that fades
+    const sh = shoot.current
+    const s = st.current
+    if (!sh) return
+    if (s.age < 0) {
+      sh.visible = false
+      if (!motion.reduced && quality.level > 0 && t > s.next) {
+        s.age = 0
+        s.x = -40 + Math.random() * 60
+        s.y = 8 + Math.random() * 22
+        const a = Math.PI + 0.3 + Math.random() * 0.4 // heading down-right... in camera space
+        s.dx = Math.cos(a - Math.PI) * 60
+        s.dy = -Math.abs(Math.sin(a - Math.PI)) * 28 - 8
+        s.next = t + 25 + Math.random() * 35
+      }
+      return
+    }
+    s.age += dt
+    const k = s.age / 0.9
+    if (k >= 1) {
+      s.age = -1
+      sh.visible = false
+      return
+    }
+    sh.visible = true
+    sh.position.set(s.x + s.dx * k, s.y + s.dy * k, DEPTH + 1)
+    sh.rotation.z = Math.atan2(s.dy, s.dx)
+    sh.scale.set(5 * Math.sin(Math.PI * k) + 0.01, 0.12, 1)
+  })
+
+  return (
+    <group ref={root} renderOrder={-10}>
+      <points geometry={starGeo} material={starMat} frustumCulled={false} />
+      <mesh position={[0, 24, DEPTH - 1]} frustumCulled={false}>
+        <planeGeometry args={[190, 46]} />
+        <primitive object={auroraMat} attach="material" />
+      </mesh>
+      <mesh position={[-30, 18, DEPTH + 0.5]} frustumCulled={false} material={haloMat}>
+        <planeGeometry args={[24, 24]} />
+      </mesh>
+      <mesh position={[-30, 18, DEPTH + 1]} frustumCulled={false} material={moonMat}>
+        <circleGeometry args={[1.8, 24]} />
+      </mesh>
+      <mesh ref={shoot} visible={false} frustumCulled={false} material={shootMat}>
+        <planeGeometry args={[1, 1]} />
+      </mesh>
+    </group>
+  )
+}
