@@ -50,7 +50,11 @@ export function Player() {
       if (w.dialogue) {
         const pick = code === 'Digit1' ? 0 : code === 'Digit2' ? 1 : code === 'Digit3' ? 2 : -1
         if (code === 'Escape') w.closeDialogue()
-        else if (pick >= 0 && !e.repeat) w.chooseDialogue(pick)
+        else if (pick >= 0 && !e.repeat) {
+          // the choice buttons only appear once the line has finished typing
+          if (typing.done) w.chooseDialogue(pick)
+          else typing.finish?.()
+        }
         else if (ADVANCE_KEYS.has(code) && !e.repeat) {
           if (typing.done) w.advanceDialogue()
           else typing.finish?.()
