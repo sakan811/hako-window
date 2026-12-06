@@ -168,7 +168,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const barkUntil = useRef(0)
   const nextBark = useRef(0)
   // a hobby in progress: walking to the spot ('go'), then doing it ('do')
-  const act = useRef<{ spot: Activity; stage: 'go' | 'do'; until: number; faceYaw: number } | null>(null)
+  const act = useRef<{ spot: Activity; stage: 'go' | 'do'; until: number; faceYaw: number; key: string } | null>(null)
   const nextOuting = useRef(0)
   const seatY = useRef(0)
   const [doing, setDoing] = useState<CharacterEmote | null>(null)
@@ -232,7 +232,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       nextOuting.current = now + 25 + Math.random() * 35
     } else if (cur && !near && !talking && !greeting && cur.stage === 'go') {
       const s0 = cur.spot
-      const arrived = walkStep(p, follower.current, stall, s0.x, s0.z, 0.95, dt, registry, def.id, sr, `hobby:${s0.id}`) || Math.hypot(p.x - s0.x, p.z - s0.z) < 0.7
+      const arrived = walkStep(p, follower.current, stall, s0.x, s0.z, 0.95, dt, registry, def.id, sr, cur.key) || Math.hypot(p.x - s0.x, p.z - s0.z) < 0.7
       if (arrived && Math.hypot(p.x - s0.x, p.z - s0.z) > 1.5) {
         // walkStep gave up (pinned or unreachable): drop the outing instead of snapping onto a far-away seat
         sr.moving = false
@@ -264,7 +264,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
         const spot = pickActivity(def.hobbies, p.x, p.z, 26, w.player)
         if (spot) {
           occupied.set(spot.id, def.id)
-          act.current = { spot, stage: 'go', until: 0, faceYaw: 0 }
+          act.current = { spot, stage: 'go', until: 0, faceYaw: 0, key: `hobby:${spot.id}` }
           follower.current.version = -1
           stall.current = 0
         }

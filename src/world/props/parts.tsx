@@ -9,18 +9,10 @@ export type V3 = [number, number, number]
 
 /** Memoizes a Three.js resource (BufferGeometry, Material, etc.) and disposes it on change/unmount. */
 export function useDisposable<T extends { dispose(): void }>(factory: () => T, deps: DependencyList): T {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // oxlint-disable-next-line react-hooks/exhaustive-deps, react/use-memo
   const res = useMemo(factory, deps)
   useEffect(() => () => res.dispose(), [res])
   return res
-}
-
-/** Memoizes an array of Three.js resources and disposes all of them on change/unmount. */
-export function useDisposables<T extends { dispose(): void }>(factory: () => T[], deps: DependencyList): T[] {
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const list = useMemo(factory, deps)
-  useEffect(() => () => list.forEach((r) => r.dispose()), [list])
-  return list
 }
 
 // Geometries are shared by size so repeated boxes/cylinders cost one buffer each.

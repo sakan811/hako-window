@@ -232,28 +232,28 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
         <mesh ref={torso} castShadow position={[0, 0.66, 0]} material={pencil(coat)} geometry={GEO.torso} />
 
         {/* scarf wrapped at the neck, with a dangling tail */}
-        <mesh castShadow position={[0, 0.86, 0]} rotation={[Math.PI / 2, 0, 0]} material={pencil(scarf)} geometry={GEO.scarf} />
-        <mesh ref={tailA} castShadow position={[0.07, 0.66, 0.27]} rotation={[-0.12, 0, 0]} material={pencil(scarf)} geometry={GEO.tailA} />
-        <mesh ref={tailB} castShadow position={[-0.03, 0.7, 0.28]} rotation={[-0.2, 0, 0.12]} material={pencil(scarf)} geometry={GEO.tailB} />
+        <mesh position={[0, 0.86, 0]} rotation={[Math.PI / 2, 0, 0]} material={pencil(scarf)} geometry={GEO.scarf} />
+        <mesh ref={tailA} position={[0.07, 0.66, 0.27]} rotation={[-0.12, 0, 0]} material={pencil(scarf)} geometry={GEO.tailA} />
+        <mesh ref={tailB} position={[-0.03, 0.7, 0.28]} rotation={[-0.2, 0, 0.12]} material={pencil(scarf)} geometry={GEO.tailB} />
 
         {/* legs: hip pivots, stubby boots */}
         <group ref={legL} position={[-0.13, 0.33, 0]}>
-          <mesh castShadow position={[0, -0.15, 0]} material={pencil(P.iron)} geometry={GEO.leg} />
-          <mesh castShadow position={[0, -0.25, 0.03]} scale={[1, 0.6, 1.3]} material={pencil(P.woodDark)} geometry={GEO.boot} />
+          <mesh position={[0, -0.15, 0]} material={pencil(P.iron)} geometry={GEO.leg} />
+          <mesh position={[0, -0.25, 0.03]} scale={[1, 0.6, 1.3]} material={pencil(P.woodDark)} geometry={GEO.boot} />
         </group>
         <group ref={legR} position={[0.13, 0.33, 0]}>
-          <mesh castShadow position={[0, -0.15, 0]} material={pencil(P.iron)} geometry={GEO.leg} />
-          <mesh castShadow position={[0, -0.25, 0.03]} scale={[1, 0.6, 1.3]} material={pencil(P.woodDark)} geometry={GEO.boot} />
+          <mesh position={[0, -0.15, 0]} material={pencil(P.iron)} geometry={GEO.leg} />
+          <mesh position={[0, -0.25, 0.03]} scale={[1, 0.6, 1.3]} material={pencil(P.woodDark)} geometry={GEO.boot} />
         </group>
 
         {/* arms: shoulder pivots, mitten hands */}
         <group ref={armL} position={[-0.34, 0.9, 0]}>
-          <mesh castShadow position={[0, -0.135, 0]} material={pencil(coat)} geometry={GEO.arm} />
-          <mesh castShadow position={[0, -0.29, 0]} material={pencil(hat)} geometry={GEO.mitten} />
+          <mesh position={[0, -0.135, 0]} material={pencil(coat)} geometry={GEO.arm} />
+          <mesh position={[0, -0.29, 0]} material={pencil(hat)} geometry={GEO.mitten} />
         </group>
         <group ref={armR} position={[0.34, 0.9, 0]}>
-          <mesh castShadow position={[0, -0.135, 0]} material={pencil(coat)} geometry={GEO.arm} />
-          <mesh castShadow position={[0, -0.29, 0]} material={pencil(hat)} geometry={GEO.mitten} />
+          <mesh position={[0, -0.135, 0]} material={pencil(coat)} geometry={GEO.arm} />
+          <mesh position={[0, -0.29, 0]} material={pencil(hat)} geometry={GEO.mitten} />
         </group>
 
         {/* head */}
@@ -268,19 +268,19 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
           {/* hats */}
           {showBeanie && (
             <group>
-              <mesh castShadow position={[0, 0.14, 0]} material={pencil(hat)} geometry={GEO.beanieBand} />
+              <mesh position={[0, 0.14, 0]} material={pencil(hat)} geometry={GEO.beanieBand} />
               <mesh position={[0, 0.16, 0]} rotation={[Math.PI / 2, 0, 0]} material={pencil(P.cream)} geometry={GEO.beanieRim} />
               <mesh castShadow position={[0, 0.2, 0]} scale={[1, 0.85, 1]} material={pencil(hat)} geometry={GEO.beanieDome} />
             </group>
           )}
           {hatStyle === 'bobble' && (
-            <mesh ref={pom} castShadow position={[0, 0.5, 0]} material={pencil(P.snow)} geometry={GEO.mitten} />
+            <mesh ref={pom} position={[0, 0.5, 0]} material={pencil(P.snow)} geometry={GEO.mitten} />
           )}
           {hatStyle === 'santa' && (
             <group>
-              <mesh castShadow position={[0, 0.12, 0]} material={pencil(P.snow)} geometry={GEO.santaBrim} />
+              <mesh position={[0, 0.12, 0]} material={pencil(P.snow)} geometry={GEO.santaBrim} />
               <mesh castShadow position={[0, 0.34, 0]} rotation={[0, 0, 0.4]} material={pencil(hat)} geometry={GEO.santaCone} />
-              <mesh castShadow position={[-0.097, 0.58, 0]} material={pencil(P.snow)} geometry={GEO.santaPom} />
+              <mesh position={[-0.097, 0.58, 0]} material={pencil(P.snow)} geometry={GEO.santaPom} />
             </group>
           )}
         </group>

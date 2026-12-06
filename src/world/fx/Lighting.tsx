@@ -16,7 +16,7 @@ export function Lighting() {
         color={P.coolLight}
         intensity={1.1}
         position={[-24, 36, -16]}
-        shadow-mapSize={[4096, 4096]}
+        shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-58}
         shadow-camera-right={58}
         shadow-camera-top={58}
