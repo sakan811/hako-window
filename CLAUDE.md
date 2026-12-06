@@ -32,7 +32,9 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 src/App.tsx                 Canvas (orthographic, iso camera at +x+y+z), composes everything
 src/world/core/             shared contracts: read these first
   palette.ts                P: the ONLY source of colours
-  materials.ts              pencil(color): cached toon material with 4-step gradient
+  materials.ts              pencil(color): cached toon material with 4-step gradient, plus a world-space surface pass
+                            (triplanar pencil tooth, warm/cool hue-shifted ramp, ground-contact darkening, dusted tops)
+                            tuned via the shared `pencilSurface` uniforms
                             glow(color, k): unlit, toneMapped:false, >1 colour so it blooms
   layout.ts                 LAYOUT: single source of truth for where everything sits on the map
   store.ts                  useWorld zustand store, resolveMovement() (circle colliders + WORLD bounds)
@@ -93,7 +95,7 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 - **Layering flat things:** ground decals, rugs, slabs and sheens that overlap must sit >= 10 mm apart in y or they z-fight (flicker) on weak GPUs. `playtest.mjs --zfight --no-shots` lists coplanar overlaps.
 - **Performance:** use `instancedMesh` for repeated small items (bulbs, baubles, cobbles) and `useMemo` geometries. Few real `pointLight`s; glow + bloom fake the rest. Per-frame logic goes in `useFrame` with refs; read the store with `useWorld.getState()`, never with React re-renders.
 - **Walls near the camera** (+x / +z sides) must stay low, or they hide what's behind them.
-- **Pencil shader tuning:** uniforms `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx`. The night scene is mostly dark, so keep hatching thresholds low or it covers everything like a net.
+- **Pencil shader tuning:** uniforms `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx` (screen space); surface tooth and the warm/cool ramp live in `pencilSurface` in `core/materials.ts` (world space, sticks to meshes). Don't raise both streak layers at once or they double up. The night scene is mostly dark, so keep hatching thresholds low or it covers everything like a net.
 
 ## Maps
 - **Now:** one map (Winter Market, with its London / hallway / Tokyo strips). `LAYOUT`, `WORLD` bounds, `scenery/`, `props/`, `npcData.ts`, the lighting mood and the HUD title all belong to it.
