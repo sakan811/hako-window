@@ -3,7 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { motion } from '../core/motion'
-import { quality } from '../core/quality'
+import { PARTICLE_SHARE, quality } from '../core/quality'
 
 // Everything here lives in camera space at the far plane, so it only shows where the
 // background is bare (above the river and backdrops) and is occluded by the whole map.
@@ -165,6 +165,8 @@ export function Sky() {
       sm.uniforms.uCalm!.value = motion.reduced ? 0 : 1
     }
     if (am) am.uniforms.uTime!.value = motion.reduced ? 0 : t
+    const nStars = Math.floor(N_STARS * (PARTICLE_SHARE[quality.level] ?? 1))
+    if (starGeo.drawRange.count !== nStars) starGeo.setDrawRange(0, nStars)
     // shooting star: one every ~25-60 s, a quick streak that fades
     const sh = shoot.current
     const s = st.current

@@ -28,12 +28,6 @@ const LAMPS: LampSpot[] = [
   ...LAYOUT.streetLamps.map((l) => ({ x: l.x, z: l.z, light: l.light })),
 ]
 
-// Extra warm lights where the glow of a big building should spill onto the ground.
-const SPILL_LIGHTS = [
-  { x: LAYOUT.pub.x + 3.8, y: 2.4, z: LAYOUT.pub.z }, // pub door
-  { x: LAYOUT.shrine.x, y: 2.2, z: LAYOUT.shrine.z + 3.2 }, // shrine steps
-]
-
 const LANTERN_Y = 2.95
 
 /** Victorian iron street lamps. Posts are instanced; a few carry warm point lights. */
@@ -89,9 +83,6 @@ export function Lamps() {
           distance={6}
           decay={2}
         />
-      ))}
-      {SPILL_LIGHTS.map((l, i) => (
-        <pointLight key={`sp${i}`} position={[l.x, l.y, l.z]} color={P.warmLight} intensity={4} distance={7} decay={2} />
       ))}
       {LAMPS.map((l, i) => (
         <Collide key={`c${i}`} x={l.x} z={l.z} r={0.25} />

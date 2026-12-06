@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
+import { PARTICLE_SHARE, quality } from '../core/quality'
 import { rng } from './util'
 
 const COUNT = 220
@@ -73,6 +74,8 @@ export function Sparkle() {
 
   useFrame(({ clock }) => {
     TIME.value = clock.elapsedTime
+    const n = Math.floor(COUNT * (PARTICLE_SHARE[quality.level] ?? 1))
+    if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })
 
   return <points geometry={geometry} material={material} frustumCulled={false} />
