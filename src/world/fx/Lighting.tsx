@@ -8,13 +8,13 @@ export function Lighting() {
     <>
       <fog attach="fog" args={[P.nightDeep, 60, 170]} />
 
-      <hemisphereLight args={[P.dusk, P.woodDark, 0.9]} />
+      <hemisphereLight args={[P.dusk, P.clayDeep, 0.95]} />
       <ambientLight color={P.night} intensity={0.25} />
 
       <directionalLight
         castShadow
         color={P.coolLight}
-        intensity={1.1}
+        intensity={1.2}
         position={[-24, 36, -16]}
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-58}
