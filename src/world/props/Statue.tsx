@@ -31,7 +31,7 @@ export function Statue() {
       <mesh geometry={torsoGeo} material={pencil(P.stone)} position={[0, 2.8, 0]} castShadow />
       <mesh geometry={headGeo} material={pencil(P.stone)} position={[0, 3.32, 0]} castShadow />
       {/* snow on the shoulders */}
-      <mesh geometry={snowCapGeo} material={pencil(P.snow)} position={[0, 3.06, 0]} scale={[1.2, 0.3, 0.9]} />
+      <mesh geometry={snowCapGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, 3.06, 0]} scale={[1.2, 0.3, 0.9]} />
 
       {/* arms: left hangs at the side, right reaches forward with a lantern */}
       <Cyl r={0.07} h={0.55} pos={[-0.3, 2.7, 0]} color={P.stone} seg={8} />

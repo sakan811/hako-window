@@ -84,13 +84,14 @@ export function DoubleDecker() {
           pos={[-0.4 + (i - (STRIPES - 1) / 2) * 0.65, BODY_Y + 1.48, W / 2 + 0.55]}
           rot={[0.42, 0, 0]}
           color={i % 2 === 0 ? P.redDeep : P.cream}
+          kind="paper"
         />
       ))}
 
       {/* fairy lights along the roof and a little tree on top */}
       <Dots points={ROOF_BULBS} material={glow(P.warmLight, 2.4)} radius={0.05} />
       <Cyl r={0.06} h={0.3} pos={[TREE_X, upperY + 1.6, 0]} color={P.woodDark} seg={6} />
-      <mesh geometry={treeGeo} material={pencil(P.pine)} position={[TREE_X, TREE_CY, 0]} castShadow />
+      <mesh geometry={treeGeo} material={pencil(P.pine, { kind: 'foliage' })} position={[TREE_X, TREE_CY, 0]} castShadow />
       <Dots points={FAIRY_BULBS} material={glow(P.warmLight, 2.4)} radius={0.045} />
       <mesh geometry={starGeo} material={starMat} position={[TREE_X, STAR_Y, 0]} />
 

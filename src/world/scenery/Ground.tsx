@@ -229,7 +229,7 @@ function Snowdrifts() {
     const disc = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2)
     const discDark = new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2)
     return {
-      snow: instanced(disc, pencil(P.snow), snowMs),
+      snow: instanced(disc, pencil(P.snow, { kind: 'snow' }), snowMs),
       dark: instanced(discDark, pencil(P.grassDark), darkMs),
     }
   }, [])
@@ -261,7 +261,7 @@ function FlowerBed({ x, z, seed }: { x: number; z: number; seed: number }) {
     }
     return {
       flowers: instanced(new THREE.SphereGeometry(0.1, 6, 4), pencil(P.white), fMs, fCols),
-      bushes: instanced(new THREE.IcosahedronGeometry(0.3, 0), pencil(P.pine), bMs),
+      bushes: instanced(new THREE.IcosahedronGeometry(0.3, 0), pencil(P.pine, { kind: 'foliage' }), bMs),
     }
   }, [seed])
   return (

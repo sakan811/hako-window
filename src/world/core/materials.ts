@@ -16,7 +16,32 @@ export function pencilGradient(): THREE.DataTexture {
   return tex
 }
 
+// Softer 8-step ramp for snow: same range, gentler band transitions.
+let _softGradient: THREE.DataTexture | null = null
+function softGradient(): THREE.DataTexture {
+  if (_softGradient) return _softGradient
+  const steps = [110, 140, 168, 194, 216, 234, 248, 255]
+  const data = new Uint8Array(steps.flatMap((v) => [v, v, v, 255]))
+  const tex = new THREE.DataTexture(data, steps.length, 1, THREE.RGBAFormat)
+  tex.minFilter = THREE.NearestFilter
+  tex.magFilter = THREE.NearestFilter
+  tex.generateMipmaps = false
+  tex.needsUpdate = true
+  _softGradient = tex
+  return tex
+}
+
 const cache = new Map<string, THREE.Material>()
+
+/**
+ * Surface preset for pencil():
+ * - default: the shared surface below
+ * - snow: softer bands, cool shadows (P.waterLight), smoother tooth, sparse glints on lit tops
+ * - foliage: dappled leaf stipple in world space (sway stays in scenery/windSway.ts)
+ * - paper: wrap lighting, light bleeds into the shaded side with a warm glow-through; fibrous tooth
+ */
+export type PencilKind = 'default' | 'snow' | 'foliage' | 'paper'
+const KIND_ID: Record<PencilKind, number> = { default: 0, snow: 1, foliage: 2, paper: 3 }
 
 /** Palette colour scaled to unit luminance, so it tints without darkening. */
 function tint(hex: string): THREE.Color {
@@ -39,6 +64,11 @@ export const pencilSurface = {
   uPmShadeWarm: { value: 0.22 },
   uPmContact: { value: 0.24 },
   uPmDust: { value: 0.08 },
+  uPmSnowCool: { value: tint(P.waterLight) },
+  uPmSnowShade: { value: 0.45 },
+  uPmGlint: { value: 0.14 },
+  uPmLeaf: { value: 0.3 },
+  uPmPaperWrap: { value: 0.4 },
 }
 
 const PM_VERT_PARS = /* glsl */ `
@@ -67,6 +97,11 @@ uniform float uPmShadeCool;
 uniform float uPmShadeWarm;
 uniform float uPmContact;
 uniform float uPmDust;
+uniform vec3 uPmSnowCool;
+uniform float uPmSnowShade;
+uniform float uPmGlint;
+uniform float uPmLeaf;
+uniform float uPmPaperWrap;
 float pmHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
 float pmNoise(vec2 p) {
   vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -94,49 +129,95 @@ const PM_FRAG = /* glsl */ `
   float pmLit = pmLum(reflectedLight.directDiffuse + reflectedLight.indirectDiffuse) / max(pmLum(diffuseColor.rgb), 0.02);
   float pmT = smoothstep(0.1, 0.42, pmLit);
   vec3 pmCol = outgoingLight - totalEmissiveRadiance;
+  float pmToothK = uPmTooth;
+  float pmDustK = uPmDust;
+  #if PM_KIND == 3
+    // Paper: wrap lighting, the shaded side is lifted and glows warm as if lit through the sheet.
+    float pmWrapT = mix(pmT, 1.0, uPmPaperWrap);
+    pmCol *= mix(1.0, 1.0 + 0.6 * uPmPaperWrap, 1.0 - pmT);
+    pmCol += diffuseColor.rgb * uPmWarm * (1.0 - pmT) * 0.06;
+    pmT = pmWrapT;
+    pmToothK *= 1.25;
+  #endif
   // Hue-shifted ramp: shaded bands drift cool, lit bands drift warm, luminance kept.
-  pmCol *= mix(vec3(1.0), uPmCool, (1.0 - pmT) * uPmShadeCool);
+  #if PM_KIND == 1
+    pmCol *= mix(vec3(1.0), uPmSnowCool, (1.0 - pmT) * uPmSnowShade);
+    pmToothK *= 0.55;
+    pmDustK = 0.0;
+  #else
+    pmCol *= mix(vec3(1.0), uPmCool, (1.0 - pmT) * uPmShadeCool);
+  #endif
   pmCol *= mix(vec3(1.0), uPmWarm, pmT * uPmShadeWarm);
+  #if PM_KIND == 2
+    // Foliage: blotchy dapple at two scales, like stippled leaf clusters.
+    float pmLeafN = 0.65 * pmNoise(vPmWorld.xz * 2.6 + vPmWorld.y * 1.9) + 0.35 * pmNoise(vPmWorld.xy * 7.0 + vPmWorld.z * 3.1);
+    pmCol *= mix(1.0, 0.75 + 0.5 * pmLeafN, uPmLeaf);
+    pmToothK *= 0.7;
+    pmDustK = 0.0;
+  #endif
   // Pencil tooth in world space: paper specks show through the pigment.
   float pmTo = pmTooth(vPmWorld, pmN);
-  pmCol *= mix(1.0, 0.8 + 0.4 * pmTo, uPmTooth);
+  pmCol *= mix(1.0, 0.8 + 0.4 * pmTo, pmToothK);
   // Ground contact: side faces darken in the last ~40 cm above the ground.
   float pmSide = 1.0 - max(pmN.y, 0.0);
   pmCol *= 1.0 - uPmContact * pmSide * (1.0 - smoothstep(0.0, 0.4, vPmWorld.y));
   // Raised tops (roofs, counters, hats) get a pale dusting toward warm paper.
   float pmUp = smoothstep(0.6, 0.95, pmN.y) * smoothstep(0.3, 1.5, vPmWorld.y);
-  pmCol = mix(pmCol, uPmWarm * pmLum(pmCol) * 1.15, pmUp * uPmDust);
+  pmCol = mix(pmCol, uPmWarm * pmLum(pmCol) * 1.15, pmUp * pmDustK);
+  #if PM_KIND == 1
+    // Snow glints: rare 3 cm specks, kept under the bloom threshold on lit, upward faces.
+    vec2 pmGc = floor(vPmWorld.xz * 32.0 + vPmWorld.y * 7.0);
+    float pmG = step(0.994, pmHash(pmGc)) * pmT * smoothstep(0.3, 0.8, pmN.y);
+    pmCol += vec3(pmG * uPmGlint);
+  #endif
   outgoingLight = pmCol + totalEmissiveRadiance;
 }
 `
 
-/** Toon material with the shared pencil gradient and world-space pencil surface. Cached per color. */
-export function pencil(color: string, opts: { emissive?: string; emissiveIntensity?: number } = {}): THREE.MeshToonMaterial {
-  const key = `${color}|${opts.emissive ?? ''}|${opts.emissiveIntensity ?? 0}`
+/**
+ * Inject the pencil surface pass into a toon shader. pencil() calls it; materials that clone a pencil()
+ * material and set their own onBeforeCompile (wind sway) must call it first, or the clone loses the surface.
+ */
+export function applyPencilSurface(shader: THREE.WebGLProgramParametersWithUniforms, kind: PencilKind = 'default'): void {
+  Object.assign(shader.uniforms, pencilSurface)
+  shader.vertexShader = shader.vertexShader
+    .replace('#include <common>', `#include <common>\n${PM_VERT_PARS}`)
+    .replace('#include <fog_vertex>', `#include <fog_vertex>\n${PM_VERT}`)
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', `#include <common>\n#define PM_KIND ${KIND_ID[kind]}\n${PM_FRAG_PARS}`)
+    .replace('#include <opaque_fragment>', `${PM_FRAG}\n#include <opaque_fragment>`)
+    // Subtle cool moonlight Fresnel rim so dark silhouettes read cleanly against the night.
+    .replace(
+      '#include <dithering_fragment>',
+      `#include <dithering_fragment>
+float pcRim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 3.0);
+gl_FragColor.rgb += vec3(0.11, 0.14, 0.22) * pcRim * 0.28;`,
+    )
+}
+
+/** The pencil preset a material was made with (kept in userData so clones still know it). */
+export function pencilKind(m: THREE.Material): PencilKind | undefined {
+  return m.userData.pencilKind as PencilKind | undefined
+}
+
+/** Toon material with the shared pencil gradient and world-space pencil surface. Cached per color and preset. */
+export function pencil(
+  color: string,
+  opts: { emissive?: string; emissiveIntensity?: number; kind?: PencilKind } = {},
+): THREE.MeshToonMaterial {
+  const kind = opts.kind ?? 'default'
+  const key = `${color}|${opts.emissive ?? ''}|${opts.emissiveIntensity ?? 0}|${kind}`
   let m = cache.get(key) as THREE.MeshToonMaterial | undefined
   if (!m) {
     m = new THREE.MeshToonMaterial({
       color,
-      gradientMap: pencilGradient(),
+      gradientMap: kind === 'snow' ? softGradient() : pencilGradient(),
       emissive: opts.emissive ?? '#000000',
       emissiveIntensity: opts.emissiveIntensity ?? 0,
     })
-    m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, pencilSurface)
-      shader.vertexShader = shader.vertexShader
-        .replace('#include <common>', `#include <common>\n${PM_VERT_PARS}`)
-        .replace('#include <fog_vertex>', `#include <fog_vertex>\n${PM_VERT}`)
-      shader.fragmentShader = shader.fragmentShader
-        .replace('#include <common>', `#include <common>\n${PM_FRAG_PARS}`)
-        .replace('#include <opaque_fragment>', `${PM_FRAG}\n#include <opaque_fragment>`)
-        // Subtle cool moonlight Fresnel rim so dark silhouettes read cleanly against the night.
-        .replace(
-          '#include <dithering_fragment>',
-          `#include <dithering_fragment>
-float pcRim = pow(1.0 - max(dot(normalize(vNormal), normalize(vViewPosition)), 0.0), 3.0);
-gl_FragColor.rgb += vec3(0.11, 0.14, 0.22) * pcRim * 0.28;`,
-        )
-    }
+    m.userData.pencilKind = kind
+    m.onBeforeCompile = (shader) => applyPencilSurface(shader, kind)
+    m.customProgramCacheKey = () => `pencil_${kind}`
     cache.set(key, m)
   }
   return m

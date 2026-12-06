@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { DependencyList } from 'react'
 import * as THREE from 'three'
-import { glow, pencil } from '../core/materials'
+import { glow, pencil, type PencilKind } from '../core/materials'
 import { P } from '../core/palette'
 import { useCollider } from '../core/useCollider'
 
@@ -46,15 +46,20 @@ interface BoxProps {
   /** If set, the box is an unlit glowing surface with this intensity. */
   lit?: number
   receive?: boolean
+  /** pencil() surface preset; boxes coloured P.snow default to 'snow'. */
+  kind?: PencilKind
 }
 
-export function Box({ size, pos, rot, color, lit, receive = false }: BoxProps) {
+/** Snow-coloured primitives are snow caps, so they get the snow preset unless told otherwise. */
+const kindFor = (color: string, kind?: PencilKind): PencilKind => kind ?? (color === P.snow ? 'snow' : 'default')
+
+export function Box({ size, pos, rot, color, lit, receive = false, kind }: BoxProps) {
   return (
     <mesh
       position={pos}
       rotation={rot}
       geometry={boxGeo(size)}
-      material={lit !== undefined ? glow(color, lit) : pencil(color)}
+      material={lit !== undefined ? glow(color, lit) : pencil(color, { kind: kindFor(color, kind) })}
       castShadow={lit === undefined}
       receiveShadow={receive}
     />
@@ -70,15 +75,17 @@ interface CylProps {
   seg?: number
   lit?: number
   receive?: boolean
+  /** pencil() surface preset; cylinders coloured P.snow default to 'snow'. */
+  kind?: PencilKind
 }
 
-export function Cyl({ r, h, pos, rot, color, seg = 12, lit, receive = false }: CylProps) {
+export function Cyl({ r, h, pos, rot, color, seg = 12, lit, receive = false, kind }: CylProps) {
   return (
     <mesh
       position={pos}
       rotation={rot}
       geometry={cylGeo(r, h, seg)}
-      material={lit !== undefined ? glow(color, lit) : pencil(color)}
+      material={lit !== undefined ? glow(color, lit) : pencil(color, { kind: kindFor(color, kind) })}
       castShadow={lit === undefined}
       receiveShadow={receive}
     />

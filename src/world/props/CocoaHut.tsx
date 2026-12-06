@@ -97,7 +97,7 @@ export function CocoaHut() {
       <mesh geometry={roofGeo} material={pencil(P.red)} position={[0, WALL_H + ROOF_H / 2, 0]} castShadow />
       <mesh
         geometry={snowGeo}
-        material={pencil(P.snow)}
+        material={pencil(P.snow, { kind: 'snow' })}
         position={[0, WALL_H + ROOF_H - SNOW_H / 2 + 0.03, 0]}
         castShadow
       />

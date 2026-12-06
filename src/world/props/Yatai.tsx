@@ -43,8 +43,8 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       {/* indigo noren curtain: four panels with a pale mark */}
       {NOREN_X.map((nx, i) => (
         <Sway key={nx} pivot={[nx, 2.26, 1.12]} rx={0.05} gustRx={0.3} speed={1.7} phase={i * 0.8}>
-          <Box size={[0.66, 0.56, 0.03]} pos={[nx, 1.98, 1.12]} color={NOREN_COLORS[i] ?? P.indigo} />
-          <Box size={[0.16, 0.16, 0.035]} pos={[nx, 2.0, 1.14]} color={P.cream} />
+          <Box size={[0.66, 0.56, 0.03]} pos={[nx, 1.98, 1.12]} color={NOREN_COLORS[i] ?? P.indigo} kind="paper" />
+          <Box size={[0.16, 0.16, 0.035]} pos={[nx, 2.0, 1.14]} color={P.cream} kind="paper" />
         </Sway>
       ))}
 

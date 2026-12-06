@@ -53,6 +53,7 @@ function CrateStall({ x, z, rotY }: { x: number; z: number; rotY: number }) {
           pos={[-1.0 + STRIPE_W * (i + 0.5), 2.1, 0]}
           rot={[0.12, 0, 0]}
           color={i % 2 === 0 ? P.tangerine : P.beige}
+          kind="paper"
         />
       ))}
       <Box size={[0.4, 0.2, 0.03]} pos={[0.55, 1.75, 0.52]} color={P.tangerine} lit={1.6} />

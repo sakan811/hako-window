@@ -75,7 +75,7 @@ export function GoldTrees() {
       branches: instanced(new THREE.CylinderGeometry(0.02, 0.045, 1, 5), pencil(P.woodDark), branchMs),
       bulbsGold: instanced(new THREE.SphereGeometry(0.075, 6, 4), glow(P.gold, 1.6), goldMs),
       bulbsLight: instanced(new THREE.SphereGeometry(0.075, 6, 4), glow(P.goldLight, 1.6), lightMs),
-      snow: instanced(new THREE.SphereGeometry(0.4, 6, 4), pencil(P.snow), snowMs),
+      snow: instanced(new THREE.SphereGeometry(0.4, 6, 4), pencil(P.snow, { kind: 'snow' }), snowMs),
     }
   }, [])
 

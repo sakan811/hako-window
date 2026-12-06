@@ -38,7 +38,7 @@ export function Boundary() {
     }
     return {
       posts: instanced(new THREE.BoxGeometry(0.1, POST_H, 0.1), pencil(P.woodDark), postMs),
-      caps: instanced(new THREE.BoxGeometry(0.2, 0.05, 0.2), pencil(P.snow), capMs),
+      caps: instanced(new THREE.BoxGeometry(0.2, 0.05, 0.2), pencil(P.snow, { kind: 'snow' }), capMs),
     }
   }, [])
 
@@ -69,7 +69,7 @@ export function Boundary() {
         <group key={i} position={[r.x, 0, r.z]} rotation={[0, r.yaw, 0]}>
           <mesh geometry={r.barGeo} material={pencil(P.wood)} position={[0, RAIL_LOW, 0]} castShadow />
           <mesh geometry={r.barGeo} material={pencil(P.wood)} position={[0, RAIL_HIGH, 0]} castShadow />
-          <mesh geometry={r.snowGeo} material={pencil(P.snow)} position={[0, RAIL_HIGH + 0.055, 0]} />
+          <mesh geometry={r.snowGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, RAIL_HIGH + 0.055, 0]} />
         </group>
       ))}
     </group>

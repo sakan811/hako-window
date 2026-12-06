@@ -71,7 +71,7 @@ export function WarmingHut() {
       <Box size={[0.6, 0.6, 0.03]} pos={[0.5, 1.0, 1.015]} color={P.woodDark} />
       <Box size={[0.5, 0.5, 0.04]} pos={[0.5, 1.0, 1.035]} color={P.warmLight} lit={2.2} />
       {/* tiny wreath on the door */}
-      <mesh geometry={wreathGeo} material={pencil(P.pineLight)} position={[-0.5, 1.25, 1.06]} castShadow />
+      <mesh geometry={wreathGeo} material={pencil(P.pineLight, { kind: 'foliage' })} position={[-0.5, 1.25, 1.06]} castShadow />
       <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.04} />
 
       {/* bench on the +z side */}

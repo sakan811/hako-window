@@ -66,7 +66,7 @@ export function Pagoda() {
               )),
             )}
             <mesh geometry={roofGeos[i]} material={pencil(P.roof)} position={[0, tierY(i) + TIER_H + ROOF_H / 2 - 0.1, 0]} rotation={[0, Math.PI / 4, 0]} castShadow />
-            <mesh geometry={snowGeos[i]} material={pencil(P.snow)} position={[0, tierY(i) + TIER_H + ROOF_H * 0.62, 0]} rotation={[0, Math.PI / 4, 0]} />
+            <mesh geometry={snowGeos[i]} material={pencil(P.snow, { kind: 'snow' })} position={[0, tierY(i) + TIER_H + ROOF_H * 0.62, 0]} rotation={[0, Math.PI / 4, 0]} />
           </group>
         )
       })}

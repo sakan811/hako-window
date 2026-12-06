@@ -89,7 +89,7 @@ export function RiverFx() {
 
   return (
     <group>
-      <instancedMesh ref={floeRef} args={[floeGeo, pencil(P.snow), FLOES]} frustumCulled={false} />
+      <instancedMesh ref={floeRef} args={[floeGeo, pencil(P.snow, { kind: 'snow' }), FLOES]} frustumCulled={false} />
       <instancedMesh ref={glitRef} args={[glitGeo, glow(P.coolLight, 1.6), GLITTER]} frustumCulled={false} />
     </group>
   )

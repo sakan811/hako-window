@@ -40,7 +40,7 @@ function Pavilion({ x, z, rotY }: { x: number; z: number; rotY: number }) {
   const roofGeo = useMemo(() => new THREE.ConeGeometry(ROOF_R, ROOF_H, 4, 1, false), [])
   const scallopGeo = useMemo(() => new THREE.SphereGeometry(0.2, 10, 6), [])
   const scallops = useMemo(
-    () => instanced(scallopGeo, pencil(P.cream), SCALLOPS.map(([px, py, pz]) => xf(px, py, pz, { sy: 0.55 }))),
+    () => instanced(scallopGeo, pencil(P.cream, { kind: 'paper' }), SCALLOPS.map(([px, py, pz]) => xf(px, py, pz, { sy: 0.55 }))),
     [scallopGeo],
   )
   const floorGlowGeo = useMemo(() => new THREE.CircleGeometry(1.1, 16), [])
@@ -70,7 +70,7 @@ function Pavilion({ x, z, rotY }: { x: number; z: number; rotY: number }) {
       {/* peaked roof (square pyramid turned to sit on the pole corners) with a gold finial */}
       <mesh
         geometry={roofGeo}
-        material={pencil(P.cream)}
+        material={pencil(P.cream, { kind: 'paper' })}
         position={[0, EAVE_Y + ROOF_H / 2, 0]}
         rotation={[0, Math.PI / 4, 0]}
         castShadow
