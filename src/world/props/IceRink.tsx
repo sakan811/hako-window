@@ -11,6 +11,7 @@ const RAIL_OFF = 0.35 // rails stand this far outside the ice edge
 const RAIL_LOW = 0.3
 const RAIL_TOP = 0.82
 const GAP = 1.4 // half-width of the walkable gap in the north rail
+const EAST_GAP = 1.5 // half-width of the gate in the east rail (2 m clear between the end colliders)
 const POST_STEP = 2 // metres between posts; each bay carries one garland
 const COLLIDE_STEP = 1 // metres between rail colliders (r 0.5, so they touch)
 const BULB_STEP = 0.35
@@ -28,7 +29,8 @@ function railSegments(hw: number, hd: number): Seg[] {
   return [
     { a: [-hw, -hd], b: [-GAP, -hd] },
     { a: [GAP, -hd], b: [hw, -hd] },
-    { a: [hw, -hd], b: [hw, hd] },
+    { a: [hw, -hd], b: [hw, -EAST_GAP] },
+    { a: [hw, EAST_GAP], b: [hw, hd] },
     { a: [hw, hd], b: [-hw, hd] },
     { a: [-hw, hd], b: [-hw, -hd] },
   ]

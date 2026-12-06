@@ -27,7 +27,7 @@ const PATHS: Seg[] = [
   // west (London): lanes to the pub, wheel, carousel, rink and the chalet street
   { ax: -5, az: -4.5, bx: -22, bz: -4.5, w: 2.2 },
   { ax: -15, az: -4.5, bx: -15, bz: -6.5, w: 1.4 }, // spur to the double-decker
-  { ax: -22, az: -4.5, bx: -23.5, bz: -6.8, w: 1.6 },
+  { ax: -22, az: -4.5, bx: -23.4, bz: -4.2, w: 1.6 }, // forecourt to the pub door
   { ax: -22, az: -4.5, bx: -22, bz: -10.2, w: 1.6 }, // spur north around the pub to Elizabeth Tower
   { ax: -22, az: -10.2, bx: -32, bz: -10.2, w: 1.6 },
   { ax: -32, az: -10.2, bx: -32, bz: -6.8, w: 1.6 },
@@ -35,6 +35,7 @@ const PATHS: Seg[] = [
   { ax: -30.5, az: -2.0, bx: -29, bz: 2.5, w: 1.5 },
   { ax: -5, az: 5, bx: -23, bz: 5, w: 1.8 },
   { ax: -12, az: 5, bx: -12, bz: 12.5, w: 1.4 }, // spur to the warming hut
+  { ax: -15.65, az: 11.5, bx: -12, bz: 11.5, w: 1.4 }, // spur to the rink's east gate
   { ax: -12, az: 12.5, bx: -9.8, bz: 14.2, w: 1.4 },
   { ax: -9.8, az: 14.2, bx: -12, bz: 16.0, w: 1.4 }, // around to the +z door
   { ax: -23, az: 5, bx: -23, bz: 6.6, w: 1.4 },
@@ -46,7 +47,10 @@ const PATHS: Seg[] = [
   { ax: -33, az: 26.2, bx: -36.5, bz: 26.2, w: 1.4 },
   { ax: -5, az: 30.5, bx: -22, bz: 30.5, w: 1.6 },
   { ax: -14.5, az: 30.5, bx: -14.5, bz: 33.5, w: 1.4 }, // spur to the west pavilion
-  { ax: -19.2, az: 30.5, bx: -19.2, bz: 40.2, w: 1.4 }, // spur to the bandstand steps
+  // spur round the east side of the bandstand to its front steps (the stage itself is walkable, keep the path off it)
+  { ax: -19.2, az: 30.5, bx: -15.9, bz: 32.4, w: 1.4 },
+  { ax: -15.9, az: 32.4, bx: -15.9, bz: 40.2, w: 1.4 },
+  { ax: -15.9, az: 40.2, bx: -19.2, bz: 40.3, w: 1.4 },
   { ax: -22, az: 30.5, bx: -23.5, bz: 36.8, w: 1.4 }, // spur to the snowman family
   { ax: -23.5, az: 36.8, bx: -32.9, bz: 38, w: 1.4 }, // lane to the cottage door
   { ax: -32.9, az: 38, bx: -32.9, bz: 36.8, w: 1.8 }, // doorstep
@@ -66,7 +70,6 @@ const PATHS: Seg[] = [
   { ax: 5, az: 30.5, bx: 28.5, bz: 30.5, w: 1.8 },
   { ax: 14.5, az: 30.5, bx: 14.5, bz: 33.5, w: 1.4 }, // spur to the east pavilion
   { ax: 20.5, az: 30.5, bx: 20.5, bz: 33.5, w: 1.4 }, // spur to the imagawayaki cart
-  { ax: 28.5, az: 30.5, bx: 28.5, bz: 35.5, w: 1.8 }, // dog-leg past the vending bank
   { ax: 28.5, az: 35.5, bx: 34.5, bz: 35.5, w: 1.8 }, // konbini entrance apron
 ]
 
