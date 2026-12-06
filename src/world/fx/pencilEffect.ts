@@ -147,10 +147,11 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float spacing = 3.2 * px;
 
   // Colored-pencil tooth: soft directional streaks across every surface,
-  // modulating brightness slightly (like waxy pigment on textured paper).
+  // modulating brightness slightly (like waxy pigment on textured paper). Kept light: pencil() materials
+  // already carry a world-space tooth, so this only adds a faint paper layer on top.
   vec2 r0 = vec2(0.8192 * frag.x + 0.5736 * frag.y, -0.5736 * frag.x + 0.8192 * frag.y);
   float streak = pcNoise(vec2(r0.x / (spacing * 14.0), r0.y / (spacing * 0.9)));
-  col *= mix(1.0, 0.82 + 0.3 * streak, fg * 0.55);
+  col *= mix(1.0, 0.82 + 0.3 * streak, fg * 0.25);
 
   // Sparse hatching only in the deepest shadows. Slightly broken, thin strokes.
   float dark1 = 1.0 - smoothstep(0.03, 0.16, L);
