@@ -17,3 +17,6 @@ Soft sage, pale cream, dusty green, peachy orange and clay: warm, nostalgic cozi
 - **Contrast:** text and gameplay-critical shapes need a readable contrast against ground. Do not put `teaGreen` props on `teaGreen` ground. Use `clay` or a darker shade to separate.
 - **Glow:** `glow()` colours may be pushed above 1 to bloom, but start from `tangerine` or `beige`, not pure white.
 - **Derived shades:** if a darker or lighter variant is needed, add a named token to `P` (e.g. `clayDeep`) instead of inlining a hex.
+
+## Status
+Applied map-wide by retargeting the values of the existing `P` tokens (night and sky to dusty green, reds to the clay family, blues and iron to warm dusty green-greys, snow beige-tinged). Extra tokens: `clayDeep`, `clayLight`, `dustyGreen`. Open work: per-prop retargeting of red/white awnings to tangerine, and moving the HUD CSS hex values onto CSS variables (they are hand-aligned to `P` for now; resync them when `P` changes).
