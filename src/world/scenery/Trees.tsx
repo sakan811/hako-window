@@ -227,8 +227,8 @@ function BackdropPines() {
     // south: 30 pines from -43 to +43 inclusive (spacing 86/29 ≈ 2.97 m), so both ends match
     for (let i = 0; i <= 29; i++) add(-43 + (i * 86) / 29 + (r() - 0.5) * 0.8, 42.3 + r() * 0.5)
     const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
-    const darkMat = withWindSway(pencil(P.pine), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
-    const lightMat = withWindSway(pencil(P.pineLight), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
+    const darkMat = withWindSway(pencil(P.pine, { kind: 'foliage' }), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
+    const lightMat = withWindSway(pencil(P.pineLight, { kind: 'foliage' }), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
     return {
       dark: instanced(geo, darkMat, darkMs),
       light: instanced(geo, lightMat, lightMs),

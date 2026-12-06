@@ -36,9 +36,9 @@ export function SnowmanFigure({ x, z, s = 1, scarf = P.red, hat = 'top', r }: Sn
   return (
     <>
       <group position={[x, 0, z]} rotation={[0, Math.PI / 4, 0]} scale={s}>
-        <mesh geometry={BALL_GEO} material={pencil(P.snow)} position={[0, 0.5, 0]} scale={0.55} castShadow />
-        <mesh geometry={BALL_GEO} material={pencil(P.snow)} position={[0, 1.2, 0]} scale={0.4} castShadow />
-        <mesh geometry={BALL_GEO} material={pencil(P.snow)} position={[0, 1.78, 0]} scale={0.29} castShadow />
+        <mesh geometry={BALL_GEO} material={pencil(P.snow, { kind: 'snow' })} position={[0, 0.5, 0]} scale={0.55} castShadow />
+        <mesh geometry={BALL_GEO} material={pencil(P.snow, { kind: 'snow' })} position={[0, 1.2, 0]} scale={0.4} castShadow />
+        <mesh geometry={BALL_GEO} material={pencil(P.snow, { kind: 'snow' })} position={[0, 1.78, 0]} scale={0.29} castShadow />
         <Dots points={EYES} material={pencil(P.iron)} radius={0.035} />
         <Dots points={BUTTONS} material={pencil(P.iron)} radius={0.04} />
         <mesh geometry={NOSE_GEO} material={pencil(P.carrot)} position={[0, 1.76, 0.36]} rotation={[Math.PI / 2, 0, 0]} castShadow />

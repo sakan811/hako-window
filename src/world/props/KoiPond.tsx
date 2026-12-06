@@ -135,7 +135,7 @@ export function KoiPond() {
       {rocks.blockers.map((b, i) => (
         <Collide key={i} x={x + b.x} z={z + b.z} r={b.r} />
       ))}
-      <mesh geometry={snowGeo} material={pencil(P.snow)} position={[-r + 0.15, 0.36, 0.4]} scale={0.35} />
+      <mesh geometry={snowGeo} material={pencil(P.snow, { kind: 'snow' })} position={[-r + 0.15, 0.36, 0.4]} scale={0.35} />
 
       {/* arched bridge along x: stepped planks rising to the middle, red rails */}
       {[-1.1, -0.65, -0.2, 0.2, 0.65, 1.1].map((px, i) => {

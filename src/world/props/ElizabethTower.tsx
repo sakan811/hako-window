@@ -125,7 +125,7 @@ export function ElizabethTower() {
 
       {/* steep slate spire, snow cap and a gold finial that glows */}
       <mesh geometry={spireGeo} material={pencil(P.roof)} position={[0, spireBase + SPIRE_H / 2, 0]} castShadow />
-      <mesh geometry={capGeo} material={pencil(P.snow)} position={[0, spireBase + SPIRE_H - 0.25, 0]} />
+      <mesh geometry={capGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, spireBase + SPIRE_H - 0.25, 0]} />
       <Cyl r={0.06} h={0.7} pos={[0, spireBase + SPIRE_H + 0.35, 0]} color={P.gold} lit={1.6} seg={6} />
       <Dots points={FINIAL_BALL} material={glow(P.goldLight, 1.8)} radius={0.12} />
 

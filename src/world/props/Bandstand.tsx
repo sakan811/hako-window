@@ -86,7 +86,7 @@ export function Bandstand() {
 
       {/* cone roof with a snow band and gold finial */}
       <mesh geometry={roofGeo} material={pencil(P.roofBlue)} position={[0, POST_TOP + ROOF_H / 2, 0]} castShadow />
-      <mesh geometry={snowGeo} material={pencil(P.snow)} position={[0, APEX_Y - SNOW_H / 2, 0]} castShadow />
+      <mesh geometry={snowGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, APEX_Y - SNOW_H / 2, 0]} castShadow />
       <Cyl r={0.05} h={0.25} pos={[0, APEX_Y + 0.12, 0]} color={P.gold} seg={6} />
 
       {/* glowing bulbs hanging under the roof */}

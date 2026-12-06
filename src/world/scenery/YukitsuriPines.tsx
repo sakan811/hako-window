@@ -46,7 +46,7 @@ function YukitsuriPine({ x, z, seed }: { x: number; z: number; seed: number }) {
     () =>
       instanced(
         new THREE.SphereGeometry(1, 8, 5).scale(1, 0.18, 1),
-        pencil(P.snow),
+        pencil(P.snow, { kind: 'snow' }),
         PADS.map(([y, rad, dx, dz]) => xf(dx, y + rad * 0.36, dz, { s: rad * 0.8 })),
       ),
     [],
@@ -57,7 +57,7 @@ function YukitsuriPine({ x, z, seed }: { x: number; z: number; seed: number }) {
       <mesh geometry={trunkGeo} material={pencil(P.woodDark)} position={[0, 1.3, 0]} castShadow />
       <mesh geometry={poleGeo} material={pencil(P.wood)} position={[0, POLE_H / 2, 0]} castShadow />
       {PADS.map(([y, , dx, dz], i) => (
-        <mesh key={i} geometry={padGeos[i]} material={pencil(i % 2 === 0 ? P.pine : P.pineLight)} position={[dx, y, dz]} castShadow receiveShadow />
+        <mesh key={i} geometry={padGeos[i]} material={pencil(i % 2 === 0 ? P.pine : P.pineLight, { kind: 'foliage' })} position={[dx, y, dz]} castShadow receiveShadow />
       ))}
       <primitive object={snow} />
       <primitive object={ropes} />

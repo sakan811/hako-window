@@ -4,16 +4,22 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
-import { pencil } from '../core/materials'
+import { applyPencilSurface, pencil, type PencilKind } from '../core/materials'
 import { gust } from '../core/wind'
 import { Collide } from '../props/parts'
 import { instanced, rng, xf } from './util'
 
 const STALKS_PER_GROVE = 14
 
-function makeWindMat(baseColor: string, uniforms: { uTime: { value: number }; uWind: { value: number } }, isStalk: boolean): THREE.MeshToonMaterial {
-  const mat = pencil(baseColor).clone()
+function makeWindMat(
+  baseColor: string,
+  uniforms: { uTime: { value: number }; uWind: { value: number } },
+  isStalk: boolean,
+  kind: PencilKind,
+): THREE.MeshToonMaterial {
+  const mat = pencil(baseColor, { kind }).clone()
   mat.onBeforeCompile = (shader) => {
+    applyPencilSurface(shader, kind)
     Object.assign(shader.uniforms, uniforms)
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -31,6 +37,8 @@ transformed.x += pcSway;
 transformed.z += pcSway * 0.45;`,
       )
   }
+  // The shader text depends on isStalk and kind, which onBeforeCompile.toString() cannot see.
+  mat.customProgramCacheKey = () => `bamboo_${isStalk ? 1 : 0}_${kind}`
   return mat
 }
 
@@ -59,9 +67,9 @@ export function BambooGroves() {
         snowMs.push(xf(px + lean * -h * 0.5, h - 0.05, pz, { sx: 0.9, sz: 0.9 }))
       }
     }
-    const stalkMat = makeWindMat(P.white, uniforms, true)
-    const tuftMat = makeWindMat(P.pineLight, uniforms, false)
-    const snowMat = makeWindMat(P.snow, uniforms, false)
+    const stalkMat = makeWindMat(P.white, uniforms, true, 'default')
+    const tuftMat = makeWindMat(P.pineLight, uniforms, false, 'foliage')
+    const snowMat = makeWindMat(P.snow, uniforms, false, 'snow')
     return {
       stalks: instanced(new THREE.CylinderGeometry(0.045, 0.06, 1, 6), stalkMat, stalkMs, stalkCols),
       tufts: instanced(new THREE.IcosahedronGeometry(0.42, 0).scale(1, 0.55, 1), tuftMat, tuftMs),

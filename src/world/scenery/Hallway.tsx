@@ -102,8 +102,8 @@ export function Hallway() {
       {SIDES.flatMap((side) =>
         hedgeGeos.map((h, i) => (
           <group key={`${side}${i}`} position={[side * kerbX, 0, h.z]}>
-            <mesh geometry={h.hedge} material={pencil(P.pine)} position={[0, HEDGE_H / 2, 0]} castShadow receiveShadow />
-            <mesh geometry={h.snow} material={pencil(P.snow)} position={[0, HEDGE_H + 0.04, 0]} />
+            <mesh geometry={h.hedge} material={pencil(P.pine, { kind: 'foliage' })} position={[0, HEDGE_H / 2, 0]} castShadow receiveShadow />
+            <mesh geometry={h.snow} material={pencil(P.snow, { kind: 'snow' })} position={[0, HEDGE_H + 0.04, 0]} />
           </group>
         )),
       )}

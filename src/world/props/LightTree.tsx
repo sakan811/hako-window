@@ -43,7 +43,7 @@ export function LightTree() {
       <Cyl r={BASE_R + 0.06} h={0.1} pos={[0, BASE_H + 0.02, 0]} color={P.wood} seg={14} receive />
 
       {/* cone tree and its helix of lights */}
-      <mesh geometry={coneGeo} material={pencil(P.pine)} position={[0, BASE_H + coneH / 2, 0]} castShadow receiveShadow />
+      <mesh geometry={coneGeo} material={pencil(P.pine, { kind: 'foliage' })} position={[0, BASE_H + coneH / 2, 0]} castShadow receiveShadow />
       <primitive object={bulbs} />
 
       {/* glowing star topper */}

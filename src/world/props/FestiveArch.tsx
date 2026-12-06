@@ -83,7 +83,7 @@ export function FestiveArch() {
       ))}
 
       {/* garland band and its fir clumps */}
-      <mesh geometry={garlandGeo} material={pencil(P.pine)} castShadow />
+      <mesh geometry={garlandGeo} material={pencil(P.pine, { kind: 'foliage' })} castShadow />
       <primitive object={clumps} />
 
       {/* hanging ornaments and cut-out stars and snowflakes */}

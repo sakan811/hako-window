@@ -141,7 +141,7 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
 
       {/* front beam, pine garland with berries, hanging sign */}
       <Box size={[3.1, 0.12, 0.14]} pos={[0, 2.04, 1.0]} color={P.woodDark} />
-      <mesh geometry={garlandGeo} material={pencil(P.pine)} castShadow />
+      <mesh geometry={garlandGeo} material={pencil(P.pine, { kind: 'foliage' })} castShadow />
       <Dots points={berries} material={pencil(P.red)} radius={0.045} />
       <Box size={[0.66, 0.34, 0.03]} pos={[-0.9, 1.5, 1.0]} color={P.woodDark} />
       <Box size={[0.6, 0.28, 0.04]} pos={[-0.9, 1.5, 1.03]} color={P.cream} />
@@ -157,6 +157,7 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
             pos={[i * 0.5 - 1.25, 1.73, 1.495]}
             rot={[Math.atan(0.52 / 0.93), 0, 0]}
             color={i % 2 === 0 ? P.red : P.cream}
+            kind="paper"
           />
         ))}
 

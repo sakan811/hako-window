@@ -320,7 +320,7 @@ export function ChristmasHouse() {
             <WallRun length={W} gap={doorWidth} windows={[-3, 3]} baseY={LOW_WALL}>
               {/* wreath above the door opening */}
               <group position={[0, DOOR_H + 0.38 - LOW_WALL, T / 2 + 0.12]}>
-                <mesh geometry={WREATH_GEO} material={pencil(P.pine)} castShadow />
+                <mesh geometry={WREATH_GEO} material={pencil(P.pine, { kind: 'foliage' })} castShadow />
                 <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.05} />
                 <Box size={[0.22, 0.12, 0.05]} pos={[-0.1, -0.3, 0.1]} rot={[0, 0, 0.5]} color={P.red} />
                 <Box size={[0.22, 0.12, 0.05]} pos={[0.1, -0.3, 0.1]} rot={[0, 0, -0.5]} color={P.red} />

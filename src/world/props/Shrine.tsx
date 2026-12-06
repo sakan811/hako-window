@@ -54,7 +54,7 @@ export function Shrine() {
       <Box size={[5.0, 0.14, 4.4]} pos={[0, WALL_TOP + 0.23, 0]} color={P.roof} />
       <Box size={[4.8, 0.07, 4.2]} pos={[0, WALL_TOP + 0.34, 0]} color={P.snow} />
       <mesh geometry={roofGeo} material={pencil(P.roof)} position={[0, WALL_TOP + 0.3 + ROOF_H / 2, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.74, 1, 0.66]} castShadow />
-      <mesh geometry={snowGeo} material={pencil(P.snow)} position={[0, WALL_TOP + 0.3 + ROOF_H * 0.78, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.74, 1, 0.66]} />
+      <mesh geometry={snowGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, WALL_TOP + 0.3 + ROOF_H * 0.78, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.74, 1, 0.66]} />
       {/* upswept roof corners */}
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (
@@ -68,7 +68,7 @@ export function Shrine() {
 
       {/* shimenawa rope with hanging paper shide */}
       <Cyl r={0.07} h={3.2} pos={[0, 2.5, 1.45]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={8} />
-      <Dots points={SHIDE} material={pencil(P.snow)} radius={0.1} />
+      <Dots points={SHIDE} material={pencil(P.snow, { kind: 'paper' })} radius={0.1} />
 
       {/* offering box, and a bell frame at the front steps */}
       <Box size={[1.5, 0.5, 0.5]} pos={[0, 0.65, 2.0]} color={P.woodDark} />
@@ -98,7 +98,7 @@ function StoneLantern({ x, z }: { x: number; z: number }) {
         [-1, 1].map((sz) => <Box key={`${sx}${sz}`} size={[0.05, 0.38, 0.05]} pos={[sx * 0.16, 1.17, sz * 0.16]} color={P.stone} />),
       )}
       <mesh geometry={capGeo} material={pencil(P.stone)} position={[0, 1.5, 0]} rotation={[0, Math.PI / 4, 0]} castShadow />
-      <mesh geometry={snowGeo} material={pencil(P.snow)} position={[0, 1.66, 0]} rotation={[0, Math.PI / 4, 0]} />
+      <mesh geometry={snowGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, 1.66, 0]} rotation={[0, Math.PI / 4, 0]} />
       <mesh position={[0, 1.74, 0]} material={glow(P.goldLight, 1)}>
         <sphereGeometry args={[0.05, 6, 4]} />
       </mesh>

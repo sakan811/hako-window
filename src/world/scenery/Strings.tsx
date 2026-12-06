@@ -33,7 +33,7 @@ export function Bunting() {
         cols.push(BUNTING_COLORS[i % BUNTING_COLORS.length] ?? P.red)
       }
     }
-    const flagMat = withWindSway(pencil(P.white), { heightScale: -0.38, freq: 3.2, amp: 1.4 })
+    const flagMat = withWindSway(pencil(P.white, { kind: 'paper' }), { heightScale: -0.38, freq: 3.2, amp: 1.4 })
     return { wires, flags: instanced(FLAG_GEO, flagMat, ms, cols), flagMat }
   }, [])
   useEffect(

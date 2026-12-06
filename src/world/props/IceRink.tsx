@@ -114,7 +114,7 @@ export function IceRink() {
         ))}
 
         {/* fir garlands and fairy lights along the top rail */}
-        <Dots points={built.garland} material={pencil(P.pine)} radius={0.07} />
+        <Dots points={built.garland} material={pencil(P.pine, { kind: 'foliage' })} radius={0.07} />
         <Dots points={warmBulbs} material={glow(P.warmLight, 2.5)} radius={0.04} />
         <Dots points={coolBulbs} material={glow(P.coolLight, 2.5)} radius={0.04} />
 
@@ -176,7 +176,7 @@ function Igloo() {
         <mesh
           key={i}
           geometry={g}
-          material={pencil(P.snow)}
+          material={pencil(P.snow, { kind: 'snow' })}
           rotation={[Math.PI / 2, 0, 0]}
           position={[0, R * Math.cos(DOME_SEAM_ANGLES[i] ?? 0), 0]}
         />
@@ -185,7 +185,7 @@ function Igloo() {
       {/* entrance arch, facing the rink */}
       <Box size={[0.2, ARCH_Y, 0.2]} pos={[-ARCH_R, ARCH_Y / 2, doorZ]} color={P.snow} />
       <Box size={[0.2, ARCH_Y, 0.2]} pos={[ARCH_R, ARCH_Y / 2, doorZ]} color={P.snow} />
-      <mesh geometry={archGeo} material={pencil(P.snow)} position={[0, ARCH_Y, doorZ]} castShadow />
+      <mesh geometry={archGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, ARCH_Y, doorZ]} castShadow />
       <Box size={[0.8, ARCH_Y, 0.04]} pos={[0, ARCH_Y / 2, doorZ + 0.02]} color={P.iron} />
       <Box size={[0.5, 0.1, 0.04]} pos={[0, 1.12, doorZ + 0.04]} color={P.warmLight} lit={2.2} />
 

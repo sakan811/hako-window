@@ -1,5 +1,6 @@
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { applyPencilSurface, pencilKind } from '../core/materials'
 import { motion } from '../core/motion'
 import { gust } from '../core/wind'
 
@@ -51,7 +52,9 @@ export function withWindSway<T extends THREE.Material>(base: T, opts: SwayOpts =
   const mat = base.clone() as T
   const hanging = heightScale < 0
   const span = Math.abs(heightScale)
+  const kind = pencilKind(base)
   mat.onBeforeCompile = (shader) => {
+    if (kind) applyPencilSurface(shader, kind)
     Object.assign(shader.uniforms, SHARED)
     shader.vertexShader = shader.vertexShader
       .replace(
@@ -73,6 +76,6 @@ transformed.x += pcSway;
 transformed.z += pcSway * 0.45;`,
       )
   }
-  mat.customProgramCacheKey = () => `wind_${heightScale}_${freq}_${amp}_${instanced ? 1 : 0}`
+  mat.customProgramCacheKey = () => `wind_${kind ?? 'none'}_${heightScale}_${freq}_${amp}_${instanced ? 1 : 0}`
   return mat
 }

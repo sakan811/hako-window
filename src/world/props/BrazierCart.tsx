@@ -58,6 +58,7 @@ export function BrazierCart() {
           pos={[-1.1 + STRIPE_W * (i + 0.5), 2.2, 0]}
           rot={[0.14, 0, 0]}
           color={i % 2 === 0 ? P.tangerine : P.beige}
+          kind="paper"
         />
       ))}
       <Cyl r={0.01} h={0.14} pos={[-0.6, 2.05, 0.62]} color={P.iron} seg={4} />
