@@ -59,6 +59,12 @@ export const P = {
   sage: '#8fae8a',
   fur: '#d9904f',
   kraft: '#c9a679',
+  // Pastel Comfort (see docs/palette-pastel-comfort.md)
+  teaGreen: '#D4E09B',
+  beige: '#F6F4D2',
+  sageMist: '#CBDFBD',
+  tangerine: '#F19C79',
+  clay: '#A44A3F',
   // pure white base for instancedMesh materials that multiply by instanceColor
   white: '#ffffff',
 } as const

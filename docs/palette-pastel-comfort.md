@@ -1,0 +1,19 @@
+# Palette: Pastel Comfort
+
+Soft sage, pale cream, dusty green, peachy orange and clay: warm, nostalgic coziness. This is the target colour direction for the map. The tokens live in `src/world/core/palette.ts` (`P.*`); this file records the intent. Never hard-code hex values in the scene, always go through `P`.
+
+| Name | Hex | Token | Role |
+|---|---|---|---|
+| Tea Green (yellow-leaning) | `#D4E09B` | `P.teaGreen` | Lit grass, bamboo, new leaves, soft highlights on foliage |
+| Beige | `#F6F4D2` | `P.beige` | Paper, snow, plaster walls, paper lanterns, UI text |
+| Tea Green (blue-leaning) | `#CBDFBD` | `P.sageMist` | Frosted glass, hedge tops, mist, cool fill on shaded foliage |
+| Tangerine Dream | `#F19C79` | `P.tangerine` | Accent: lantern glow, scarves, stall awnings, doors, warm lamp light |
+| Reddish Brown | `#A44A3F` | `P.clay` | Brick, roof tiles, wood, torii and shrine posts, clay pots |
+
+## How to use it
+- **Mood:** gentle and nostalgic. Keep the night setting but lift the darks toward dusty green and warm clay rather than blue-black, so shadows feel like pencil on warm paper.
+- **Ratio:** about 60% neutrals (beige, sage mist, existing snow and paper), 30% greens and clay (ground, buildings), 10% tangerine (the accent that draws the eye: lanterns, doors, signs, the player's hat area).
+- **Accent rule:** tangerine is the only bright warm colour. Do not put it next to the existing `red` / `vermilion` on the same object; prefer replacing the old red on props that are not festive.
+- **Contrast:** text and gameplay-critical shapes need a readable contrast against ground. Do not put `teaGreen` props on `teaGreen` ground. Use `clay` or a darker shade to separate.
+- **Glow:** `glow()` colours may be pushed above 1 to bloom, but start from `tangerine` or `beige`, not pure white.
+- **Derived shades:** if a darker or lighter variant is needed, add a named token to `P` (e.g. `clayDeep`) instead of inlining a hex.

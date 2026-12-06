@@ -8,6 +8,12 @@ An isometric sim world in Three.js for strolling around as if you were inside a 
 
 `AGENTS.md` is a symlink to this file. Edit `CLAUDE.md` only.
 
+## Git workflow
+**Never commit to `main`.** Every change, however small, goes on a new branch (`feat/...`, `fix/...`, `docs/...`) created from `main` before the first edit, and reaches `main` only through a pull request. If you find yourself on `main`, branch first. Run `git branch --show-current` before committing.
+
+## Colour direction
+The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, tangerine, clay). The five colours, their `P.*` tokens and usage rules are in [`docs/palette-pastel-comfort.md`](docs/palette-pastel-comfort.md). Read it before choosing or changing any colour.
+
 ## Stack
 - pnpm (package manager; don't use npm or commit a package-lock.json), Vite 8, React 19, TypeScript 7 (strict, `verbatimModuleSyntax`: use `import type` for types)
 - `@react-three/fiber` 9 as the framework, `@react-three/drei` 10 for helpers, `three` 0.187
@@ -117,5 +123,6 @@ There is no GPU in the headless environment (≈1–2 fps), so movement in scree
   - Set `model:` in each agent's frontmatter (`.claude/agents/*.md`); override per call with the Agent tool's `model` only to `haiku` or `sonnet`.
 - **Agents:** use them to keep logs and lookups out of the main context.
   - Haiku: `checker` (runs the checks, returns failures as `path:line`), `screenshotter`, `auditor` (read-only pre-publish audit; run before pushing), `scout` ("where is X", "is (x, z) free?"), `bug-hunter`, `placement-auditor`, `layout-auditor`, `npc-auditor`.
-  - Sonnet: `npc-writer` (adds or edits NPCs in `npcData.ts`), `map-researcher` (web research and proposals).
+  - Sonnet: `npc-writer` (adds or edits NPCs in `npcData.ts`), `map-researcher` (web research and proposals), `map-builder` (adds props and layout entries), `bug-fixer` (fixes reported bugs), `visual-polisher` (palette and lighting changes).
+  - Haiku: `palette-auditor` (finds colours that are not in `P` or clash with the Pastel Comfort doc), `perf-auditor` (instancing, per-frame allocations, light and draw-call counts).
 - When you change a convention above, update the matching skill too.
