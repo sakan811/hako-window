@@ -23,7 +23,7 @@ interface LampSpot {
 const HALLWAY_LIT = new Set(['-4.4,-1.5', '4.4,12.2', '-4.4,25'])
 
 const LAMPS: LampSpot[] = [
-  ...LAYOUT.riversideLamps.map((l, i) => ({ x: l.x, z: l.z, light: i === 4 || i === 9 })),
+  ...LAYOUT.riversideLamps.map((l) => ({ x: l.x, z: l.z, light: l.x === -9 || l.x === 21 })),
   ...LAYOUT.hallwayLamps.map((l) => ({ x: l.x, z: l.z, light: HALLWAY_LIT.has(`${l.x},${l.z}`) })),
   ...LAYOUT.streetLamps.map((l) => ({ x: l.x, z: l.z, light: l.light })),
 ]

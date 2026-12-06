@@ -39,6 +39,11 @@ import { PathLanterns } from './PathLanterns'
 import { Pergola } from './Pergola'
 import { SnowmanFamily } from './SnowmanFamily'
 import { ChristmasHouse } from './ChristmasHouse'
+import { Temizuya } from './Temizuya'
+import { BrazierCart } from './BrazierCart'
+import { SnowLanterns } from './SnowLanterns'
+import { Ashiyu } from './Ashiyu'
+import { CrateStalls } from './CrateStalls'
 import { Interactables } from '../interact/Interactables'
 
 export function Props() {
@@ -87,6 +92,11 @@ export function Props() {
       <Pergola />
       <SnowmanFamily />
       <ChristmasHouse />
+      <Temizuya />
+      <BrazierCart />
+      <SnowLanterns />
+      <Ashiyu />
+      <CrateStalls />
       <Interactables />
     </group>
   )

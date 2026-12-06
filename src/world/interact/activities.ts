@@ -170,6 +170,9 @@ function build(): Activity[] {
     add({ id: `table-${i}`, kind: 'sip', x: t.x - 1.0, z: t.z, tx: t.x, tz: t.z, r: 1.6, prompt: 'sip a drink at the table', secs: 8, sound: tone([220, 277.18]), fx: { kind: 'steam', x: t.x, y: 1.2, z: t.z } })
   })
 
+  const ay = LAYOUT.ashiyu
+  add({ id: 'ashiyu', kind: 'warm', x: ay.x, z: ay.z + 1.6, tx: ay.x, tz: ay.z, r: 2.0, prompt: 'soak your feet in the ashiyu', secs: 10, sound: tone([196, 246.94]), fx: { kind: 'steam', x: ay.x, y: 0.7, z: ay.z } })
+
   const rk = LAYOUT.iceRink
   add({ id: 'rink', kind: 'watch', x: rk.x + 4, z: rk.z + rk.depth / 2 + 1.2, tx: rk.x + 4, tz: rk.z, r: 3.0, prompt: 'watch the skaters', secs: 8, sound: chord([440, 659.25]) })
 

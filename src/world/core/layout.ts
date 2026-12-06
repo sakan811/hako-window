@@ -30,7 +30,7 @@ const hallwayLamps = HALL_LAMP_ZS.flatMap((z) => [
   { x: HW, z },
 ])
 
-const riversideLamps = [-39, -33, -21, -15, -9, -3, 3, 9, 15, 21, 27, 33, 39].map((x) => ({ x, z: -10.5 }))
+const riversideLamps = [-39, -33, -27, -21, -15, -9, -3, 3, 9, 15, 21, 27, 33, 39].map((x) => ({ x, z: -10.5 }))
 
 const hallwayFestoons = [
   // along each lamp row
@@ -73,10 +73,11 @@ export const LAYOUT = {
   statue: { x: 0, z: 7 },
   lightTree: { x: 0, z: 18, height: 9 },
   // benches line both kerbs, facing into the hallway (west: +x, east: -x)
-  hallwayBenches: [0.5, 13.8, 17.8].flatMap((z) => [
-    { x: -4.0, z, rotY: Math.PI / 2 },
-    { x: 4.0, z, rotY: -Math.PI / 2 },
-  ]),
+  // (the west statue-walk bench sits at z 9 so the light tree does not hide it from the camera)
+  hallwayBenches: [
+    ...[0.5, 9.0, 17.8].map((z) => ({ x: -4.0, z, rotY: Math.PI / 2 })),
+    ...[0.5, 13.8, 17.8].map((z) => ({ x: 4.0, z, rotY: -Math.PI / 2 })),
+  ],
   // covered glass market hall closes the south end (open front faces north)
   marketHall: { x: 0, z: 36.5, width: 14, depth: 6 },
   sleigh: { x: -4.0, z: 36.2 },
@@ -149,10 +150,13 @@ export const LAYOUT = {
     { x: 9.5, z: 22, rotY: Math.PI / 2, span: 5.2 },
   ],
   // stone lanterns (tōrō) flanking the shrine forecourt at the end of the Nakamise lane (z = -4.5)
-  stoneLanterns: [32.4, 39.3].flatMap((x) => [
-    { x, z: -4.9 },
-    { x, z: -2.5 },
-  ]),
+  stoneLanterns: [
+    // flank the lane end symmetrically (lane centre z = -4.5)
+    { x: 32.4, z: -6.9 },
+    { x: 32.4, z: -2.1 },
+    { x: 39.3, z: -4.9 },
+    { x: 39.3, z: -2.5 },
+  ],
   // the shrine faces south onto the lane's end, so the default camera sees its front
   shrine: { x: 36.2, z: -7.2, rotY: 0 },
   kadomatsu: [
@@ -164,7 +168,7 @@ export const LAYOUT = {
   bambooGroves: [
     { x: 38.2, z: 3.7, r: 1.2 },
     { x: 38.5, z: 19, r: 1.3 },
-    { x: 11.6, z: -9.6, r: 0.6 },
+    { x: 13.2, z: -9.6, r: 0.6 },
   ],
   // pines wrapped in snow-ropes (yukitsuri)
   yukitsuriPines: [
@@ -193,14 +197,14 @@ export const LAYOUT = {
   // vending machine banks (3 machines side by side, front faces local +z) and a convenience store
   vendingMachines: [
     { x: 9.5, z: 29.5, rotY: 0 },
-    { x: 26.5, z: 32, rotY: 0 },
+    { x: 24.5, z: 32, rotY: 0 },
   ],
   konbini: { x: 33.0, z: 31.5, rotY: 0 },
   // hexagonal kiosk with barrel tables (sells amazake and cocoa)
   cocoaHut: { x: 14.5, z: 2.5, rotY: Math.PI / 4 },
   standingTables: [
     { x: 17.4, z: 2.0 },
-    { x: 17.2, z: 5.6 },
+    { x: 17.2, z: 7.0 },
   ],
   // star-flyer swing tower ride (collider radius ~2.5 at the base)
   starFlyer: { x: 34, z: 9.5, height: 12 },
@@ -239,6 +243,25 @@ export const LAYOUT = {
   pergola: { x: 13.0, z: -4.5, spanZ: 3.2 },
   /** snowman family beside the south-west plaza */
   snowmanFamily: { x: -23.2, z: 38.8 },
+
+  // ---- Pastel Comfort additions ----
+  /** temizuya (hand-washing basin) under a little roof, east of the Nakamise lane end; front faces +z */
+  temizuya: { x: 35.8, z: -0.4, rotY: 0 },
+  /** chestnut + mulled-wine brazier cart on the north side of the west carol lane (lane z 30.5); front faces +z */
+  brazierCart: { x: -17.5, z: 28.4, rotY: 0 },
+  /** field of snow lanterns (kamakura-style domes, glowing openings face +z), north of the izakaya east link */
+  snowLanterns: [
+    { x: 34.9, z: 18.9, s: 0.9 },
+    { x: 35.9, z: 18.7, s: 0.7 },
+    { x: 36.6, z: 19.6, s: 1.0 },
+    { x: 35.2, z: 19.9, s: 0.75 },
+    { x: 36.0, z: 20.3, s: 0.6 },
+    { x: 34.8, z: 20.5, s: 0.55 },
+  ],
+  /** ashiyu foot-bath trough with a bench edge; front faces +z (stand at z + 1.6) */
+  ashiyu: { x: 36.4, z: 24.5, rotY: 0 },
+  /** red-brick crate stalls (mikan and winter greens), south of the east plaza lane; fronts face +z */
+  crateStalls: [{ x: 17.8, z: 32.4, rotY: 0 }],
 
   // ---- shared ----
   // cream canopy tents, one per side, beside the market hall
