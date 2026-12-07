@@ -1,10 +1,17 @@
 # Hakoniwa (箱庭)
 
-An isometric sim world in Three.js for strolling around as if you were inside a sim. You control a chibi character with a red bobble hat. You walk, look around and interact (talk to NPCs, and later more). There are no goals, scores or fail states. The point is being in a cozy miniature world. The art style is **colored pencil on warm paper**.
+A 3D miniature in Three.js: a museum diorama in a glass display case that you explore with a freestyle camera, strolling around inside it as if you were in a sim. You control a chibi character with a red bobble hat. You walk, look around and interact (talk to NPCs, and later more). There are no goals, scores or fail states. The point is being in a cozy miniature world. The art style is **colored pencil on warm paper**.
 
 **The project will have more maps.** Only one exists so far: **Winter Market** (Fuyu no Ichi), a night-time riverside winter market in three strips: a central **hallway**, a **London** winter market on the west and a **Tokyo** winter market on the east. Everything under `src/world/` was written for that single map. See "Maps" below before adding a second one.
 
 **Naming convention:** the project and its maps use Japanese names in Romaji (e.g. `hakoniwa`, `fuyu-no-ichi`). Use lowercase kebab-case for ids and folders, and Title Case for display names. Use English for code identifiers.
+
+## Core theme: a 3D miniature in a museum display case
+Every map is a **3D miniature**: a **museum diorama in a glass display case**, viewed with a **freestyle camera**. This is the frame for every decision, on every map:
+- **Miniature, not a world.** The map is a handmade model on a wooden plinth with a brass label, under a glass vitrine, standing on a table in a gallery (`scenery/DisplayCase.tsx`, bounds in `LAYOUT.diorama`). Everything drawn, backdrops and sky included, stays inside the case; the sky only shows through the glass (`insideCase()`). Nothing may poke through the glass or hang off the plinth, and there is no "beyond the horizon": distant landmarks are scaled-down set pieces placed inside the case.
+- **Freestyle camera.** The player can look at the model from anywhere a museum visitor could: orbit (Q/R, right-drag), pan (left-drag), zoom from a close-up at figure height out to the whole case on its table, and drop into first-person Street View (V). Don't add things that only read from one angle or that need a fixed camera; every side of the case gets seen. Zooming out must always land on a framed view of the whole case.
+- **Handmade model look.** Props read as crafted miniatures: colored pencil on warm paper, chunky simple forms, small scale cues. Avoid UI or effects that break the "model under glass" illusion (full-screen skyboxes, infinite ground, fog that hides the case edges from outside).
+- New maps get their own display case (their own plinth label and `LAYOUT.diorama`), not a new open world.
 
 `AGENTS.md` is a symlink to this file. Edit `CLAUDE.md` only.
 
