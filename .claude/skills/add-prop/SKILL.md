@@ -10,8 +10,8 @@ Every prop goes through four steps: **layout → component → register → veri
 ## 1. Put it in `LAYOUT` first
 Add its position, and its rotation or size if needed, to `LAYOUT` in `src/world/core/layout.ts`. Update the ASCII map comment at the top of that file if the prop is a landmark. Never hard-code world positions inside the component.
 
-- -Z is far (top of the screen) and +Z is near. Things on the **+x / +z side are close to the camera**, so keep them low (walls, roofs and tall shapes there hide the player).
-- The walkable area is x -40..40, z -11..41, and everything drawn (backdrops too) must stay inside `LAYOUT.diorama`, the glass display case. The camera is freestyle (orbit, Street View), so give props a readable back and sides, not only a front. Put the prop in the strip that matches its theme (west London, east Tokyo, centre hallway) and leave paths at least 2 m wide between colliders. Fronts that should be seen must face +z or +x (the camera looks from the south-east).
+- -Z is far (top of the screen) and +Z is near. Things on the **+x / +z side are close to the camera**, so keep them low (walls, roofs and tall shapes there hide the people behind them).
+- The walkable area is x -40..40, z -11..41, and everything drawn (backdrops too) must stay inside `LAYOUT.diorama`, the glass display case. The camera is freestyle (orbit, tilt, deep zoom), so give props a readable back and sides, not only a front. Put the prop in the strip that matches its theme (west London, east Tokyo, centre hallway) and leave paths at least 2 m wide between colliders. Fronts that should be seen must face +z or +x (the camera looks from the south-east).
 
 ## 2. Build the component
 Solid props go in `src/world/props/<Name>.tsx`. Ground, trees, lamps and the like go in `src/world/scenery/`. Copy the style of an existing small prop such as `props/Sleigh.tsx`.
@@ -26,12 +26,18 @@ Solid props go in `src/world/props/<Name>.tsx`. Ground, trees, lamps and the lik
 - Set `castShadow` on solid parts (the helpers do it for you). Set `receive` on floors and tabletops.
 
 ## 3. Colliders
-The player must not walk through anything solid. Inside the component, add a `<Collide x={worldX} z={worldZ} r={...} />` (from `parts.tsx`) for each solid area.
+NPCs must not walk through anything solid. Inside the component, add a `<Collide x={worldX} z={worldZ} r={...} />` (from `parts.tsx`) for each solid area.
 - Colliders take **world** coordinates, not local ones. For a rotated prop, use `localToWorld(x, z, rotY, lx, lz)` (see `MarketStall.tsx`).
 - Cover long or rectangular shapes with a row of overlapping circles. Round things need a single circle.
-- Make the radius roughly match the footprint, slightly smaller rather than bigger, so the player can get close.
+- Make the radius roughly match the footprint, slightly smaller rather than bigger, so people can get close.
+
+## 3b. Something to do? Add an activity, not a prompt
+There is no player and no E prompt. If people should *use* the prop (sit, sip, warm hands, pray, watch, play), add an
+entry to `ACTIVITIES` in `src/world/interact/activities.ts` (stand spot `x, z` on open ground >= 0.4 m clear of every
+collider, target `tx, tz` they face, `label`, `secs`, optional `sound` and `fx` burst). NPCs with a matching `hobbies`
+kind will walk there and do it. Check that at least one wanderer in `npcData.ts` has that hobby kind.
 
 ## 4. Register and verify
 - Add the component to `src/world/props/index.tsx` (or to `scenery/index.tsx`).
 - Make sure no NPC idle spot or wander point in `characters/npcData.ts` is now inside the new collider.
-- Run the `check` skill, then the `screenshot` skill. Walk near the prop and look at it: it should have pencil outlines, toon bands and sparse hatching, and it shouldn't hide the player.
+- Run the `check` skill, the audits (`node .claude/skills/playtest/playtest.mjs --checks-only --geometry --collision --zfight` and `--collision --invariants --no-shots`), then the `screenshot` skill pointed at it: `--eval "__hako.look(x, z, 60)"`, plus an orbited view (`__hako.look(x, z, 60, Math.PI)`). It should have pencil outlines, toon bands and sparse hatching, and it shouldn't hide the people behind it. Add a `STOPS` entry in `playtest.mjs` for a landmark.

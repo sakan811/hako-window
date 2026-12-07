@@ -12,7 +12,7 @@ Soft sage, pale cream, dusty green, peachy orange and clay: warm, nostalgic cozi
 
 ## How to use it
 - **Mood:** gentle and nostalgic. Keep the night setting but lift the darks toward dusty green and warm clay rather than blue-black, so shadows feel like pencil on warm paper.
-- **Ratio:** about 60% neutrals (beige, sage mist, existing snow and paper), 30% greens and clay (ground, buildings), 10% tangerine (the accent that draws the eye: lanterns, doors, signs, the player's hat area).
+- **Ratio:** about 60% neutrals (beige, sage mist, existing snow and paper), 30% greens and clay (ground, buildings), 10% tangerine (the accent that draws the eye: lanterns, doors, signs).
 - **Accent rule:** tangerine is the only bright warm colour. Do not put it next to the existing `red` / `vermilion` on the same object; prefer replacing the old red on props that are not festive.
 - **Contrast:** text and gameplay-critical shapes need a readable contrast against ground. Do not put `teaGreen` props on `teaGreen` ground. Use `clay` or a darker shade to separate.
 - **Glow:** `glow()` colours may be pushed above 1 to bloom, but start from `tangerine` or `beige`, not pure white.
