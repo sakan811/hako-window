@@ -86,7 +86,8 @@ export function LightPools() {
     const quat = new THREE.Quaternion()
     const scale = new THREE.Vector3()
     pools.forEach((p, i) => {
-      pos.set(p.x, 0.018, p.z)
+      // above every ground decal it can overlap (path strips 0.018, snow 0.032, cobbles 0.05, plaza stones 0.08) by >= 10 mm
+      pos.set(p.x, 0.09, p.z)
       scale.set(p.r * 2, 1, p.r * 2)
       m.compose(pos, quat, scale)
       mesh.setMatrixAt(i, m)

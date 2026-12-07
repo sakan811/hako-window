@@ -10,21 +10,29 @@ const MAX = 180
 const STEP = 0.7
 const LIFE = 40
 const NPC_RANGE = 18
+/** NPCs walk well under this per frame; a bigger jump is a seat snap or a stale track, not a step. */
+const NPC_JUMP = 0.8
+
+function makeState() {
+  return {
+    born: new Float32Array(MAX).fill(-1e9),
+    x: new Float32Array(MAX),
+    z: new Float32Array(MAX),
+    yaw: new Float32Array(MAX),
+    next: 0,
+    side: 1,
+    last: null as { x: number; z: number } | null,
+    dist: 0,
+    npcTrack: new Map<string, { x: number; z: number; dist: number; side: number }>(),
+  }
+}
 
 /** Pencil-blue footprints that the player and nearby walking NPCs leave in the snow and that slowly fade out. */
 export function Footprints() {
   const mesh = useRef<THREE.InstancedMesh>(null)
-  const stateRef = useRef({
-      born: new Float32Array(MAX).fill(-1e9),
-      x: new Float32Array(MAX),
-      z: new Float32Array(MAX),
-      yaw: new Float32Array(MAX),
-      next: 0,
-      side: 1,
-      last: null as { x: number; z: number } | null,
-      dist: 0,
-      npcTrack: new Map<string, { x: number; z: number; dist: number; side: number }>(),
-  })
+  // lazy init: built once, not on every render
+  const stateRef = useRef<ReturnType<typeof makeState>>(null as unknown as ReturnType<typeof makeState>)
+  stateRef.current ??= makeState()
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const geometry = useMemo(() => {
     const g = new THREE.CircleGeometry(0.11, 10)
@@ -78,7 +86,8 @@ export function Footprints() {
       const dx = pose.x - tr.x
       const dz = pose.z - tr.z
       const d = Math.hypot(dx, dz)
-      if (d > 2) {
+      if (d > NPC_JUMP || !pose.moving) {
+        // seat snaps and stand-ups happen while not moving: no print
         tr.dist = 0
       } else {
         tr.dist += d

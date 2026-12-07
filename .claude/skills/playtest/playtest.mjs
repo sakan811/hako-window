@@ -126,7 +126,18 @@ try {
     }))
     await test('npcs: spots/waypoints clear of colliders, reachable from spawn', () => page.evaluate(() => {
       const { store, npcs, findPath, layout } = window.__hako
-      const cs = Object.values(store.getState().colliders)
+      const all = Object.values(store.getState().colliders)
+      // an idle NPC registers its own r 0.4 body collider at its spot: leave those out, keep everything else
+      const isBody = (c) => c.r === 0.4 && npcs.some((n) => n.route.kind === 'idle' && Math.hypot(n.route.x - c.x, n.route.z - c.z) < 0.1)
+      const cs = all.filter((c) => !isBody(c))
+      // edge clearance (distance to the rim) of the nearest collider to segment a-b (a point when a === b); < 0.4 fails
+      const segHit = (a, b) => {
+        const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz
+        return cs.find((c) => {
+          const t = L ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.z - a.z) * dz) / L)) : 0
+          return Math.hypot(a.x + t * dx - c.x, a.z + t * dz - c.z) - c.r < 0.4
+        })
+      }
       const bad = []
       const ids = new Set()
       for (const n of npcs) {
@@ -136,11 +147,16 @@ try {
         for (const p of pts) {
           if (p.z < -10.5) bad.push(`${n.id} in river (${p.x},${p.z})`)
           if (Math.abs(p.x) > 40 || p.z > 41) bad.push(`${n.id} out of world (${p.x},${p.z})`)
-          const hit = cs.find((c) => Math.hypot(c.x - p.x, c.z - p.z) < c.r * 0.6 && Math.hypot(c.x - p.x, c.z - p.z) > 0.05)
-          if (hit) bad.push(`${n.id} on collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
+          const hit = segHit(p, p)
+          if (hit) bad.push(`${n.id} within 0.4 m of collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
           const path = findPath(layout.playerSpawn.x, layout.playerSpawn.z, p.x, p.z)
           const last = path[path.length - 1]
           if (!last || Math.hypot(last.x - p.x, last.z - p.z) > 1.5) bad.push(`${n.id} unreachable (${p.x},${p.z})`)
+        }
+        // straight legs between consecutive waypoints stay clear too
+        for (let i = 0; i + 1 < pts.length; i++) {
+          const hit = segHit(pts[i], pts[i + 1])
+          if (hit) bad.push(`${n.id} leg (${pts[i].x},${pts[i].z})->(${pts[i + 1].x},${pts[i + 1].z}) within 0.4 m of ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
         }
       }
       return bad.length ? Promise.reject(new Error(bad.slice(0, 8).join('; '))) : `${npcs.length} npcs ok`
@@ -286,6 +302,15 @@ try {
         seen.add(k)
       }
       add('colliders: none outside the world, no exact duplicates', bad)
+      // 4b. every activity stand spot (benches: the exit spot) has >= 0.4 m edge clearance from all colliders, and its
+      // target differs from the stand spot (NPCs face atan2(target - stand), so equal points face a random way)
+      bad = []
+      for (const a of window.__hako.activities) {
+        const near = cs.reduce((m, c) => { const e = Math.hypot(c.x - a.x, c.z - a.z) - c.r; return !m || e < m.e ? { e, c } : m }, null)
+        if (near && near.e < 0.4) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], clearance: +near.e.toFixed(2), collider: [+near.c.x.toFixed(2), +near.c.z.toFixed(2), near.c.r] })
+        if (Math.hypot(a.tx - a.x, a.tz - a.z) < 0.05) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], why: 'target equals stand spot' })
+      }
+      add('activities: stand spots >= 0.4 m clear of colliders, target != stand spot', bad)
       // 5. flood fill from spawn over the real movement code (0.25 m cells): free cells the player can never reach
       const CELLS = 0.25, NX = Math.round(80 / CELLS) + 1, NZ = Math.round(52 / CELLS) + 1
       const freeG = new Uint8Array(NX * NZ)
@@ -588,7 +613,7 @@ try {
     }
   }
   writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2))
-  if (report.logicSummary) { console.log(`logic: ${report.logicSummary.total - report.logicSummary.failed}/${report.logicSummary.total} passed`); report.logic.filter((t) => !t.ok).forEach((t) => console.log(`  FAIL ${t.name}: ${t.detail}`)) }
+  if (report.logicSummary) { console.log(`logic: ${report.logicSummary.total - report.logicSummary.failed}/${report.logicSummary.total} passed`); (report.logic ?? []).filter((t) => !t.ok).forEach((t) => console.log(`  FAIL ${t.name}: ${t.detail}`)) }
   console.log(JSON.stringify({ out: outDir, checks: report.checks, console: report.console.slice(0, 30), stops: Object.keys(report.stops).length }, null, 1))
   if (report.logicSummary?.failed) process.exitCode = 1
 } finally {

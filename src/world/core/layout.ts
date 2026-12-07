@@ -275,9 +275,9 @@ export const LAYOUT = {
   barrelOrgan: { x: -12.0, z: 1.4, rotY: 0 },
   /** Christmas fir lot by the west fence, south of the igloo (west of the chalets so they do not hide it): a rail of cut firs along local x, front faces +x (rotY PI/2); stand at x + 2.1 */
   treeLot: { x: -36.6, z: 16.2, rotY: Math.PI / 2 },
-  /** omikuji fortune rack by the tunnel exit, west of the izakaya row so the camera sees it over nothing; front faces +z; stand at z + 1.3 */
+  /** omikuji fortune rack by the tunnel exit, west of the izakaya row so the camera sees it over nothing; front faces +z; stand at z + 1.5 */
   omikuji: { x: 7.6, z: 15.2, rotY: 0 },
-  /** low kotatsu terrace south of the konbini apron; seats at (x - 1.4, z) and (x, z - 1.3) */
+  /** low kotatsu terrace south of the konbini apron; seats at (x - 1.6, z) and (x, z - 1.6), just off the cushions */
   kotatsu: { x: 32.5, z: 38.6 },
   /** mochitsuki (rice-cake pounding) corner on the star flyer green, front faces +z; stand at z - 1.4 behind the mortar.
    *  Kept south-west of the x 38.5 bamboo grove's sight line (x - z > 21.5) so the grove does not hide it from the camera. */
@@ -290,7 +290,7 @@ export const LAYOUT = {
     { x: 14.5, z: 35, rotY: 0 },
   ],
   // baroque domed hall backdrop outside the walkable area (far west, not collidable)
-  domedHall: { x: -46, z: 2 },
+  domedHall: { x: -46, z: 2, length: 20 },
   bareTrees: [
     { x: -9.4, z: 6.5 },
     { x: -9.2, z: 29.5 },

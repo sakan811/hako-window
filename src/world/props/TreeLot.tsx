@@ -77,6 +77,10 @@ export function TreeLot() {
   const colliders = [
     ...COLLIDER_XS.map((lx) => [...localToWorld(x, z, rotY, lx, 0), 0.7] as const),
     ...NETTED.map((n) => [...localToWorld(x, z, rotY, n.x, n.z), 0.35] as const),
+    // one more at each end of the 1.4 m netted fir (it lies along its own rotated x axis)
+    ...NETTED.flatMap((n) =>
+      [-0.5, 0.5].map((e) => [...localToWorld(x, z, rotY, n.x + Math.cos(n.ry) * e, n.z - Math.sin(n.ry) * e), 0.3] as const),
+    ),
     ...STUMPS.map((s) => [...localToWorld(x, z, rotY, s.x, s.z), s.r + 0.05] as const),
     [...localToWorld(x, z, rotY, BOARD.x, BOARD.z), 0.3] as const,
   ]

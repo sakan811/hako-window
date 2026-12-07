@@ -24,7 +24,17 @@ export function useFlicker(meshes: THREE.InstancedMesh[], amp = 0.1, speed = 3):
   const acc = useRef(0)
   useFrame(({ clock }, dt) => {
     acc.current += dt
-    if (acc.current < 0.05 && meshes.every((m) => m.instanceColor || m.count === 0)) return
+    if (acc.current < 0.05) {
+      let ready = true
+      for (let i = 0; i < meshes.length; i++) {
+        const m = meshes[i]
+        if (m && !m.instanceColor && m.count !== 0) {
+          ready = false
+          break
+        }
+      }
+      if (ready) return
+    }
     acc.current = 0
     applyFlicker(meshes, clock.elapsedTime, amp, speed)
   })
