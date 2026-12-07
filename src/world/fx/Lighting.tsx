@@ -6,7 +6,9 @@ import { P } from '../core/palette'
 export function Lighting() {
   return (
     <>
-      <fog attach="fog" args={[P.nightDeep, 60, 170]} />
+      {/* fog starts past the far corner of the table at the fully zoomed-out case view (~105 m deep), so the plinth
+          and case edges stay crisp against the gallery; it only hazes long PoV sight lines */}
+      <fog attach="fog" args={[P.nightDeep, 110, 260]} />
 
       <hemisphereLight args={[P.dusk, P.clayDeep, 0.95]} />
       <ambientLight color={P.night} intensity={0.25} />

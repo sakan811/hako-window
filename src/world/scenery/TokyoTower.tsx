@@ -7,7 +7,9 @@ import { Box, Cyl } from '../props/parts'
 import type { V3 } from '../props/parts'
 import { instanced } from './util'
 
-// Tower-local frame: ground at y = 0, centred on (0, 0). About 34 m tall, a distant backdrop with no colliders.
+// Tower-local frame: ground at y = 0, centred on (0, 0). Modelled 34 m tall, drawn at SCALE so the tip (~26.8 m)
+// stays under the display case's glass top (LAYOUT.diorama.glassTop). A distant backdrop with no colliders.
+const SCALE = 0.78
 const BASE_HALF = 6 // legs start at the corners of a 12 m square
 const TOP_HALF = 1.3 // legs converge to this half-width at TOP_Y
 const TOP_Y = 22
@@ -141,7 +143,7 @@ export function TokyoTower() {
   }, [])
 
   return (
-    <group position={[x, 0, z]}>
+    <group position={[x, 0, z]} scale={SCALE}>
       <Box size={[13, 0.4, 13]} pos={[0, 0.2, 0]} color={P.stoneShade} receive />
       <primitive object={lattice.red} />
       <primitive object={lattice.white} />

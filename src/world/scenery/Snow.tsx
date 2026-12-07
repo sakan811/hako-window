@@ -10,10 +10,11 @@ import { gust } from '../core/wind'
 import { rng } from './util'
 
 const COUNT = 1500
-const HALF_X = 46
+const HALF_X = 46 // inside the case (LAYOUT.diorama x ±56)
 const Z0 = -20
-const Z_SPAN = 70
-const TOP = 14
+// stop 1 m short of the case's near edge so no flake (pushed up to 0.9 m by the player stir) leaves the glass
+const Z_SPAN = LAYOUT.diorama.maxZ - 1 - Z0
+const TOP = 14 // well under LAYOUT.diorama.glassTop
 
 /** Soft round white sprite for each flake. */
 function makeFlakeTexture(): THREE.CanvasTexture {
