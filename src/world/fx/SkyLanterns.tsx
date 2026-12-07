@@ -28,7 +28,8 @@ export function SkyLanterns() {
     return g
   }, [])
   const mat = useMemo(() => {
-    const m = glow(P.warmLight, 2.2)
+    // glow() is cached and shared (domed hall, lamps, bridge...): clone before changing side.
+    const m = glow(P.warmLight, 2.2).clone()
     m.side = THREE.DoubleSide
     return m
   }, [])

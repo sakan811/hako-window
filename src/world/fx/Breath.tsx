@@ -19,6 +19,8 @@ export function Breath() {
     x: new Float32Array(MAX),
     y: new Float32Array(MAX),
     z: new Float32Array(MAX),
+    // 1 while a slot's instance is visible; starts at 1 so the first frame hides every slot once
+    shown: new Uint8Array(MAX).fill(1),
     next: 0,
     lastSpawn: 0,
     lastNpcSpawn: new Map<string, number>(),
@@ -84,12 +86,16 @@ export function Breath() {
       }
     }
     const g = gust(t)
+    let dirty = false
     for (let i = 0; i < MAX; i++) {
       const k = (t - (s.born[i] as number)) / LIFE
       if (k < 0 || k >= 1) {
-        dummy.scale.setScalar(0.0001)
+        if (!s.shown[i]) continue
+        s.shown[i] = 0
+        dummy.scale.setScalar(0)
         col.setScalar(0)
       } else {
+        s.shown[i] = 1
         dummy.position.set((s.x[i] as number) + k * (0.25 + g * 0.8), (s.y[i] as number) + k * 0.4, (s.z[i] as number) + k * 0.15)
         dummy.scale.setScalar(0.15 + k * 0.4)
         col.setScalar(0.35 * (1 - k))
@@ -98,9 +104,12 @@ export function Breath() {
       dummy.updateMatrix()
       m.setMatrixAt(i, dummy.matrix)
       m.setColorAt(i, col)
+      dirty = true
     }
-    m.instanceMatrix.needsUpdate = true
-    if (m.instanceColor) m.instanceColor.needsUpdate = true
+    if (dirty) {
+      m.instanceMatrix.needsUpdate = true
+      if (m.instanceColor) m.instanceColor.needsUpdate = true
+    }
   })
 
   return (

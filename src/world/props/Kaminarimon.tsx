@@ -76,6 +76,8 @@ export function Kaminarimon() {
   const colliders = PILLAR_ZS.flatMap((pz) =>
     PILLAR_XS.map((px) => localToWorld(x, z, rotY, px, pz)),
   )
+  // guardian cages (0.9 m square) between the inner and outer pillars, outside the |x| < 1.1 passage
+  const guardianColliders = GUARDIAN_XS.map((gx) => localToWorld(x, z, rotY, gx, 0))
 
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
@@ -122,6 +124,9 @@ export function Kaminarimon() {
 
       {colliders.map(([cx, cz], i) => (
         <Collide key={i} x={cx} z={cz} r={0.5} />
+      ))}
+      {guardianColliders.map(([cx, cz], i) => (
+        <Collide key={`g${i}`} x={cx} z={cz} r={0.6} />
       ))}
     </group>
   )
