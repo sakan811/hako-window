@@ -176,6 +176,32 @@ function build(): Activity[] {
   const rk = LAYOUT.iceRink
   add({ id: 'rink', kind: 'watch', x: rk.x + 4, z: rk.z + rk.depth / 2 + 1.2, tx: rk.x + 4, tz: rk.z, r: 3.0, prompt: 'watch the skaters', secs: 8, sound: chord([440, 659.25]) })
 
+  // ---- winter-market extras ----
+  const org = LAYOUT.barrelOrgan
+  const [ogx, ogz] = localToWorld(org.x, org.z, org.rotY, 0, 1.4)
+  add({ id: 'barrel-organ', kind: 'play', x: ogx, z: ogz, tx: org.x, tz: org.z, r: 1.8, prompt: 'crank the barrel organ', secs: 8, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'note', x: org.x, y: 1.9, z: org.z } })
+
+  const lot = LAYOUT.treeLot
+  const [tlx, tlz] = localToWorld(lot.x, lot.z, lot.rotY, 0, 2.1)
+  const [tfx, tfz] = localToWorld(lot.x, lot.z, lot.rotY, 0, 0.5)
+  add({ id: 'tree-lot', kind: 'admire', x: tlx, z: tlz, tx: lot.x, tz: lot.z, r: 2.0, prompt: 'pick out a little fir', secs: 7, sound: tone([261.63, 392.0]), fx: { kind: 'snow', x: tfx, y: 1.4, z: tfz } })
+
+  const omi = LAYOUT.omikuji
+  const [omx, omz] = localToWorld(omi.x, omi.z, omi.rotY, 0, 1.3)
+  add({ id: 'omikuji', kind: 'wish', x: omx, z: omz, tx: omi.x, tz: omi.z, r: 1.8, prompt: 'draw an omikuji fortune', secs: 6, sound: chord([587.33, 880.0, 1174.66]), fx: { kind: 'sparkle', x: omi.x, y: 1.5, z: omi.z + 0.4 } })
+
+  const kt = LAYOUT.kotatsu
+  ;[
+    [kt.x - 1.4, kt.z],
+    [kt.x, kt.z - 1.3],
+  ].forEach(([sx = 0, sz = 0], i) => {
+    add({ id: `kotatsu-${i}`, kind: 'warm', x: sx, z: sz, tx: kt.x, tz: kt.z, r: 1.7, prompt: 'slip under the kotatsu', secs: 10, sound: tone([196, 261.63]), fx: { kind: 'steam', x: kt.x, y: 0.7, z: kt.z } })
+  })
+
+  const mc = LAYOUT.mochitsuki
+  const [mcx, mcz] = localToWorld(mc.x, mc.z, mc.rotY, 0, -1.4)
+  add({ id: 'mochitsuki', kind: 'play', x: mcx, z: mcz, tx: mc.x, tz: mc.z, r: 1.8, prompt: 'pound the mochi', secs: 7, sound: tone([146.83, 196]), fx: { kind: 'steam', x: mc.x, y: 0.9, z: mc.z } })
+
   return out
 }
 

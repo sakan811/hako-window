@@ -33,7 +33,7 @@ const STOPS = {
   'snowman-family': [-23, 36], 'reindeer-pen': [-35, 24], 'sw-plaza': [-9, 31],
   kaminarimon: [10, -4.5], nakamise: [22, -4.5], shrine: [36, -3], 'ema-wall': [31.5, -3.5],
   'cocoa-hut': [16, 4], 'koi-pond': [22.5, 8], 'star-flyer': [34, 13], tunnel: [18, 10.5], 'gold-trees': [22, 16],
-  izakaya: [22, 22], torii: [9.5, 22], vending: [10, 31.5], konbini: [33, 34], imagawayaki: [20.5, 36],
+  izakaya: [22, 22], torii: [9.5, 22], vending: [10, 31.5], konbini: [33, 34], imagawayaki: [23, 35],
   'e-edge': [37, 20], 'w-edge': [-37, 5], 'se-corner': [37, 38], 'sw-corner': [-37, 38],
 }
 
@@ -539,7 +539,7 @@ try {
       })
       // rails: sample the centre line every 0.15 m; any free sample is a gap the player can cross through
       // deliberately walkable railings (name, x, z, radius)
-      const ALLOW = [['koi pond bridge', 22.5, 5, 2.2], ['shrine bell frame (reviewed, minor)', 35.4, -5.8, 1.2], ['konbini front fixture (reviewed, minor)', 20.3, 34.5, 1.2]]
+      const ALLOW = [['koi pond bridge', 22.5, 5, 2.2], ['shrine bell frame (reviewed, minor)', 35.4, -5.8, 1.2]]
       const leaks = []
       for (const r of rails) {
         const n = Math.max(2, Math.ceil(r.len / 0.15)); let open = 0, first = null

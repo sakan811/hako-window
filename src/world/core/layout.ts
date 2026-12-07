@@ -169,6 +169,7 @@ export const LAYOUT = {
     { x: 38.2, z: 3.7, r: 1.2 },
     { x: 38.5, z: 19, r: 1.3 },
     { x: 13.2, z: -9.6, r: 0.6 },
+    { x: 24.0, z: -9.4, r: 0.45 },
   ],
   // pines wrapped in snow-ropes (yukitsuri)
   yukitsuriPines: [
@@ -216,7 +217,7 @@ export const LAYOUT = {
   /** Senso-ji-style votive plaques and a prayer bell, front faces +z */
   emaWall: { x: 31.8, z: -6.2, width: 2.4, rotY: 0 },
   /** Marunouchi-style gold-lit trees along the tunnel exit */
-  goldTrees: [12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 14.8 })),
+  goldTrees: [...[12.5, 16, 19.5, 26, 29.5, 33].map((x) => ({ x, z: 14.8 })), { x: 31.3, z: -9.4 }],
   /** carol bandstand, far south-west plaza; radius ~2.8 */
   bandstand: { x: -19.2, z: 37.6, r: 2.8 },
   /** cosy Christmas cottage, far south-west: footprint x±width/2, z±depth/2 around the centre; door centred on the +z wall; keep a 3 m apron in front clear */
@@ -228,16 +229,18 @@ export const LAYOUT = {
     { x: -6.1, z },
     { x: 6.1, z },
   ]),
-  /** imagawayaki cart, south-east plaza */
-  imagawayakiCart: { x: 20.5, z: 33.5, rotY: 0 },
+  /** imagawayaki cart, south-east plaza; counter faces +x onto its spur (x 22) between the crate stall and the vending machines */
+  imagawayakiCart: { x: 20.6, z: 33.6, rotY: Math.PI / 2 },
   /** rink warming hut, 2.4 x 2 m, front faces +z */
   warmingHut: { x: -12.0, z: 14.0, rotY: 0 },
-  /** glowing lantern posts that lead the way to the star flyer */
+  /** glowing lantern posts that lead the way to the star flyer, plus a pair inside the hallway at the south-plaza kerb gaps (|x| 3.9, clear of the gaps and the axis) */
   pathLanterns: [
     { x: 28.0, z: 11.1 },
     { x: 28.0, z: 8.2 },
     { x: 29.5, z: 11.1 },
     { x: 29.5, z: 8.2 },
+    { x: -3.9, z: 29.6 },
+    { x: 3.9, z: 29.6 },
   ],
   /** snow-dusted pergola over the Nakamise lane entry; spans the lane (z) */
   pergola: { x: 13.0, z: -4.5, spanZ: 3.2 },
@@ -253,15 +256,32 @@ export const LAYOUT = {
   snowLanterns: [
     { x: 34.9, z: 18.9, s: 0.9 },
     { x: 35.9, z: 18.7, s: 0.7 },
-    { x: 36.6, z: 19.6, s: 1.0 },
+    { x: 36.1, z: 19.6, s: 1.0 },
     { x: 35.2, z: 19.9, s: 0.75 },
     { x: 36.0, z: 20.3, s: 0.6 },
     { x: 34.8, z: 20.5, s: 0.55 },
+    // behind the north yatai row, along the riverside walk (between the riverside lamps)
+    { x: 17.6, z: -9.35, s: 0.75 },
+    { x: 18.4, z: -9.3, s: 0.55 },
+    { x: 29.9, z: -9.4, s: 0.7 },
   ],
   /** ashiyu foot-bath trough with a bench edge; front faces +z (stand at z + 1.6) */
   ashiyu: { x: 36.4, z: 24.5, rotY: 0 },
   /** red-brick crate stalls (mikan and winter greens), south of the east plaza lane; fronts face +z */
   crateStalls: [{ x: 17.8, z: 32.4, rotY: 0 }],
+
+  // ---- winter-market extras ----
+  /** London barrel organ cart on the wheel square, front (crank side) faces +z; stand at z + 1.4 */
+  barrelOrgan: { x: -12.0, z: 1.4, rotY: 0 },
+  /** Christmas fir lot by the west fence, south of the igloo (west of the chalets so they do not hide it): a rail of cut firs along local x, front faces +x (rotY PI/2); stand at x + 2.1 */
+  treeLot: { x: -36.6, z: 16.2, rotY: Math.PI / 2 },
+  /** omikuji fortune rack by the tunnel exit, west of the izakaya row so the camera sees it over nothing; front faces +z; stand at z + 1.3 */
+  omikuji: { x: 7.6, z: 15.2, rotY: 0 },
+  /** low kotatsu terrace south of the konbini apron; seats at (x - 1.4, z) and (x, z - 1.3) */
+  kotatsu: { x: 32.5, z: 38.6 },
+  /** mochitsuki (rice-cake pounding) corner on the star flyer green, front faces +z; stand at z - 1.4 behind the mortar.
+   *  Kept south-west of the x 38.5 bamboo grove's sight line (x - z > 21.5) so the grove does not hide it from the camera. */
+  mochitsuki: { x: 36.0, z: 13.4, rotY: 0 },
 
   // ---- shared ----
   // cream canopy tents, one per side, beside the market hall
@@ -289,6 +309,8 @@ export const LAYOUT = {
     { x: 38.9, z: 28 },
     { x: 38.9, z: 14 },
     { x: 39.0, z: 1.5 },
+    { x: 39.0, z: 9.0 },
+    { x: 39.0, z: 12.0 },
   ],
   /**
    * Named areas for the HUD title. Rectangles in world x/z; the FIRST match wins, so list small areas
