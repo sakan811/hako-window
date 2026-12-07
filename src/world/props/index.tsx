@@ -44,6 +44,11 @@ import { BrazierCart } from './BrazierCart'
 import { SnowLanterns } from './SnowLanterns'
 import { Ashiyu } from './Ashiyu'
 import { CrateStalls } from './CrateStalls'
+import { BarrelOrgan } from './BarrelOrgan'
+import { TreeLot } from './TreeLot'
+import { Omikuji } from './Omikuji'
+import { Kotatsu } from './Kotatsu'
+import { Mochitsuki } from './Mochitsuki'
 import { Interactables } from '../interact/Interactables'
 
 export function Props() {
@@ -97,6 +102,11 @@ export function Props() {
       <SnowLanterns />
       <Ashiyu />
       <CrateStalls />
+      <BarrelOrgan />
+      <TreeLot />
+      <Omikuji />
+      <Kotatsu />
+      <Mochitsuki />
       <Interactables />
     </group>
   )

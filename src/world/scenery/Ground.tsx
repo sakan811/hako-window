@@ -36,8 +36,10 @@ const PATHS: Seg[] = [
   { ax: -5, az: 5, bx: -23, bz: 5, w: 1.8 },
   { ax: -12, az: 5, bx: -12, bz: 12.5, w: 1.4 }, // spur to the warming hut
   { ax: -15.65, az: 11.5, bx: -12, bz: 11.5, w: 1.4 }, // spur to the rink's east gate
-  { ax: -12, az: 12.5, bx: -9.8, bz: 14.2, w: 1.4 },
-  { ax: -9.8, az: 14.2, bx: -12, bz: 16.0, w: 1.4 }, // around to the +z door
+  // round the outside of the hut's east end to the +z door and bench
+  { ax: -12, az: 12.5, bx: -9.8, bz: 12.5, w: 1.4 },
+  { ax: -9.8, az: 12.5, bx: -9.8, bz: 16.4, w: 1.4 },
+  { ax: -9.8, az: 16.4, bx: -12.3, bz: 16.4, w: 1.4 },
   { ax: -23, az: 5, bx: -23, bz: 6.6, w: 1.4 },
   { ax: -23, az: 6.6, bx: -37.6, bz: 6.6, w: 1.4 }, // link west around the igloo
   { ax: -37.6, az: 6.6, bx: -37.6, bz: 14.2, w: 1.4 },
@@ -69,7 +71,7 @@ const PATHS: Seg[] = [
   { ax: 28.5, az: 28.3, bx: 28.5, bz: 35.5, w: 1.6 },
   { ax: 5, az: 30.5, bx: 28.5, bz: 30.5, w: 1.8 },
   { ax: 14.5, az: 30.5, bx: 14.5, bz: 33.5, w: 1.4 }, // spur to the east pavilion
-  { ax: 20.5, az: 30.5, bx: 20.5, bz: 33.5, w: 1.4 }, // spur to the imagawayaki cart
+  { ax: 22.0, az: 30.5, bx: 22.0, bz: 33.6, w: 1.4 }, // spur to the imagawayaki cart's +x counter
   { ax: 28.5, az: 35.5, bx: 34.5, bz: 35.5, w: 1.8 }, // konbini entrance apron
 ]
 

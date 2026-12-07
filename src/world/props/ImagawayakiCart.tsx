@@ -27,6 +27,8 @@ export function ImagawayakiCart() {
   const { x, z, rotY } = LAYOUT.imagawayakiCart
   const [c1x, c1z] = localToWorld(x, z, rotY, -0.8, 0)
   const [c2x, c2z] = localToWorld(x, z, rotY, 0.8, 0)
+  // centre circle so the counter front (ember strip, griddle lip) between the wheels is solid too
+  const [c3x, c3z] = localToWorld(x, z, rotY, 0, 0.2)
   const steamMat = pencil(P.snow)
 
   return (
@@ -78,6 +80,7 @@ export function ImagawayakiCart() {
 
       <Collide x={c1x} z={c1z} r={0.7} />
       <Collide x={c2x} z={c2z} r={0.7} />
+      <Collide x={c3x} z={c3z} r={0.65} />
     </group>
   )
 }
