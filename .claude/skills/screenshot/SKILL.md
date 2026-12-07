@@ -1,6 +1,6 @@
 ---
 name: screenshot
-description: Take a headless screenshot of the iso world (optionally after walking or talking) to check rendering. Use after any visual change (props, scenery, lighting, shader, NPCs, HUD) or when asked to "look at", "check", or "screenshot" the world.
+description: Take a headless screenshot of the diorama (optionally after walking or talking) to check rendering. Use after any visual change (props, scenery, lighting, shader, NPCs, HUD) or when asked to "look at", "check", or "screenshot" the world.
 ---
 
 # Screenshot the world

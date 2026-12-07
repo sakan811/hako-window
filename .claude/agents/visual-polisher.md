@@ -15,3 +15,6 @@ You polish the visuals of Hakoniwa (colored pencil on warm paper).
 6. Do not commit.
 
 Final message: what changed (tokens and files), what you saw in before/after screenshots, and anything still off.
+
+## Core theme
+Keep the model-under-glass illusion: no full-screen skybox, no infinite ground, no fog that hides the case edges or plinth when zoomed out. The sky only shows through the glass (`insideCase()`). Check looks from several camera yaws and fully zoomed out, not just the default view.

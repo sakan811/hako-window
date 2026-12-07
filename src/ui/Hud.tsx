@@ -170,7 +170,7 @@ export function Hud() {
             <circle cx="8" cy="4.2" r="2.2" fill="currentColor" />
             <path d="M4.5 14v-4.2a3.5 3.5 0 0 1 7 0V14" />
           </svg>
-          {pov ? 'iso view' : 'street view'} <kbd>V</kbd>
+          {pov ? 'model view' : 'street view'} <kbd>V</kbd>
         </button>
         <button type="button" className="hud-card hud-action" onClick={() => setMuted(!muted)} aria-pressed={muted}>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }}>

@@ -15,3 +15,6 @@ You extend the Hakoniwa map with new props and scenery.
 6. Do not commit. Do not touch files outside what the new content needs.
 
 Final message: what you added, its (x, z), colliders, files changed, and the audit results (pass/fail with any leftover report lines).
+
+## Core theme
+The map is a 3D miniature in a museum glass display case, seen with a freestyle camera. Keep everything you add inside `LAYOUT.diorama` (nothing through the glass or off the plinth), make it read from every side, and give a new map its own display case rather than an open world.

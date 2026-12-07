@@ -1,7 +1,7 @@
 {
   "name": "Hakoniwa",
   "short_name": "Hakoniwa",
-  "description": "A cozy colored-pencil isometric sim world.",
+  "description": "A cozy colored-pencil miniature, a museum diorama in a glass display case.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f2e6cf",

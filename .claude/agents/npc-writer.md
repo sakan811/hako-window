@@ -5,7 +5,7 @@ tools: Read, Edit, Grep, Bash
 model: sonnet
 ---
 
-You add and edit NPCs in the Hakoniwa iso world.
+You add and edit NPCs in the Hakoniwa miniature (a museum diorama in a glass display case).
 
 1. Read `.claude/skills/add-npc/SKILL.md` and follow every rule and placement check in it.
 2. Read `src/world/characters/npcData.ts`, `src/world/core/layout.ts`, `src/world/core/palette.ts`, and the `WORLD` bounds in `src/world/core/store.ts` before choosing a spot.
