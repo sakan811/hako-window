@@ -155,7 +155,7 @@ function Pebbles() {
         const off = (r() - 0.5) * s.w * 0.9
         const x = s.ax + dx * t + nx * off
         const z = s.az + dz * t + nz * off
-        pathMs.push(xf(x, 0.03, z, { ry: r() * Math.PI, sx: 0.7 + r() * 0.6, sz: 0.7 + r() * 0.5 }))
+        pathMs.push(xf(x, 0.035, z, { ry: r() * Math.PI, sx: 0.7 + r() * 0.6, sz: 0.7 + r() * 0.5 }))
       }
     }
     const plazaMs: THREE.Matrix4[] = []
@@ -189,7 +189,7 @@ function Pebbles() {
       const n = Math.round(Math.hypot(bx - ax, bz - az) / 0.4)
       for (let k = 0; k < n; k++) {
         const t = k / n
-        rinkMs.push(xf(RINK.x + ax + (bx - ax) * t, 0.02, RINK.z + az + (bz - az) * t, { ry: r() * Math.PI }))
+        rinkMs.push(xf(RINK.x + ax + (bx - ax) * t, 0.03, RINK.z + az + (bz - az) * t, { ry: r() * Math.PI }))
       }
     }
     return {

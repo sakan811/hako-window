@@ -185,6 +185,9 @@ export function ReindeerPen() {
       {FENCE_POINTS.map(([px, pz]) => (
         <Collide key={`${px},${pz}`} x={x + px} z={z + pz} r={FENCE_R} />
       ))}
+      {/* hay bale and fir tree */}
+      <Collide x={x + 1.5} z={z - 1.6} r={0.35} />
+      <Collide x={x + 1.9} z={z + 1.7} r={0.4} />
     </>
   )
 }

@@ -289,7 +289,7 @@ function Bookshelf() {
   const books = useMemo(() => {
     const colors = [P.red, P.coatBlue, P.coatGreen, P.coatMustard, P.plum, P.teal, P.cream, P.coatRed]
     const out: { x: number; y: number; w: number; h: number; c: string; lean: number }[] = []
-    ;[0.07, 0.57, 1.07, 1.57].forEach((sy, row) => {
+    ;[0.1, 0.57, 1.07, 1.57].forEach((sy, row) => {
       let x = -0.58
       for (let k = 0; k < 9 && x < 0.52; k++) {
         const w = k % 3 === 0 ? 0.09 : 0.06
@@ -306,7 +306,7 @@ function Bookshelf() {
       <Box size={[1.4, 2.0, 0.04]} pos={[0, 1.0, -0.15]} color={P.woodDark} />
       <Box size={[0.05, 2.0, 0.34]} pos={[-0.675, 1.0, 0]} color={P.wood} />
       <Box size={[0.05, 2.0, 0.34]} pos={[0.675, 1.0, 0]} color={P.wood} />
-      {[0.04, 0.54, 1.04, 1.54, 1.99].map((y) => (
+      {[0.07, 0.54, 1.04, 1.54, 1.99].map((y) => (
         <Box key={y} size={[1.4, 0.05, 0.36]} pos={[0, y, 0]} color={P.wood} />
       ))}
       {books.map((b, i) => (
@@ -370,7 +370,7 @@ function SideTable() {
       <Box size={[0.2, 0.04, 0.15]} pos={[0.07, 0.545, 0.1]} rot={[0, 0.4, 0]} color={P.coatBlue} />
       {/* little lamp */}
       <Cyl r={0.05} h={0.04} pos={[0.08, 0.545, -0.1]} color={P.iron} seg={8} />
-      <Cyl r={0.1} h={0.16} pos={[0.08, 0.66, -0.1]} color={P.warmLight} lit={1.6} seg={10} />
+      <Cyl r={0.1} h={0.16} pos={[0.08, 0.645, -0.1]} color={P.warmLight} lit={1.6} seg={10} />
     </group>
   )
 }
