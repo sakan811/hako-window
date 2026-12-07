@@ -68,6 +68,9 @@ export const P = {
   clayDeep: '#7d3830',
   clayLight: '#c98270',
   dustyGreen: '#7f9a7c',
+  // the dim gallery room round the display case (darker than nightDeep, so the case reads as its own night)
+  gallery: '#1f2824',
+  galleryFloor: '#3a2e26',
   // pure white base for instancedMesh materials that multiply by instanceColor
   white: '#ffffff',
 } as const

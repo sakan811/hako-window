@@ -3,9 +3,15 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
 import { motion } from '../core/motion'
 import { useWorld } from '../core/store'
+import { LAYOUT } from '../core/layout'
+import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW } from '../scenery/displayCaseShared'
 
 const OFFSET = new Vector3(20, 20, 20)
-const MIN_ZOOM = 25
+/** Low enough to pull back and see the whole display case on its table. */
+const MIN_ZOOM = 6
+/** Centre of the display case: zooming out past CASE_ZOOM_SHOW eases the view from the player onto it. */
+const CASE_X = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
+const CASE_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
 const MAX_ZOOM = 70
 const MAX_PAN = 16
 const ROTATE_KEY_SPEED = 1.6 // rad/s while Q / R is held
@@ -219,15 +225,19 @@ export function CameraRig() {
     yaw.current += (yawTarget.current - yaw.current) * (1 - Math.exp(-10 * dt))
     if (Math.abs(world.camYaw - yaw.current) > 1e-4) world.setCamYaw(yaw.current)
 
+    // zoomed far out, frame the whole display case instead of the player
+    const frame = MathUtils.smoothstep(CASE_ZOOM_SHOW - cam.zoom, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
+    const tx = player.x + (CASE_X - player.x) * frame
+    const tz = player.z + (CASE_Z - player.z) * frame
     if (!ready.current) {
-      focus.current.set(player.x, 0, player.z)
+      focus.current.set(tx, 0, tz)
       lastPlayer.current.x = player.x
       lastPlayer.current.z = player.z
       ready.current = true
     } else {
       const k = 1 - Math.exp(-6 * dt)
-      focus.current.x += (player.x - focus.current.x) * k
-      focus.current.z += (player.z - focus.current.z) * k
+      focus.current.x += (tx - focus.current.x) * k
+      focus.current.z += (tz - focus.current.z) * k
     }
 
     // walking pulls a panned view back to the player

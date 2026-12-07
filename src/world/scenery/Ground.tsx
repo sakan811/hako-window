@@ -2,9 +2,10 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
+import { WORLD } from '../core/store'
 import { pencil } from '../core/materials'
 import { Collide } from '../props/parts'
-import { instanced, rng, xf } from './util'
+import { bermY, instanced, rng, xf } from './util'
 
 interface Seg {
   ax: number
@@ -77,9 +78,10 @@ const PATHS: Seg[] = [
 
 const FLOWERBEDS = LAYOUT.flowerbeds
 
-// Walkable bounds and grass: the grass plane covers the whole map plus a margin.
-const GRASS = { minX: -53, maxX: 45, minZ: -12, maxZ: 46 }
-const FAR_BANK_WIDTH = 130
+// The grass covers the base board of the display case south of the river; the far bank fills it north of the river.
+const D = LAYOUT.diorama
+const GRASS = { minX: D.minX, maxX: D.maxX, minZ: -12, maxZ: D.maxZ }
+const FAR_BANK = { minZ: D.minZ, maxZ: LAYOUT.river.z - LAYOUT.river.width / 2 + 0.5 }
 
 const FLOWER_COLS = [P.pink, P.red, P.cream, P.gold, P.purple]
 
@@ -221,6 +223,17 @@ function Snowdrifts() {
       const s = 0.45 + r() * 0.7
       snowMs.push(xf(x, 0.032, z, { sx: s * (1 + r() * 0.6), sz: s }))
     }
+    // the margins of the display case's base board, beyond the fence: denser snowfield, kept off the berm's slope
+    for (let i = 0; i < 6000 && snowMs.length < 1400; i++) {
+      const x = D.minX + 1 + r() * (D.maxX - D.minX - 2)
+      const z = -11 + r() * (D.maxZ - 1 + 11)
+      const out = Math.max(x - 41, z - 42, 0)
+      const margin = x < WORLD.minX - 1 || x > WORLD.maxX + 1 || z > WORLD.maxZ + 1
+      const onDome = Math.abs(x - LAYOUT.domedHall.x) < 4.5 && Math.abs(z - LAYOUT.domedHall.z) < LAYOUT.domedHall.length / 2 + 1.5
+      if (!margin || onDome || (out > 0 && out < 4.5) || blocked(x, z) || cover(x, z) < 0.3 + r() * 0.3) continue
+      const s = 0.6 + r() * 0.9
+      snowMs.push(xf(x, bermY(x, z) + 0.04, z, { sx: s * (1 + r() * 0.6), sz: s }))
+    }
     for (let i = 0; i < 4000 && darkMs.length < 170; i++) {
       const x = -40 + r() * 80
       const z = -11 + r() * 52
@@ -292,17 +305,13 @@ export function Ground() {
     for (let i = 0; i < pos.count; i++) {
       const wx = pos.getX(i) + cx
       const wz = -pos.getY(i) + cz
-      // only the east and south margins rise; west holds the dome backdrop, north is the river
-      const out = Math.max(wx - 41, wz - 42, 0)
-      if (out <= 0) continue
-      const k = Math.min(1, out / 4)
-      const noise = 0.65 + 0.35 * Math.sin(wx * 0.37) * Math.cos(wz * 0.29)
-      pos.setZ(i, k * k * (3 - 2 * k) * 0.55 * noise)
+      const y = bermY(wx, wz)
+      if (y > 0) pos.setZ(i, y)
     }
     g.computeVertexNormals()
     return g
   }, [gw, gd])
-  const farBankGeo = useMemo(() => new THREE.PlaneGeometry(FAR_BANK_WIDTH, 26), [])
+  const farBankGeo = useMemo(() => new THREE.PlaneGeometry(D.maxX - D.minX, FAR_BANK.maxZ - FAR_BANK.minZ), [])
   return (
     <group>
       <mesh
@@ -312,7 +321,10 @@ export function Ground() {
         position={[(GRASS.minX + GRASS.maxX) / 2, 0, (GRASS.minZ + GRASS.maxZ) / 2]}
         receiveShadow
       />
-      <mesh geometry={farBankGeo} material={pencil(P.grassDark)} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -33]} receiveShadow />
+      <mesh geometry={farBankGeo} material={pencil(P.grassDark)} rotation={[-Math.PI / 2, 0, 0]}
+        position={[(D.minX + D.maxX) / 2, 0, (FAR_BANK.minZ + FAR_BANK.maxZ) / 2]}
+        receiveShadow
+      />
 
       {PATHS.map((s, i) => (
         <PathStrip key={i} seg={s} />

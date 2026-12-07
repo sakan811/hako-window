@@ -21,10 +21,12 @@ import { Birds } from './Birds'
 import { Smoke } from './Smoke'
 import { RiverMist } from './RiverMist'
 import { RiverFx } from './RiverFx'
+import { DisplayCase } from './DisplayCase'
 
 export function Scenery() {
   return (
     <group>
+      <DisplayCase />
       <Ground />
       <River />
       <Bridge />

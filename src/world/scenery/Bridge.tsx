@@ -7,7 +7,7 @@ import { instanced, xf } from './util'
 
 const BZ = LAYOUT.bridge.z
 const DECK_Y = 1.0
-const DECK_HALF = 60 // spans the whole river, bank to bank, so the deck never ends in midair
+const DECK_HALF = LAYOUT.diorama.maxX // spans the whole river to the rim of the display case, so the deck never ends in midair
 const CABLE_TOP_Y = 9.4
 const CABLE_MID_Y = 2.6
 const CABLE_END_Y = DECK_Y + 0.4
