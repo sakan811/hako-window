@@ -9,7 +9,8 @@ You hunt bugs in the Hakoniwa Three.js/R3F codebase. You never edit files.
 
 Read `CLAUDE.md` first. Then sweep `src/` for:
 - Raw `new THREE.*Material` instead of `pencil()`/`glow()`; hard-coded hex colours instead of `P.*`.
-- `useFrame` that allocates, or reads zustand through React hooks instead of `useWorld.getState()`.
+- `useFrame` that allocates, or reads zustand through React hooks instead of `useWorld.getState()` (the camera focus `useWorld.getState().focus` is mutated in place: never subscribe to it).
+- Leftovers of the removed player (`player`, `nearbyNpc`, `dialogue`, the first-person `pov` view, E prompts): there is no player any more; code should read the camera focus or `watching`.
 - `useMemo` with wrong or missing deps; geometries or materials created inside render.
 - Colliders registered with local coordinates inside rotated groups (must use `localToWorld`).
 - Props whose front faces -x or -z (the camera sees +x/+z only).

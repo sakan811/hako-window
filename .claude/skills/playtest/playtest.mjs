@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Playtest harness: one persistent headless browser, teleports the player around the map,
+// Playtest harness: one persistent headless browser, points the free camera at vantage points around the map,
 // screenshots every stop and runs automated checks. Needs the dev server (started if absent).
 //
 //   node .claude/skills/playtest/playtest.mjs [--out DIR] [--only name,name] [--size 960x600]
-//        [--zoom 1.0] [--list] [--checks-only] [--at x,z] [--logic] [--collision] [--invariants] [--zfight] [--geometry] [--no-shots]
+//        [--zoom 38] [--list] [--checks-only] [--at x,z[,zoom[,yaw]]] [--logic] [--collision] [--invariants] [--zfight] [--geometry] [--no-shots]
 //
 // Output: DIR/<stop>.png, DIR/report.json, and a summary on stdout. Uses window.__hako (dev only,
-// src/world/core/debug.ts): store, layout, teleport(x,z), findPath, debug.frames.
+// src/world/core/debug.ts): store, layout, look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), findPath,
+// resolveMovement, npcs, npcPoses, activities, debug.frames, debug.scene.
 import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
@@ -22,19 +23,32 @@ const url = 'http://localhost:5173/'
 const root = resolve(import.meta.dirname, '../../..')
 mkdirSync(outDir, { recursive: true })
 
-// name: [x, z] vantage point. The camera centres on the player, so stand where the subject is.
+/** Default tour zoom (CameraRig's ZOOM_DEFAULT is 38); --zoom overrides it for stops that do not set their own. */
+const TOUR_ZOOM = Number(args.zoom ?? 38)
+/** Zoom for interior stops: past core/view.ts CUTAWAY_ZOOM (55), so the building near the focus opens up. */
+const INSIDE = 90
+const Q = Math.PI / 2
+// name: [x, z, zoom?, yaw?] -> __hako.look(x, z, zoom, yaw). The camera centres on (x, z).
 const STOPS = {
-  spawn: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
+  start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8],
   'river-w': [-20, -10], 'river-e': [20, -10], 'tower-bridge': [-8, -10], 'elizabeth-tower': [-33, -4],
   pub: [-27, -1], 'double-decker': [-15, -4], cabs: [-12, 0], 'phone-boxes': [-7, -7], 'london-eye': [-20, 4],
   carousel: [-31, 5], 'ice-rink': [-23, 12], igloo: [-33, 14], 'warming-hut': [-12, 16.5],
-  'chalet-street': [-20, 22], 'festive-arch': [-8, 22], 'xmas-cottage': [-32.9, 38], 'pub-inside': [-26, -4.2], 'konbini-inside': [33, 31.5], bandstand: [-19, 35],
+  'chalet-street': [-20, 22], 'festive-arch': [-8, 22], 'xmas-cottage': [-32.9, 38], bandstand: [-19, 35],
   'snowman-family': [-23, 36], 'reindeer-pen': [-35, 24], 'sw-plaza': [-9, 31],
   kaminarimon: [10, -4.5], nakamise: [22, -4.5], shrine: [36, -3], 'ema-wall': [31.5, -3.5],
   'cocoa-hut': [16, 4], 'koi-pond': [22.5, 8], 'star-flyer': [34, 13], tunnel: [18, 10.5], 'gold-trees': [22, 16],
   izakaya: [22, 22], torii: [9.5, 22], vending: [10, 31.5], konbini: [33, 34], imagawayaki: [23, 35],
   'e-edge': [37, 20], 'w-edge': [-37, 5], 'se-corner': [37, 38], 'sw-corner': [-37, 38],
+  // orbited views: the backs of things, which the default south-east view never shows
+  'hallway-from-sw': [0, 10, TOUR_ZOOM, Q], 'london-from-nw': [-20, 10, TOUR_ZOOM, Math.PI], 'tokyo-from-ne': [20, 10, TOUR_ZOOM, -Q],
+  'nakamise-from-n': [22, -4.5, TOUR_ZOOM, Math.PI * 0.75],
+  // zoomed out to the whole display case on its table
+  'case-overview': [0, 2.5, 8], 'case-overview-orbit': [0, 2.5, 8, Math.PI * 0.75],
+  // zoomed in on the walk-in buildings: camera-facing walls and roofs cut away (core/view.ts isCutaway)
+  'pub-inside': [-27, -4.2, INSIDE], 'pub-inside-orbit': [-27, -4.2, INSIDE, Math.PI], 'konbini-inside': [33, 31.5, INSIDE],
+  'konbini-inside-orbit': [33, 31.5, INSIDE, Q], 'xmas-cottage-inside': [-32.9, 32.6, INSIDE], 'xmas-cottage-inside-orbit': [-32.9, 32.6, INSIDE, -Q],
 }
 
 function findChromium() {
@@ -67,27 +81,28 @@ try {
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && report.console.push({ at: current, type: m.type(), text: m.text().slice(0, 300) }))
   page.on('pageerror', (e) => report.console.push({ at: current, type: 'pageerror', text: e.message.slice(0, 300) }))
   await page.goto(url)
-  await page.waitForSelector('canvas', { timeout: 60000 })
-  await page.waitForFunction(() => window.__hako, null, { timeout: 120000 })
+  await page.waitForSelector('canvas', { timeout: 180000 })
+  await page.waitForFunction(() => window.__hako, null, { timeout: 180000 })
   const frames = () => page.evaluate(() => window.__hako.debug.frames)
-  const waitFrames = async (n, timeout = 40000) => {
+  // headless rendering runs at ~0.3-1 fps, so allow several seconds per frame
+  const waitFrames = async (n, timeout = Math.max(40000, n * 8000)) => {
     const f0 = await frames()
     await page.waitForFunction((t) => window.__hako.debug.frames >= t, f0 + n, { timeout, polling: 200 }).catch(() => {})
   }
   await waitFrames(10)
-  if (args.zoom) for (let i = 0; i < 4; i++) { await page.mouse.move(w / 2, h / 2); await page.mouse.wheel(0, -Number(args.zoom) * 100) }
 
   // ---- automated checks (in-page, no rendering needed) ----
   report.checks = await page.evaluate(() => {
-    const { store, layout, findPath } = window.__hako
+    const { store, layout, findPath, activities } = window.__hako
     const s = store.getState()
-    const out = { colliders: Object.keys(s.colliders).length, interactables: Object.keys(s.interactables).length, unreachable: [], inRiver: [], overlaps: [] }
-    const spawn = layout.playerSpawn
-    for (const it of Object.values(s.interactables)) {
-      const p = findPath(spawn.x, spawn.z, it.x, it.z)
+    const out = { colliders: Object.keys(s.colliders).length, activities: activities.length, unreachable: [], inRiver: [], overlaps: [] }
+    // NPCs walk to activities with core/nav.ts: every stand spot must be reachable from the open hallway
+    const hub = layout.cameraStart
+    for (const a of activities) {
+      const p = findPath(hub.x, hub.z, a.x, a.z)
       const last = p[p.length - 1]
-      if (!p.length || Math.hypot(last.x - it.x, last.z - it.z) > it.r) out.unreachable.push(it.id)
-      if (it.z < -11) out.inRiver.push(it.id)
+      if (!last || Math.hypot(last.x - a.x, last.z - a.z) > 1.0) out.unreachable.push(a.id)
+      if (a.z < -11) out.inRiver.push(a.id)
     }
     const cs = Object.values(s.colliders)
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
@@ -101,22 +116,27 @@ try {
   if (args.logic) {
     report.logic = []
     const key = (k) => page.keyboard.press(k)
-    const st = () => page.evaluate(() => { const s = window.__hako.store.getState(); return { player: s.player, emote: s.emote, seat: !!s.seat, photo: s.photo, pov: s.pov, muted: s.muted, dialogue: s.dialogue ? { speaker: s.dialogue.speaker, n: s.dialogue.lines.length, choices: !!s.dialogue.choices } : null, nearbyNpc: s.nearbyNpc?.id ?? null, nearbyInteract: s.nearbyInteract?.id ?? null, moveTarget: s.moveTarget } })
-    const go = async (x, z, n = 4) => { await page.evaluate(([a, b]) => { window.__hako.store.setState({ dialogue: null }); window.__hako.teleport(a, b) }, [x, z]); await waitFrames(n); }
+    const cam = () => page.evaluate(() => window.__hako.camera())
+    const st = () => page.evaluate(() => { const s = window.__hako.store.getState(); return { photo: s.photo, muted: s.muted, watching: s.watching } })
+    // snap the camera (applied on the next frame) and let it settle
+    const look = async (x, z, zoom, yaw, n = 2) => { await page.evaluate(([a, b, c, d]) => window.__hako.look(a, b, c, d), [x, z, zoom, yaw]); await waitFrames(n) }
+    // poll a condition once per rendered frame, up to n frames; returns the last value
+    const until = async (fn, n) => { let v = await fn(); for (let i = 0; i < n && !v?.ok; i++) { await waitFrames(1); v = await fn() } return v }
+    const realErrors = () => report.console.filter((c) => c.type !== 'warning' && !/ERR_CONNECTION_REFUSED/.test(c.text))
     const test = async (name, fn) => {
       current = `logic:${name}`
-      const errs0 = report.console.filter((c) => c.type !== 'warning' && !/ERR_CONNECTION_REFUSED/.test(c.text)).length
+      const errs0 = realErrors().length
       let ok = true, detail = ''
-      try { detail = (await fn()) ?? '' } catch (e) { ok = false; detail = String(e.message ?? e).slice(0, 300) }
-      const newErrs = report.console.filter((c) => c.type !== 'warning' && !/ERR_CONNECTION_REFUSED/.test(c.text)).length - errs0
+      try { detail = (await fn()) ?? '' } catch (e) { ok = false; detail = String(e.message ?? e).slice(0, 400) }
+      const newErrs = realErrors().length - errs0
       if (newErrs) { ok = false; detail += ` [${newErrs} console error(s)]` }
       report.logic.push({ name, ok, detail })
       console.error(`${ok ? 'PASS' : 'FAIL'} ${name} ${detail}`)
     }
     const expect = (c, msg) => { if (!c) throw new Error(msg) }
 
-    // pure data/logic checks (no rendering needed)
-    await test('movement: WORLD bounds clamp', () => page.evaluate(() => {
+    // ---- pure data / nav checks (no rendering needed) ----
+    await test('movement: WORLD bounds clamp (NPCs walk through resolveMovement)', () => page.evaluate(() => {
       const { resolveMovement } = window.__hako
       for (const [x, z] of [[-99, 0], [99, 0], [0, -99], [0, 99]]) {
         const o = resolveMovement(x, z, 0.4)
@@ -124,11 +144,13 @@ try {
       }
       return 'ok'
     }))
-    await test('npcs: spots/waypoints clear of colliders, reachable from spawn', () => page.evaluate(() => {
-      const { store, npcs, findPath, layout } = window.__hako
+    await test('npcs: spots/waypoints (every schedule) clear of colliders and reachable by nav', () => page.evaluate(() => {
+      const { store, npcs, npcPoses, findPath, layout } = window.__hako
       const all = Object.values(store.getState().colliders)
-      // an idle NPC registers its own r 0.4 body collider at its spot: leave those out, keep everything else
-      const isBody = (c) => c.r === 0.4 && npcs.some((n) => n.route.kind === 'idle' && Math.hypot(n.route.x - c.x, n.route.z - c.z) < 0.1)
+      // an NPC standing still registers its own r 0.4 body collider (idle spots, and scheduled NPCs once they settle):
+      // leave those out, keep everything else
+      const idleSpots = npcs.flatMap((n) => [n.route, ...(n.schedule ?? []).map((s) => s.route)]).filter((r) => r.kind === 'idle')
+      const isBody = (c) => c.r === 0.4 && (idleSpots.some((r) => Math.hypot(r.x - c.x, r.z - c.z) < 0.1) || [...npcPoses.values()].some((p) => Math.hypot(p.x - c.x, p.z - c.z) < 0.1))
       const cs = all.filter((c) => !isBody(c))
       // edge clearance (distance to the rim) of the nearest collider to segment a-b (a point when a === b); < 0.4 fails
       const segHit = (a, b) => {
@@ -138,150 +160,251 @@ try {
           return Math.hypot(a.x + t * dx - c.x, a.z + t * dz - c.z) - c.r < 0.4
         })
       }
+      const hub = layout.cameraStart
       const bad = []
       const ids = new Set()
+      let routes = 0
       for (const n of npcs) {
         if (ids.has(n.id)) bad.push(`dup id ${n.id}`)
         ids.add(n.id)
-        const pts = n.route.kind === 'idle' ? [n.route] : n.route.points
-        for (const p of pts) {
-          if (p.z < -10.5) bad.push(`${n.id} in river (${p.x},${p.z})`)
-          if (Math.abs(p.x) > 40 || p.z > 41) bad.push(`${n.id} out of world (${p.x},${p.z})`)
-          const hit = segHit(p, p)
-          if (hit) bad.push(`${n.id} within 0.4 m of collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
-          const path = findPath(layout.playerSpawn.x, layout.playerSpawn.z, p.x, p.z)
-          const last = path[path.length - 1]
-          if (!last || Math.hypot(last.x - p.x, last.z - p.z) > 1.5) bad.push(`${n.id} unreachable (${p.x},${p.z})`)
-        }
-        // straight legs between consecutive waypoints stay clear too
-        for (let i = 0; i + 1 < pts.length; i++) {
-          const hit = segHit(pts[i], pts[i + 1])
-          if (hit) bad.push(`${n.id} leg (${pts[i].x},${pts[i].z})->(${pts[i + 1].x},${pts[i + 1].z}) within 0.4 m of ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
+        for (const route of [n.route, ...(n.schedule ?? []).map((s) => s.route)]) {
+          routes++
+          const pts = route.kind === 'idle' ? [route] : route.points
+          for (const p of pts) {
+            if (p.z < -10.5) bad.push(`${n.id} in river (${p.x},${p.z})`)
+            if (Math.abs(p.x) > 40 || p.z > 41) bad.push(`${n.id} out of world (${p.x},${p.z})`)
+            const hit = segHit(p, p)
+            if (hit) bad.push(`${n.id} within 0.4 m of collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
+            const path = findPath(hub.x, hub.z, p.x, p.z)
+            const last = path[path.length - 1]
+            // an idle spot is blocked in the nav grid by the NPC's own body collider (r 0.4, padded by 0.4), so the path
+            // ends at the nearest free cell around it: allow 1.5 m there, 1.0 m for waypoints
+            const tol = route.kind === 'idle' ? 1.5 : 1.0
+            if (!last || Math.hypot(last.x - p.x, last.z - p.z) > tol) bad.push(`${n.id} unreachable by nav (${p.x},${p.z}) path ends ${last ? Math.hypot(last.x - p.x, last.z - p.z).toFixed(2) : '-'} m away`)
+          }
+          // straight legs between consecutive waypoints stay clear too
+          for (let i = 0; i + 1 < pts.length; i++) {
+            const hit = segHit(pts[i], pts[i + 1])
+            if (hit) bad.push(`${n.id} leg (${pts[i].x},${pts[i].z})->(${pts[i + 1].x},${pts[i + 1].z}) within 0.4 m of ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
+          }
         }
       }
-      return bad.length ? Promise.reject(new Error(bad.slice(0, 8).join('; '))) : `${npcs.length} npcs ok`
+      return bad.length ? Promise.reject(new Error(bad.slice(0, 8).join('; '))) : `${npcs.length} npcs, ${routes} routes ok`
+    }))
+    await test('activities: every stand spot reachable by NPC nav from the hallway', async () => {
+      const { unreachable, inRiver, activities } = report.checks
+      expect(!unreachable.length && !inRiver.length, `unreachable: ${unreachable.join(', ')} in river: ${inRiver.join(', ')}`)
+      return `${activities} activities ok`
+    })
+    await test('activities: every hobby kind an NPC has exists in ACTIVITIES', () => page.evaluate(() => {
+      const { npcs, activities } = window.__hako
+      const kinds = new Set(activities.map((a) => a.kind))
+      const bad = npcs.flatMap((n) => (n.hobbies ?? []).filter((k) => !kinds.has(k)).map((k) => `${n.id}:${k}`))
+      return bad.length ? Promise.reject(new Error(bad.join(', '))) : 'ok'
     }))
 
-    // interactables: walk up, press E, expect a response and a clean stand-up for benches
-    const its = await page.evaluate(() => Object.values(window.__hako.store.getState().interactables).map((i) => ({ id: i.id, x: i.x, z: i.z, r: i.r, prompt: i.prompt })))
-    // NPCs with hobbies claim activities in `occupied`, and the player's prompt skips claimed ones. Reserve every
-    // free activity with a hold so no NPC starts a new outing, then wait (player parked away, since NPCs pause
-    // walking near the player) for the outings already under way to finish. Each test releases its own hold.
-    const park = await page.evaluate(() => window.__hako.layout.playerSpawn)
-    await go(park.x, park.z)
-    const busy = async () => page.evaluate(() => {
-      const { occupied, activities } = window.__hako
-      for (const a of activities) if (!occupied.has(a.id)) occupied.set(a.id, 'playtest-hold')
-      return [...occupied.values()].filter((o) => o !== 'playtest-hold' && o !== 'player')
+    // ---- camera ----
+    // screen-up on the ground for a camera yaw (CameraRig: base up (-S, -S) rotated by yaw)
+    const screenUp = (yaw) => { const S = Math.SQRT1_2, c = Math.cos(yaw), s = Math.sin(yaw); return [-S * c - S * s, S * s - S * c] }
+    const screenRight = (yaw) => { const S = Math.SQRT1_2, c = Math.cos(yaw), s = Math.sin(yaw); return [S * c - S * s, -S * s - S * c] }
+    const panTest = (k, yaw, dirOf) => async () => {
+      await look(0, 10, 38, yaw, 3)
+      const a = await cam()
+      expect(Math.abs(a.yaw - yaw) < 0.01, `look() did not set yaw ${yaw} (got ${a.yaw.toFixed(3)})`)
+      await page.keyboard.down(k); await waitFrames(5); await page.keyboard.up(k); await waitFrames(1)
+      const b = await cam()
+      const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz)
+      const [ex, ez] = dirOf(yaw)
+      expect(d > 0.5, `focus barely moved (${d.toFixed(2)} m)`)
+      const cos = (dx * ex + dz * ez) / d
+      expect(cos > 0.97, `moved (${dx.toFixed(2)}, ${dz.toFixed(2)}), expected along (${ex.toFixed(2)}, ${ez.toFixed(2)}) (cos ${cos.toFixed(3)})`)
+      return `moved ${d.toFixed(1)} m`
+    }
+    await test('camera: W pans the focus screen-up at yaw 0', panTest('KeyW', 0, screenUp))
+    await test('camera: W pans the focus screen-up at yaw 90 deg', panTest('KeyW', Math.PI / 2, screenUp))
+    await test('camera: ArrowRight pans screen-right at yaw 135 deg', panTest('ArrowRight', Math.PI * 0.75, screenRight))
+    await test('camera: focus stays clamped inside LAYOUT.diorama', async () => {
+      const d = await page.evaluate(() => window.__hako.layout.diorama)
+      await look(500, -500, 38, 0, 3)
+      let c = await cam()
+      expect(Math.abs(c.x - d.maxX) < 0.01 && Math.abs(c.z - d.minZ) < 0.01, `look(500,-500) -> (${c.x}, ${c.z})`)
+      await look(d.minX + 1, d.maxZ - 1, 38, 0, 2)
+      // screen-down-left at yaw 0 is world (-x, +z)... hold A and S together to push past the corner
+      await page.keyboard.down('KeyA'); await page.keyboard.down('KeyS'); await waitFrames(5); await page.keyboard.up('KeyA'); await page.keyboard.up('KeyS'); await waitFrames(1)
+      c = await cam()
+      expect(c.x >= d.minX - 0.01 && c.x <= d.maxX + 0.01 && c.z >= d.minZ - 0.01 && c.z <= d.maxZ + 0.01, `panned out of the case to (${c.x.toFixed(2)}, ${c.z.toFixed(2)})`)
+      return `clamped at (${c.x.toFixed(1)}, ${c.z.toFixed(1)})`
     })
-    let npcBusy = await busy()
-    for (let i = 0; i < 30 && npcBusy.length; i++) { await page.waitForTimeout(1000); npcBusy = await busy() }
-    if (npcBusy.length) console.log(`  note: still in use by NPCs after 30 s: ${npcBusy.join(', ')}`)
-    for (const it of its) {
-      await test(`interact: ${it.id}`, async () => {
-        const spot = await page.evaluate(([ix, iz, ir]) => {
-          const { resolveMovement } = window.__hako
-          for (let rad = 0.3; rad < ir; rad += 0.3) for (let a = 0; a < 16; a++) {
-            const x = ix + Math.cos(a * Math.PI / 8) * rad, z = iz + Math.sin(a * Math.PI / 8) * rad
-            const o = resolveMovement(x, z, 0.4)
-            if (Math.hypot(o.x - x, o.z - z) < 0.01 && Math.hypot(x - ix, z - iz) < ir - 0.05) return { x, z }
-          }
-          return null
-        }, [it.x, it.z, it.r])
-        expect(spot, 'no free standing spot inside its interact range')
-        // release this activity's test hold (see below) so the prompt can show it
-        await page.evaluate((id) => { const { occupied } = window.__hako; if (occupied.get(id) === 'playtest-hold') occupied.delete(id) }, it.id)
-        await go(spot.x, spot.z)
-        let s = await st()
-        // re-read after the move: the NPC may have finished meanwhile (then it is free and must prompt), or a wanderer
-        // may have claimed it in the frames between releasing the hold and arriving (then the prompt must stay hidden)
-        const still = await page.evaluate((id) => { const o = window.__hako.occupied.get(id); return o && o !== 'player' && o !== 'playtest-hold' ? o : null }, it.id)
-        if (still) {
-          // headless NPCs walk ~20x slow (dt is capped per frame at 1-2 fps), so an outing under way may not finish
-          // during the run: check the other half of the contract instead, that the prompt stays hidden while in use
-          expect(s.nearbyInteract !== it.id, `prompt shows while ${still} is using it`)
-          return `in use by ${still}: prompt hidden as it should be`
-        }
-        expect(s.nearbyInteract, `no prompt near its own position: spot ${spot.x.toFixed(1)},${spot.z.toFixed(1)} player ${s.player.x.toFixed(1)},${s.player.z.toFixed(1)} it ${it.x},${it.z} r${it.r} seat=${s.seat} dlg=${!!s.dialogue}`)
-        const wasNearest = s.nearbyInteract === it.id
-        await key('KeyE'); await waitFrames(5)
-        s = await st()
-        if (it.id.startsWith('bench-') && wasNearest && s.dialogue) return 'E went to a nearby NPC first (NPC has priority over benches)'
-        if (it.id.startsWith('bench-') && wasNearest) {
-          for (let i = 0; i < 6 && !s.seat; i++) { await waitFrames(2); s = await st() }
-          expect(s.seat, `bench did not seat the player (emote=${s.emote}, player ${s.player.x.toFixed(1)},${s.player.z.toFixed(1)})`)
-          await key('KeyE'); await waitFrames(4)
-          s = await st(); expect(!s.seat && s.emote !== 'sit', 'could not stand up')
-        }
-        return wasNearest ? 'ok' : `nearest was ${s.nearbyInteract} (overlapping ranges)`
+    await test('camera: zooming far out frames the whole display case', async () => {
+      const d = await page.evaluate(() => window.__hako.layout.diorama)
+      await look(30, 30, 8, 0, 3)
+      const c = await cam()
+      const cx = (d.minX + d.maxX) / 2, cz = (d.minZ + d.maxZ) / 2
+      expect(Math.hypot(c.x - cx, c.z - cz) < 0.5, `focus (${c.x.toFixed(1)}, ${c.z.toFixed(1)}) not on the case centre (${cx}, ${cz}) at zoom ${c.zoom.toFixed(1)}`)
+    })
+    await test('camera: Home resets focus, zoom, yaw and pitch', async () => {
+      const start = await page.evaluate(() => window.__hako.layout.cameraStart)
+      await look(20, 20, 80, 1.0, 1.2)
+      await page.evaluate(() => window.__hako.look(20, 20, 80, 1.0, 1.2)); await waitFrames(2)
+      const p0 = (await cam()).pitch
+      await key('Home')
+      const c = await until(async () => { const c = await cam(); return { ...c, ok: Math.abs(c.zoom - 38) < 1 && Math.abs(c.yaw) < 0.03 && Math.abs(c.pitch - p0) > 0.3 } }, 40)
+      expect(Math.hypot(c.x - start.x, c.z - start.z) < 0.05, `focus (${c.x.toFixed(2)}, ${c.z.toFixed(2)}) != cameraStart`)
+      expect(c.ok, `after Home: zoom ${c.zoom.toFixed(1)} yaw ${c.yaw.toFixed(3)} pitch ${c.pitch.toFixed(3)} (was ${p0.toFixed(3)})`)
+    })
+
+    // ---- watching a person ----
+    // pick a wanderer that is out on the open ground (not mid-activity in a building)
+    const subject = await page.evaluate(() => {
+      const { npcs, npcPoses } = window.__hako
+      const n = npcs.find((n) => n.route.kind === 'wander' && npcPoses.get(n.id)) ?? npcs.find((n) => npcPoses.get(n.id))
+      return n && { id: n.id, name: n.name }
+    })
+    await test('watch: selectNpc follows the person (focus converges on their pose)', async () => {
+      expect(subject, 'no NPC has a pose')
+      const pose0 = await page.evaluate((id) => window.__hako.npcPoses.get(id), subject.id)
+      await look(pose0.x > 0 ? -30 : 30, 30, 60, 0, 2)
+      await page.evaluate((id) => window.__hako.selectNpc(id), subject.id)
+      const r = await until(() => page.evaluate((id) => {
+        const { npcPoses, camera } = window.__hako
+        const p = npcPoses.get(id), c = camera()
+        const d = Math.hypot(p.x - c.x, p.z - c.z)
+        return { ok: d < 0.8 && c.watching === id, d, watching: c.watching }
+      }, subject.id), 60)
+      expect(r.ok, `focus ${r.d.toFixed(2)} m from ${subject.id}, watching ${r.watching}`)
+      return `${subject.id} within ${r.d.toFixed(2)} m`
+    })
+    await test('watch: HUD caption shows the watched person and their lines', async () => {
+      const name = await page.waitForSelector('.hud-caption .hud-name', { timeout: 20000 }).then((e) => e.textContent())
+      expect(name === subject.name, `caption speaker "${name}" != "${subject.name}"`)
+      await page.waitForFunction(() => (document.querySelector('.hud-caption .hud-text')?.textContent ?? '').length > 3, null, { timeout: 30000 })
+      const want = await page.evaluate((id) => { const n = window.__hako.npcs.find((n) => n.id === id); return [...n.lines, ...(n.repeat ?? []).flat()] }, subject.id)
+      const shown = await page.$eval('.hud-caption .hud-text', (e) => e.textContent)
+      expect(want.includes(shown), `caption text is not one of ${subject.id}'s lines: "${shown.slice(0, 60)}"`)
+    })
+    await test('watch: Escape in the settings panel closes it but keeps following', async () => {
+      await page.click('.hud-settings-toggle')
+      await page.focus('.hud-settings input[type=range]')
+      await key('Escape'); await page.waitForTimeout(300)
+      expect(!(await page.$('.hud-settings')), 'Escape did not close settings')
+      expect((await st()).watching === subject.id, 'Escape in the settings panel also stopped following')
+    })
+    await test('watch: Escape releases the follow and hides the caption', async () => {
+      await page.evaluate(() => document.activeElement?.blur?.())
+      await key('Escape')
+      expect((await st()).watching === null, 'still watching after Escape')
+      await page.waitForFunction(() => !document.querySelector('.hud-caption'), null, { timeout: 10000 }).catch(() => {})
+      expect(!(await page.$('.hud-caption')), 'caption still shown')
+    })
+    await test('watch: a pan key releases the follow', async () => {
+      await page.evaluate((id) => window.__hako.selectNpc(id), subject.id)
+      await key('KeyD')
+      expect((await st()).watching === null, 'still watching after panning')
+    })
+    await test('npcs: wanderers actually walk', async () => {
+      const snap = () => page.evaluate(() => Object.fromEntries([...window.__hako.npcPoses].map(([id, p]) => [id, [p.x, p.z]])))
+      const a = await snap()
+      await waitFrames(8)
+      const b = await snap()
+      const moved = Object.keys(b).filter((id) => a[id] && Math.hypot(b[id][0] - a[id][0], b[id][1] - a[id][1]) > 0.05)
+      expect(moved.length >= 3, `only ${moved.length} NPC(s) moved over 8 frames`)
+      return `${moved.length} moved`
+    })
+
+    // ---- cut-away buildings ----
+    // Opaque, effectively visible meshes reaching wall height (top above 2.3 m, so curbs and furniture do not count) inside
+    // a building's footprint, split by whether they sit on the camera's side of the building (from camYaw) or the far side.
+    const tallParts = ({ x, z, hw, hd, rotY }) => page.evaluate(({ x, z, hw, hd, rotY }) => {
+      const scene = window.__hako.debug.scene
+      scene.updateMatrixWorld(true)
+      const yaw = window.__hako.store.getState().camYaw
+      // horizontal direction from the focus toward the camera (CameraRig: (c + s, c - s))
+      const cdx = (Math.cos(yaw) + Math.sin(yaw)) / Math.SQRT2, cdz = (Math.cos(yaw) - Math.sin(yaw)) / Math.SQRT2
+      const shown = (o) => { for (let n = o; n; n = n.parent) { if (!n.visible || n.name === 'character') return false } return true }
+      const cr = Math.cos(rotY), sr = Math.sin(rotY)
+      let near = 0, far = 0
+      const ex = []
+      scene.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || !o.geometry || !shown(o)) return
+        const m = Array.isArray(o.material) ? o.material[0] : o.material
+        if (!m || m.transparent || m.visible === false) return
+        o.geometry.computeBoundingBox()
+        const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)
+        if (bb.max.y < 2.3 || bb.max.y - bb.min.y > 30) return
+        const dx = (bb.min.x + bb.max.x) / 2 - x, dz = (bb.min.z + bb.max.z) / 2 - z
+        // world offset -> building-local (inverse of a rotY rotation)
+        const lx = dx * cr - dz * sr, lz = dx * sr + dz * cr
+        if (Math.abs(lx) > hw + 0.3 || Math.abs(lz) > hd + 0.3) return
+        if (dx * cdx + dz * cdz > 0.6 * Math.min(hw, hd)) { near++; if (ex.length < 3) ex.push(`(${(x + dx).toFixed(1)},${(z + dz).toFixed(1)}) y ${bb.min.y.toFixed(1)}..${bb.max.y.toFixed(1)}`) } else far++
       })
-    }
-
-    await page.evaluate(() => { const { occupied } = window.__hako; for (const [id, o] of occupied) if (o === 'playtest-hold') occupied.delete(id) })
-
-    // idle NPCs: stand beside them, talk, read all lines, answer any question, dialogue closes
-    const idleNpcs = await page.evaluate(() => window.__hako.npcs.filter((n) => n.route.kind === 'idle').map((n) => ({ id: n.id, name: n.name, x: n.route.x, z: n.route.z })))
-    for (const n of idleNpcs) {
-      await test(`npc: ${n.id}`, async () => {
-        let s
-        for (const [dx, dz] of [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1.3, 0], [0, 1.3]]) {
-          await go(n.x + dx, n.z + dz, 5)
-          s = await st()
-          s.wins = await page.evaluate(() => window.__hako.interactableWins())
-          if (s.nearbyNpc === n.id && !s.wins) break
-        }
-        expect(s.nearbyNpc === n.id, `prompt shows ${s.nearbyNpc ?? 'nothing'} instead of ${n.id}`)
-        // E goes to the nearer of NPC and interactable: an activity spot next to an NPC must not swallow every approach
-        expect(!s.wins, `E goes to ${s.nearbyInteract} instead of ${n.id} from every approach`)
-        await key('KeyE'); await page.waitForTimeout(400)
-        s = await st(); expect(s.dialogue && s.dialogue.speaker === n.name, `dialogue speaker ${s.dialogue?.speaker}`)
-        for (let i = 0; i < 30 && s.dialogue; i++) {
-          await key(s.dialogue.choices ? 'Digit1' : 'KeyE'); await key(s.dialogue.choices ? 'Digit1' : 'KeyE'); await page.waitForTimeout(250)
-          s = await st()
-        }
-        expect(!s.dialogue, 'dialogue never closed')
-      })
-    }
-
-    await test('controls: emotes 1/2/3 toggle and walking cancels', async () => {
-      await go(0, 10)
-      for (const [k, e] of [['Digit1', 'wave'], ['Digit2', 'dance'], ['Digit3', 'sit']]) {
-        await key(k); expect((await st()).emote === e, `${k} did not set ${e}`)
-        await key(k); expect((await st()).emote === null, `${k} did not toggle off`)
+      return { near, far, ex }
+    }, { x, z, hw, hd, rotY })
+    const buildings = await page.evaluate(() => {
+      const L = window.__hako.layout
+      return [
+        { id: 'pub', x: L.pub.x, z: L.pub.z, hw: 4, hd: 3, rotY: L.pub.rotY },
+        { id: 'konbini', x: L.konbini.x, z: L.konbini.z, hw: 4, hd: 3, rotY: L.konbini.rotY },
+        { id: 'xmas-cottage', x: L.christmasHouse.x, z: L.christmasHouse.z, hw: L.christmasHouse.width / 2, hd: L.christmasHouse.depth / 2, rotY: 0 },
+      ]
+    })
+    for (const b of buildings) {
+      for (const yaw of b.id === 'pub' ? [0, Math.PI] : [0]) {
+        const tag = yaw ? ` (orbited ${Math.round((yaw * 180) / Math.PI)} deg)` : ''
+        await test(`cutaway: ${b.id} opens when zoomed in close${tag}`, async () => {
+          await look(b.x, b.z, 100, yaw, 2)
+          const r = await until(async () => { const t = await tallParts(b); return { ...t, ok: t.near <= 2 } }, 30)
+          expect(r.ok, `${r.near} tall part(s) still standing on the camera side, e.g. ${r.ex.join('; ')}`)
+          expect(r.far >= 3, `the far walls dropped too (${r.far} tall parts left)`)
+          return `camera side ${r.near}, far side ${r.far}`
+        })
+        await test(`cutaway: ${b.id} closes again when zoomed out${tag}`, async () => {
+          await look(b.x, b.z, 30, yaw, 2)
+          const r = await until(async () => { const t = await tallParts(b); return { ...t, ok: t.near >= 3 } }, 30)
+          expect(r.ok, `only ${r.near} tall part(s) on the camera side: walls did not come back`)
+          return `camera side ${r.near}, far side ${r.far}`
+        })
       }
+    }
+    await test('cutaway: a building away from the focus stays closed at close zoom', async () => {
+      const b = buildings[0]
+      // look at the hallway, well beyond CUTAWAY_RANGE (12 m) from the pub, but keep the pub in tallParts' sights
+      await look(b.x + 20, b.z, 100, 0, 2)
+      await waitFrames(10)
+      const t = await tallParts(b)
+      expect(t.near >= 3, `pub walls dropped although the focus is 20 m away (${t.near} camera-side parts)`)
     })
+
+    // ---- keys ----
     await test('controls: photo mode P toggles and Escape leaves', async () => {
+      await look(0, 10, 38, 0, 1)
       await key('KeyP'); expect((await st()).photo, 'P did not enter photo')
+      expect(await page.$eval('.hud', (e) => e.classList.contains('is-photo')), 'HUD not hidden in photo mode')
       await key('Escape'); expect(!(await st()).photo, 'Escape did not leave photo')
-    })
-    await test('controls: street view V toggles', async () => {
-      await key('KeyV'); await waitFrames(2); expect((await st()).pov, 'V did not enter pov')
-      await key('KeyV'); await waitFrames(2); expect(!(await st()).pov, 'V did not leave pov')
     })
     await test('controls: M mutes and unmutes', async () => {
       const a = (await st()).muted
       await key('KeyM'); expect((await st()).muted !== a, 'M did nothing')
       await key('KeyM'); expect((await st()).muted === a, 'M did not restore')
     })
-    await test('controls: game keys still work while a HUD slider has focus; Escape closes settings', async () => {
-      await go(0, 10)
+    await test('controls: H toggles the title card', async () => {
+      const collapsed = () => page.$eval('.hud-title', (e) => e.classList.contains('is-collapsed'))
+      const a = await collapsed()
+      await key('KeyH'); await page.waitForTimeout(200); expect((await collapsed()) !== a, 'H did nothing')
+      await key('KeyH'); await page.waitForTimeout(200); expect((await collapsed()) === a, 'H did not restore')
+    })
+    await test('controls: WASD still pans while the volume slider has focus', async () => {
+      await look(0, 10, 38, 0, 2)
       await page.click('.hud-settings-toggle')
       await page.focus('.hud-settings input[type=range]')
-      await key('Digit1'); expect((await st()).emote === 'wave', 'Digit1 ignored while the volume slider had focus')
-      await key('Digit1'); expect((await st()).emote === null, 'Digit1 did not toggle off')
-      await key('Escape'); expect(!(await page.$('.hud-settings')), 'Escape did not close settings')
+      const a = await cam()
+      await page.keyboard.down('KeyW'); await waitFrames(4); await page.keyboard.up('KeyW'); await waitFrames(1)
+      const b = await cam()
+      await key('Escape')
+      expect(Math.hypot(b.x - a.x, b.z - a.z) > 0.5, 'W ignored while the slider had focus')
     })
-    await test('controls: click-to-move reaches a nearby target', async () => {
-      await go(0, 10)
-      await page.evaluate(() => window.__hako.store.getState().setMoveTarget({ x: 2, z: 7 }))
-      await waitFrames(30)
-      const s = await st()
-      expect(Math.hypot(s.player.x - 2, s.player.z - 7) < 1.2, `ended at (${s.player.x.toFixed(1)},${s.player.z.toFixed(1)})`)
-    })
-    await test('controls: walking into the north river edge stops at the world bound', async () => {
-      await go(0, -9)
-      await page.keyboard.down('KeyW'); await waitFrames(25); await page.keyboard.up('KeyW')
-      expect((await st()).player.z >= -11.01, 'walked into the river')
+    await test('console: no errors during the whole run', async () => {
+      const errs = realErrors()
+      expect(!errs.length, `${errs.length} error(s): ${errs.slice(0, 3).map((e) => `[${e.at}] ${e.text}`).join(' | ')}`)
     })
     const failed = report.logic.filter((t) => !t.ok)
     report.logicSummary = { total: report.logic.length, failed: failed.length }
@@ -295,7 +418,7 @@ try {
       const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
       const cs = Object.values(store.getState().colliders)
       const R = 0.4, EPS = 1e-3
-      // penetration depth: how far a player of radius R is inside collider c (0.1 m of squeeze is tolerated)
+      // penetration depth: how far a walker (NPC body) of radius R is inside collider c (0.1 m of squeeze is tolerated)
       const DEPTH = 0.1
       const inside = (x, z) => cs.find((c) => c.r + R - Math.hypot(x - c.x, z - c.z) > DEPTH)
       const out = { colliders: cs.length, results: [] }
@@ -313,11 +436,11 @@ try {
       bad = []
       for (let i = 0; i < 5000; i++) { const a = res(rx(), rz(), R), b = res(a.x, a.z, R); if (Math.hypot(a.x - b.x, a.z - b.z) > 0.02) bad.push({ at: [+a.x.toFixed(2), +a.z.toFixed(2)] }) }
       add('info: resolveMovement not idempotent (squeezed creases)', bad, true)
-      // 3. random walks (player speed ~0.1 m per frame): never inside a collider, never teleports across one
+      // 3. random walks (a walker moving ~0.1 m per step): never inside a collider, never jumps across one
       bad = []
       for (let w = 0; w < 400; w++) {
         let p = res(rx(), rz(), R), a = rnd() * Math.PI * 2
-        if (inside(p.x, p.z)) continue // started in a sealed interior, not a player situation
+        if (inside(p.x, p.z)) continue // started in a sealed interior, not a place anyone walks
         for (let i = 0; i < 300; i++) {
           if (rnd() < 0.05) a = rnd() * Math.PI * 2
           const n = res(p.x + Math.cos(a) * 0.1, p.z + Math.sin(a) * 0.1, R)
@@ -328,7 +451,7 @@ try {
           p = n
         }
       }
-      add('random walks never end inside a collider or teleport (tunnel through a wall)', bad)
+      add('random walks never end inside a collider or jump (tunnel through a wall)', bad)
       // 4. no collider sits in the river, outside the world, or duplicates another exactly
       bad = []
       const seen = new Set()
@@ -348,7 +471,7 @@ try {
         if (Math.hypot(a.tx - a.x, a.tz - a.z) < 0.05) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], why: 'target equals stand spot' })
       }
       add('activities: stand spots >= 0.4 m clear of colliders, target != stand spot', bad)
-      // 5. flood fill from spawn over the real movement code (0.25 m cells): free cells the player can never reach
+      // 5. flood fill from the hallway (cameraStart) over the real movement code (0.25 m cells): free cells no NPC can ever reach
       const CELLS = 0.25, NX = Math.round(80 / CELLS) + 1, NZ = Math.round(52 / CELLS) + 1
       const freeG = new Uint8Array(NX * NZ)
       for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
@@ -357,7 +480,7 @@ try {
         if (Math.hypot(r.x - x, r.z - z) < 0.01) freeG[j * NX + i] = 1
       }
       const seenG = new Uint8Array(NX * NZ)
-      const sp = layout.playerSpawn
+      const sp = layout.cameraStart
       const start = Math.round((sp.z + 11) / CELLS) * NX + Math.round((sp.x + 40) / CELLS)
       const q = [start]; seenG[start] = 1
       for (let h = 0; h < q.length; h++) {
@@ -387,8 +510,8 @@ try {
       }
       pockets.sort((a, b) => b.m2 - a.m2)
       out.reachable = { freeM2: +(freeG.reduce((a, b) => a + b, 0) * CELLS * CELLS).toFixed(0), reachedM2: +(q.length * CELLS * CELLS).toFixed(0), pockets: pockets.slice(0, 15) }
-      // a sealed pocket of 3 m2 or more is a place the player (or an NPC) could never get to: usually a prop that walls something in
-      add('no free pocket of 3 m2+ is sealed off from spawn', pockets.filter((p) => p.m2 >= 3))
+      // a sealed pocket of 3 m2 or more is a place no NPC could ever get to: usually a prop that walls something in
+      add('no free pocket of 3 m2+ is sealed off from the hallway', pockets.filter((p) => p.m2 >= 3))
       return out
     })
     report.invariants = inv
@@ -422,7 +545,9 @@ try {
         flats.push({ top: bb.max.y, bot: bb.min.y, x0: bb.min.x, x1: bb.max.x, z0: bb.min.z, z1: bb.max.z, who: label(o), mat: m.uuid })
       }
       scene.traverse((o) => {
-        if (!o.isMesh || !o.visible || !o.geometry) return
+        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
+        if (!o.isMesh || !o.geometry) return
+        for (let n = o; n; n = n.parent) if (!n.visible) return
         o.geometry.computeBoundingBox()
         if (o.isInstancedMesh) { const M = o.matrixWorld.constructor, t = new M(), m = new M(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); take(o, m) } }
         else take(o, o.matrixWorld)
@@ -476,7 +601,9 @@ try {
       const down = new V(0, -1, 0)
       const meshes = []
       scene.traverse((o) => {
-        if (!o.isMesh || !o.visible || !o.geometry) return
+        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
+        if (!o.isMesh || !o.geometry) return
+        for (let n = o; n; n = n.parent) if (!n.visible) return
         const m = Array.isArray(o.material) ? o.material[0] : o.material
         if (!m || m.transparent || m.depthWrite === false) return
         o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere?.()
@@ -555,7 +682,7 @@ try {
   }
 
   if (args.collision) {
-    // Footprint audit (in-page, no rendering): can the player stand where the scene has something solid?
+    // Footprint audit (in-page, no rendering): can an NPC (radius 0.4) stand where the scene has something solid?
     // Needs window.__hako.debug.scene (set by SceneProbe in App, dev only).
     await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
     const col = await page.evaluate(() => {
@@ -590,7 +717,9 @@ try {
         }
       }
       scene.traverse((o) => {
-        if (!o.isMesh || !o.visible || !o.geometry) return
+        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
+        if (!o.isMesh || !o.geometry) return
+        for (let n = o; n; n = n.parent) if (!n.visible) return
         const m = Array.isArray(o.material) ? o.material[0] : o.material
         if (m && (m.transparent || m.depthWrite === false)) return
         o.geometry.computeBoundingBox()
@@ -601,7 +730,7 @@ try {
         }
         visit(o, o.matrixWorld)
       })
-      // rails: sample the centre line every 0.15 m; any free sample is a gap the player can cross through
+      // rails: sample the centre line every 0.15 m; any free sample is a gap a walker can cross through
       // deliberately walkable railings (name, x, z, radius)
       const ALLOW = [['koi pond bridge', 22.5, 5, 2.2], ['shrine bell frame (reviewed, minor)', 35.4, -5.8, 1.2]]
       const leaks = []
@@ -636,19 +765,18 @@ try {
     for (const [name, pos] of Object.entries(want)) {
       if (!pos) { console.error('unknown stop', name); continue }
       current = name
-      await page.evaluate(([x, z]) => window.__hako.teleport(x, z), pos)
+      const [x, z, zoom = TOUR_ZOOM, yaw = 0] = pos
+      await page.evaluate(([a, b, c, d]) => window.__hako.look(a, b, c, d), [x, z, zoom, yaw])
       const t0 = Date.now(); const f0 = await frames()
-      await waitFrames(7)
+      // zoomed-in stops wait longer: the cut-away walls and roof ease down over ~15 frames
+      await waitFrames(zoom >= 55 ? 16 : 7)
       await page.waitForTimeout(600)
       const f1 = await frames()
-      const info = await page.evaluate(() => {
-        const s = window.__hako.store.getState()
-        return { player: s.player, nearbyNpc: s.nearbyNpc?.name ?? null, nearbyInteract: s.nearbyInteract?.prompt ?? null }
-      })
+      const info = await page.evaluate(() => window.__hako.camera())
       const file = join(outDir, `${name.replace(/[^\w-]/g, '_')}.png`)
       await page.screenshot({ path: file })
       console.error(`stop ${Object.keys(report.stops).length + 1}/${Object.keys(want).length} ${name}`)
-      report.stops[name] = { ...info, fps: +((f1 - f0) / ((Date.now() - t0) / 1000)).toFixed(2), file }
+      report.stops[name] = { camera: info, fps: +((f1 - f0) / ((Date.now() - t0) / 1000)).toFixed(2), file }
     }
   }
   writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2))

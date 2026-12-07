@@ -10,9 +10,9 @@ A 3D miniature in Three.js: a museum diorama in a glass display case that you wa
 Every map is a **3D miniature**: a **museum diorama in a glass display case**, viewed with a **freestyle camera**. This is the frame for every decision, on every map:
 - **Miniature, not a world.** The map is a handmade model on a wooden plinth with a brass label, under a glass vitrine, standing on a table in a gallery (`scenery/DisplayCase.tsx`, bounds in `LAYOUT.diorama`). Everything drawn, backdrops and sky included, stays inside the case; the sky only shows through the glass (`insideCase()`). Nothing may poke through the glass or hang off the plinth, and there is no "beyond the horizon": distant landmarks are scaled-down set pieces placed inside the case.
 - **You watch from outside; there is no player character.** This is an observation sim: the NPCs are the life of the model. They walk their routes, keep their schedules, use the activities (`interact/activities.ts`) and interact with each other, and the visitor watches. Any new feature should give the NPCs something to do or the visitor something to see, not give a player avatar something to do.
-- **Freestyle camera is the only point of view.** The visitor moves the camera freely around the model: orbit (Q/R, right-drag sideways), tilt (PageUp/PageDown, right-drag up/down), pan (left-drag), reset (Home), zoom from a close-up at figure height out to the whole case on its table. There is no first-person Street View. Don't add things that only read from one angle or that need a fixed camera; every side of the case gets seen. Zooming out must always land on a framed view of the whole case.
+- **Freestyle camera is the only point of view.** The visitor moves the camera freely around the model: orbit (Q/R, right-drag sideways), tilt (PageUp/PageDown, right-drag up/down), pan (WASD / arrows, left-drag), reset (Home), zoom from a close-up at figure height out to the whole case on its table, and click a person to follow them. There is no first-person view. Don't add things that only read from one angle or that need a fixed camera; every side of the case gets seen. Zooming out must always land on a framed view of the whole case.
 - **Zoom in to see inside.** Buildings are cut-away models: when the camera zooms in close enough, the walls facing the camera and the roof drop away so the interior and the NPCs in it are visible. Visibility is driven by camera zoom and angle, never by a player standing inside.
-- **Retiring:** the playable character (`characters/Player.tsx`, WASD, click-to-move, emotes, footprints, breath and run fx tied to the player, player-triggered E prompts and dialogue) and Street View (`V`, the PoV camera) still exist in code but are being removed. Don't build new features on them; read positions from the camera focus, not the player. Where code still depends on the player (camera follow, region title card, audio mix by position, snow swirl, Enterable walls dropping on `player.inside`), move it to the camera focus when you touch it.
+- **No avatar code left:** the playable character and the first-person view were removed (no WASD walking, click-to-move, emotes, footprints, E prompts or dialogue choices). Code that needs "where the visitor is looking" reads the camera focus, `useWorld.getState().focus` (mutated in place every frame; never subscribe to it), and the person being followed, `watching`.
 - **Handmade model look.** Props read as crafted miniatures: colored pencil on warm paper, chunky simple forms, small scale cues. Avoid UI or effects that break the "model under glass" illusion (full-screen skyboxes, infinite ground, fog that hides the case edges from outside).
 - New maps get their own display case (their own plinth label and `LAYOUT.diorama`), not a new open world.
 
@@ -28,7 +28,7 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 - pnpm (package manager; don't use npm or commit a package-lock.json), Vite 8, React 19, TypeScript 7 (strict, `verbatimModuleSyntax`: use `import type` for types)
 - `@react-three/fiber` 9 as the framework, `@react-three/drei` 10 for helpers, `three` 0.187
 - `@react-three/postprocessing` / `postprocessing` 6 for bloom and the custom pencil shader
-- `zustand` 5 for world state (player position, colliders, dialogue)
+- `zustand` 5 for world state (camera focus and yaw, colliders, the followed NPC, photo / mute)
 
 ## Commands
 - `pnpm dev`: dev server
@@ -59,23 +59,27 @@ src/world/props/            shared: glass market hall, sleigh, bells, benches, s
                             phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
                             east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
                             izakaya alley, vending machines, konbini, illumination tunnel, torii
-                            enterable: Enterable.tsx (generic walk-in shell: walls with a door gap, camera-side walls and the roof squash away while the player is inside,
-                            perimeter colliders; used by Pub + PubInterior and Konbini + KonbiniInterior; ChristmasHouse is the older bespoke version)
+                            enterable: Enterable.tsx (generic walk-in shell: walls with a door gap, perimeter colliders; zoomed in near it, core/view.ts isCutaway
+                            drops the camera-facing walls (from camYaw) and squashes the roof; used by Pub + PubInterior and Konbini + KonbiniInterior;
+                            ChristmasHouse is the older bespoke version with the same cut-away)
                             extras: ema wall, bandstand, reindeer pen, signboards, imagawayaki cart, warming hut, path lanterns, pergola, snowman family
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
-src/world/characters/       Character (chibi mesh + walk anim), Player (WASD), Npcs (+ npcData.ts
-                            with names, lines, outfits, routes), CameraRig (follow + wheel zoom)
+src/world/characters/       Character (chibi mesh + walk anim), Npcs (+ npcData.ts with names, overheard lines, outfits, routes,
+                            schedules, hobbies; click a person to follow them), CameraRig (the free camera: pan, orbit, tilt, zoom,
+                            follow the watched NPC; writes useWorld.getState().focus every frame)
 src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (Bloom, then a
                             custom PencilEffect: wobbly Sobel outlines, paper grain, pencil
                             tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette)
-src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips, a sparse generative music box that ducks during dialogue); started on first key/click, M mutes
-src/world/fx/               also Footprints (fading prints in the snow), AmbientAudio (starts audio, mixes by position)
+src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, caption blips, a sparse generative music box that ducks while a caption plays); started on first key/click, M mutes
+src/world/fx/               also AmbientAudio (starts audio, mixes by the camera focus)
 src/world/scenery/DisplayCase.tsx  the map is a museum diorama: wooden plinth with a brass label, glass vitrine, table and gallery floor (bounds in
                             LAYOUT.diorama). Its backdrop writes stencil 1; Sky materials use insideCase() (displayCaseShared.ts) so the night sky only shows
                             through the glass. Camera-side panes fade in below zoom CASE_ZOOM_SHOW, where CameraRig also eases the view onto the case centre
-src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial; flakes swirl away from the player)
-src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area the player stands in
-src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by click-to-move and NPC routes
+src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial)
+src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area at the camera focus
+src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
+src/world/core/view.ts      isCutaway(x, z, zoom): true when the camera zoom is past CUTAWAY_ZOOM (55) and the focus is within CUTAWAY_RANGE (12 m); walk-in buildings open up
+src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
 src/world/core/motion.ts    motion.reduced mirrors prefers-reduced-motion (calms gusts and snow); App pauses the frameloop while the tab is hidden
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
@@ -85,18 +89,21 @@ src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
 src/world/props/Motion.tsx  <Sway>: pivoted wind/idle swing for signs, noren, lanterns (reads gust(t), honours motion.reduced)
-src/world/fx/Sky.tsx, SkyLanterns.tsx, PlayerFx.tsx   stars + aurora + moon + shooting stars (camera-attached), rising sky lanterns, run kick-up and dance sparkles
-src/world/interact/bursts.ts  spawn({kind: heart|steam|note|sparkle|snow|ripple|ember}); drained by Interactables' Effects pool
-src/world/fx/Breath.tsx     breath puffs; App.tsx PerformanceMonitor scales dpr and MSAA
-src/world/interact/         activities.ts: ACTIVITIES, the one table of things to do (bells, benches, reindeer, cocoa, fires, tables...); Interactables registers each as an E prompt and NPCs
-                            with `hobbies` (npcData.ts, wanderers only) walk to free ones, do them for a while and carry on. Add a new activity there, not in Interactables.
-src/world/fx/               also ClickToMove (tap/click ground), PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
-                            Keys: 1/2/3 emotes (wave/dance/sit), P photo mode, M mute. Touch: ui/Joystick.tsx writes core/input.ts
-src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt, typewriter dialogue
+src/world/fx/Sky.tsx, SkyLanterns.tsx   stars + aurora + moon + shooting stars (camera-attached), rising sky lanterns
+src/world/interact/bursts.ts  spawn({kind: heart|steam|note|sparkle|snow|ripple|ember}); drained by BurstEffects.tsx's pool
+src/world/fx/Breath.tsx     NPC breath puffs near the camera focus; App.tsx PerformanceMonitor scales dpr and MSAA
+src/world/interact/         activities.ts: ACTIVITIES, the one table of things people do (bells, benches, reindeer, cocoa, fires, tables...); NPCs
+                            with `hobbies` (npcData.ts, wanderers only) walk to free ones, do them for a while (emote, sound, burst) and carry on.
+                            BurstEffects.tsx draws the bursts. Add new things to do there.
+src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
+                            Keys: WASD / arrows pan, Q/R orbit, Z/X snap-orbit, PgUp/PgDn tilt, wheel zoom, Home reset, Esc stop following,
+                            P photo, M mute, H hide the title card. Touch: drag pans, pinch zooms, twist orbits (all in CameraRig)
+src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
+                            of the followed NPC's overheard lines
 ```
 
 ## Conventions
-- **Coordinates:** XZ ground plane with Y up, 1 unit ≈ 1 m. The camera looks from (+x, +y, +z), so -Z is far (top of screen) and +Z is near. Screen-up movement is world (-1, 0, -1).
+- **Coordinates:** XZ ground plane with Y up, 1 unit ≈ 1 m. The camera looks from (+x, +y, +z), so -Z is far (top of screen) and +Z is near. At the default camera yaw, screen-up is world (-1, 0, -1); the camera orbits, so the default view is what layout rules aim at.
 - **Map:** river and bridge at z ≈ -16 (not walkable; `WORLD` clamps z ≥ -11), `WORLD` is x ±40, z -11..41. Everything drawn, backdrops included, must stay inside the display case (`LAYOUT.diorama`: x ±56, z -42..47, glass top y 30); the river, bridge, grass and far bank run edge to edge of it. Three strips side by side:
   - **Centre = hallway** (|x| < 5, z -10.5..33): a straight promenade lined by low hedge kerbs (`scenery/Hallway.tsx`) with openings onto side lanes (`LAYOUT.hallway.gaps`), two lamp rows and festoons strung across. Big tree (0, -3), statue (0, 7) and light tree (0, 18) stand on its axis; the glass market hall closes the south end (0, 36.5). Keep the axis walkable and the kerb gaps clear.
   - **West = London winter market**: Elizabeth Tower, pub, red double-decker café, black cabs, phone and pillar boxes (north); London-Eye-style wheel and carousel; ice rink + igloo; Winter Wonderland chalet street with a festive arch and bunting (south). The Greenwich dome backdrop sits beyond the west edge and Tower Bridge spans the river.
@@ -104,7 +111,7 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
   - Things facing the camera should face **+z or +x**: the default view looks from the south-east, so a shrine or stall front that faces -x or -z shows only its back. Deliberate exceptions: rows that face each other across a lane (chalet row at z 24.8, yatai row at z -1.1, izakaya row B) so one row always shows its back, and the market hall's open front (-z). Single pieces (benches, signboards) should face +x or +z.
   Put new things in `LAYOUT` first, in the strip that matches their theme.
 - **Colour and materials:** always use `P.*` with `pencil()` / `glow()`. Don't create ad-hoc materials unless you need transparency (e.g. the hall glass). Pick a surface preset with `pencil(P.x, { kind })` or `kind="..."` on `Box`/`Cyl`: `snow` (snow caps, drifts, ice; `Box`/`Cyl` in `P.snow` get it automatically), `foliage` (pine, hedges, garlands, bushes, leaf tufts), `paper` (noren, awnings, bunting, shide, canopies); leave the rest `default`. Steam and smoke stay `default`. If you clone a pencil material and set your own `onBeforeCompile` (wind sway), call `applyPencilSurface(shader, kind)` first and set a `customProgramCacheKey`, as `scenery/windSway.ts` does.
-- **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). Long objects use several circles, spaced so the player (radius 0.4) cannot slip between two (rule of thumb: spacing <= 2 * (r + 0.4) - 0.5, and a fence chain of r 0.3 every 0.8 m). Keep gates >= 2 m wide. Run `playtest.mjs --collision --invariants --no-shots` after adding fences or buildings: it fails on rails the player can cross and on sealed pockets. Wanderers do not register colliders, but they still go through `resolveMovement`. Walkers (NPC routes, click-to-move) path around colliders with `core/nav.ts`; keep waypoints off colliders, because a waypoint inside one is snapped to the nearest free cell.
+- **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). Long objects use several circles, spaced so an NPC (radius 0.4, as `resolveMovement(x, z, 0.4)` in `Npcs.tsx`) cannot slip between two (rule of thumb: spacing <= 2 * (r + 0.4) - 0.5, and a fence chain of r 0.3 every 0.8 m). Keep gates >= 2 m wide. Run `playtest.mjs --collision --invariants --no-shots` after adding fences or buildings: it fails on rails an NPC can cross and on sealed pockets. Standing NPCs register a 0.4 m collider; wanderers do not, but they still go through `resolveMovement`. NPCs (routes and hobby outings) path around colliders with `core/nav.ts`; keep waypoints off colliders, because a waypoint inside one is snapped to the nearest free cell.
 - **Layering flat things:** ground decals, rugs, slabs and sheens that overlap must sit >= 10 mm apart in y or they z-fight (flicker) on weak GPUs. `playtest.mjs --zfight --no-shots` lists coplanar overlaps.
 - **Performance:** use `instancedMesh` for repeated small items (bulbs, baubles, cobbles) and `useMemo` geometries. Few real `pointLight`s; glow + bloom fake the rest. Per-frame logic goes in `useFrame` with refs; read the store with `useWorld.getState()`, never with React re-renders.
 - **Walls near the camera** (+x / +z sides) must stay low, or they hide what's behind them.
@@ -112,24 +119,24 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 
 ## Maps
 - **Now:** one map (Winter Market, with its London / hallway / Tokyo strips). `LAYOUT`, `WORLD` bounds, `scenery/`, `props/`, `npcData.ts`, the lighting mood and the HUD title all belong to it.
-- **Later:** each map gets its own folder named by its Romaji id (e.g. `src/maps/fuyu-no-ichi/`) holding its layout, bounds, scenery, props, NPCs and mood (lighting, fog, palette accents). Shared code (`core/` materials, store, colliders, `characters/Character`, Player, CameraRig, `fx/PencilEffects`, the HUD) stays map-agnostic.
+- **Later:** each map gets its own folder named by its Romaji id (e.g. `src/maps/fuyu-no-ichi/`) holding its layout, bounds, scenery, props, NPCs and mood (lighting, fog, palette accents). Shared code (`core/` materials, store, colliders, view, `characters/Character`, CameraRig, `fx/PencilEffects`, the HUD) stays map-agnostic.
 - Don't do this split up front. Do it when the second map is actually added. Until then, avoid new hard-coded Winter Market assumptions in shared code (e.g. read positions from `LAYOUT`, not literals).
 
 ## Enterable buildings
-Walk-in buildings: Xmas cottage (bespoke), Pub and Konbini (via `props/Enterable.tsx`). To make another building enterable, render `<Enterable x z rotY W D wallH wall trim floor windows roof interior>` (rotY a multiple of PI/2), put everything above the walls (upper floor, roof, sign band) in `roof` and furniture in `interior`, and register furniture with `LocalColliders`. Rules:
+Walk-in buildings: Xmas cottage (bespoke), Pub and Konbini (via `props/Enterable.tsx`). NPCs walk in and use them (pub bar and fire, konbini oden, cottage fireplace); the visitor sees inside by zooming in: when the camera zoom passes `CUTAWAY_ZOOM` and the focus is within `CUTAWAY_RANGE` of the building (`core/view.ts` `isCutaway`), the walls facing the camera (decided per frame from `camYaw`, so it works at every orbit) ease down to a curb and the roof squashes flat; zoomed out they stand again. To make another building enterable, render `<Enterable x z rotY W D wallH wall trim floor windows roof interior>` (rotY a multiple of PI/2), put everything above the walls (upper floor, roof, sign band) in `roof` and furniture in `interior`, and register furniture with `LocalColliders`. Rules:
 - Walls get 0.3 m collider circles (r 0.3), the door gap is 2 m. Walls are thick, so the walkable interior is about 0.7 m smaller on every side: size the footprint accordingly (pub 8 x 6, konbini 8 x 6).
-- NPCs and interactables must stand on open floor, not in pockets behind a counter or between shelves: nav pads colliders by 0.4 and an NPC is itself a collider, so a spot with less than ~1.6 m clear around it fails the `npcs: reachable` check.
-- Keep the interior reachable and readable: whichever walls face the current camera (from `camYaw`) drop to a curb, so the default view drops the +x / +z walls; put tall furniture against the back (-x/-z side in the world) walls.
-- Add a `STOPS` entry in `playtest.mjs` for each interior.
+- NPCs and activity spots must stand on open floor, not in pockets behind a counter or between shelves: nav pads colliders by 0.4 and an NPC is itself a collider, so a spot with less than ~1.6 m clear around it fails the `npcs: reachable` check.
+- The interior must read from the camera when zoomed in: whichever walls face the camera drop, so from the default view the +x / +z walls go; keep tall furniture (shelves, bar back, fireplace) against the back (-x/-z in the world) walls and below ~2.3 m, and leave the camera-side floor open so the NPCs inside are visible. The logic suite's `cutaway:` tests count tall parts on the camera side.
+- Add an `-inside` `STOPS` entry in `playtest.mjs` for each interior (zoom 90, plus an orbited one) and add the building to the `cutaway:` tests.
 
 ## Adding an NPC
-Add an entry to `src/world/characters/npcData.ts` (name, outfit, dialogue lines, optional `repeat` lines for return visits, optional `ask` (choices, keys 1-3) + `flagLines`, optional `schedule` per phase, either a fixed spot or waypoints). NPCs turn their head toward you, greet you with a wave and show glyph bubbles on their own. Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
+Add an entry to `src/world/characters/npcData.ts` (name, outfit, `lines` and optional `repeat` conversations, optional `schedule` per phase, optional `hobbies` for wanderers, either a fixed spot or waypoints). Lines are **overheard**: when the visitor clicks the NPC, the camera follows them and the HUD caption types their lines out in a loop, so write them as small talk to a companion or neighbour, never addressed to the visitor; there are no questions or choices. NPCs glance at neighbours, show glyph bubbles, chat more when others are near, and walk off to activities on their own. Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
 
 ## Verifying visually
-There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. Use `node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png [--keys "KeyW:3000,KeyE"]`. It runs the cached Playwright chromium with `--use-gl=angle --use-angle=gl-egl` and starts `pnpm dev` if needed. Then open the PNG.
+There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. Use `node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png [--eval "__hako.look(x, z, zoom, yaw)"] [--after 12000]` to frame a spot (zoom 90 near a walk-in building shows it cut away), or `--eval "__hako.selectNpc('id')"` to follow an NPC with their caption. It runs the cached Playwright chromium with `--use-gl=angle --use-angle=gl-egl` and starts `pnpm dev` if needed. Then open the PNG.
 
 ## Claude tooling (`.claude/`)
-- **Skills:** `check` (typecheck, lint, build), `screenshot`, `playtest` (teleport tour + logic suite), `visual-hunt`, `logic-hunt`, `stress-test` (both hunts, fix, verify), `add-npc`, `add-prop`.
+- **Skills:** `check` (typecheck, lint, build), `screenshot`, `playtest` (camera tour via `__hako.look` + logic suite), `visual-hunt`, `logic-hunt`, `stress-test` (both hunts, fix, verify), `add-npc`, `add-prop`.
 - **Models (no Opus, ever):** run the main session on **Sonnet 5.5** (medium effort) and never switch it to Opus. Subagents are **Haiku 5.5** or **Sonnet 5.5** only; never set `model: opus`, never pass `model: "opus"` to the Agent tool, and never inherit Opus. The routing:
   - **Haiku** for mechanical, read-only or run-and-report work: search and scoping, audits, log/diff summaries, typecheck/lint/build, screenshots, visual review shards. Agents inherit nothing implicitly: they have narrow tool allowlists and **no `Agent` tool**, so they cannot spawn workers. Keep each Haiku task tightly scoped (well under 100K tokens of input); Haiku pricing jumps about 5x above that.
   - **Sonnet** for anything that writes or judges: code edits (including fix-pass workers), multi-file changes, NPC writing, open-ended research. Haiku over-reports and botches nuanced multi-file edits, and the rework costs more than it saves.

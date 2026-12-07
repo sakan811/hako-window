@@ -19,29 +19,30 @@ A night-time riverside Christmas market split into three side-by-side strips:
 ## Features
 
 - **Colored-pencil shader** — Custom post-processing pass with wobbly Sobel & normal outlines, paper grain, pencil-tooth streaks, contour-following shadow hatching, and bloom.
-- **Lively miniature world** — NPCs with schedules and wandering paths who ring bells, sit on benches, buy cocoa, feed the reindeer and chat with each other.
-- **Freestyle camera** — Orbit, tilt, pan and zoom from figure height out to the whole display case on its gallery table; zoom in to see inside the buildings. **Photo Mode** (`P`) saves PNG snapshots.
-- **Procedural Web Audio** — Wind, crowd murmur, dialogue blips, and a sparse generative music box that ducks during conversations.
+- **Lively miniature world** — NPCs with schedules and wandering paths who ring bells, sit on benches, buy cocoa, feed the reindeer, warm up in the pub and chat with each other.
+- **Follow and overhear** — Click anyone to follow them with the camera and read what they are saying as a typed caption.
+- **Freestyle camera** — Orbit, tilt, pan and zoom from figure height out to the whole display case on its gallery table. **Cut-away buildings**: zoom in near the pub, konbini or cottage and the camera-facing walls and roof drop away to show the people inside. **Photo Mode** (`P`) saves PNG snapshots.
+- **Procedural Web Audio** — Wind, crowd murmur, voice blips for overheard captions, activity chimes, and a sparse generative music box, mixed by where the camera looks.
 - **Atmospheric details** — GPU snowfall, breath puffs, fireflies, and rippling toon river water.
 
 ## Controls
 
-> The playable character and Street View are being removed; until then the current build still has them (marked *legacy* below).
-
 | Input | Action |
 | --- | --- |
-| `WASD` / Arrow keys | *Legacy:* walk the character (or click ground / touch joystick) |
-| `Shift` | *Legacy:* run |
-| `E` / `Space` / `Enter` | *Legacy:* talk to NPCs & interact (`1`–`3` for dialogue choices) |
-| `V` | *Legacy:* toggle Street View (first-person) |
-| `Q` / `R` or Right-drag | Orbit camera (drag up/down to tilt) |
-| `PageUp` / `PageDown` | Tilt camera |
+| `WASD` / Arrow keys | Pan the camera (hold `Shift` to pan faster) |
 | Left-drag | Pan |
-| Scroll wheel | Zoom (out to the whole display case) |
-| `Home` | Reset camera |
-| `1` / `2` / `3` | *Legacy:* emotes (wave, dance, sit) |
-| `P` (`Enter` to capture) | Photo Mode |
+| Right-drag | Orbit (sideways) and tilt (up / down) |
+| `Q` / `R` | Orbit |
+| `Z` / `X` | Snap-orbit by 90° |
+| `PageUp` / `PageDown` | Tilt |
+| Scroll wheel | Zoom toward the cursor: in to see inside buildings, out to the whole display case |
+| `Home` | Reset the camera |
+| Click a person | Follow them and overhear what they say |
+| `Esc` / click the ground / pan | Stop following |
+| `P` (`Enter` / `Space` to save, `Esc` to leave) | Photo Mode |
 | `M` | Mute / unmute audio |
+| `H` | Hide / show the title card |
+| Touch: one-finger drag · pinch · two-finger twist | Pan · zoom · orbit |
 
 ## Development
 

@@ -413,8 +413,9 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     <group ref={root} position={[start.x, 0, start.z]}>
       <Character {...outfit} walking={walking} emote={doing} paused={photo} lookRef={look} />
       <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} {...pick} />
+      {/* follow ring: above the walk-in floors (top 0.06) and >= 10 mm clear of ground decals (~0.03), so it never hides or flickers */}
       <group ref={ring} visible={false}>
-        <mesh geometry={RING_GEO} material={RING_MAT} position={[0, 0.03, 0]} />
+        <mesh geometry={RING_GEO} material={RING_MAT} position={[0, 0.075, 0]} />
       </group>
       <Billboard ref={barkGroup} position={[0, 1.85, 0]} visible={false}>
         <mesh material={barkMat}>
