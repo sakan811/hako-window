@@ -7,17 +7,18 @@ import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import type { PencilKind } from '../core/materials'
 import { useWorld } from '../core/store'
-import { Box, Collide, Dots } from './parts'
+import { Box, Collide, Dots, facesCamera } from './parts'
 import type { V3 } from './parts'
 import { ChristmasHouseInterior } from './ChristmasHouseInterior'
 
-// Local frame: origin at the house centre on the ground, +z is the front (camera side, door), +x east.
+// Local frame: origin at the house centre on the ground, +z is the front (door), +x east.
+// While the player is inside, the walls facing the current camera (from camYaw) drop to a low curb.
 const WALL_H = 3.0
 const T = 0.3 // wall thickness
 const DOOR_H = 2.3
 const FLOOR_TOP = 0.06
 const WALL_R = 0.45 // wall collider radius
-const LOW_WALL = 0.5 // height the +x / +z walls drop to while the player is inside
+const LOW_WALL = 0.5 // height the camera-facing walls drop to while the player is inside
 const EAVE_Y = 2.9
 const RIDGE_Y = 4.9
 const OVERHANG = 0.5
@@ -53,7 +54,7 @@ function wallSegs(length: number, gap?: number): [number, number][] {
     : [[-length / 2, length / 2]]
 }
 
-/** Low permanent curb (y = 0..LOW_WALL) for the +x / +z walls while the upper wall drops away. */
+/** Low permanent curb (y = 0..LOW_WALL) under each wall's upper part, which drops away while it faces the camera. */
 function LowWallRun({ length, gap }: { length: number; gap?: number }) {
   return (
     <group>
@@ -70,8 +71,8 @@ function LowWallRun({ length, gap }: { length: number; gap?: number }) {
       })}
       {gap !== undefined && (
         <>
-          <Box size={[0.16, LOW_WALL + 0.02, T + 0.1]} pos={[-gap / 2, (LOW_WALL + 0.02) / 2, 0]} color={P.woodDark} />
-          <Box size={[0.16, LOW_WALL + 0.02, T + 0.1]} pos={[gap / 2, (LOW_WALL + 0.02) / 2, 0]} color={P.woodDark} />
+          <Box size={[0.16, LOW_WALL, T + 0.1]} pos={[-gap / 2, LOW_WALL / 2, 0]} color={P.woodDark} />
+          <Box size={[0.16, LOW_WALL, T + 0.1]} pos={[gap / 2, LOW_WALL / 2, 0]} color={P.woodDark} />
         </>
       )}
     </group>
@@ -166,12 +167,27 @@ function fadeMaterialList() {
 
 const SMOKE_N = 4
 
+/** Window centres per wall (local x along it): front, right, back, left. */
+const WALL_WINDOWS = [[-3, 3], [-2, 2], [3], [0]]
+/** Outward world angle (0 = +z) of each wall: front, right, back, left. */
+const SIDE_ANGLES = [0, Math.PI / 2, Math.PI, -Math.PI / 2]
+/** Corner posts as [x sign, z sign, wall index, wall index]: the post drops when both walls meeting there drop. */
+const CORNERS: [number, number, number, number][] = [
+  [-1, -1, 2, 3],
+  [1, -1, 1, 2],
+  [-1, 1, 0, 3],
+  [1, 1, 0, 1],
+]
+
 export function ChristmasHouse() {
   const { x, z, width: W, depth: D, doorWidth } = LAYOUT.christmasHouse
   const halfW = W / 2
   const halfD = D / 2
 
-  const dropRef = useRef<THREE.Group>(null)
+  // per wall (front +z, right +x, back -z, left -x): the upper part's group and its drop amount
+  const sideRefs = useRef<(THREE.Group | null)[]>([])
+  const cornerRefs = useRef<(THREE.Group | null)[]>([])
+  const sideFade = useRef([0, 0, 0, 0])
   const roofRef = useRef<THREE.Group>(null)
   const smokeRef = useRef<(THREE.Mesh | null)[]>([])
   const fade = useRef(0)
@@ -234,21 +250,44 @@ export function ChristmasHouse() {
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
-    const { player: p, pov } = useWorld.getState()
+    const { player: p, pov, camYaw } = useWorld.getState()
     const dx = Math.abs(p.x - x)
     const dz = p.z - z
     const inside = dx < halfW + 0.1 && Math.abs(dz) < halfD + 0.1
     const doorway = dx < doorWidth / 2 + 0.2 && dz > 0 && dz < halfD + 1.2
     const target = !pov && (inside || doorway) ? 1 : 0
+    const ease = Math.min(1, dt * FADE_RATE)
+
+    // only the walls facing the current camera drop
+    const sf = sideFade.current
+    let changed = false
+    for (let i = 0; i < 4; i++) {
+      const t = target && facesCamera(SIDE_ANGLES[i], camYaw) ? 1 : 0
+      if (sf[i] === t) continue
+      const n = sf[i] + (t - sf[i]) * ease
+      sf[i] = Math.abs(t - n) < 0.003 ? t : n
+      changed = true
+      const g = sideRefs.current[i]
+      if (g) {
+        g.scale.y = Math.max(0.001, 1 - sf[i])
+        g.visible = sf[i] < 0.98
+      }
+    }
+    if (changed) {
+      for (let i = 0; i < 4; i++) {
+        const k = Math.min(sf[CORNERS[i][2]], sf[CORNERS[i][3]])
+        const g = cornerRefs.current[i]
+        if (g) {
+          g.scale.y = Math.max(0.001, 1 - k)
+          g.visible = k < 0.98
+        }
+      }
+    }
+
     if (fade.current !== target) {
-      fade.current += (target - fade.current) * Math.min(1, dt * FADE_RATE)
+      fade.current += (target - fade.current) * ease
       if (Math.abs(target - fade.current) < 0.003) fade.current = target
       const k = fade.current
-      const drop = dropRef.current
-      if (drop) {
-        drop.scale.y = Math.max(0.001, 1 - k)
-        drop.visible = k < 0.98
-      }
       const op = 1 - k
       const needTrans = op < 1
       const fadeList = fadeMaterialList()
@@ -286,23 +325,6 @@ export function ChristmasHouse() {
         <Box size={[W - T, FLOOR_TOP, D - T]} pos={[0, FLOOR_TOP / 2, 0]} color={P.wood} receive />
         <Box size={[doorWidth + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
 
-        {/* always-standing walls: north and west, plus the three corner posts they own */}
-        <group position={[0, 0, -halfD]} rotation={[0, Math.PI, 0]}>
-          <WallRun length={W} windows={[3]} />
-        </group>
-        <group position={[-halfW, 0, 0]} rotation={[0, -Math.PI / 2, 0]}>
-          <WallRun length={D} windows={[0]} />
-        </group>
-        {(
-          [
-            [-halfW, -halfD],
-            [halfW, -halfD],
-            [-halfW, halfD],
-          ] as const
-        ).map(([cx, cz]) => (
-          <Box key={`${cx},${cz}`} size={[0.4, WALL_H + 0.2, 0.4]} pos={[cx, (WALL_H + 0.2) / 2, cz]} color={P.woodDark} />
-        ))}
-
         {/* chimney breast on the north wall */}
         <Box size={[1.1, 5.4, 0.8]} pos={[chimneyX, 2.7, chimneyZ]} color={P.stoneShade} />
         <Box size={[1.3, 0.18, 1.0]} pos={[chimneyX, 5.45, chimneyZ]} color={P.stone} />
@@ -321,43 +343,58 @@ export function ChristmasHouse() {
           ))}
         </group>
 
-        {/* permanent low curb for +x and +z walls (stays visible when the upper walls drop away) */}
-        <group position={[0, 0, halfD]}>
-          <LowWallRun length={W} gap={doorWidth} />
-        </group>
-        <group position={[halfW, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <LowWallRun length={D} />
-        </group>
-        <Box size={[0.4, LOW_WALL + 0.04, 0.4]} pos={[halfW, (LOW_WALL + 0.04) / 2, halfD]} color={P.woodDark} />
-
-        {/* upper +x and +z walls drop into the low curb and hide while the player is inside */}
-        <group ref={dropRef} position={[0, LOW_WALL, 0]}>
-          <group position={[0, 0, halfD]}>
-            <WallRun length={W} gap={doorWidth} windows={[-3, 3]} baseY={LOW_WALL}>
-              {/* wreath above the door opening */}
-              <group position={[0, DOOR_H + 0.38 - LOW_WALL, T / 2 + 0.12]}>
-                <mesh geometry={WREATH_GEO} material={pencil(P.pine, { kind: 'foliage' })} castShadow />
-                <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.05} />
-                <Box size={[0.22, 0.12, 0.05]} pos={[-0.1, -0.3, 0.1]} rot={[0, 0, 0.5]} color={P.red} />
-                <Box size={[0.22, 0.12, 0.05]} pos={[0.1, -0.3, 0.1]} rot={[0, 0, -0.5]} color={P.red} />
-              </group>
-              {/* porch lamp */}
-              <group position={[doorWidth / 2 + 0.6, 1.9 - LOW_WALL, T / 2]}>
-                <Box size={[0.05, 0.05, 0.3]} pos={[0, 0.2, 0.15]} color={P.iron} />
-                <Box size={[0.2, 0.34, 0.2]} pos={[0, 0, 0.3]} color={P.iron} />
-                <Box size={[0.14, 0.26, 0.14]} pos={[0, 0, 0.3]} color={P.warmLight} lit={3.2} />
-              </group>
-            </WallRun>
+        {/* every wall: a permanent low curb, plus an upper part that drops into it while it faces the camera and the player is inside */}
+        {(
+          [
+            [0, 0, halfD, W, doorWidth],
+            [1, halfW, 0, D, undefined],
+            [2, 0, -halfD, W, undefined],
+            [3, -halfW, 0, D, undefined],
+          ] as const
+        ).map(([i, px, pz, len, gap]) => (
+          <group key={i} position={[px, 0, pz]} rotation={[0, SIDE_ANGLES[i], 0]}>
+            <LowWallRun length={len} gap={gap} />
+            <group
+              position={[0, LOW_WALL, 0]}
+              ref={(g) => {
+                sideRefs.current[i] = g
+              }}
+            >
+              <WallRun length={len} gap={gap} windows={WALL_WINDOWS[i]} baseY={LOW_WALL}>
+                {i === 0 && (
+                  <>
+                    {/* wreath above the door opening */}
+                    <group position={[0, DOOR_H + 0.38 - LOW_WALL, T / 2 + 0.12]}>
+                      <mesh geometry={WREATH_GEO} material={pencil(P.pine, { kind: 'foliage' })} castShadow />
+                      <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.05} />
+                      <Box size={[0.22, 0.12, 0.05]} pos={[-0.1, -0.3, 0.1]} rot={[0, 0, 0.5]} color={P.red} />
+                      <Box size={[0.22, 0.12, 0.05]} pos={[0.1, -0.3, 0.1]} rot={[0, 0, -0.5]} color={P.red} />
+                    </group>
+                    {/* porch lamp */}
+                    <group position={[doorWidth / 2 + 0.6, 1.9 - LOW_WALL, T / 2]}>
+                      <Box size={[0.05, 0.05, 0.3]} pos={[0, 0.2, 0.15]} color={P.iron} />
+                      <Box size={[0.2, 0.34, 0.2]} pos={[0, 0, 0.3]} color={P.iron} />
+                      <Box size={[0.14, 0.26, 0.14]} pos={[0, 0, 0.3]} color={P.warmLight} lit={3.2} />
+                    </group>
+                  </>
+                )}
+              </WallRun>
+            </group>
           </group>
-          <group position={[halfW, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-            <WallRun length={D} windows={[-2, 2]} baseY={LOW_WALL} />
+        ))}
+        {CORNERS.map(([sx, sz], i) => (
+          <group key={i} position={[sx * halfW, 0, sz * halfD]}>
+            <Box size={[0.4, LOW_WALL + 0.04, 0.4]} pos={[0, (LOW_WALL + 0.04) / 2, 0]} color={P.woodDark} />
+            <group
+              position={[0, LOW_WALL + 0.04, 0]}
+              ref={(g) => {
+                cornerRefs.current[i] = g
+              }}
+            >
+              <Box size={[0.4, WALL_H + 0.16 - LOW_WALL, 0.4]} pos={[0, (WALL_H + 0.16 - LOW_WALL) / 2, 0]} color={P.woodDark} />
+            </group>
           </group>
-          <Box
-            size={[0.4, WALL_H + 0.2 - LOW_WALL, 0.4]}
-            pos={[halfW, (WALL_H + 0.2 - LOW_WALL) / 2, halfD]}
-            color={P.woodDark}
-          />
-        </group>
+        ))}
 
         {/* gabled snowy roof (ridge along x); fades out while the player is inside */}
         <group ref={roofRef}>

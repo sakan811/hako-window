@@ -36,7 +36,7 @@
   margin: 2px 0 0;
   font-size: 17px;
   opacity: 0.85;
-  max-height: 6em;
+  max-height: 8em;
   overflow: hidden;
   transition:
     opacity 0.4s ease,

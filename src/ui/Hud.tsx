@@ -202,8 +202,8 @@ export function Hud() {
         <h1 key={regionKey}>{region.name}</h1>
         <p>
           {pov
-            ? 'Street View · drag or Q/R to look · WASD to walk · scroll to zoom · V / Esc to exit · H hides/shows this'
-            : 'WASD / arrows to walk · Shift to run · E to talk · V street view · scroll to zoom · right-drag or Q/R to rotate · H hides/shows this'}
+            ? 'Street View · drag or Q/R to look · WASD to walk · scroll to zoom · Home resets the view · V / Esc to exit · H hides/shows this'
+            : 'WASD / arrows to walk · Shift to run · E to talk · V street view · scroll to zoom (out to see the whole case) · drag to pan · right-drag or Q/R to rotate, PgUp/PgDn to tilt · Home resets · H hides/shows this'}
         </p>
       </div>
 

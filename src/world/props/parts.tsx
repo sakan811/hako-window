@@ -125,6 +125,17 @@ export function localToWorld(x: number, z: number, rotY: number, lx: number, lz:
   return [x + lx * c + lz * s, z - lx * s + lz * c]
 }
 
+/**
+ * True when a wall whose outward normal points along world angle `a` (0 = +z, PI/2 = +x) faces the
+ * orbiting camera. CameraRig orbits the (+1, +1) offset by camYaw, so the camera sits along
+ * (cos y + sin y, cos y - sin y). Used to drop the camera-side walls of walk-in buildings.
+ */
+export function facesCamera(a: number, camYaw: number): boolean {
+  const c = Math.cos(camYaw)
+  const s = Math.sin(camYaw)
+  return Math.sin(a) * (c + s) + Math.cos(a) * (c - s) > 0.5
+}
+
 /** Evenly spaced points on a horizontal circle (XZ plane) at height y. */
 export function ringPoints(n: number, r: number, y: number): V3[] {
   return Array.from({ length: n }, (_, i) => {

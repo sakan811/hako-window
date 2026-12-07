@@ -6,16 +6,24 @@ import { useWorld } from '../core/store'
 import { LAYOUT } from '../core/layout'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW } from '../scenery/displayCaseShared'
 
-const OFFSET = new Vector3(20, 20, 20)
+/** Orbit distance from the focus (the old fixed (20, 20, 20) offset); pitch sets how it splits into height and radius. */
+const CAM_DIST = 20 * Math.sqrt(3)
+/** Default elevation: the classic isometric ~35 deg of the (20, 20, 20) offset. */
+const PITCH_DEFAULT = Math.atan2(20, 20 * Math.SQRT2)
+const PITCH_MIN = MathUtils.degToRad(15)
+const PITCH_MAX = MathUtils.degToRad(80)
+const PITCH_KEY_SPEED = 0.9 // rad/s while PageUp / PageDown is held
 /** Low enough to pull back and see the whole display case on its table. */
 const MIN_ZOOM = 6
 /** Centre of the display case: zooming out past CASE_ZOOM_SHOW eases the view from the player onto it. */
 const CASE_X = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
 const CASE_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
-const MAX_ZOOM = 70
-const MAX_PAN = 16
+/** Close-up at about figure height. */
+const MAX_ZOOM = 120
+/** Pan is in screen units; the panned focus is also clamped to the display case (LAYOUT.diorama). */
+const MAX_PAN = 120
 const ROTATE_KEY_SPEED = 1.6 // rad/s while Q / R is held
-const DRAG_ROTATE = 0.006 // rad per px of right-button drag
+const DRAG_ROTATE = 0.006 // rad per px of right-button drag (horizontal: orbit, vertical: tilt)
 const SNAP = Math.PI / 4
 const POV_EYE_Y = 1.25
 const POV_DROP_Y = 4.2
@@ -26,8 +34,8 @@ const POV_FOV_MAX = 85
 /**
  * Follows the player with an isometric offset, or switches to a Google-Maps-style
  * first-person Street View PoV (toggled with V).
- * Mouse: wheel zooms, left-drag pans (or looks in PoV), right-drag rotates.
- * Keys: Q / R rotate, Home resets, V toggles Street View PoV.
+ * Mouse: wheel zooms, left-drag pans (or looks in PoV), right-drag rotates (sideways) and tilts (up/down).
+ * Keys: Q / R rotate, PageUp / PageDown tilt, Home resets, V toggles Street View PoV.
  */
 export function CameraRig() {
   const camera = useThree((s) => s.camera)
@@ -43,6 +51,8 @@ export function CameraRig() {
   const zoomTarget = useRef(38)
   const yawTarget = useRef(0)
   const yaw = useRef(0)
+  const pitchTarget = useRef(PITCH_DEFAULT)
+  const pitch = useRef(PITCH_DEFAULT)
   const pan = useRef({ x: 0, z: 0 }) // screen-space pan, in world units (right, up)
   const lastPlayer = useRef({ x: 0, z: 0 })
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
@@ -120,11 +130,13 @@ export function CameraRig() {
       } else if (drag.button === 0) {
         const cam = camera as OrthographicCamera
         const perPx = 1 / cam.zoom
-        // dragging moves the world with the cursor; screen-up is ~1.41x ground distance in iso
+        // dragging moves the world with the cursor; a screen-up pixel covers 1 / sin(pitch) of ground
         pan.current.x = MathUtils.clamp(pan.current.x - dx * perPx, -MAX_PAN, MAX_PAN)
-        pan.current.z = MathUtils.clamp(pan.current.z + dy * perPx * 1.6, -MAX_PAN, MAX_PAN)
+        pan.current.z = MathUtils.clamp(pan.current.z + (dy * perPx) / Math.sin(pitch.current), -MAX_PAN, MAX_PAN)
       } else {
         yawTarget.current += dx * DRAG_ROTATE
+        // dragging down lifts the camera toward a top-down view
+        pitchTarget.current = MathUtils.clamp(pitchTarget.current + dy * DRAG_ROTATE * 0.6, PITCH_MIN, PITCH_MAX)
       }
     }
     const onUp = (e: PointerEvent) => {
@@ -155,6 +167,7 @@ export function CameraRig() {
       }
       if (e.code === 'Home') {
         yawTarget.current = Math.round(yaw.current / (Math.PI * 2)) * Math.PI * 2
+        pitchTarget.current = PITCH_DEFAULT
         pan.current = { x: 0, z: 0 }
       }
       if (e.code === 'KeyZ' && !e.repeat) yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP - SNAP * 2
@@ -223,6 +236,10 @@ export function CameraRig() {
     if (keys.current.has('KeyQ')) yawTarget.current -= ROTATE_KEY_SPEED * dt
     if (keys.current.has('KeyR')) yawTarget.current += ROTATE_KEY_SPEED * dt
     yaw.current += (yawTarget.current - yaw.current) * (1 - Math.exp(-10 * dt))
+    // tilt: PageUp / PageDown held, then ease toward target
+    if (keys.current.has('PageUp')) pitchTarget.current = Math.min(PITCH_MAX, pitchTarget.current + PITCH_KEY_SPEED * dt)
+    if (keys.current.has('PageDown')) pitchTarget.current = Math.max(PITCH_MIN, pitchTarget.current - PITCH_KEY_SPEED * dt)
+    pitch.current += (pitchTarget.current - pitch.current) * (1 - Math.exp(-10 * dt))
     if (Math.abs(world.camYaw - yaw.current) > 1e-4) world.setCamYaw(yaw.current)
 
     // zoomed far out, frame the whole display case instead of the player
@@ -257,13 +274,20 @@ export function CameraRig() {
     const rz = -S * s - S * c
     const ux = -S * c - S * s
     const uz = S * s - S * c
-    const fx = focus.current.x + pan.current.x * rx + pan.current.z * ux
-    const fz = focus.current.z + pan.current.x * rz + pan.current.z * uz
+    const { minX, maxX, minZ, maxZ } = LAYOUT.diorama
+    const fx = MathUtils.clamp(focus.current.x + pan.current.x * rx + pan.current.z * ux, minX, maxX)
+    const fz = MathUtils.clamp(focus.current.z + pan.current.x * rz + pan.current.z * uz, minZ, maxZ)
+    // write a clamped focus back into the pan (r and u are orthonormal), so dragging back responds at once
+    const px = fx - focus.current.x
+    const pz = fz - focus.current.z
+    pan.current.x = px * rx + pz * rz
+    pan.current.z = px * ux + pz * uz
 
-    // orbit the isometric offset around the focus
-    const ox = OFFSET.x * c + OFFSET.z * s
-    const oz = -OFFSET.x * s + OFFSET.z * c
-    cam.position.set(fx + ox, OFFSET.y, fz + oz)
+    // orbit around the focus: the (+1, +1) direction rotated by yaw, split into radius and height by pitch
+    const hr = CAM_DIST * Math.cos(pitch.current) * S
+    const ox = hr * (c + s)
+    const oz = hr * (c - s)
+    cam.position.set(fx + ox, CAM_DIST * Math.sin(pitch.current), fz + oz)
     cam.lookAt(fx, 0, fz)
 
     // a gentle push-in while talking; the zoom always eases from wherever it is, so it can be interrupted at any time
