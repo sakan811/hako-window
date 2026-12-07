@@ -314,11 +314,13 @@ export function DisplayCase() {
         <boxGeometry args={[outerW + 0.3, 0.7, outerD + 0.3]} />
       </mesh>
 
-      {/* brass-framed museum labels on the two camera-facing sides of the plinth */}
+      {/* brass-framed museum labels on all four sides of the plinth, since the camera orbits freely */}
       {(
         [
           [CX, CZ + DEP / 2 + T, 0],
           [CX + W / 2 + T, CZ, Math.PI / 2],
+          [CX, CZ - DEP / 2 - T, Math.PI],
+          [CX - W / 2 - T, CZ, -Math.PI / 2],
         ] as const
       ).map(([lx, lz, ry]) => (
         <group key={ry} position={[lx, LABEL_Y, lz]} rotation={[0, ry, 0]}>

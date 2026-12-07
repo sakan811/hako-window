@@ -68,7 +68,7 @@ try {
   page.on('pageerror', (e) => report.console.push({ at: current, type: 'pageerror', text: e.message.slice(0, 300) }))
   await page.goto(url)
   await page.waitForSelector('canvas', { timeout: 60000 })
-  await page.waitForFunction(() => window.__hako, { timeout: 30000 })
+  await page.waitForFunction(() => window.__hako, null, { timeout: 120000 })
   const frames = () => page.evaluate(() => window.__hako.debug.frames)
   const waitFrames = async (n, timeout = 40000) => {
     const f0 = await frames()
@@ -405,7 +405,7 @@ try {
   if (args.zfight) {
     // Z-fighting audit: flat, near-horizontal surfaces whose tops sit within 8 mm of each other and overlap in XZ flicker
     // against each other (ground decals, snow slabs, path layers). Reported with both owners' positions.
-    await page.waitForFunction(() => window.__hako.debug.scene, { timeout: 30000 })
+    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
     const zf = await page.evaluate(() => {
       const scene = window.__hako.debug.scene
       scene.updateMatrixWorld(true)
@@ -465,7 +465,7 @@ try {
     //  - float: a solid mesh whose underside hovers 5-150 mm above the surface directly beneath (visible gap)
     //  - unsupported: a solid mesh standing at ground level with no ground under part of its footprint
     //  - step: walkable ground whose height jumps > 6 cm between neighbouring 0.5 m cells
-    await page.waitForFunction(() => window.__hako.debug.scene, { timeout: 30000 })
+    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
     const geo = await page.evaluate(() => {
       const { debug, resolveMovement } = window.__hako
       const scene = debug.scene
@@ -557,7 +557,7 @@ try {
   if (args.collision) {
     // Footprint audit (in-page, no rendering): can the player stand where the scene has something solid?
     // Needs window.__hako.debug.scene (set by SceneProbe in App, dev only).
-    await page.waitForFunction(() => window.__hako.debug.scene, { timeout: 30000 })
+    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
     const col = await page.evaluate(() => {
       const { debug, resolveMovement } = window.__hako
       const scene = debug.scene
