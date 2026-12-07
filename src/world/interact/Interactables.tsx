@@ -75,6 +75,8 @@ function Effects() {
   useEffect(() => () => {
     Object.values(geos).forEach((g) => g.dispose())
   }, [geos])
+  // only the ring is our own clone; the other glow()/pencil() materials are shared caches
+  useEffect(() => () => mats.ring.dispose(), [mats])
   const pick = (k: Kind) => ({
     geometry: k === 'heart' ? geos.heart : k === 'note' ? geos.note : k === 'sparkle' ? geos.sparkle : k === 'ripple' ? geos.ring : geos.puff,
     material: k === 'heart' ? mats.heart : k === 'note' ? mats.note : k === 'sparkle' ? mats.sparkle : k === 'ripple' ? mats.ring : k === 'ember' ? mats.ember : mats.puff,
