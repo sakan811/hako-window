@@ -1,12 +1,12 @@
 # Hakoniwa (箱庭)
 
-A cozy 3D miniature, a museum diorama in a glass display case, drawn in **colored pencil on warm paper**. Stroll around, take in the lights, and talk to the people who live there — no goals, scores, or fail states.
+A cozy 3D miniature, a museum diorama in a glass display case, drawn in **colored pencil on warm paper**. Watch it like a sim: the little people walk, keep their schedules and go about their evening while you look on from outside — no player character, no goals, scores, or fail states.
 
 **[Play Live → hakoniwa.fukudev.org](https://hakoniwa.fukudev.org)**
 
 ## The Idea: a Miniature Under Glass
 
-Every map is a **3D miniature**: a handmade **museum diorama in a glass display case**, sitting on a wooden plinth with a brass label in a quiet gallery. A **freestyle camera** lets you look at it however a visitor would: orbit around the case, pan, zoom right down to figure height, pull back to see the whole vitrine on its table, or step inside in first-person Street View. The sky, the river and the far-off landmarks are all part of the model.
+Every map is a **3D miniature**: a handmade **museum diorama in a glass display case**, sitting on a wooden plinth with a brass label in a quiet gallery. You are the visitor, not a character in it. A **freestyle camera** lets you look at it however you like: orbit around the case, tilt, pan, zoom right down to figure height, or pull back to see the whole vitrine on its table. Zoom in close and the buildings open up like cut-away models, so you can watch what goes on inside. The sky, the river and the far-off landmarks are all part of the model.
 
 ## Current Map: Winter Market (*Fuyu no Ichi*)
 
@@ -19,24 +19,27 @@ A night-time riverside Christmas market split into three side-by-side strips:
 ## Features
 
 - **Colored-pencil shader** — Custom post-processing pass with wobbly Sobel & normal outlines, paper grain, pencil-tooth streaks, contour-following shadow hatching, and bloom.
-- **Lively miniature world** — NPCs with schedules, wandering paths, dialogue choices, and emotes; interactive bells, benches, cocoa stalls, and reindeer.
-- **Freestyle camera** — Orbit, pan and zoom from figure height out to the whole display case on its gallery table, drop into a first-person **Street View** (`V`), and use **Photo Mode** (`P`) to save PNG snapshots.
+- **Lively miniature world** — NPCs with schedules and wandering paths who ring bells, sit on benches, buy cocoa, feed the reindeer and chat with each other.
+- **Freestyle camera** — Orbit, tilt, pan and zoom from figure height out to the whole display case on its gallery table; zoom in to see inside the buildings. **Photo Mode** (`P`) saves PNG snapshots.
 - **Procedural Web Audio** — Wind, crowd murmur, dialogue blips, and a sparse generative music box that ducks during conversations.
-- **Atmospheric details** — GPU snowfall that swirls around the player, fading snow footprints, breath puffs, fireflies, and rippling toon river water.
+- **Atmospheric details** — GPU snowfall, breath puffs, fireflies, and rippling toon river water.
 
 ## Controls
 
+> The playable character and Street View are being removed; until then the current build still has them (marked *legacy* below).
+
 | Input | Action |
 | --- | --- |
-| `WASD` / Arrow keys | Walk (or click ground / touch joystick) |
-| `Shift` | Run |
-| `E` / `Space` / `Enter` | Talk to NPCs & interact (`1`–`3` for dialogue choices) |
-| `V` | Toggle Street View (first-person) |
-| `Q` / `R` or Right-drag | Rotate camera |
+| `WASD` / Arrow keys | *Legacy:* walk the character (or click ground / touch joystick) |
+| `Shift` | *Legacy:* run |
+| `E` / `Space` / `Enter` | *Legacy:* talk to NPCs & interact (`1`–`3` for dialogue choices) |
+| `V` | *Legacy:* toggle Street View (first-person) |
+| `Q` / `R` or Right-drag | Orbit camera (drag up/down to tilt) |
+| `PageUp` / `PageDown` | Tilt camera |
 | Left-drag | Pan |
 | Scroll wheel | Zoom (out to the whole display case) |
 | `Home` | Reset camera |
-| `1` / `2` / `3` | Emotes (wave, dance, sit) |
+| `1` / `2` / `3` | *Legacy:* emotes (wave, dance, sit) |
 | `P` (`Enter` to capture) | Photo Mode |
 | `M` | Mute / unmute audio |
 
