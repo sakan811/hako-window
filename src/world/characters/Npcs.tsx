@@ -148,8 +148,10 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const yaw = useRef(def.route.kind === 'idle' ? def.route.rotY : 0)
   const pointIdx = useRef(0)
   const stall = useRef(0)
-  const follower = useRef(newFollower())
-  const stepRes = useRef<StepOut>({ moving: false, yaw: 0 })
+  const follower = useRef<Follower>(null as unknown as Follower)
+  follower.current ??= newFollower()
+  const stepRes = useRef<StepOut>(null as unknown as StepOut)
+  stepRes.current ??= { moving: false, yaw: 0 }
   const pause = useRef(0)
   const walkingRef = useRef(false)
   const [walking, setWalking] = useState(false)

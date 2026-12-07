@@ -7,7 +7,7 @@ import { instanced, xf } from './util'
 
 // Dimensions in metres. The hall is built around its centre with the long facade
 // facing +x (toward the walkable map), its 20 m length running along z.
-const W = 20 // length along z
+const W = LAYOUT.domedHall.length // length along z
 const D = 6 // depth along x
 const H = 6.6 // eaves height
 const DRUM_Y = H + 0.3 + 1.6 // centre of the drum

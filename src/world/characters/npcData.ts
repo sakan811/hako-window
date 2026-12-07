@@ -558,7 +558,7 @@ export const NPCS: readonly NpcDef[] = [
       speed: 0.75,
       points: [
         { x: 2.6, z: 4.4 },
-        { x: 2.6, z: 11.0 },
+        { x: 2.6, z: 8.6 },
       ],
     },
   },
@@ -596,8 +596,8 @@ export const NPCS: readonly NpcDef[] = [
       kind: 'wander',
       speed: 0.9,
       points: [
-        { x: 2.4, z: 12.2 },
-        { x: 2.4, z: 9.0 },
+        { x: 2.6, z: 13.4 },
+        { x: 2.6, z: 14.6 },
       ],
     },
   },

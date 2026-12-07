@@ -12,7 +12,15 @@ export function Joystick() {
 
   useEffect(() => {
     const mq = window.matchMedia('(pointer: coarse)')
-    const on = () => setCoarse(mq.matches)
+    const on = () => {
+      setCoarse(mq.matches)
+      // the stick unmounts on a fine pointer, so its pointerup never arrives: release it here
+      if (!mq.matches) {
+        active.current = null
+        stick.x = 0
+        stick.y = 0
+      }
+    }
     mq.addEventListener('change', on)
     return () => {
       mq.removeEventListener('change', on)

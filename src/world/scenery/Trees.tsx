@@ -220,8 +220,11 @@ function BackdropPines() {
       ;(r() < 0.5 ? darkMs : lightMs).push(m)
     }
     for (let z = -12; z <= 44; z += 3) add(41.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
+    // skip the domed hall's z span plus 1 m each side
+    const hallZ0 = LAYOUT.domedHall.z - LAYOUT.domedHall.length / 2 - 1
+    const hallZ1 = LAYOUT.domedHall.z + LAYOUT.domedHall.length / 2 + 1
     for (let z = -12; z <= 44; z += 3) {
-      if (z > -9 && z < 13) continue // domed hall
+      if (z > hallZ0 && z < hallZ1) continue // domed hall
       add(-41.6 - r() * 0.8, z + (r() - 0.5) * 0.8) // west
     }
     // south: 30 pines from -43 to +43 inclusive (spacing 86/29 ≈ 2.97 m), so both ends match

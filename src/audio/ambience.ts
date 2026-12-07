@@ -37,6 +37,8 @@ function startMusic(ctx: AudioContext, master: GainNode): void {
       at = Math.max(at, ctx.currentTime + 0.5)
       return
     }
+    // after a long stall (throttled timer), resume from now instead of firing the backlog at once
+    at = Math.max(at, ctx.currentTime)
     while (at < ctx.currentTime + 1.5) {
       idx = Math.max(0, Math.min(SCALE.length - 1, idx + Math.round((Math.random() - 0.5) * 4)))
       const f = SCALE[idx] as number

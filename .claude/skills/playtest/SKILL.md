@@ -39,6 +39,10 @@ See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hun
   random walks from open ground never end inside a collider or teleport across one; colliders are not outside the world or
   exact duplicates; a flood fill over the real movement code reaches all free ground (no sealed pocket of 3 m2+).
   Two INFO lines (random points resolved inside colliders, non-idempotent creases) are expected noise from sealed interiors.
+- **Activity spots** (`--invariants`): every `ACTIVITIES` stand spot (benches: the exit spot) has >= 0.4 m edge clearance
+  (distance - r) from every collider, and its target (tx, tz) differs from the stand spot. Fails with the activity id.
+- **NPC routes** (`--logic`): every spot/waypoint and every straight leg between consecutive waypoints keeps >= 0.4 m edge
+  clearance from all colliders (idle NPCs' own body colliders excluded), and each point is reachable from spawn.
 - Needs `window.__hako.debug.scene` (set by `SceneProbe` in `App.tsx`, dev only).
 - Add a rule here whenever a bug class is fixed, so it cannot come back: "be wild in the goal, boring in the check".
 - Run long suites in the background without a short timeout. A killed browser reports every remaining test as FAIL.

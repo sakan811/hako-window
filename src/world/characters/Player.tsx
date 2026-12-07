@@ -4,7 +4,7 @@ import type { Group } from 'three'
 import { debug } from '../core/debug'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
-import { newFollower, steerTarget } from '../core/nav'
+import { newFollower, steerTarget, type Follower } from '../core/nav'
 import { stick, typing } from '../core/input'
 import { resolveMovement, useWorld, type Seat } from '../core/store'
 import { Character } from './Character'
@@ -16,6 +16,8 @@ const WALK_SPEED = 4.5
 const RUN_SPEED = 7.5
 const SQRT_HALF = Math.SQRT1_2
 const MOVE_KEYS = new Set(['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight', 'Space'])
+/** True when either key is held (no per-frame closure or rest array). */
+const held = (k: Set<string>, a: string, b: string) => k.has(a) || k.has(b)
 const INTERACT_KEYS = new Set(['KeyE', 'Space'])
 const ADVANCE_KEYS = new Set(['KeyE', 'Space', 'Enter'])
 
@@ -28,7 +30,8 @@ export function Player() {
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
   keys.current ??= new Set<string>()
   const stall = useRef(0)
-  const follower = useRef(newFollower())
+  const follower = useRef<Follower>(null as unknown as Follower)
+  follower.current ??= newFollower()
   const pos = useRef<{ x: number; z: number }>({ x: LAYOUT.playerSpawn.x, z: LAYOUT.playerSpawn.z })
   const yaw = useRef(Math.PI / 4)
   const sent = useRef<{ x: number; z: number } | null>(null)
@@ -141,16 +144,15 @@ export function Player() {
     }
     const w = useWorld.getState()
     const k = keys.current
-    const held = (...codes: string[]) => codes.some((c) => k.has(c))
 
     let f = 0
     let r = 0
     const frozen = w.dialogue !== null || w.photo
     if (!frozen) {
-      if (held('KeyW', 'ArrowUp')) f += 1
-      if (held('KeyS', 'ArrowDown')) f -= 1
-      if (held('KeyD', 'ArrowRight')) r += 1
-      if (held('KeyA', 'ArrowLeft')) r -= 1
+      if (held(k, 'KeyW', 'ArrowUp')) f += 1
+      if (held(k, 'KeyS', 'ArrowDown')) f -= 1
+      if (held(k, 'KeyD', 'ArrowRight')) r += 1
+      if (held(k, 'KeyA', 'ArrowLeft')) r -= 1
       f += stick.y
       r += stick.x
       // click/tap-to-move: steer toward the target until close; any manual input cancels it
@@ -219,7 +221,7 @@ export function Player() {
         if (w.seat) w.setSeat(null)
       }
       if (moving) {
-        const speed = held('ShiftLeft', 'ShiftRight') ? RUN_SPEED : WALK_SPEED
+        const speed = held(k, 'ShiftLeft', 'ShiftRight') ? RUN_SPEED : WALK_SPEED
         const next = resolveMovement(p.x + dx * speed * dt, p.z + dz * speed * dt, 0.4)
         // click-to-move: give up when a collider or the map edge pins us (little real progress for ~1 s)
         if (w.moveTarget) {

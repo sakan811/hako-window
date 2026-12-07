@@ -61,9 +61,11 @@ export function Lamps() {
     const t = clock.elapsedTime
     const g = gust(t)
     const amp = motion.reduced ? 0.03 : 0.12
-    lights.current.forEach((l, i) => {
+    const ls = lights.current
+    for (let i = 0; i < ls.length; i++) {
+      const l = ls[i]
       if (l) l.intensity = 4 * (1 + amp * Math.sin(t * 0.8 + i * 1.7) - g * 0.1 * Math.sin(t * 5 + i))
-    })
+    }
   })
 
   return (
