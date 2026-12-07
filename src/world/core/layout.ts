@@ -56,7 +56,7 @@ const diorama = {
   maxZ: 47,
   /** raised wooden rim round the base board; hides the cut edges of the terrain and the river */
   rimH: 0.7,
-  /** top of the glass case (Tokyo Tower reaches ~24 m) */
+  /** top of the glass case (Tokyo Tower's tip reaches ~27 m) */
   glassTop: 30,
   /** the plinth runs from the rim down to this y, where it sits on the table */
   tableY: -4.5,
