@@ -9,7 +9,7 @@ import { rng } from './util'
 
 const PER_SPOT = 10
 
-/** Tiny warm lights drifting over the koi pond and the bamboo groves. They glow brighter when the player is near. */
+/** Tiny warm lights drifting over the koi pond and the bamboo groves. They glow brighter near the camera focus. */
 export function Fireflies() {
   const { geometry, material, anchors, seeds } = useMemo(() => {
     const spots = [LAYOUT.pond, ...LAYOUT.bambooGroves]
@@ -58,7 +58,7 @@ export function Fireflies() {
     const t = clock.elapsedTime
     const pos = geometry.getAttribute('position') as THREE.BufferAttribute
     const col = geometry.getAttribute('color') as THREE.BufferAttribute
-    const { x: px, z: pz } = useWorld.getState().player
+    const { x: px, z: pz } = useWorld.getState().focus
     const n = anchors.length / 3
     const drawn = Math.floor(n * (PARTICLE_SHARE[quality.level] ?? 1))
     for (let i = 0; i < drawn; i++) {

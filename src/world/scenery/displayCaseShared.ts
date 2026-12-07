@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-/** Zoom below which the display case's camera-side glass fades in (above it the panes would sit between camera and player). */
+/** Zoom below which the display case's camera-side glass fades in (above it the panes would sit between the camera and the model). */
 export const CASE_ZOOM_SHOW = 20
 /** Zoom at which the camera-side glass is fully shown and the camera frames the whole case. */
 export const CASE_ZOOM_FULL = 12

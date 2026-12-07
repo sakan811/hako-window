@@ -5,8 +5,10 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { useWorld } from '../core/store'
 
-const RANGE = 6
+const RANGE = 8
 const FADE = 2
+/** Phrases only show once the camera is zoomed in this close (they fade in over the next 10 zoom steps). */
+const MIN_ZOOM = 45
 
 interface Spot {
   x: number
@@ -32,7 +34,7 @@ const SPOTS: Spot[] = [
   ...spot(LAYOUT.warmingHut, 3, 'come in, get warm'),
 ]
 
-/** Little floating phrases that fade in when the player is close. Plain DOM nodes, projected to the screen each frame. */
+/** Little floating phrases that fade in near the camera focus when zoomed in. Plain DOM nodes, projected to the screen each frame. */
 export function Whispers() {
   const camera = useThree((s) => s.camera)
   const size = useThree((s) => s.size)
@@ -71,12 +73,13 @@ export function Whispers() {
 
   useFrame(() => {
     const w = useWorld.getState()
+    const zk = Math.min(1, Math.max(0, (camera.zoom - MIN_ZOOM) / 10))
     for (let i = 0; i < SPOTS.length; i++) {
       const el = els.current[i]
       const s = SPOTS[i]
       if (!el || !s) continue
-      const d = Math.hypot(w.player.x - s.x, w.player.z - s.z)
-      const o = w.photo ? 0 : Math.min(1, Math.max(0, (RANGE - d) / FADE))
+      const d = Math.hypot(w.focus.x - s.x, w.focus.z - s.z)
+      const o = w.photo ? 0 : zk * Math.min(1, Math.max(0, (RANGE - d) / FADE))
       const ov = o.toFixed(2)
       if (el.dataset.o !== ov) {
         el.dataset.o = ov

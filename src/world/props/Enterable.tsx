@@ -4,12 +4,14 @@ import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { P } from '../core/palette'
 import { useWorld } from '../core/store'
+import { isCutaway } from '../core/view'
 import { Box, Collide, facesCamera, localToWorld } from './parts'
 
-// Generic walk-in building shell. Local frame: origin at the footprint centre on the ground,
+// Generic cut-away building shell. Local frame: origin at the footprint centre on the ground,
 // +z is the front (door), +x east, footprint W (x) x D (z). rotY must be a multiple of PI/2.
-// While the player is inside, the walls facing the camera (decided per frame from camYaw, so it works
-// from every orbit angle) shrink to a low curb and the `roof` group squashes flat, so the interior stays visible.
+// When the camera zooms in close to it (core/view.ts isCutaway), the walls facing the camera (decided per frame
+// from camYaw, so it works from every orbit angle) shrink to a low curb and the `roof` group squashes flat,
+// so the interior and the people in it stay visible.
 
 const WALL_T = 0.3
 const DOOR_H = 2.3
@@ -212,21 +214,13 @@ export function Enterable({
       })
   }, [x, z, rotY, halfW, halfD, doorW])
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const dt = Math.min(delta, 0.05)
-    const { player: p, pov, camYaw } = useWorld.getState()
-    const c = Math.cos(rotY)
-    const s = Math.sin(rotY)
-    const dx = p.x - x
-    const dz = p.z - z
-    const lx = dx * c - dz * s
-    const lz = dx * s + dz * c
-    const inside = Math.abs(lx) < halfW + 0.1 && Math.abs(lz) < halfD + 0.1
-    const doorway = Math.abs(lx) < doorW / 2 + 0.2 && lz > 0 && lz < halfD + 1.2
-    const target = !pov && (inside || doorway) ? 1 : 0
+    const { camYaw } = useWorld.getState()
+    const target = isCutaway(x, z, camera.zoom) ? 1 : 0
     const ease = Math.min(1, dt * FADE_RATE)
 
-    // roof squashes whenever the player is inside
+    // roof squashes whenever the building is cut away
     if (fade.current !== target) {
       fade.current = easeTo(fade.current, target, ease)
       const k = fade.current
@@ -274,7 +268,7 @@ export function Enterable({
         <Box size={[W - WALL_T, 0.06, D - WALL_T]} pos={[0, 0.03, 0]} color={floor} receive />
         <Box size={[doorW + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
 
-        {/* every wall: a permanent curb, plus an upper part that drops into it while the player is inside and it faces the camera */}
+        {/* every wall: a permanent curb, plus an upper part that drops into it while cut away and facing the camera */}
         {SIDES.map((sd, i) => {
           const gap = sd.name === 'front' ? doorW : undefined
           const [px, , pz] = sidePos(sd)

@@ -4,91 +4,42 @@ import { LAYOUT } from './layout'
 /** Circle collider on the XZ ground plane. */
 export type Collider = { id: string; x: number; z: number; r: number }
 
-/** A thing the player can use with E (ring a bell, sit on a bench...). Registered by props; `run` is called on E. */
-export type Interactable = { id: string; x: number; z: number; r: number; prompt: string; run: () => void }
-export type Emote = 'wave' | 'dance' | 'sit'
-export type Seat = { x: number; y: number; z: number; rotY: number; exitX: number; exitZ: number }
-
-/** A reply option shown after the last line of a conversation. `set` raises a flag the NPC can remember. */
-export type DialogueChoice = { label: string; reply: string[]; set?: string }
-export type Dialogue = { speaker: string; lines: string[]; index: number; choices?: DialogueChoice[] }
-
 type WorldState = {
-  player: { x: number; z: number }
-  setPlayer: (x: number, z: number) => void
+  /**
+   * The ground point the camera looks at. CameraRig mutates this object in place every frame (it is never
+   * replaced, so it causes no re-renders): read it with getState() in frames or poll it, never subscribe to it.
+   */
+  focus: { x: number; z: number }
 
   /** Camera rotation around the Y axis (radians). 0 = default iso view. Read with getState() in frames. */
   camYaw: number
   setCamYaw: (a: number) => void
 
-  /** Player facing yaw (radians). Used to initialize Street View PoV direction. */
-  playerYaw: number
-  setPlayerYaw: (a: number) => void
-
-  /** First-person Street View PoV mode (toggled with V or the HUD button). */
-  pov: boolean
-  setPov: (p: boolean) => void
-
   colliders: Record<string, Collider>
   addCollider: (c: Collider) => void
   removeCollider: (id: string) => void
 
-  /** NPC the player is near enough to talk to (shown as a prompt). */
-  nearbyNpc: { id: string; name: string } | null
-  setNearbyNpc: (n: { id: string; name: string } | null) => void
+  /** NPC the camera is following; the HUD shows their overheard lines. Click a person to set, Esc / pan to clear. */
+  watching: string | null
+  setWatching: (id: string | null) => void
+  /** NPC under the pointer (HUD shows their name). */
+  hovered: string | null
+  setHovered: (id: string | null) => void
 
-  interactables: Record<string, Interactable>
-  addInteractable: (i: Interactable) => void
-  removeInteractable: (id: string) => void
-  /** Nearest interactable in range (drives the prompt). */
-  nearbyInteract: { id: string; prompt: string } | null
-  setNearbyInteract: (n: { id: string; prompt: string } | null) => void
-
-  /** Current emote, cancelled by walking. Keys 1 wave, 2 dance, 3 sit. */
-  emote: Emote | null
-  setEmote: (e: Emote | null) => void
-
-  /** Active bench seat when sitting via interactable; cleared on stand-up or walking. */
-  seat: Seat | null
-  setSeat: (s: Seat | null) => void
-
-  /** Photo mode: HUD hidden, NPCs frozen, player input ignored. Toggled with P. */
+  /** Photo mode: HUD hidden, NPCs frozen, camera still free. Toggled with P. */
   photo: boolean
   setPhoto: (p: boolean) => void
-
-  /** Click/tap-to-move destination on the ground plane. */
-  moveTarget: { x: number; z: number } | null
-  setMoveTarget: (t: { x: number; z: number } | null) => void
 
   /** Sound is muted (toggled with M or the HUD button). */
   muted: boolean
   setMuted: (m: boolean) => void
-
-  dialogue: Dialogue | null
-  /** How many times the player has talked to each NPC this session (id -> count). */
-  talked: Record<string, number>
-  /** Returns the previous count and increments it. */
-  markTalked: (id: string) => number
-  openDialogue: (speaker: string, lines: string[], choices?: DialogueChoice[]) => void
-  chooseDialogue: (i: number) => void
-  /** Things the player has done or said (set by dialogue choices). */
-  flags: Record<string, boolean>
-  advanceDialogue: () => void
-  closeDialogue: () => void
 }
 
-export const useWorld = create<WorldState>((set, get) => ({
-  player: { x: LAYOUT.playerSpawn.x, z: LAYOUT.playerSpawn.z },
-  setPlayer: (x, z) => set({ player: { x, z } }),
+export const useWorld = create<WorldState>((set) => ({
+  focus: { x: LAYOUT.cameraStart.x, z: LAYOUT.cameraStart.z },
 
   camYaw: 0,
   setCamYaw: (a) => set({ camYaw: a }),
-
-  playerYaw: Math.PI / 4,
-  setPlayerYaw: (a) => set({ playerYaw: a }),
-
-  pov: false,
-  setPov: (p) => set(p ? { pov: true, moveTarget: null } : { pov: false }),
 
   colliders: {},
   addCollider: (c) => set((s) => ({ colliders: { ...s.colliders, [c.id]: c } })),
@@ -99,62 +50,16 @@ export const useWorld = create<WorldState>((set, get) => ({
       return { colliders: next }
     }),
 
-  nearbyNpc: null,
-  setNearbyNpc: (n) => set((s) => (s.nearbyNpc?.id === n?.id ? s : { nearbyNpc: n })),
-
-  interactables: {},
-  addInteractable: (i) => set((s) => ({ interactables: { ...s.interactables, [i.id]: i } })),
-  removeInteractable: (id) =>
-    set((s) => {
-      const next = { ...s.interactables }
-      delete next[id]
-      return { interactables: next }
-    }),
-  nearbyInteract: null,
-  setNearbyInteract: (n) => set((s) => (s.nearbyInteract?.id === n?.id ? s : { nearbyInteract: n })),
-
-  emote: null,
-  setEmote: (e) => set({ emote: e }),
-
-  seat: null,
-  setSeat: (s) => set(s ? { seat: s, emote: 'sit', moveTarget: null } : { seat: null }),
+  watching: null,
+  setWatching: (id) => set((s) => (s.watching === id ? s : { watching: id })),
+  hovered: null,
+  setHovered: (id) => set((s) => (s.hovered === id ? s : { hovered: id })),
 
   photo: false,
-  setPhoto: (p) => set(p ? { photo: true, moveTarget: null } : { photo: false }),
-
-  moveTarget: null,
-  setMoveTarget: (t) => set({ moveTarget: t }),
+  setPhoto: (p) => set({ photo: p }),
 
   muted: false,
   setMuted: (m) => set({ muted: m }),
-
-  dialogue: null,
-  talked: {},
-  markTalked: (id) => {
-    const n = get().talked[id] ?? 0
-    set((s) => ({ talked: { ...s.talked, [id]: n + 1 } }))
-    return n
-  },
-  openDialogue: (speaker, lines, choices) => set({ dialogue: { speaker, lines, index: 0, choices }, moveTarget: null }),
-  flags: {},
-  chooseDialogue: (i) =>
-    set((s) => {
-      const d = s.dialogue
-      const c = d?.choices?.[i]
-      if (!d || !c || d.index < d.lines.length - 1) return s
-      return {
-        dialogue: { speaker: d.speaker, lines: c.reply, index: 0 },
-        flags: c.set ? { ...s.flags, [c.set]: true } : s.flags,
-      }
-    }),
-  advanceDialogue: () =>
-    set((s) => {
-      if (!s.dialogue) return s
-      const i = s.dialogue.index + 1
-      if (i >= s.dialogue.lines.length && s.dialogue.choices) return s // waiting for a choice
-      return i >= s.dialogue.lines.length ? { dialogue: null } : { dialogue: { ...s.dialogue, index: i } }
-    }),
-  closeDialogue: () => set({ dialogue: null }),
 }))
 
 let cachedFor: Record<string, Collider> | null = null
@@ -225,5 +130,5 @@ export function clampToWorld(x: number, z: number) {
   }
 }
 
-/** Walkable bounds. The river (z < minZ) is not walkable. */
+/** Walkable bounds for NPCs. The river (z < minZ) is not walkable. */
 export const WORLD = { minX: -40, maxX: 40, minZ: -11, maxZ: 41 } as const

@@ -49,7 +49,7 @@ import { TreeLot } from './TreeLot'
 import { Omikuji } from './Omikuji'
 import { Kotatsu } from './Kotatsu'
 import { Mochitsuki } from './Mochitsuki'
-import { Interactables } from '../interact/Interactables'
+import { BurstEffects } from '../interact/BurstEffects'
 
 export function Props() {
   return (
@@ -107,7 +107,7 @@ export function Props() {
       <Omikuji />
       <Kotatsu />
       <Mochitsuki />
-      <Interactables />
+      <BurstEffects />
     </group>
   )
 }

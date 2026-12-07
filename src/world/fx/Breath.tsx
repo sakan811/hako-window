@@ -7,11 +7,10 @@ import { npcPoses } from '../characters/npcPoses'
 
 const MAX = 48
 const LIFE = 1.4
-const EVERY = 2.4
 const NPC_EVERY = 3.2
 const NPC_RANGE = 16
 
-/** Soft white breath puffs in the cold air while the player or nearby NPCs stand still. */
+/** Soft white breath puffs in the cold air while NPCs near the camera focus stand still. */
 export function Breath() {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const st = useRef({
@@ -22,10 +21,7 @@ export function Breath() {
     // 1 while a slot's instance is visible; starts at 1 so the first frame hides every slot once
     shown: new Uint8Array(MAX).fill(1),
     next: 0,
-    lastSpawn: 0,
     lastNpcSpawn: new Map<string, number>(),
-    last: { x: 0, z: 0 },
-    yaw: Math.PI / 4,
   })
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const col = useMemo(() => new THREE.Color(), [])
@@ -50,29 +46,13 @@ export function Breath() {
     if (!m) return
     const t = clock.elapsedTime
     const s = st.current
-    const { player, photo, dialogue } = useWorld.getState()
-    const dx = player.x - s.last.x
-    const dz = player.z - s.last.z
-    const moved = Math.hypot(dx, dz)
-    if (moved > 0.002) s.yaw = Math.atan2(dx, dz)
-    s.last.x = player.x
-    s.last.z = player.z
-    const still = moved < 0.01
-    if (!photo && (still || dialogue) && t - s.lastSpawn > EVERY) {
-      s.lastSpawn = t
-      const i = s.next
-      s.next = (i + 1) % MAX
-      s.x[i] = player.x + Math.sin(s.yaw) * 0.3
-      s.y[i] = 1.0
-      s.z[i] = player.z + Math.cos(s.yaw) * 0.3
-      s.born[i] = t
-    }
+    const { focus, photo } = useWorld.getState()
     if (!photo) {
       let idx = 0
       for (const [id, pose] of npcPoses) {
         idx++
         if (pose.moving) continue
-        if (Math.hypot(pose.x - player.x, pose.z - player.z) > NPC_RANGE) continue
+        if (Math.hypot(pose.x - focus.x, pose.z - focus.z) > NPC_RANGE) continue
         // first sight: pretend the last puff was a staggered while ago, so NPCs in range don't all puff on the same frame
         const last = s.lastNpcSpawn.get(id) ?? t - NPC_EVERY + ((idx * 0.53) % NPC_EVERY)
         if (t - last > NPC_EVERY) {

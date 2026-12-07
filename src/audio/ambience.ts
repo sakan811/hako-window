@@ -1,4 +1,4 @@
-/** Procedural Web Audio: a wind bed, a market murmur and tiny dialogue blips. No audio files, no dependencies. */
+/** Procedural Web Audio: a wind bed, a market murmur and tiny speech blips. No audio files, no dependencies. */
 
 type Engine = {
   ctx: AudioContext
@@ -141,14 +141,14 @@ export function setVolume(v: number): void {
   if (engine && !muted) engine.master.gain.setTargetAtTime(volume, engine.ctx.currentTime, 0.05)
 }
 
-/** Called each frame: the crowd gets brighter and louder toward the east (Tokyo) and when walking in the market lanes. */
-export function updateAmbience(playerX: number, crowd: number, gust = 0): void {
+/** Called each frame: the crowd gets brighter and louder toward the east (Tokyo) and when the camera looks at the market lanes. */
+export function updateAmbience(focusX: number, crowd: number, gust = 0): void {
   if (!engine) return
   const t = engine.ctx.currentTime
   // gusts brighten and strengthen the wind bed (the slow LFO still rides on top)
   windFilterRef?.frequency.setTargetAtTime(420 + 480 * gust, t, 0.4)
   windGainRef?.gain.setTargetAtTime(0.22 + 0.16 * gust, t, 0.4)
-  const east = Math.max(-1, Math.min(1, playerX / 30))
+  const east = Math.max(-1, Math.min(1, focusX / 30))
   engine.murmurFilter.frequency.setTargetAtTime(520 + east * 160, t, 0.3)
   engine.murmurGain.gain.setTargetAtTime(0.03 + 0.06 * crowd, t, 0.4)
 }
@@ -207,7 +207,7 @@ export function footstep(): void {
   crunch.stop(t + 0.2)
 }
 
-/** A short soft blip for each dialogue letter. `pitch` is in Hz. */
+/** A short soft blip for each caption letter. `pitch` is in Hz. */
 export function blip(pitch: number): void {
   if (!engine || muted) return
   const { ctx, master } = engine

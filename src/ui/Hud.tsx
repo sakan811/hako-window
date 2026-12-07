@@ -1,19 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
 import { useWorld } from '../world/core/store'
-import { interactableWins } from '../world/interact/activities'
 import { regionAt } from '../world/core/regions'
 import { AUTO_MAX_DPR, RESOLUTION_STEPS, useSettings } from '../world/core/settings'
-import { typing } from '../world/core/input'
-import { Joystick } from './Joystick'
+import { findNpc } from '../world/characters/npcData'
 import './Hud.css'
 
 const TYPE_MS = 24
+/** An overheard line stays up this long after it has finished typing (plus a little per letter). */
+const HOLD_MS = 2200
+const HOLD_PER_CHAR_MS = 35
+/** How often the title card checks which area the camera looks at. */
+const REGION_POLL_MS = 250
 /** Wait this long after mount, so the scene is visible before the idle countdown starts. */
 const TITLE_DELAY_MS = 3000
 /** The title card collapses to its small form this long after the delay, or on the first key press. */
 const TITLE_IDLE_MS = 8000
-/** Bare modifier presses (e.g. Shift to run) do not count as interaction. */
+/** Bare modifier presses (e.g. Shift for a fast pan) do not count as interaction. */
 const MODIFIER_CODES = new Set([
   'ShiftLeft',
   'ShiftRight',
@@ -31,7 +34,7 @@ const MODIFIER_CODES = new Set([
  */
 function useTitleCollapsed() {
   const [collapsed, setCollapsed] = useState(false)
-  // true until the auto-collapse has happened or the player has taken over with H
+  // true until the auto-collapse has happened or the visitor has taken over with H
   const auto = useRef(true)
 
   useEffect(() => {
@@ -73,7 +76,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    // capture phase + stopPropagation: Escape only closes the panel, it does not also leave street view
+    // capture phase + stopPropagation: Escape only closes the panel, it does not also stop following a person
     const key = (e: KeyboardEvent) => {
       if (e.code !== 'Escape') return
       e.stopPropagation()
@@ -91,7 +94,7 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
     }
   }, [onClose])
 
-  // hand the keyboard back to the game after a slider or button, so arrows and Space keep walking
+  // hand the keyboard back to the camera after a slider or button, so the arrow keys pan again
   const release = (e: { currentTarget: HTMLElement }) => e.currentTarget.blur()
   const pct = Math.round(volume * 100)
 
@@ -142,36 +145,39 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   )
 }
 
-/** DOM overlay: title card, talk prompt, and the dialogue box. */
+/** The area the camera looks at, polled from the store's mutable focus (which never triggers re-renders itself). */
+function useRegion() {
+  const [region, setRegion] = useState(() => {
+    const f = useWorld.getState().focus
+    return regionAt(f.x, f.z)
+  })
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const f = useWorld.getState().focus
+      const r = regionAt(f.x, f.z)
+      setRegion((prev) => (prev.id === r.id ? prev : r))
+    }, REGION_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [])
+  return region
+}
+
+/** DOM overlay: title card (area at the camera focus), actions, settings, hovered name and the overheard caption. */
 export function Hud() {
   const titleCollapsed = useTitleCollapsed()
-  const nearby = useWorld((s) => s.nearbyNpc)
-  const dialogue = useWorld((s) => s.dialogue)
-  const advance = useWorld((s) => s.advanceDialogue)
-  const choose = useWorld((s) => s.chooseDialogue)
-  const interact = useWorld((s) => s.nearbyInteract)
-  const interactFirst = useWorld(interactableWins)
-  const seat = useWorld((s) => s.seat)
   const photo = useWorld((s) => s.photo)
-  const pov = useWorld((s) => s.pov)
-  const setPov = useWorld((s) => s.setPov)
   const muted = useWorld((s) => s.muted)
   const setMuted = useWorld((s) => s.setMuted)
+  const watching = useWorld((s) => s.watching)
+  const hovered = useWorld((s) => s.hovered)
   const [settingsOpen, setSettingsOpen] = useState(false)
-  // selector returns a primitive key, so the HUD re-renders only when the player crosses into another area
-  const regionKey = useWorld((s) => regionAt(s.player.x, s.player.z).id)
-  const region = regionAt(useWorld.getState().player.x, useWorld.getState().player.z)
+  const region = useRegion()
+  const watched = watching ? findNpc(watching) : undefined
+  const hoveredNpc = hovered && hovered !== watching ? findNpc(hovered) : undefined
 
   return (
     <div className={photo ? 'hud is-photo' : 'hud'}>
       <div className="hud-actions">
-        <button type="button" className="hud-card hud-action" onClick={() => setPov(!pov)} aria-pressed={pov}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '5px' }}>
-            <circle cx="8" cy="4.2" r="2.2" fill="currentColor" />
-            <path d="M4.5 14v-4.2a3.5 3.5 0 0 1 7 0V14" />
-          </svg>
-          {pov ? 'model view' : 'street view'} <kbd>V</kbd>
-        </button>
         <button type="button" className="hud-card hud-action" onClick={() => setMuted(!muted)} aria-pressed={muted}>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
             <path d="M2 6v4h3l4 3V3L5 6H2z" fill="currentColor" />
@@ -199,76 +205,44 @@ export function Hud() {
       {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
       <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
         <span className="hud-region-sub">Winter Market · {region.strip}</span>
-        <h1 key={regionKey}>{region.name}</h1>
+        <h1 key={region.id}>{region.name}</h1>
         <p>
-          {pov
-            ? 'Street View · drag or Q/R to look · WASD to walk · scroll to zoom · Home resets the view · V / Esc to exit · H hides/shows this'
-            : 'WASD / arrows to walk · Shift to run · E to talk · V street view · scroll to zoom (out to see the whole case) · drag to pan · right-drag or Q/R to rotate, PgUp/PgDn to tilt · Home resets · H hides/shows this'}
+          WASD / drag to pan · right-drag or Q/R to orbit · PgUp/PgDn to tilt · scroll to zoom (in to see inside, out
+          for the whole case) · Home resets · click a person to follow · P photo · H hides this
         </p>
       </div>
 
-      {seat && !dialogue && (
+      {hoveredNpc && !watched && (
         <div className="hud-card hud-prompt">
-          Press <kbd>E</kbd> to stand up
+          {hoveredNpc.name} <small>· click to follow</small>
         </div>
       )}
 
-      {nearby && !interactFirst && !seat && !dialogue && (
-        <div className="hud-card hud-prompt">
-          Press <kbd>E</kbd> to talk to {nearby.name}
-        </div>
-      )}
-
-      {interact && interactFirst && !seat && !dialogue && (
-        <div className="hud-card hud-prompt">
-          Press <kbd>E</kbd> to {interact.prompt}
-        </div>
-      )}
-
-      <Joystick />
-
-      {dialogue && (
-        <DialogueBox
-          key={`${dialogue.speaker}:${dialogue.index}`}
-          speaker={dialogue.speaker}
-          text={dialogue.lines[dialogue.index] ?? ""}
-          onNext={advance}
-          choices={dialogue.index >= dialogue.lines.length - 1 ? dialogue.choices : undefined}
-          onChoose={choose}
-        />
-      )}
+      {watched && <Caption key={watched.id} speaker={watched.name} lines={captionLines(watched)} />}
     </div>
   )
 }
 
-function DialogueBox({
-  speaker,
-  text,
-  onNext,
-  choices,
-  onChoose,
-}: {
-  speaker: string
-  text: string
-  onNext: () => void
-  choices?: { label: string }[]
-  onChoose: (i: number) => void
-}) {
+/** Everything a person says, in order: their first lines, then each further conversation. */
+function captionLines(def: { lines: readonly string[]; repeat?: readonly (readonly string[])[] }): readonly string[] {
+  return def.repeat ? [...def.lines, ...def.repeat.flat()] : def.lines
+}
+
+/** Overheard speech of the followed person: types out each line, holds it, then moves on (looping). Click skips ahead. */
+function Caption({ speaker, lines }: { speaker: string; lines: readonly string[] }) {
+  const [index, setIndex] = useState(0)
   const [shown, setShown] = useState(0)
+  const text = lines[index % lines.length] ?? ''
   const done = shown >= text.length
 
-  // let the E/Space/Enter handler finish the line first instead of skipping it unseen
   useEffect(() => {
-    typing.done = done
-    typing.finish = () => setShown(text.length)
-    return () => {
-      typing.done = true
-      typing.finish = null
+    if (done) {
+      const id = window.setTimeout(() => {
+        setIndex((i) => i + 1)
+        setShown(0)
+      }, HOLD_MS + text.length * HOLD_PER_CHAR_MS)
+      return () => window.clearTimeout(id)
     }
-  }, [done, text])
-
-  useEffect(() => {
-    if (done) return
     // a soft blip per letter (not for spaces), pitched per speaker
     if (shown > 0 && text[shown - 1] !== ' ') blip(voicePitch(speaker))
     const id = window.setTimeout(() => setShown((n) => n + 1), TYPE_MS)
@@ -276,33 +250,23 @@ function DialogueBox({
   }, [shown, done, speaker, text])
 
   const onClick = () => {
-    if (done && choices) return
-    if (done) onNext()
-    else setShown(text.length)
+    if (done) {
+      setIndex((i) => i + 1)
+      setShown(0)
+    } else setShown(text.length)
   }
 
   return (
-    <div className="hud-dialogue-wrap">
-    <button type="button" className="hud-card hud-dialogue" onClick={onClick}>
+    <button type="button" className="hud-card hud-caption" onClick={onClick} aria-live="polite">
       <span className="hud-name">{speaker}</span>
       <span className="hud-text">
         {text.slice(0, shown)}
         {/* invisible remainder keeps the box size steady while typing */}
         <span className="hud-ghost">{text.slice(shown)}</span>
       </span>
-      <span className={done ? 'hud-next is-ready' : 'hud-next'}>
-        {done ? (choices ? 'pick 1 / 2 / 3 or click' : '▸ E / click to continue') : ''}
+      <span className="hud-next">
+        <kbd>Esc</kbd> or click the ground to stop following
       </span>
     </button>
-    {done && choices && (
-      <div className="hud-choices">
-        {choices.map((c, i) => (
-          <button key={i} type="button" className="hud-card hud-choice" onClick={() => onChoose(i)}>
-            <kbd>{i + 1}</kbd> {c.label}
-          </button>
-        ))}
-      </div>
-    )}
-    </div>
   )
 }

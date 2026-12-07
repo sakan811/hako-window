@@ -3,8 +3,6 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { useWorld } from '../core/store'
-import { ACTIVITIES, occupied } from './activities'
 import { bursts, type Burst } from './bursts'
 import { quality } from '../core/quality'
 import { motion } from '../core/motion'
@@ -23,8 +21,11 @@ const KINDS: Record<Kind, Spec> = {
   ember: { life: 1.5, rise: 1.6, s0: 0.08, s1: 0.015, pop: false, n: 4, gap: 0.12, spread: 0.45, sway: 0.2, mode: 'none' },
 }
 
-/** Short-lived hearts, steam, music notes, sparkles, snow puffs, ripples and embers, driven by a small pool of meshes. */
-function Effects() {
+/**
+ * Short-lived hearts, steam, music notes, sparkles, snow puffs, ripples and embers for NPC activities,
+ * drained from the `bursts` queue into a small pool of meshes.
+ */
+export function BurstEffects() {
   const refs = useRef<Array<THREE.Mesh | null>>([])
   const state = useRef<Slot[]>(Array.from({ length: POOL }, () => ({ kind: 'heart', age: 99, x: 0, y: 0, z: 0, ph: 0 })))
   const flatQ = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), [])
@@ -148,45 +149,4 @@ function Effects() {
       ))}
     </>
   )
-}
-
-/** Registers the world's "Press E" interactions: every entry in ACTIVITIES. */
-export function Interactables() {
-  useEffect(() => {
-    const { addInteractable, removeInteractable, setEmote } = useWorld.getState()
-    const ids: string[] = []
-    for (const a of ACTIVITIES) {
-      ids.push(a.id)
-      const run =
-        a.kind === 'sit' && a.seat
-          ? () => {
-              const s = useWorld.getState()
-              if (s.seat) {
-                s.setSeat(null)
-                s.setEmote(null)
-              } else if (!occupied.has(a.id)) {
-                occupied.set(a.id, 'player')
-                a.perform(true)
-                s.setSeat({ ...a.seat!, exitX: a.x, exitZ: a.z })
-              }
-            }
-          : () => {
-              a.perform(true)
-              if (a.kind === 'wave') setEmote('wave')
-            }
-      addInteractable({ id: a.id, x: a.x, z: a.z, r: a.r, prompt: a.prompt, run })
-    }
-
-    // release the bench the player holds whenever the seat clears, however that happens
-    const unsub = useWorld.subscribe((s, prev) => {
-      if (prev.seat && !s.seat) for (const [id, who] of occupied) if (who === 'player') occupied.delete(id)
-    })
-
-    return () => {
-      unsub()
-      ids.forEach(removeInteractable)
-    }
-  }, [])
-
-  return <Effects />
 }

@@ -237,22 +237,17 @@ export function DisplayCase() {
 
   useFrame(({ camera }) => {
     const a = alpha.current
-    if (camera instanceof THREE.OrthographicCamera) {
-      // camera-side panes only appear once zoomed out far enough to see the whole case
-      const out = THREE.MathUtils.smoothstep(CASE_ZOOM_SHOW - camera.zoom, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
-      const yaw = useWorld.getState().camYaw
-      // horizontal direction from the scene to the camera (CameraRig orbits the (+1, +1) offset by yaw)
-      const ox = Math.cos(yaw) + Math.sin(yaw)
-      const oz = -Math.sin(yaw) + Math.cos(yaw)
-      a.px = ox > 0 ? out : 1
-      a.nx = ox < 0 ? out : 1
-      a.pz = oz > 0 ? out : 1
-      a.nz = oz < 0 ? out : 1
-      a.top = out
-    } else {
-      // street-level PoV is inside the case: every pane is a far pane
-      a.px = a.nx = a.pz = a.nz = a.top = 1
-    }
+    // camera-side panes only appear once zoomed out far enough to see the whole case
+    const out = THREE.MathUtils.smoothstep(CASE_ZOOM_SHOW - camera.zoom, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
+    const yaw = useWorld.getState().camYaw
+    // horizontal direction from the scene to the camera (CameraRig orbits the (+1, +1) offset by yaw)
+    const ox = Math.cos(yaw) + Math.sin(yaw)
+    const oz = -Math.sin(yaw) + Math.cos(yaw)
+    a.px = ox > 0 ? out : 1
+    a.nx = ox < 0 ? out : 1
+    a.pz = oz > 0 ? out : 1
+    a.nz = oz < 0 ? out : 1
+    a.top = out
     for (const { face } of FACES) {
       const m = paneRefs.current[face]
       if (!m) continue

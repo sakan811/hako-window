@@ -2,10 +2,13 @@
 // Screenshot the running world with Playwright (headless, no GPU: ANGLE over EGL).
 //
 //   node .claude/skills/screenshot/shot.mjs [--out file.png] [--url URL] [--wait ms]
-//        [--keys "KeyW:1500,KeyD:800,KeyE"] [--size 1280x800] [--wheel 2400]
+//        [--keys "KeyW:1500,KeyQ:800"] [--size 1280x800] [--wheel 2400]
+//        [--eval "__hako.look(-24, 7, 80)"] [--after 6000]
 //
 // --keys: comma-separated steps run after the scene loads. "Code:ms" holds a key for ms
-//         (walking), a bare "Code" taps it (KeyE talks / advances dialogue).
+//         (WASD pans the camera, Q/R orbit), a bare "Code" taps it.
+// --eval: a JS expression run in the page after the keys (dev hook window.__hako: look(x, z, zoom?, yaw?, pitch?),
+//         selectNpc(id)); then waits --after ms (default 6000) for it to render.
 // Starts `pnpm dev` on :5173 if nothing is listening there, and stops it afterwards.
 // Prints the output path; browser console errors go to stderr.
 import { spawn } from 'node:child_process'
@@ -75,6 +78,11 @@ try {
       await page.keyboard.press(key)
     }
     await page.waitForTimeout(1500)
+  }
+
+  if (args.eval) {
+    await page.evaluate(args.eval)
+    await page.waitForTimeout(Number(args.after ?? 6000))
   }
 
   // --wheel: scroll over the canvas (positive zooms out), then wait for the eased zoom to settle

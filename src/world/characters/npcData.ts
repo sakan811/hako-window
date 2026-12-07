@@ -12,16 +12,12 @@ export type NpcDef = {
   id: string
   name: string
   lines: readonly string[]
-  /** Optional lines for return visits; cycled in order (each entry is one short conversation). Without it, `lines` repeat. */
+  /** Optional further conversations; the HUD caption cycles through `lines`, then these, while the camera follows the NPC. */
   repeat?: readonly (readonly string[])[]
   outfit: Outfit
   route: NpcRoute
   /** Optional time-of-day routes (see core/phase.ts); the plain `route` applies to any phase not listed. */
   schedule?: readonly { phase: number; route: NpcRoute }[]
-  /** A question after the last line, with reply options. Asked until the player picks an option that sets a flag. */
-  ask?: { prompt: string; options: readonly { label: string; reply: readonly string[]; set?: string }[] }
-  /** Lines used on return visits once a flag is set (first matching entry wins). */
-  flagLines?: Readonly<Record<string, readonly string[]>>
   /** Small ambient motion while standing still: glance around or sway. */
   idle?: 'look' | 'sway'
   /** Wanderers only: what they like doing in the market. Every so often they walk to a free spot of one of these kinds, do it for a while, then carry on. */
@@ -66,14 +62,6 @@ export const NPCS: readonly NpcDef[] = [
       'Forty winters I have fed these fellows. Never missed one.',
       'Want to feed one? Go on, they will not bite. Much.',
     ],
-    ask: {
-      prompt: 'Shall we feed a pigeon together?',
-      options: [
-        { label: 'Yes please', reply: ['Splendid. Crumbs out, hands low. Now wait.', 'There! Brenda approves of you.'], set: 'fedPigeon' },
-        { label: 'Maybe later', reply: ['Of course. They are patient. Mostly.'] },
-      ],
-    },
-    flagLines: { fedPigeon: ['Brenda has been asking after you. In pigeon, which is mostly staring.'] },
     // after the first stretch of the evening he rests on the spot he likes best, then walks again
     schedule: [{ phase: 1, route: { kind: 'idle', x: -2.2, z: -7.2, rotY: Math.PI / 4 } }],
     outfit: { coat: P.cobble, hat: P.snow, scarf: P.roofBlue, skin: P.skin, hair: P.snow, hatStyle: 'beanie' },

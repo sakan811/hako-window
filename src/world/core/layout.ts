@@ -359,5 +359,6 @@ export const LAYOUT = {
     { id: 'izakaya-alley', name: 'Izakaya Alley', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 13.5, maxZ: 28 },
     { id: 'konbini-plaza', name: 'Konbini Plaza', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 28, maxZ: 42 },
   ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'London' | 'Tokyo'; minX: number; maxX: number; minZ: number; maxZ: number }>,
-  playerSpawn: { x: 0, z: 10 },
+  /** Where the camera looks when the page opens and after Home. */
+  cameraStart: { x: 0, z: 10 },
 } as const

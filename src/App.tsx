@@ -6,7 +6,6 @@ import { quality } from './world/core/quality'
 import { AUTO_MAX_DPR, useSettings } from './world/core/settings'
 import { Scenery } from './world/scenery'
 import { Props } from './world/props'
-import { Player } from './world/characters/Player'
 import { Npcs } from './world/characters/Npcs'
 import { CameraRig } from './world/characters/CameraRig'
 import { Lighting } from './world/fx/Lighting'
@@ -15,14 +14,12 @@ import { Breath } from './world/fx/Breath'
 import { Steam } from './world/fx/Steam'
 import { Sky } from './world/fx/Sky'
 import { SkyLanterns } from './world/fx/SkyLanterns'
-import { PlayerFx } from './world/fx/PlayerFx'
-import { Footprints } from './world/fx/Footprints'
 import { AmbientAudio } from './world/fx/AmbientAudio'
-import { ClickToMove } from './world/fx/ClickToMove'
 import { PhotoMode } from './world/fx/PhotoMode'
 import { Whispers } from './world/fx/Whispers'
 import { Hud } from './ui/Hud'
 import { debug } from './world/core/debug'
+import { useWorld } from './world/core/store'
 
 /** Dev only: hands the scene to window.__hako for the collision footprint audit. */
 function SceneProbe() {
@@ -57,6 +54,10 @@ export default function App() {
         // near < 0: the ortho camera also draws what lies behind it, so the zoomed-out display case and table never clip
         camera={{ zoom: 38, position: [20, 20, 20], near: -150, far: 300 }}
         gl={{ antialias: true, stencil: true }}
+        // a click (not a drag) on empty ground lets go of the person the camera follows
+        onPointerMissed={(e) => {
+          if (e.button === 0) useWorld.getState().setWatching(null)
+        }}
       >
         <color attach="background" args={[P.gallery]} />
         <Suspense fallback={null}>
@@ -65,7 +66,6 @@ export default function App() {
           <Scenery />
           <Props />
           <Npcs />
-          <Player />
           <CameraRig />
           <PerformanceMonitor
             flipflops={3}
@@ -82,12 +82,9 @@ export default function App() {
           />
           <Sky />
           <SkyLanterns />
-          <PlayerFx />
-          <Footprints />
           <Breath />
           <Steam />
           <AmbientAudio />
-          <ClickToMove />
           <Whispers />
           <PhotoMode />
           <PencilEffects multisampling={msaa} />
