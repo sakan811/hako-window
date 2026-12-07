@@ -1,9 +1,10 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { useWorld } from '../core/store'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
 
@@ -21,6 +22,17 @@ const FEET: [number, number][] = [
   [2.2, 0.9],
 ]
 const GONDOLA_COLORS = [P.red, P.teal, P.gold, P.purple, P.coatMustard]
+// See-through fade: the wheel stands between the camera and the pub, so it thins out while the player is behind it.
+const FADE_OPACITY = 0.2
+const FADE_RATE = 4 // per second
+const FADE_REACH = RIM_R + 2.2 // rim, hanging gondolas and a margin so it thins as you reach the pub door
+const PLAYER_Y = 1
+
+// Scratch vectors for the per-frame projection (no per-frame allocation).
+const _hub = new THREE.Vector3()
+const _player = new THREE.Vector3()
+const _edge = new THREE.Vector3()
+const _dir = new THREE.Vector3()
 
 // Bulb points in the wheel's own frame (XY plane, z=0.1 facing the viewer).
 const WHEEL_BULBS: V3[] = (() => {
@@ -41,11 +53,62 @@ export function FerrisWheel() {
   const wheelRef = useRef<THREE.Group>(null)
   const gondolaRefs = useRef<Array<THREE.Group | null>>([])
   const angle = useRef(0)
+  const opacity = useRef(1)
+  const fadeMats = useRef<THREE.Material[]>([])
+
+  // Swap the shared cached materials of the rotating wheel for per-wheel transparent clones, so only it fades.
+  useEffect(() => {
+    const wheel = wheelRef.current
+    if (!wheel) return
+    const clones = new Map<THREE.Material, THREE.Material>()
+    const swap = (m: THREE.Material): THREE.Material => {
+      let c = clones.get(m)
+      if (!c) {
+        c = m.clone()
+        // Material.copy() does not carry the shader hooks: keep the pencil surface pass.
+        c.onBeforeCompile = m.onBeforeCompile
+        c.customProgramCacheKey = m.customProgramCacheKey
+        clones.set(m, c)
+      }
+      return c
+    }
+    wheel.traverse((o) => {
+      const mesh = o as THREE.Mesh
+      if (!mesh.isMesh) return
+      mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material)
+    })
+    fadeMats.current = [...clones.values()]
+    return () => {
+      for (const c of clones.values()) c.dispose()
+      fadeMats.current = []
+    }
+  }, [])
 
   const rimGeo = useMemo(() => new THREE.TorusGeometry(RIM_R, 0.1, 8, 64), [])
+  useEffect(() => () => rimGeo.dispose(), [rimGeo])
   const legLen = Math.hypot(2.2, HUB_Y)
 
-  useFrame((_, dt) => {
+  useFrame(({ camera, size }, dt) => {
+    // Fade when the player is behind the wheel plane and inside its projected disc.
+    const p = useWorld.getState().player
+    // depth test at the player's height: comparing against the raised hub would bias it by the hub's height
+    _hub.set(x, PLAYER_Y, z)
+    _player.set(p.x, PLAYER_Y, p.z)
+    camera.getWorldDirection(_dir)
+    const behind = _dir.dot(_player.sub(_hub)) > 0
+    _hub.set(x, HUB_Y, z)
+    _player.set(p.x, PLAYER_Y, p.z).project(camera)
+    _edge.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(FADE_REACH).add(_hub).project(camera)
+    _hub.project(camera)
+    const aspect = size.width / Math.max(1, size.height)
+    const reach = Math.hypot((_edge.x - _hub.x) * aspect, _edge.y - _hub.y)
+    const near = Math.hypot((_player.x - _hub.x) * aspect, _player.y - _hub.y) < reach
+    const target = behind && near ? FADE_OPACITY : 1
+    const prev = opacity.current
+    const next = prev + (target - prev) * Math.min(1, dt * FADE_RATE)
+    opacity.current = Math.abs(next - target) < 0.005 ? target : next
+    if (opacity.current !== prev) setOpacity(fadeMats.current, opacity.current)
+
     angle.current += dt * SPEED
     if (wheelRef.current) wheelRef.current.rotation.z = angle.current
     // Counter-rotate each gondola so it always hangs upright.
@@ -127,6 +190,16 @@ export function FerrisWheel() {
       })()}
     </group>
   )
+}
+
+function setOpacity(mats: THREE.Material[], opacity: number) {
+  // Fully opaque again: back to the normal opaque pass with depth writes.
+  const solid = opacity >= 1
+  for (const m of mats) {
+    m.opacity = opacity
+    m.transparent = !solid
+    m.depthWrite = solid
+  }
 }
 
 function Gondola({ color }: { color: string }) {

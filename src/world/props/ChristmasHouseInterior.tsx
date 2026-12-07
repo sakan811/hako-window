@@ -233,6 +233,7 @@ function Fireplace() {
             }
             flames.current[i] = m
           }}
+          name="animated" // flickering flame: scene audits skip it
           geometry={coneGeo}
           material={glow(f.c, i === 3 ? 3.2 : 2.6)}
           position={f.p}

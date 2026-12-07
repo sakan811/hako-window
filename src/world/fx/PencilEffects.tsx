@@ -22,8 +22,11 @@ function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
   pass.render = (...args: Parameters<typeof original>) => {
     hidden.length = 0
     scene.traverse(hide)
-    original(...args)
-    for (const o of hidden) o.visible = true
+    try {
+      original(...args)
+    } finally {
+      for (const o of hidden) o.visible = true
+    }
   }
   return () => {
     pass.render = original

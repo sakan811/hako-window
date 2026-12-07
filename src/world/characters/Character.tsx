@@ -226,7 +226,8 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
   const showBeanie = hatStyle === 'beanie' || hatStyle === 'bobble'
 
   return (
-    <group scale={scale}>
+    // named so scene audits (playtest ground-float check) can skip animated feet
+    <group scale={scale} name="character">
       <group ref={bob}>
         {/* torso (coat) */}
         <mesh ref={torso} castShadow position={[0, 0.66, 0]} material={pencil(coat)} geometry={GEO.torso} />

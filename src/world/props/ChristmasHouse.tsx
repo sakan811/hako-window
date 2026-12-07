@@ -1,10 +1,11 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
-import { pencil, pencilGradient } from '../core/materials'
+import { pencil } from '../core/materials'
+import type { PencilKind } from '../core/materials'
 import { useWorld } from '../core/store'
 import { Box, Collide, Dots } from './parts'
 import type { V3 } from './parts'
@@ -128,8 +129,13 @@ const WREATH_BERRIES: V3[] = Array.from({ length: 8 }, (_, i) => {
   return [Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.09] as V3
 })
 
-function fadeToon(color: string) {
-  return new THREE.MeshToonMaterial({ color, gradientMap: pencilGradient(), transparent: false })
+/** A private clone of pencil() so it can fade without touching the shared cache; keeps the pencil surface pass. */
+function fadeToon(color: string, kind: PencilKind = 'default') {
+  const base = pencil(color, { kind })
+  const m = base.clone()
+  m.onBeforeCompile = base.onBeforeCompile
+  m.customProgramCacheKey = base.customProgramCacheKey
+  return m
 }
 function fadeGlow(color: string, k: number) {
   return new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), toneMapped: false, transparent: false })
@@ -140,7 +146,7 @@ let _fade: { roof: THREE.MeshToonMaterial; snow: THREE.MeshToonMaterial; gable: 
 function fadeMaterials() {
   _fade ??= {
     roof: fadeToon(P.roof),
-    snow: fadeToon(P.snow),
+    snow: fadeToon(P.snow, 'snow'),
     gable: fadeToon(P.cream),
     warm: fadeGlow(P.warmLight, 2.6),
     red: fadeGlow(P.red, 2.2),
@@ -202,6 +208,7 @@ export function ChristmasHouse() {
     s.closePath()
     return new THREE.ExtrudeGeometry(s, { depth: T, bevelEnabled: false }).translate(0, 0, -T / 2)
   }, [halfD])
+  useEffect(() => () => gableGeo.dispose(), [gableGeo])
 
   const run = Math.hypot(halfD + OVERHANG, RIDGE_Y - EAVE_Y)
   const slope = Math.atan2(RIDGE_Y - EAVE_Y, halfD + OVERHANG)
@@ -392,6 +399,8 @@ export function ChristmasHouse() {
       {colliders.map(([cx, cz], i) => (
         <Collide key={i} x={cx} z={cz} r={WALL_R} />
       ))}
+      {/* chimney breast stands proud of the north wall: block it so nobody clips into the stone */}
+      <Collide x={x + chimneyX} z={z + chimneyZ} r={0.55} />
 
       <ChristmasHouseInterior x={x} z={z} width={W} depth={D} />
     </>
