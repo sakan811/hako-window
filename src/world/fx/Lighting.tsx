@@ -7,7 +7,7 @@ export function Lighting() {
   return (
     <>
       {/* fog starts past the far corner of the table at the fully zoomed-out case view (~105 m deep), so the plinth
-          and case edges stay crisp against the gallery; it only hazes long PoV sight lines */}
+          and case edges stay crisp against the gallery */}
       <fog attach="fog" args={[P.nightDeep, 110, 260]} />
 
       <hemisphereLight args={[P.dusk, P.clayDeep, 0.95]} />

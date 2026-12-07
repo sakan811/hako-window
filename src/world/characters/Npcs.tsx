@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Billboard } from '@react-three/drei'
-import { BoxGeometry, CircleGeometry } from 'three'
+import { CylinderGeometry, MeshBasicMaterial, RingGeometry } from 'three'
 import type { Group } from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
@@ -19,22 +19,44 @@ import { occupied, pickActivity, type Activity, type ActivityKind } from '../int
 
 const DOING_EMOTE: Partial<Record<ActivityKind, CharacterEmote>> = { wave: 'wave', play: 'dance', sip: 'sip', wish: 'pray', warm: 'warm', pet: 'pet', ring: 'ring' }
 
-const NEAR_DIST = 2.2
-const FACE_DIST = 3.5
-const WAVE_DIST = 5
-const GREET_DIST = 4.5
-const GREET_COOLDOWN = 90
-const HEAD_DIST = 6
+/** Activity sounds play only for NPCs this close to the camera focus. */
+const AUDIBLE_DIST = 14
+/** Glyph barks show only within this distance of the camera focus. */
+const BARK_DIST = 22
+/** Standing NPCs glance at a neighbour this close. */
+const HEAD_DIST = 3.5
+/** A press that moved more than this (px) was a camera drag, not a click on a person. */
+const CLICK_PX = 6
 
 /** Live NPC positions, keyed by id, written by each Speaker every frame. */
 type Registry = Record<string, Point>
 
-// the "!" prompt bubble: shared geometry and cached materials instead of fresh ones per NPC
-const BUBBLE_DISC = new CircleGeometry(0.2, 20)
-const BUBBLE_BAR = new BoxGeometry(0.07, 0.2, 0.01)
-const BUBBLE_DOT = new CircleGeometry(0.04, 12)
-const CREAM = glow(P.cream, 1)
-const RED = glow(P.redDeep, 1)
+// shared by every NPC: an invisible pick capsule (clicks and hover hit this, not the whole character)
+// and the gold ring shown under the person the camera follows
+const HIT_GEO = new CylinderGeometry(0.42, 0.42, 1.8, 8)
+const HIT_MAT = new MeshBasicMaterial({ visible: false })
+const RING_GEO = new RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2)
+const RING_MAT = glow(P.goldLight, 1.2)
+
+function onPick(id: string) {
+  return {
+    onClick: (e: ThreeEvent<MouseEvent>) => {
+      if (e.delta > CLICK_PX) return
+      e.stopPropagation()
+      useWorld.getState().setWatching(id)
+    },
+    onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+      e.stopPropagation()
+      useWorld.getState().setHovered(id)
+      document.body.style.cursor = 'pointer'
+    },
+    onPointerOut: () => {
+      const w = useWorld.getState()
+      if (w.hovered === id) w.setHovered(null)
+      document.body.style.cursor = ''
+    },
+  }
+}
 
 /** Plain-object registry write (kept out of component scope; plain objects iterate without per-frame allocation). */
 function publish(registry: Registry, id: string, p: Point) {
@@ -141,7 +163,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const start: Point = def.route.kind === 'idle' ? def.route : (def.route.points[0] ?? { x: 0, z: 0 })
 
   const root = useRef<Group>(null)
-  const bubble = useRef<Group>(null)
+  const ring = useRef<Group>(null)
   const barkGroup = useRef<Group>(null)
   const barkMat = useBubbleMaterial()
   const pos = useRef<Point>({ x: start.x, z: start.z })
@@ -155,8 +177,6 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const pause = useRef(0)
   const walkingRef = useRef(false)
   const [walking, setWalking] = useState(false)
-  const [waving, setWaving] = useState(false)
-  const wavingRef = useRef(false)
   const photo = useWorld((s) => s.photo)
   const baseYaw = useRef(def.route.kind === 'idle' ? def.route.rotY : 0)
   const clock = useRef(def.id.length * 3.7)
@@ -165,8 +185,9 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const look = useRef(0)
   const lastRoute = useRef<NpcRoute>(def.route)
   const scheduleDone = useRef(false)
-  const greetedAt = useRef(-1e9)
-  const greetUntil = useRef(0)
+  // who to glance at while standing: a nearby NPC, re-picked every couple of seconds
+  const glanceAt = useRef<Point | null>(null)
+  const nextGlanceAt = useRef(0)
   const barkUntil = useRef(0)
   const nextBark = useRef(0)
   // a hobby in progress: walking to the spot ('go'), then doing it ('do')
@@ -174,7 +195,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   const nextOuting = useRef(0)
   const seatY = useRef(0)
   const [doing, setDoing] = useState<CharacterEmote | null>(null)
-  // scheduled NPCs only block the player while they stand still at an idle spot
+  // scheduled NPCs only block other walkers while they stand still at an idle spot
   const colliderId = useId()
   const hasCollider = useRef(false)
   useEffect(
@@ -185,6 +206,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     [colliderId],
   )
   const doingRef = useRef<CharacterEmote | null>(null)
+  const pick = useMemo(() => onPick(def.id), [def.id])
 
   useFrame(({ clock: three }, delta) => {
     const w = useWorld.getState()
@@ -201,27 +223,16 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       scheduleDone.current = false
     }
     const p = pos.current
-    const dxp = w.player.x - p.x
-    const dzp = w.player.z - p.z
-    const d2p = dxp * dxp + dzp * dzp
-    const near = d2p < FACE_DIST * FACE_DIST
-    const talking = w.dialogue !== null
-
-    // greet once when the player walks up, then not again for a while
-    if (!talking && d2p < GREET_DIST * GREET_DIST && now - greetedAt.current > GREET_COOLDOWN) {
-      greetedAt.current = now
-      greetUntil.current = now + 2.5
-      setGlyph(barkMat, '♪')
-      barkUntil.current = now + 2.5
-    }
-    const greeting = now < greetUntil.current
+    const dxf = w.focus.x - p.x
+    const dzf = w.focus.z - p.z
+    const d2f = dxf * dxf + dzf * dzf
 
     let moving = false
     let moveYaw: number | null = null
     const sr = stepRes.current
     sr.moving = false
     const cur = act.current
-    if (cur && cur.stage === 'do' && now >= cur.until && !talking) {
+    if (cur && cur.stage === 'do' && now >= cur.until) {
       // done: stand up from a seat, free the spot and carry on with the route
       if (cur.spot.seat) {
         p.x = cur.spot.x
@@ -232,7 +243,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       act.current = null
       pause.current = 1.5
       nextOuting.current = now + 25 + Math.random() * 35
-    } else if (cur && !near && !talking && !greeting && cur.stage === 'go') {
+    } else if (cur && cur.stage === 'go') {
       const s0 = cur.spot
       const arrived = walkStep(p, follower.current, stall, s0.x, s0.z, 0.95, dt, registry, def.id, sr, cur.key) || Math.hypot(p.x - s0.x, p.z - s0.z) < 0.7
       if (arrived && Math.hypot(p.x - s0.x, p.z - s0.z) > 1.5) {
@@ -252,18 +263,18 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
         cur.stage = 'do'
         cur.until = now + s0.secs * (0.8 + Math.random() * 0.5)
         cur.faceYaw = s0.seat ? s0.seat.rotY : Math.atan2(s0.tx - p.x, s0.tz - p.z)
-        s0.perform(d2p < 12 * 12)
+        s0.perform(d2f < AUDIBLE_DIST * AUDIBLE_DIST)
       }
       if (sr.moving) {
         moving = true
         moveYaw = sr.yaw
       }
     }
-    if (!act.current && def.hobbies && route.kind === 'wander' && now > nextOuting.current && !near && !talking) {
+    if (!act.current && def.hobbies && route.kind === 'wander' && now > nextOuting.current) {
       if (nextOuting.current === 0) nextOuting.current = now + 8 + Math.random() * 20
       else {
         nextOuting.current = now + 10
-        const spot = pickActivity(def.hobbies, p.x, p.z, 26, w.player)
+        const spot = pickActivity(def.hobbies, p.x, p.z, 26)
         if (spot) {
           occupied.set(spot.id, def.id)
           act.current = { spot, stage: 'go', until: 0, faceYaw: 0, key: `hobby:${spot.id}` }
@@ -278,7 +289,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       doingRef.current = wantDoing
       setDoing(wantDoing)
     }
-    if (!near && !talking && !greeting && !act.current) {
+    if (!act.current) {
       if (route.kind === 'wander' && route.points.length > 0) {
         if (pause.current > 0) {
           pause.current -= dt
@@ -300,12 +311,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       }
     }
 
-    // Face the player when close, otherwise the idle default or the walk direction.
-    const wantWave = (w.emote === 'wave' && !talking && d2p < WAVE_DIST * WAVE_DIST) || greeting
-    if (wavingRef.current !== wantWave) {
-      wavingRef.current = wantWave
-      setWaving(wantWave)
-    }
+    // Face the activity, the idle default or the walk direction.
     if (doNow && !moving) baseYaw.current = doNow.faceYaw
     else if (route.kind === 'idle' && !moving) baseYaw.current = route.rotY
     else if (moveYaw !== null) baseYaw.current = moveYaw
@@ -321,14 +327,29 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
         offset = glance.current
       }
     }
-    const toPlayer = Math.atan2(dxp, dzp)
-    const faceYaw = near || wantWave ? toPlayer : baseYaw.current + offset
-    yaw.current = lerpAngle(yaw.current, faceYaw, 1 - Math.exp(-6 * dt))
+    yaw.current = lerpAngle(yaw.current, baseYaw.current + offset, 1 - Math.exp(-6 * dt))
 
-    // the head leads: it looks at a nearby player before the body turns (clamped so the neck stays sane)
+    // standing still, the head turns toward the nearest neighbour now and then (clamped so the neck stays sane)
+    if (now > nextGlanceAt.current) {
+      nextGlanceAt.current = now + 1.5 + Math.random() * 2
+      let best: Point | null = null
+      let bestD2 = HEAD_DIST * HEAD_DIST
+      for (const id in registry) {
+        if (id === def.id) continue
+        const q = registry[id] as Point
+        const d2 = (q.x - p.x) ** 2 + (q.z - p.z) ** 2
+        if (d2 < bestD2) {
+          bestD2 = d2
+          best = q
+        }
+      }
+      glanceAt.current = best
+    }
     let headTarget = 0
-    if (d2p < HEAD_DIST * HEAD_DIST) {
-      const rel = Math.atan2(Math.sin(toPlayer - yaw.current), Math.cos(toPlayer - yaw.current))
+    const ga = glanceAt.current
+    if (ga && !moving) {
+      const to = Math.atan2(ga.x - p.x, ga.z - p.z)
+      const rel = Math.atan2(Math.sin(to - yaw.current), Math.cos(to - yaw.current))
       headTarget = Math.max(-1, Math.min(1, rel))
     }
     look.current += (headTarget - look.current) * (1 - Math.exp(-5 * dt))
@@ -342,7 +363,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
         if (id !== def.id && (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < 3.5 * 3.5) neighbour = true
       }
       nextBark.current = now + (neighbour ? 7 + Math.random() * 6 : 20 + Math.random() * 20)
-      if (d2p < 10 * 10) {
+      if (d2f < BARK_DIST * BARK_DIST) {
         const g = neighbour ? BARK_GLYPHS[Math.floor(Math.random() * 3)] : BARK_GLYPHS[Math.floor(Math.random() * BARK_GLYPHS.length)]
         setGlyph(barkMat, g ?? '…')
         barkUntil.current = now + 3
@@ -383,62 +404,31 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
       setWalking(moving)
     }
 
-    const prompt = w.nearbyNpc?.id === def.id && !talking
-    if (bubble.current) bubble.current.visible = prompt
-    if (barkGroup.current) barkGroup.current.visible = !prompt && !talking && now < barkUntil.current
+    const watched = w.watching === def.id
+    if (ring.current) ring.current.visible = watched
+    if (barkGroup.current) barkGroup.current.visible = !watched && now < barkUntil.current
   })
 
   return (
     <group ref={root} position={[start.x, 0, start.z]}>
-      <Character {...outfit} walking={walking} emote={doing ?? (waving ? 'wave' : null)} paused={photo} lookRef={look} />
+      <Character {...outfit} walking={walking} emote={doing} paused={photo} lookRef={look} />
+      <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} {...pick} />
+      <group ref={ring} visible={false}>
+        <mesh geometry={RING_GEO} material={RING_MAT} position={[0, 0.03, 0]} />
+      </group>
       <Billboard ref={barkGroup} position={[0, 1.85, 0]} visible={false}>
         <mesh material={barkMat}>
           <planeGeometry args={[0.4, 0.4]} />
         </mesh>
-      </Billboard>
-      <Billboard ref={bubble} position={[0, 1.85, 0]} visible={false}>
-        <mesh geometry={BUBBLE_DISC} material={CREAM} />
-        <mesh position={[0, 0.03, 0.002]} geometry={BUBBLE_BAR} material={RED} />
-        <mesh position={[0, -0.11, 0.003]} geometry={BUBBLE_DOT} material={RED} />
       </Billboard>
       {def.route.kind === 'idle' && !def.schedule && <IdleCollider x={def.route.x} z={def.route.z} />}
     </group>
   )
 }
 
-/**
- * All market NPCs. Also tracks which NPC is closest to the player and publishes
- * it to the store (only changes when the answer changes).
- */
+/** All market NPCs. Click one to have the camera follow it (CameraRig) and overhear what it says (HUD). */
 export function Npcs() {
   const registry = useMemo<Registry>(() => ({}), [])
-
-  useFrame(() => {
-    const { player, playerYaw, nearbyNpc, setNearbyNpc } = useWorld.getState()
-    const fx = Math.sin(playerYaw)
-    const fz = Math.cos(playerYaw)
-    // Score = distance, minus a bonus for who you face, plus a penalty for passers-by so stall keepers
-    // win over wanderers and ties are deterministic. The current target gets a small stickiness bonus.
-    let best: NpcDef | null = null
-    let bestScore = Infinity
-    for (const def of NPCS) {
-      const p = registry[def.id]
-      if (!p) continue
-      const dx = p.x - player.x
-      const dz = p.z - player.z
-      const d = Math.sqrt(dx * dx + dz * dz)
-      if (d >= NEAR_DIST) continue
-      const facing = d > 0.01 ? (dx * fx + dz * fz) / d : 1
-      let score = d - 0.5 * Math.max(0, facing)
-      if (def.route.kind === 'wander') score += 0.3
-      if (nearbyNpc?.id === def.id) score -= 0.3
-      if (score < bestScore) {
-        bestScore = score
-        best = def
-      }
-    }
-    setNearbyNpc(best ? { id: best.id, name: best.name } : null)
-  })
 
   return (
     <>

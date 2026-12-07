@@ -2,7 +2,7 @@ import { WORLD, useWorld, type Collider } from './store'
 
 /**
  * Grid A* over the walkable plane, built from the registered circle colliders (so it is map-agnostic).
- * Used by click-to-move and NPC routes so walkers go around stalls instead of pinning against them.
+ * Used by NPC routes and outings so walkers go around stalls instead of pinning against them.
  */
 
 export type NavPoint = { x: number; z: number }
@@ -214,7 +214,7 @@ export function findPath(x0: number, z0: number, x1: number, z1: number): NavPoi
   return out
 }
 
-/** Per-walker path state. Create one per NPC / player; `steerTarget` fills and advances it. */
+/** Per-walker path state. Create one per NPC; `steerTarget` fills and advances it. */
 export type Follower = { gx: number; gz: number; path: NavPoint[]; i: number; version: number }
 export const newFollower = (): Follower => ({ gx: NaN, gz: NaN, path: [], i: 0, version: -1 })
 

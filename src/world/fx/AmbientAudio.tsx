@@ -5,7 +5,7 @@ import { useSettings } from '../core/settings'
 import { useWorld } from '../core/store'
 import { gust } from '../core/wind'
 
-/** Starts the soundscape on the first key or click, follows the mute flag, and mixes the crowd by player position. */
+/** Starts the soundscape on the first key or click, follows the mute flag, ducks the music while a person is followed, and mixes the crowd by camera focus. */
 export function AmbientAudio() {
   useEffect(() => {
     setVolume(useSettings.getState().volume)
@@ -21,7 +21,7 @@ export function AmbientAudio() {
     window.addEventListener('pointerdown', start)
     const unsub = useWorld.subscribe((s, prev) => {
       if (s.muted !== prev.muted) setMuted(s.muted)
-      if ((s.dialogue !== null) !== (prev.dialogue !== null)) duckMusic(s.dialogue !== null)
+      if ((s.watching !== null) !== (prev.watching !== null)) duckMusic(s.watching !== null)
     })
     const unsubVolume = useSettings.subscribe((s, prev) => {
       if (s.volume !== prev.volume) setVolume(s.volume)
@@ -35,7 +35,7 @@ export function AmbientAudio() {
   }, [])
 
   useFrame(({ clock }) => {
-    const { x, z } = useWorld.getState().player
+    const { x, z } = useWorld.getState().focus
     // louder in the market lanes than out on the hallway axis, and quieter in the far north by the river
     const lane = Math.min(1, Math.abs(x) / 8)
     const south = Math.max(0, Math.min(1, (z + 8) / 20))

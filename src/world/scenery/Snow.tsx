@@ -5,14 +5,13 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { motion } from '../core/motion'
 import { PARTICLE_SHARE, quality } from '../core/quality'
-import { useWorld } from '../core/store'
 import { gust } from '../core/wind'
 import { rng } from './util'
 
 const COUNT = 1500
 const HALF_X = 46 // inside the case (LAYOUT.diorama x ±56)
 const Z0 = -20
-// stop 1 m short of the case's near edge so no flake (pushed up to 0.9 m by the player stir) leaves the glass
+// stop 1 m short of the case's near edge so no flake (swaying up to ~0.5 m) leaves the glass
 const Z_SPAN = LAYOUT.diorama.maxZ - 1 - Z0
 const TOP = 14 // well under LAYOUT.diorama.glassTop
 
@@ -34,8 +33,8 @@ function makeFlakeTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Gentle falling snow over the map. Flake motion runs in the vertex shader (fall, sway, wind drift and the
- * stir around the player are pure functions of time), so the CPU only updates four uniforms per frame.
+ * Gentle falling snow over the map. Flake motion runs in the vertex shader (fall, sway and wind drift are pure
+ * functions of time), so the CPU only updates four uniforms per frame.
  * The stock PointsMaterial is kept (patched with onBeforeCompile) so fog, the sprite map and sizing still work.
  */
 export function Snow() {
@@ -60,7 +59,6 @@ export function Snow() {
       uWind: { value: 0 }, // accumulated wind drift in metres
       uSway: { value: 1 }, // 1 + 2 * gust: gusts widen the sway
       uCalm: { value: 1 }, // 1, or lower with reduced motion
-      uPlayer: { value: new THREE.Vector2() },
     }
     const material = new THREE.PointsMaterial({
       map: makeFlakeTexture(),
@@ -78,8 +76,7 @@ export function Snow() {
           '#include <common>',
           `#include <common>
 attribute vec3 aDrift;
-uniform float uTime, uWind, uSway, uCalm;
-uniform vec2 uPlayer;`,
+uniform float uTime, uWind, uSway, uCalm;`,
         )
         .replace(
           '#include <begin_vertex>',
@@ -87,13 +84,7 @@ uniform vec2 uPlayer;`,
 float fall = aDrift.x * uCalm;
 transformed.y = mod(position.y - fall * uTime, ${TOP.toFixed(1)});
 float sway = -cos(uTime * 0.6 + aDrift.y) / 0.6 * aDrift.z * 0.5 * uSway * uCalm;
-transformed.x = mod(position.x + sway + uWind + ${HALF_X.toFixed(1)}, ${(2 * HALF_X).toFixed(1)}) - ${HALF_X.toFixed(1)};
-// near the ground, flakes are swept aside as if the walker stirs the air (stateless, so nothing accumulates)
-if (transformed.y < 3.0) {
-  vec2 d = transformed.xz - uPlayer;
-  float dist = length(d);
-  if (dist < 1.5 && dist > 0.01) transformed.xz += d / dist * (1.0 - dist / 1.5) * 0.9;
-}`,
+transformed.x = mod(position.x + sway + uWind + ${HALF_X.toFixed(1)}, ${(2 * HALF_X).toFixed(1)}) - ${HALF_X.toFixed(1)};`,
         )
     }
     return { geometry, material, uniforms }
@@ -114,12 +105,10 @@ if (transformed.y < 3.0) {
     const t = clock.elapsedTime
     const g = gust(t)
     const dt = Math.min(delta, 0.05)
-    const { x, z } = useWorld.getState().player
     u.current.uTime.value = t
     u.current.uWind.value += g * 2.5 * dt
     u.current.uSway.value = 1 + 2 * g
     u.current.uCalm.value = motion.reduced ? 0.5 : 1
-    u.current.uPlayer.value.set(x, z)
     const n = Math.floor(COUNT * (PARTICLE_SHARE[quality.level] ?? 1))
     if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })

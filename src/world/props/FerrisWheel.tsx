@@ -22,15 +22,15 @@ const FEET: [number, number][] = [
   [2.2, 0.9],
 ]
 const GONDOLA_COLORS = [P.red, P.teal, P.gold, P.purple, P.coatMustard]
-// See-through fade: the wheel stands between the camera and the pub, so it thins out while the player is behind it.
+// See-through fade: the wheel stands between the camera and the pub, so it thins out while the camera focus is behind it.
 const FADE_OPACITY = 0.2
 const FADE_RATE = 4 // per second
-const FADE_REACH = RIM_R + 2.2 // rim, hanging gondolas and a margin so it thins as you reach the pub door
-const PLAYER_Y = 1
+const FADE_REACH = RIM_R + 2.2 // rim, hanging gondolas and a margin so it thins as the view reaches the pub door
+const FOCUS_Y = 1
 
 // Scratch vectors for the per-frame projection (no per-frame allocation).
 const _hub = new THREE.Vector3()
-const _player = new THREE.Vector3()
+const _focus = new THREE.Vector3()
 const _edge = new THREE.Vector3()
 const _dir = new THREE.Vector3()
 
@@ -89,20 +89,20 @@ export function FerrisWheel() {
   const legLen = Math.hypot(2.2, HUB_Y)
 
   useFrame(({ camera, size }, dt) => {
-    // Fade when the player is behind the wheel plane and inside its projected disc.
-    const p = useWorld.getState().player
-    // depth test at the player's height: comparing against the raised hub would bias it by the hub's height
-    _hub.set(x, PLAYER_Y, z)
-    _player.set(p.x, PLAYER_Y, p.z)
+    // Fade when the camera focus is behind the wheel plane and inside its projected disc.
+    const p = useWorld.getState().focus
+    // depth test at figure height: comparing against the raised hub would bias it by the hub's height
+    _hub.set(x, FOCUS_Y, z)
+    _focus.set(p.x, FOCUS_Y, p.z)
     camera.getWorldDirection(_dir)
-    const behind = _dir.dot(_player.sub(_hub)) > 0
+    const behind = _dir.dot(_focus.sub(_hub)) > 0
     _hub.set(x, HUB_Y, z)
-    _player.set(p.x, PLAYER_Y, p.z).project(camera)
+    _focus.set(p.x, FOCUS_Y, p.z).project(camera)
     _edge.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(FADE_REACH).add(_hub).project(camera)
     _hub.project(camera)
     const aspect = size.width / Math.max(1, size.height)
     const reach = Math.hypot((_edge.x - _hub.x) * aspect, _edge.y - _hub.y)
-    const near = Math.hypot((_player.x - _hub.x) * aspect, _player.y - _hub.y) < reach
+    const near = Math.hypot((_focus.x - _hub.x) * aspect, _focus.y - _hub.y) < reach
     const target = behind && near ? FADE_OPACITY : 1
     const prev = opacity.current
     const next = prev + (target - prev) * Math.min(1, dt * FADE_RATE)

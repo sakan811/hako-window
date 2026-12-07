@@ -10,7 +10,7 @@ const POST_STEP = 2
 const RAIL_LOW = 0.26
 const RAIL_HIGH = 0.5
 
-/** The fence stands this far outside WORLD, so the player (collision radius 0.4) stops in front of it, not on it. */
+/** The fence stands this far outside WORLD, so a walker (collision radius 0.4) stops in front of it, not on it. */
 const INSET = 0.5
 
 /** Each side of the walkable area that gets a fence. The river side (z = minZ) is the embankment. */

@@ -7,22 +7,26 @@ import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import type { PencilKind } from '../core/materials'
 import { useWorld } from '../core/store'
+import { isCutaway } from '../core/view'
 import { Box, Collide, Dots, facesCamera } from './parts'
 import type { V3 } from './parts'
 import { ChristmasHouseInterior } from './ChristmasHouseInterior'
 
 // Local frame: origin at the house centre on the ground, +z is the front (door), +x east.
-// While the player is inside, the walls facing the current camera (from camYaw) drop to a low curb.
+// When the camera zooms in close (core/view.ts isCutaway), the walls facing the current camera (from camYaw) drop to a
+// low curb, the roof fades out, and the chimney breast drops with the north wall when that wall faces the camera.
 const WALL_H = 3.0
 const T = 0.3 // wall thickness
 const DOOR_H = 2.3
 const FLOOR_TOP = 0.06
 const WALL_R = 0.45 // wall collider radius
-const LOW_WALL = 0.5 // height the camera-facing walls drop to while the player is inside
+const LOW_WALL = 0.5 // height the camera-facing walls drop to while cut away
 const EAVE_Y = 2.9
 const RIDGE_Y = 4.9
 const OVERHANG = 0.5
 const FADE_RATE = 5
+/** Fraction of its height the chimney breast keeps when the north wall drops (about the curb height). */
+const CHIMNEY_STUB = 0.1
 
 /** Evenly spaced circle centres from a to b (inclusive) with spacing <= maxStep. */
 function chain(ax: number, az: number, bx: number, bz: number, maxStep = 0.75): [number, number][] {
@@ -190,6 +194,8 @@ export function ChristmasHouse() {
   const sideFade = useRef([0, 0, 0, 0])
   const roofRef = useRef<THREE.Group>(null)
   const smokeRef = useRef<(THREE.Mesh | null)[]>([])
+  const chimneyRef = useRef<THREE.Group>(null)
+  const smokeGroupRef = useRef<THREE.Group>(null)
   const fade = useRef(0)
 
   const mats = fadeMaterials()
@@ -248,14 +254,10 @@ export function ChristmasHouse() {
     })
   }, [x, z, halfW, halfD, doorWidth])
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
     const dt = Math.min(delta, 0.05)
-    const { player: p, pov, camYaw } = useWorld.getState()
-    const dx = Math.abs(p.x - x)
-    const dz = p.z - z
-    const inside = dx < halfW + 0.1 && Math.abs(dz) < halfD + 0.1
-    const doorway = dx < doorWidth / 2 + 0.2 && dz > 0 && dz < halfD + 1.2
-    const target = !pov && (inside || doorway) ? 1 : 0
+    const { camYaw } = useWorld.getState()
+    const target = isCutaway(x, z, camera.zoom) ? 1 : 0
     const ease = Math.min(1, dt * FADE_RATE)
 
     // only the walls facing the current camera drop
@@ -274,6 +276,11 @@ export function ChristmasHouse() {
       }
     }
     if (changed) {
+      // the chimney breast stands against the north wall (side 2): it drops to a stub with it
+      const ch = chimneyRef.current
+      if (ch) ch.scale.y = Math.max(CHIMNEY_STUB, 1 - sf[2])
+      const smoke = smokeGroupRef.current
+      if (smoke) smoke.visible = sf[2] < 0.5
       for (let i = 0; i < 4; i++) {
         const k = Math.min(sf[CORNERS[i][2]], sf[CORNERS[i][3]])
         const g = cornerRefs.current[i]
@@ -325,11 +332,13 @@ export function ChristmasHouse() {
         <Box size={[W - T, FLOOR_TOP, D - T]} pos={[0, FLOOR_TOP / 2, 0]} color={P.wood} receive />
         <Box size={[doorWidth + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
 
-        {/* chimney breast on the north wall */}
-        <Box size={[1.1, 5.4, 0.8]} pos={[chimneyX, 2.7, chimneyZ]} color={P.stoneShade} />
-        <Box size={[1.3, 0.18, 1.0]} pos={[chimneyX, 5.45, chimneyZ]} color={P.stone} />
-        <Box size={[0.6, 0.06, 0.4]} pos={[chimneyX, 5.55, chimneyZ]} color={P.warmLight} lit={2.2} />
-        <group position={[chimneyX, 0, chimneyZ]}>
+        {/* chimney breast on the north wall; squashes to a stub with that wall when cut away */}
+        <group ref={chimneyRef}>
+          <Box size={[1.1, 5.4, 0.8]} pos={[chimneyX, 2.7, chimneyZ]} color={P.stoneShade} />
+          <Box size={[1.3, 0.18, 1.0]} pos={[chimneyX, 5.45, chimneyZ]} color={P.stone} />
+          <Box size={[0.6, 0.06, 0.4]} pos={[chimneyX, 5.55, chimneyZ]} color={P.warmLight} lit={2.2} />
+        </group>
+        <group ref={smokeGroupRef} position={[chimneyX, 0, chimneyZ]}>
           {Array.from({ length: SMOKE_N }, (_, i) => (
             <mesh
               key={i}
@@ -343,7 +352,7 @@ export function ChristmasHouse() {
           ))}
         </group>
 
-        {/* every wall: a permanent low curb, plus an upper part that drops into it while it faces the camera and the player is inside */}
+        {/* every wall: a permanent low curb, plus an upper part that drops into it while cut away and facing the camera */}
         {(
           [
             [0, 0, halfD, W, doorWidth],
@@ -396,7 +405,7 @@ export function ChristmasHouse() {
           </group>
         ))}
 
-        {/* gabled snowy roof (ridge along x); fades out while the player is inside */}
+        {/* gabled snowy roof (ridge along x); fades out while cut away */}
         <group ref={roofRef}>
           {[1, -1].map((s) => (
             <group key={s}>

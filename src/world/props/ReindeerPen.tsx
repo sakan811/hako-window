@@ -9,10 +9,10 @@ import type { V3 } from './parts'
 
 // Pen is 5x5 m, centred on LAYOUT.reindeerPen. Local frame: +z is the gate side.
 const HALF = 2.5
-const GATE = 1.1 // half-width of the gate: wide enough for the player (collision radius 0.4) to pass
+const GATE = 1.1 // half-width of the gate: wide enough for a walker (collision radius 0.4) to pass
 const RAIL_T = 0.07
 const FENCE_R = 0.3 // rail collider radius
-const FENCE_STEP = 0.8 // spacing, tight enough that the player (radius 0.4) cannot slip between two circles
+const FENCE_STEP = 0.8 // spacing, tight enough that a walker (radius 0.4) cannot slip between two circles
 
 type Seg = { a: [number, number]; b: [number, number] }
 const SEGMENTS: Seg[] = [

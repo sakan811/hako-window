@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { MathUtils, OrthographicCamera, PerspectiveCamera, Vector3 } from 'three'
-import { motion } from '../core/motion'
+import { MathUtils, OrthographicCamera } from 'three'
 import { useWorld } from '../core/store'
 import { LAYOUT } from '../core/layout'
+import { debug } from '../core/debug'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW } from '../scenery/displayCaseShared'
+import { npcPoses } from './npcPoses'
 
 /** Orbit distance from the focus (the old fixed (20, 20, 20) offset); pitch sets how it splits into height and radius. */
 const CAM_DIST = 20 * Math.sqrt(3)
@@ -13,126 +14,119 @@ const PITCH_DEFAULT = Math.atan2(20, 20 * Math.SQRT2)
 const PITCH_MIN = MathUtils.degToRad(15)
 const PITCH_MAX = MathUtils.degToRad(80)
 const PITCH_KEY_SPEED = 0.9 // rad/s while PageUp / PageDown is held
+const ZOOM_DEFAULT = 38
 /** Low enough to pull back and see the whole display case on its table. */
 const MIN_ZOOM = 6
-/** Centre of the display case: zooming out past CASE_ZOOM_SHOW eases the view from the player onto it. */
-const CASE_X = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
-const CASE_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
 /** Close-up at about figure height. */
 const MAX_ZOOM = 120
-/** Pan is in screen units; the panned focus is also clamped to the display case (LAYOUT.diorama). */
-const MAX_PAN = 120
+/** Centre of the display case: zooming out past CASE_ZOOM_SHOW eases the view onto it. */
+const CASE_X = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
+const CASE_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
 const ROTATE_KEY_SPEED = 1.6 // rad/s while Q / R is held
 const DRAG_ROTATE = 0.006 // rad per px of right-button drag (horizontal: orbit, vertical: tilt)
+/** Keyboard pan speed in screen pixels per second, so it feels the same at every zoom; Shift multiplies it. */
+const PAN_KEY_PX = 420
+const PAN_FAST = 2.5
+/** A press that moves less than this (px) is a click (select a person), not a drag. */
+const DRAG_PX = 6
+/** Wheel zoom stays anchored on the cursor for this long after the last wheel tick. */
+const WHEEL_ANCHOR_S = 0.6
 const SNAP = Math.PI / 4
-const POV_EYE_Y = 1.25
-const POV_DROP_Y = 4.2
-const POV_FOV_DEFAULT = 65
-const POV_FOV_MIN = 35
-const POV_FOV_MAX = 85
+const PAN_KEYS = new Set(['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'])
+/** Keys a focused HUD control (range, select) handles itself. */
+const CONTROL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Home', 'End', 'PageUp', 'PageDown'])
+const held = (k: Set<string>, a: string, b: string) => k.has(a) || k.has(b)
+
+type Ptr = { x: number; y: number; button: number; touch: boolean }
 
 /**
- * Follows the player with an isometric offset, or switches to a Google-Maps-style
- * first-person Street View PoV (toggled with V).
- * Mouse: wheel zooms, left-drag pans (or looks in PoV), right-drag rotates (sideways) and tilts (up/down).
- * Keys: Q / R rotate, PageUp / PageDown tilt, Home resets, V toggles Street View PoV.
+ * The free camera, the only point of view: an orthographic orbit around a focus point on the ground.
+ * Mouse: left-drag pans, right-drag orbits (sideways) and tilts (up/down), wheel zooms toward the cursor.
+ * Touch: one finger pans, two fingers pinch to zoom and twist to orbit.
+ * Keys: WASD / arrows pan (Shift faster), Q / R orbit, Z / X snap-orbit, PageUp / PageDown tilt, Home resets, Esc stops following.
+ * Clicking a person (Npcs) sets `watching`: the focus then eases after them until a pan, Esc or a click on empty ground.
+ * Writes the focus to `useWorld.getState().focus` every frame (mutated in place, no re-renders).
  */
 export function CameraRig() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
-  const size = useThree((s) => s.size)
-  const set = useThree((s) => s.set)
-  const pov = useWorld((s) => s.pov)
 
-  const isoCam = useRef<OrthographicCamera | null>(null)
-  const povCam = useRef<PerspectiveCamera | null>(null)
-  const focus = useRef(new Vector3())
-  const ready = useRef(false)
-  const zoomTarget = useRef(38)
+  const target = useRef<{ x: number; z: number }>({ x: LAYOUT.cameraStart.x, z: LAYOUT.cameraStart.z })
+  const zoomTarget = useRef(ZOOM_DEFAULT)
   const yawTarget = useRef(0)
   const yaw = useRef(0)
   const pitchTarget = useRef(PITCH_DEFAULT)
   const pitch = useRef(PITCH_DEFAULT)
-  const pan = useRef({ x: 0, z: 0 }) // screen-space pan, in world units (right, up)
-  const lastPlayer = useRef({ x: 0, z: 0 })
+  // wheel anchor: cursor offset from the canvas centre (px) and when it expires (performance.now ms)
+  const anchor = useRef({ sx: 0, sy: 0, until: 0 })
+  // screen-space pan accumulated by pointer events, applied (and cleared) on the next frame: right px, down px
+  const dragPan = useRef({ x: 0, y: 0 })
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
   keys.current ??= new Set<string>()
-
-  // Street View PoV state
-  const povYawTarget = useRef(Math.PI / 4)
-  const povYaw = useRef(Math.PI / 4)
-  const povPitchTarget = useRef(0.05)
-  const povPitch = useRef(0.05)
-  const povFovTarget = useRef(POV_FOV_DEFAULT)
-  const povDropY = useRef(POV_EYE_Y)
-
-  useEffect(() => {
-    if (camera instanceof OrthographicCamera && !isoCam.current) {
-      isoCam.current = camera
-    }
-  }, [camera])
-
-  useEffect(() => {
-    if (pov) {
-      const st = useWorld.getState()
-      povYawTarget.current = st.playerYaw
-      povYaw.current = st.playerYaw
-      povPitchTarget.current = 0.05
-      povPitch.current = 0.05
-      povFovTarget.current = POV_FOV_DEFAULT
-      povDropY.current = motion.reduced ? POV_EYE_Y : POV_DROP_Y
-      if (!povCam.current) {
-        povCam.current = new PerspectiveCamera(POV_FOV_DEFAULT, size.width / size.height, 0.08, 250)
-      }
-      povCam.current.fov = POV_FOV_DEFAULT
-      povCam.current.aspect = size.width / size.height
-      povCam.current.updateProjectionMatrix()
-      set({ camera: povCam.current })
-    } else if (isoCam.current && camera !== isoCam.current) {
-      set({ camera: isoCam.current })
-    }
-  }, [pov, set]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    if (povCam.current && size.width > 0 && size.height > 0) {
-      povCam.current.aspect = size.width / size.height
-      povCam.current.updateProjectionMatrix()
-    }
-  }, [size.width, size.height])
 
   useEffect(() => {
     if (camera instanceof OrthographicCamera) zoomTarget.current = camera.zoom
     const el = gl.domElement
-    let drag: { button: number; x: number; y: number } | null = null
+    const ptrs = new Map<number, Ptr>()
+    // travel of the current press, to tell a click from a drag
+    let travel = 0
+    // previous two-finger span and angle
+    let pinch: { d: number; a: number; mx: number; my: number } | null = null
+
+    const releaseFollow = () => {
+      const w = useWorld.getState()
+      if (w.watching) w.setWatching(null)
+    }
+    const twoFinger = () => {
+      const [a, b] = [...ptrs.values()]
+      if (!a || !b) return null
+      return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }
+    }
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      if (useWorld.getState().pov) {
-        povFovTarget.current = MathUtils.clamp(povFovTarget.current + e.deltaY * 0.04, POV_FOV_MIN, POV_FOV_MAX)
-      } else {
-        zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-e.deltaY * 0.0008), MIN_ZOOM, MAX_ZOOM)
-      }
+      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-e.deltaY * 0.0008), MIN_ZOOM, MAX_ZOOM)
+      const r = el.getBoundingClientRect()
+      anchor.current.sx = e.clientX - r.left - r.width / 2
+      anchor.current.sy = e.clientY - r.top - r.height / 2
+      anchor.current.until = performance.now() + WHEEL_ANCHOR_S * 1000
     }
     const onDown = (e: PointerEvent) => {
-      drag = { button: e.button, x: e.clientX, y: e.clientY }
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, touch: e.pointerType === 'touch' })
+      if (ptrs.size === 1) travel = 0
+      pinch = ptrs.size === 2 ? twoFinger() : null
       el.setPointerCapture(e.pointerId)
-      el.style.cursor = useWorld.getState().pov ? 'grabbing' : e.button === 0 ? 'grabbing' : 'ew-resize'
+      if (e.pointerType !== 'touch') el.style.cursor = e.button === 0 ? 'grabbing' : 'ew-resize'
     }
     const onMove = (e: PointerEvent) => {
-      if (!drag) return
-      const dx = e.clientX - drag.x
-      const dy = e.clientY - drag.y
-      drag.x = e.clientX
-      drag.y = e.clientY
-      if (useWorld.getState().pov) {
-        povYawTarget.current += dx * 0.005
-        povPitchTarget.current = MathUtils.clamp(povPitchTarget.current + dy * 0.004, -0.55, 0.75)
-      } else if (drag.button === 0) {
-        const cam = camera as OrthographicCamera
-        const perPx = 1 / cam.zoom
-        // dragging moves the world with the cursor; a screen-up pixel covers 1 / sin(pitch) of ground
-        pan.current.x = MathUtils.clamp(pan.current.x - dx * perPx, -MAX_PAN, MAX_PAN)
-        pan.current.z = MathUtils.clamp(pan.current.z + (dy * perPx) / Math.sin(pitch.current), -MAX_PAN, MAX_PAN)
+      const p = ptrs.get(e.pointerId)
+      if (!p) return
+      const dx = e.clientX - p.x
+      const dy = e.clientY - p.y
+      p.x = e.clientX
+      p.y = e.clientY
+      if (ptrs.size >= 2) {
+        // pinch zooms, twist orbits, the midpoint pans
+        const now = twoFinger()
+        if (now && pinch) {
+          if (pinch.d > 1 && now.d > 1) zoomTarget.current = MathUtils.clamp(zoomTarget.current * (now.d / pinch.d), MIN_ZOOM, MAX_ZOOM)
+          let da = now.a - pinch.a
+          if (da > Math.PI) da -= Math.PI * 2
+          if (da < -Math.PI) da += Math.PI * 2
+          yawTarget.current -= da
+          dragPan.current.x += now.mx - pinch.mx
+          dragPan.current.y += now.my - pinch.my
+          travel = DRAG_PX + 1
+        }
+        pinch = now
+        return
+      }
+      travel += Math.abs(dx) + Math.abs(dy)
+      if (p.button === 0 || p.touch) {
+        dragPan.current.x += dx
+        dragPan.current.y += dy
+        // a real drag (not the jitter of a click) lets go of the person being followed
+        if (travel > DRAG_PX) releaseFollow()
       } else {
         yawTarget.current += dx * DRAG_ROTATE
         // dragging down lifts the camera toward a top-down view
@@ -140,38 +134,31 @@ export function CameraRig() {
       }
     }
     const onUp = (e: PointerEvent) => {
-      drag = null
-      el.style.cursor = ''
+      ptrs.delete(e.pointerId)
+      pinch = ptrs.size === 2 ? twoFinger() : null
+      if (ptrs.size === 0) el.style.cursor = ''
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
     }
     const onContext = (e: Event) => e.preventDefault()
     const onKeyDown = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null
+      // a focused HUD control (volume slider, select) keeps the keys it uses itself
+      if (CONTROL_KEYS.has(e.code) && t?.closest?.('input, select, textarea')) return
+      if (PAN_KEYS.has(e.code) || e.code === 'PageUp' || e.code === 'PageDown') e.preventDefault()
       keys.current.add(e.code)
-      const w = useWorld.getState()
-      if (e.code === 'KeyV' && !e.repeat && !w.dialogue && !w.photo) {
-        w.setPov(!w.pov)
-        return
-      }
-      if (e.code === 'Escape' && !e.repeat && !w.dialogue && !w.photo && w.pov) {
-        w.setPov(false)
-        return
-      }
-      if (w.pov) {
-        if (e.code === 'Home') {
-          povPitchTarget.current = 0.05
-          povFovTarget.current = POV_FOV_DEFAULT
-        }
-        if (e.code === 'KeyZ' && !e.repeat) povYawTarget.current = Math.round(povYawTarget.current / SNAP) * SNAP - SNAP * 2
-        if (e.code === 'KeyX' && !e.repeat) povYawTarget.current = Math.round(povYawTarget.current / SNAP) * SNAP + SNAP * 2
-        return
-      }
+      if (PAN_KEYS.has(e.code)) releaseFollow()
+      if (e.repeat) return
+      if (e.code === 'Escape') releaseFollow()
       if (e.code === 'Home') {
+        releaseFollow()
         yawTarget.current = Math.round(yaw.current / (Math.PI * 2)) * Math.PI * 2
         pitchTarget.current = PITCH_DEFAULT
-        pan.current = { x: 0, z: 0 }
+        zoomTarget.current = ZOOM_DEFAULT
+        target.current.x = LAYOUT.cameraStart.x
+        target.current.z = LAYOUT.cameraStart.z
       }
-      if (e.code === 'KeyZ' && !e.repeat) yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP - SNAP * 2
-      if (e.code === 'KeyX' && !e.repeat) yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + SNAP * 2
+      if (e.code === 'KeyZ') yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP - SNAP * 2
+      if (e.code === 'KeyX') yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + SNAP * 2
     }
     const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code)
     const onBlur = () => keys.current.clear()
@@ -201,103 +188,120 @@ export function CameraRig() {
 
   useFrame((state, delta) => {
     const cam = state.camera
+    if (!(cam instanceof OrthographicCamera)) return
     const dt = Math.min(delta, 0.05)
     const world = useWorld.getState()
-    const { player } = world
+    const k = keys.current
+    const tg = target.current
+    debug.frames++
 
-    if (world.pov && cam instanceof PerspectiveCamera) {
-      if (keys.current.has('KeyQ')) povYawTarget.current += ROTATE_KEY_SPEED * dt
-      if (keys.current.has('KeyR')) povYawTarget.current -= ROTATE_KEY_SPEED * dt
-      const k = 1 - Math.exp(-12 * dt)
-      povYaw.current += (povYawTarget.current - povYaw.current) * k
-      povPitch.current += (povPitchTarget.current - povPitch.current) * k
-      povDropY.current += (POV_EYE_Y - povDropY.current) * (1 - Math.exp(-8 * dt))
-      if (Math.abs(world.camYaw - povYaw.current) > 1e-4) world.setCamYaw(povYaw.current)
-
-      const cp = Math.cos(povPitch.current)
-      cam.position.set(player.x, povDropY.current, player.z)
-      cam.lookAt(
-        player.x + Math.sin(povYaw.current) * cp,
-        povDropY.current + Math.sin(povPitch.current),
-        player.z + Math.cos(povYaw.current) * cp,
-      )
-      const talkFov = world.dialogue && !motion.reduced ? -8 : 0
-      const targetFov = MathUtils.clamp(povFovTarget.current + talkFov, POV_FOV_MIN - 5, POV_FOV_MAX)
-      if (Math.abs(targetFov - cam.fov) > 0.05) {
-        cam.fov += (targetFov - cam.fov) * (1 - Math.exp(-8 * dt))
+    // a scripted look (dev hook) snaps the camera without easing
+    const look = debug.look
+    if (look) {
+      debug.look = null
+      tg.x = look.x
+      tg.z = look.z
+      if (look.zoom !== undefined) {
+        zoomTarget.current = MathUtils.clamp(look.zoom, MIN_ZOOM, MAX_ZOOM)
+        cam.zoom = zoomTarget.current
         cam.updateProjectionMatrix()
       }
-      return
+      if (look.yaw !== undefined) yaw.current = yawTarget.current = look.yaw
+      if (look.pitch !== undefined) pitch.current = pitchTarget.current = MathUtils.clamp(look.pitch, PITCH_MIN, PITCH_MAX)
+      anchor.current.until = 0
     }
-
-    if (!(cam instanceof OrthographicCamera)) return
 
     // rotation: Q / R held, then ease toward target
-    if (keys.current.has('KeyQ')) yawTarget.current -= ROTATE_KEY_SPEED * dt
-    if (keys.current.has('KeyR')) yawTarget.current += ROTATE_KEY_SPEED * dt
+    if (k.has('KeyQ')) yawTarget.current -= ROTATE_KEY_SPEED * dt
+    if (k.has('KeyR')) yawTarget.current += ROTATE_KEY_SPEED * dt
     yaw.current += (yawTarget.current - yaw.current) * (1 - Math.exp(-10 * dt))
     // tilt: PageUp / PageDown held, then ease toward target
-    if (keys.current.has('PageUp')) pitchTarget.current = Math.min(PITCH_MAX, pitchTarget.current + PITCH_KEY_SPEED * dt)
-    if (keys.current.has('PageDown')) pitchTarget.current = Math.max(PITCH_MIN, pitchTarget.current - PITCH_KEY_SPEED * dt)
+    if (k.has('PageUp')) pitchTarget.current = Math.min(PITCH_MAX, pitchTarget.current + PITCH_KEY_SPEED * dt)
+    if (k.has('PageDown')) pitchTarget.current = Math.max(PITCH_MIN, pitchTarget.current - PITCH_KEY_SPEED * dt)
     pitch.current += (pitchTarget.current - pitch.current) * (1 - Math.exp(-10 * dt))
     if (Math.abs(world.camYaw - yaw.current) > 1e-4) world.setCamYaw(yaw.current)
-
-    // zoomed far out, frame the whole display case instead of the player
-    const frame = MathUtils.smoothstep(CASE_ZOOM_SHOW - cam.zoom, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
-    const tx = player.x + (CASE_X - player.x) * frame
-    const tz = player.z + (CASE_Z - player.z) * frame
-    if (!ready.current) {
-      focus.current.set(tx, 0, tz)
-      lastPlayer.current.x = player.x
-      lastPlayer.current.z = player.z
-      ready.current = true
-    } else {
-      const k = 1 - Math.exp(-6 * dt)
-      focus.current.x += (tx - focus.current.x) * k
-      focus.current.z += (tz - focus.current.z) * k
-    }
-
-    // walking pulls a panned view back to the player
-    if (player.x !== lastPlayer.current.x || player.z !== lastPlayer.current.z) {
-      lastPlayer.current.x = player.x
-      lastPlayer.current.z = player.z
-      const back = Math.exp(-3 * dt)
-      pan.current.x *= back
-      pan.current.z *= back
-    }
 
     const c = Math.cos(yaw.current)
     const s = Math.sin(yaw.current)
     const S = Math.SQRT1_2
-    // rotate base screen axes right=(S,-S) and up=(-S,-S) by yaw (same rotation as the offset / Player)
+    // ground directions of screen-right and screen-up: base right=(S,-S) and up=(-S,-S) rotated by yaw
     const rx = S * c - S * s
     const rz = -S * s - S * c
     const ux = -S * c - S * s
     const uz = S * s - S * c
+    // a screen-up pixel covers 1 / sin(pitch) of ground
+    const upScale = 1 / Math.max(0.2, Math.sin(pitch.current))
+
+    // zoom eases from wherever it is; the wheel keeps the point under the cursor in place
+    const zoom0 = cam.zoom
+    const zoom1 = zoom0 + (zoomTarget.current - zoom0) * (1 - Math.exp(-8 * dt))
+    const frame = MathUtils.smoothstep(CASE_ZOOM_SHOW - zoom1, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
+    if (Math.abs(zoom1 - zoom0) > 1e-4) {
+      const a = anchor.current
+      if (!world.watching && frame === 0 && performance.now() < a.until) {
+        const g = 1 / zoom0 - 1 / zoom1
+        tg.x += a.sx * g * rx - a.sy * g * upScale * ux
+        tg.z += a.sx * g * rz - a.sy * g * upScale * uz
+      }
+      cam.zoom = zoom1
+      cam.updateProjectionMatrix()
+    }
+
+    // pointer drags: the world moves with the cursor
+    const dp = dragPan.current
+    if (dp.x !== 0 || dp.y !== 0) {
+      const px = 1 / cam.zoom
+      tg.x += -dp.x * px * rx + dp.y * px * upScale * ux
+      tg.z += -dp.x * px * rz + dp.y * px * upScale * uz
+      dp.x = 0
+      dp.y = 0
+    }
+
+    // keyboard pan: camera-relative, constant on screen at any zoom
+    let f = 0
+    let r = 0
+    if (held(k, 'KeyW', 'ArrowUp')) f += 1
+    if (held(k, 'KeyS', 'ArrowDown')) f -= 1
+    if (held(k, 'KeyD', 'ArrowRight')) r += 1
+    if (held(k, 'KeyA', 'ArrowLeft')) r -= 1
+    if (f !== 0 || r !== 0) {
+      const n = Math.hypot(f, r)
+      const speed = (PAN_KEY_PX / cam.zoom) * (held(k, 'ShiftLeft', 'ShiftRight') ? PAN_FAST : 1) * dt
+      tg.x += ((r * rx + f * upScale * ux) / n) * speed
+      tg.z += ((r * rz + f * upScale * uz) / n) * speed
+    }
+
+    // following a person: ease after them (they walk slower than the ease, so it never overshoots)
+    if (world.watching) {
+      const pose = npcPoses.get(world.watching)
+      if (pose) {
+        const kf = 1 - Math.exp(-4 * dt)
+        tg.x += (pose.x - tg.x) * kf
+        tg.z += (pose.z - tg.z) * kf
+      }
+    }
+
     const { minX, maxX, minZ, maxZ } = LAYOUT.diorama
-    const fx = MathUtils.clamp(focus.current.x + pan.current.x * rx + pan.current.z * ux, minX, maxX)
-    const fz = MathUtils.clamp(focus.current.z + pan.current.x * rz + pan.current.z * uz, minZ, maxZ)
-    // write a clamped focus back into the pan (r and u are orthonormal), so dragging back responds at once
-    const px = fx - focus.current.x
-    const pz = fz - focus.current.z
-    pan.current.x = px * rx + pz * rz
-    pan.current.z = px * ux + pz * uz
+    tg.x = MathUtils.clamp(tg.x, minX, maxX)
+    tg.z = MathUtils.clamp(tg.z, minZ, maxZ)
+
+    // zoomed far out, frame the whole display case instead of the focus
+    const fx = tg.x + (CASE_X - tg.x) * frame
+    const fz = tg.z + (CASE_Z - tg.z) * frame
+    world.focus.x = fx
+    world.focus.z = fz
 
     // orbit around the focus: the (+1, +1) direction rotated by yaw, split into radius and height by pitch
     const hr = CAM_DIST * Math.cos(pitch.current) * S
-    const ox = hr * (c + s)
-    const oz = hr * (c - s)
-    cam.position.set(fx + ox, CAM_DIST * Math.sin(pitch.current), fz + oz)
+    cam.position.set(fx + hr * (c + s), CAM_DIST * Math.sin(pitch.current), fz + hr * (c - s))
     cam.lookAt(fx, 0, fz)
 
-    // a gentle push-in while talking; the zoom always eases from wherever it is, so it can be interrupted at any time
-    const talkZoom = world.dialogue && !motion.reduced ? 1.15 : 1
-    const zk = 1 - Math.exp(-8 * dt)
-    const nextZoom = cam.zoom + (MathUtils.clamp(zoomTarget.current * talkZoom, MIN_ZOOM, MAX_ZOOM * 1.15) - cam.zoom) * zk
-    if (Math.abs(nextZoom - cam.zoom) > 1e-4) {
-      cam.zoom = nextZoom
-      cam.updateProjectionMatrix()
-    }
+    const dc = debug.camera
+    dc.x = fx
+    dc.z = fz
+    dc.zoom = cam.zoom
+    dc.yaw = yaw.current
+    dc.pitch = pitch.current
   })
 
   return null

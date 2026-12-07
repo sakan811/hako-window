@@ -3,7 +3,7 @@ import { useWorld } from './store'
 
 /**
  * Register a static circle collider on the ground plane (world coords).
- * Use inside any prop the player should not walk through.
+ * Use inside any prop people should not walk through.
  */
 export function useCollider(x: number, z: number, r: number) {
   const id = useId()

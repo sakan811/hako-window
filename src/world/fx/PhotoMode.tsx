@@ -3,7 +3,10 @@ import { P } from '../core/palette'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useWorld } from '../core/store'
 
-/** In photo mode, Enter/Space saves the canvas as a PNG. The hint card is a plain DOM node on body (outside .hud). */
+/**
+ * P toggles photo mode (HUD hidden, NPCs frozen, the camera stays free); Esc also leaves it. In photo mode,
+ * Enter/Space saves the canvas as a PNG. The hint card is a plain DOM node on body (outside .hud).
+ */
 export function PhotoMode() {
   const gl = useThree((s) => s.gl)
   const want = useRef(false)
@@ -11,7 +14,7 @@ export function PhotoMode() {
   useEffect(() => {
     const card = document.createElement('div')
     card.className = 'hud-card'
-    card.textContent = 'Enter: save photo · P / Esc: back'
+    card.textContent = 'Enter: save photo · drag / WASD to frame · P / Esc: back'
     Object.assign(card.style, {
       position: 'fixed',
       left: '50%',
@@ -38,8 +41,17 @@ export function PhotoMode() {
       }
     })
     const onKey = (e: KeyboardEvent) => {
-      if (!useWorld.getState().photo || e.repeat) return
-      if (e.code === 'Enter' || e.code === 'Space') {
+      if (e.repeat) return
+      const w = useWorld.getState()
+      const t = e.target as HTMLElement | null
+      if (t?.closest?.('input, select, textarea')) return
+      if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        w.setPhoto(!w.photo)
+        return
+      }
+      if (!w.photo) return
+      if (e.code === 'Escape') w.setPhoto(false)
+      else if (e.code === 'Enter' || e.code === 'Space') {
         e.preventDefault()
         want.current = true
       }

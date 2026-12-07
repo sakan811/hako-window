@@ -1,2 +1,4 @@
 html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #2c3b36; }
 body { font-family: 'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif; }
+/* the camera handles every touch gesture itself (pan, pinch, twist) */
+canvas { touch-action: none; }

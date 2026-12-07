@@ -34,7 +34,7 @@ interface SettingsState extends Persisted {
   setResolution: (r: Resolution) => void
 }
 
-/** Player settings, kept in localStorage. Read in components with a selector; elsewhere with getState(). */
+/** Visitor settings, kept in localStorage. Read in components with a selector; elsewhere with getState(). */
 export const useSettings = create<SettingsState>((set, get) => {
   const save = () => {
     try {
