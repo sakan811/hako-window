@@ -21,6 +21,8 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
 - The hallway axis landmarks (big tree, statue, light tree) are solid on purpose.
 - Opposing rows of stalls are exempt from the facing rule.
 - Overlapping colliders inside one prop are intentional chains; only overlaps **between** props, or on the hallway axis/kerb gaps, are defects.
+- NPCs with hobbies claim activities in `occupied`, and the player's prompt skips claimed ones. The interact tests reserve free activities with a `playtest-hold`, release one per test, and for one an NPC still holds (headless NPCs walk ~20x slow) check that the prompt stays hidden. "in use by X: prompt hidden" is a pass, not a skip.
+- `npc:` tests also fail when a nearby activity wins the E key from every approach (`__hako.interactableWins()`): keep activity spots well clear of idle NPCs.
 
 ## Extending
 `window.__hako` (src/world/core/debug.ts, dev only) exposes `store`, `layout`, `npcs`, `findPath`, `resolveMovement`, `teleport(x, z)` and `debug.frames`. Add what a new test needs there, never to production code paths.

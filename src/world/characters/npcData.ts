@@ -497,7 +497,8 @@ export const NPCS: readonly NpcDef[] = [
       'Eat it here or take a bag? The steamed buns are warm either way.',
     ],
     outfit: { coat: P.teal, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie' },
-    route: { kind: 'idle', x: 32.0, z: 32.4, rotY: Math.PI / 4 },
+    // on open floor across from the counter, well clear of the oden spot so E reaches him from every side
+    route: { kind: 'idle', x: 34.2, z: 32.5, rotY: Math.PI / 4 },
   },
   {
     id: 'izakaya-master',

@@ -4,7 +4,7 @@ import { findPath } from './nav'
 import { resolveMovement, useWorld } from './store'
 import { NPCS } from '../characters/npcData'
 import { npcPoses } from '../characters/npcPoses'
-import { ACTIVITIES, occupied } from '../interact/activities'
+import { ACTIVITIES, interactableWins, occupied } from '../interact/activities'
 
 /**
  * Dev-only playtest hook (`window.__hako`), used by `.claude/skills/playtest/playtest.mjs`.
@@ -32,6 +32,7 @@ if (import.meta.env.DEV) {
       npcs: NPCS,
       npcPoses,
       occupied,
+      interactableWins: () => interactableWins(useWorld.getState()),
       activities: ACTIVITIES,
       teleport: (x: number, z: number) => {
         debug.teleport = { x, z }

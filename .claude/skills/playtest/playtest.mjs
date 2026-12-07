@@ -164,6 +164,19 @@ try {
 
     // interactables: walk up, press E, expect a response and a clean stand-up for benches
     const its = await page.evaluate(() => Object.values(window.__hako.store.getState().interactables).map((i) => ({ id: i.id, x: i.x, z: i.z, r: i.r, prompt: i.prompt })))
+    // NPCs with hobbies claim activities in `occupied`, and the player's prompt skips claimed ones. Reserve every
+    // free activity with a hold so no NPC starts a new outing, then wait (player parked away, since NPCs pause
+    // walking near the player) for the outings already under way to finish. Each test releases its own hold.
+    const park = await page.evaluate(() => window.__hako.layout.playerSpawn)
+    await go(park.x, park.z)
+    const busy = async () => page.evaluate(() => {
+      const { occupied, activities } = window.__hako
+      for (const a of activities) if (!occupied.has(a.id)) occupied.set(a.id, 'playtest-hold')
+      return [...occupied.values()].filter((o) => o !== 'playtest-hold' && o !== 'player')
+    })
+    let npcBusy = await busy()
+    for (let i = 0; i < 30 && npcBusy.length; i++) { await page.waitForTimeout(1000); npcBusy = await busy() }
+    if (npcBusy.length) console.log(`  note: still in use by NPCs after 30 s: ${npcBusy.join(', ')}`)
     for (const it of its) {
       await test(`interact: ${it.id}`, async () => {
         const spot = await page.evaluate(([ix, iz, ir]) => {
@@ -176,8 +189,18 @@ try {
           return null
         }, [it.x, it.z, it.r])
         expect(spot, 'no free standing spot inside its interact range')
+        // release this activity's test hold (see below) so the prompt can show it
+        const by = await page.evaluate((id) => { const { occupied } = window.__hako; const o = occupied.get(id); if (o === 'playtest-hold') { occupied.delete(id); return null } return o ?? null }, it.id)
         await go(spot.x, spot.z)
         let s = await st()
+        // re-read after the move: the NPC may have finished meanwhile (then it is free and must prompt)
+        const still = by && (await page.evaluate((id) => window.__hako.occupied.get(id) ?? null, it.id))
+        if (still) {
+          // headless NPCs walk ~20x slow (dt is capped per frame at 1-2 fps), so an outing under way may not finish
+          // during the run: check the other half of the contract instead, that the prompt stays hidden while in use
+          expect(s.nearbyInteract !== it.id, `prompt shows while ${still} is using it`)
+          return `in use by ${still}: prompt hidden as it should be`
+        }
         expect(s.nearbyInteract, `no prompt near its own position: spot ${spot.x.toFixed(1)},${spot.z.toFixed(1)} player ${s.player.x.toFixed(1)},${s.player.z.toFixed(1)} it ${it.x},${it.z} r${it.r} seat=${s.seat} dlg=${!!s.dialogue}`)
         const wasNearest = s.nearbyInteract === it.id
         await key('KeyE'); await waitFrames(5)
@@ -193,6 +216,8 @@ try {
       })
     }
 
+    await page.evaluate(() => { const { occupied } = window.__hako; for (const [id, o] of occupied) if (o === 'playtest-hold') occupied.delete(id) })
+
     // idle NPCs: stand beside them, talk, read all lines, answer any question, dialogue closes
     const idleNpcs = await page.evaluate(() => window.__hako.npcs.filter((n) => n.route.kind === 'idle').map((n) => ({ id: n.id, name: n.name, x: n.route.x, z: n.route.z })))
     for (const n of idleNpcs) {
@@ -201,9 +226,12 @@ try {
         for (const [dx, dz] of [[0.9, 0.9], [-0.9, 0.9], [0.9, -0.9], [-0.9, -0.9], [1.3, 0], [0, 1.3]]) {
           await go(n.x + dx, n.z + dz, 5)
           s = await st()
-          if (s.nearbyNpc === n.id) break
+          s.wins = await page.evaluate(() => window.__hako.interactableWins())
+          if (s.nearbyNpc === n.id && !s.wins) break
         }
         expect(s.nearbyNpc === n.id, `prompt shows ${s.nearbyNpc ?? 'nothing'} instead of ${n.id}`)
+        // E goes to the nearer of NPC and interactable: an activity spot next to an NPC must not swallow every approach
+        expect(!s.wins, `E goes to ${s.nearbyInteract} instead of ${n.id} from every approach`)
         await key('KeyE'); await page.waitForTimeout(400)
         s = await st(); expect(s.dialogue && s.dialogue.speaker === n.name, `dialogue speaker ${s.dialogue?.speaker}`)
         for (let i = 0; i < 30 && s.dialogue; i++) {
