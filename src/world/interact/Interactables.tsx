@@ -60,7 +60,8 @@ function Effects() {
     }
   }, [])
   const mats = useMemo(() => {
-    const ring = glow(P.waterLight, 1.6)
+    // glow() is cached and shared: clone before changing side.
+    const ring = glow(P.waterLight, 1.6).clone()
     ring.side = THREE.DoubleSide
     return {
       heart: glow(P.red, 2.5),

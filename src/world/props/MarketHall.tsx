@@ -80,7 +80,7 @@ export function MarketHall() {
         <HallColumn key={x} x={x} z={-2.8} solid={Math.abs(x) > 1.5} />
       ))}
       {COLUMN_XS.map((x) => (
-        <HallColumn key={`b${x}`} x={x} z={2.6} />
+        <HallColumn key={`b${x}`} x={x} z={2.6} solid={false} />
       ))}
 
       {/* hanging lantern globes */}

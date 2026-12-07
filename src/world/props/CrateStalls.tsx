@@ -41,7 +41,7 @@ function CrateStall({ x, z, rotY }: { x: number; z: number; rotY: number }) {
       <Dots points={GREENS} material={pencil(P.teaGreen)} radius={0.075} />
       {/* back shelf */}
       <Box size={[1.8, 0.7, 0.08]} pos={[0, 1.2, -0.42]} color={P.woodDark} />
-      <Box size={[0.5, 0.18, 0.4]} pos={[-0.6, 1.2, -0.15]} color={P.wood} />
+      <Box size={[0.5, 0.44, 0.3]} pos={[-0.6, 1.075, -0.2]} color={P.wood} />
       {/* awning */}
       {[-0.9, 0.9].map((px) => (
         <Cyl key={px} r={0.03} h={1.3} pos={[px, 1.5, 0.4]} color={P.clay} seg={8} />

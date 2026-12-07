@@ -22,6 +22,7 @@ export function Konbini() {
     { at: localToWorld(x, z, rotY, -2.6, A), r: 0.55 },
     { at: localToWorld(x, z, rotY, 2.6, A - 0.1), r: 0.35 },
     { at: localToWorld(x, z, rotY, 3.5, A + 0.2), r: 0.65 },
+    { at: localToWorld(x, z, rotY, 4.3, A + 0.2), r: 0.4 },
   ]
   const roof = (
     <>

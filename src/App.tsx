@@ -50,7 +50,7 @@ export default function App() {
   return (
     <>
       <Canvas
-        shadows
+        shadows="percentage"
         frameloop={hidden ? 'never' : 'always'}
         dpr={dpr}
         orthographic

@@ -111,7 +111,7 @@ export function IlluminationTunnel() {
       <primitive object={posts} />
       <primitive object={caps} />
 
-      <mesh geometry={floorStrip} material={glow(P.warmLight, 0.6)} position={[x0 + length / 2, 0.03, z]} />
+      <mesh geometry={floorStrip} material={glow(P.warmLight, 0.6)} position={[x0 + length / 2, 0.05, z]} />
 
       {/* taller entrance arches with a warm gold star on each crown, facing along the tunnel */}
       {[x0, x1].map((ax) => (
