@@ -2,7 +2,7 @@
 // Screenshot the running world with Playwright (headless, no GPU: ANGLE over EGL).
 //
 //   node .claude/skills/screenshot/shot.mjs [--out file.png] [--url URL] [--wait ms]
-//        [--keys "KeyW:1500,KeyD:800,KeyE"] [--size 1280x800]
+//        [--keys "KeyW:1500,KeyD:800,KeyE"] [--size 1280x800] [--wheel 2400]
 //
 // --keys: comma-separated steps run after the scene loads. "Code:ms" holds a key for ms
 //         (walking), a bare "Code" taps it (KeyE talks / advances dialogue).
@@ -75,6 +75,14 @@ try {
       await page.keyboard.press(key)
     }
     await page.waitForTimeout(1500)
+  }
+
+  // --wheel: scroll over the canvas (positive zooms out), then wait for the eased zoom to settle
+  if (args.wheel) {
+    const total = Number(args.wheel)
+    await page.mouse.move(w / 2, h / 2)
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, total / 10)
+    await page.waitForTimeout(Number(args.settle ?? 15000))
   }
 
   await page.screenshot({ path: out, timeout: 180000 })

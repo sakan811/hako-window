@@ -5,7 +5,7 @@ import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { Collide } from '../props/parts'
 import { useFlicker } from './flicker'
-import { coneRadiusAt, faceted, instanced, rng, spiral, xf } from './util'
+import { bermY, coneRadiusAt, faceted, instanced, rng, spiral, xf } from './util'
 import type { Tier } from './util'
 import { useWindUniforms, withWindSway } from './windSway'
 
@@ -229,6 +229,33 @@ function BackdropPines() {
     }
     // south: 30 pines from -43 to +43 inclusive (spacing 86/29 ≈ 2.97 m), so both ends match
     for (let i = 0; i <= 29; i++) add(-43 + (i * 86) / 29 + (r() - 0.5) * 0.8, 42.3 + r() * 0.5)
+    // the rest of the display case's base board: clumps of pines on the east/west margins and across the far bank
+    const D = LAYOUT.diorama
+    const placed: Array<[number, number]> = []
+    const keepOut = [
+      { x: LAYOUT.domedHall.x, z: LAYOUT.domedHall.z, hx: 5, hz: LAYOUT.domedHall.length / 2 + 1.5 },
+      { x: LAYOUT.pagoda.x, z: LAYOUT.pagoda.z, hx: 5, hz: 5 },
+      { x: LAYOUT.tokyoTower.x, z: LAYOUT.tokyoTower.z, hx: 8.5, hz: 8.5 },
+    ]
+    const clump = (x0: number, x1: number, z0: number, z1: number, want: number) => {
+      let n = 0
+      for (let i = 0; i < want * 40 && n < want; i++) {
+        // clustered: pick a spot, then bias it toward the noise field's dense patches
+        const x = x0 + r() * (x1 - x0)
+        const z = z0 + r() * (z1 - z0)
+        if (Math.sin(x * 0.23 + z * 0.17) + Math.sin(z * 0.31 - x * 0.11) < -0.2 + r() * 0.6) continue
+        if (keepOut.some((k) => Math.abs(x - k.x) < k.hx && Math.abs(z - k.z) < k.hz)) continue
+        if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 2.1)) continue
+        placed.push([x, z])
+        const s = 0.55 + r() * 0.5
+        ;(r() < 0.5 ? darkMs : lightMs).push(xf(x, bermY(x, z) - 0.15, z, { s, ry: r() * Math.PI })) // sunk a little so slopes never show a gap
+        n++
+      }
+    }
+    clump(44.5, D.maxX - 1.5, -10.5, D.maxZ - 1.5, 38) // east margin
+    clump(D.minX + 1.5, -43.5, -10.5, D.maxZ - 1.5, 30) // west margin
+    clump(-43, 44, 44.5, D.maxZ - 1.2, 10) // south strip
+    clump(D.minX + 1.5, D.maxX - 1.5, D.minZ + 1.5, -22.5, 70) // far bank
     const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
     const darkMat = withWindSway(pencil(P.pine, { kind: 'foliage' }), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
     const lightMat = withWindSway(pencil(P.pineLight, { kind: 'foliage' }), { heightScale: 3.6, freq: 1.7, amp: 1.1 })

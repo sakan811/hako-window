@@ -60,6 +60,9 @@ src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (B
                             tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette)
 src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, dialogue blips, a sparse generative music box that ducks during dialogue); started on first key/click, M mutes
 src/world/fx/               also Footprints (fading prints in the snow), AmbientAudio (starts audio, mixes by position)
+src/world/scenery/DisplayCase.tsx  the map is a museum diorama: wooden plinth with a brass label, glass vitrine, table and gallery floor (bounds in
+                            LAYOUT.diorama). Its backdrop writes stencil 1; Sky materials use insideCase() (displayCaseShared.ts) so the night sky only shows
+                            through the glass. Camera-side panes fade in below zoom CASE_ZOOM_SHOW, where CameraRig also eases the view onto the case centre
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial; flakes swirl away from the player)
 src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area the player stands in
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by click-to-move and NPC routes
@@ -84,7 +87,7 @@ src/ui/Hud.tsx              DOM overlay: title, controls hint, "Press E" prompt,
 
 ## Conventions
 - **Coordinates:** XZ ground plane with Y up, 1 unit ≈ 1 m. The camera looks from (+x, +y, +z), so -Z is far (top of screen) and +Z is near. Screen-up movement is world (-1, 0, -1).
-- **Map:** river and bridge at z ≈ -16 (not walkable; `WORLD` clamps z ≥ -11), `WORLD` is x ±40, z -11..41. Three strips side by side:
+- **Map:** river and bridge at z ≈ -16 (not walkable; `WORLD` clamps z ≥ -11), `WORLD` is x ±40, z -11..41. Everything drawn, backdrops included, must stay inside the display case (`LAYOUT.diorama`: x ±56, z -42..47, glass top y 30); the river, bridge, grass and far bank run edge to edge of it. Three strips side by side:
   - **Centre = hallway** (|x| < 5, z -10.5..33): a straight promenade lined by low hedge kerbs (`scenery/Hallway.tsx`) with openings onto side lanes (`LAYOUT.hallway.gaps`), two lamp rows and festoons strung across. Big tree (0, -3), statue (0, 7) and light tree (0, 18) stand on its axis; the glass market hall closes the south end (0, 36.5). Keep the axis walkable and the kerb gaps clear.
   - **West = London winter market**: Elizabeth Tower, pub, red double-decker café, black cabs, phone and pillar boxes (north); London-Eye-style wheel and carousel; ice rink + igloo; Winter Wonderland chalet street with a festive arch and bunting (south). The Greenwich dome backdrop sits beyond the west edge and Tower Bridge spans the river.
   - **East = Tokyo winter market**: Kaminarimon gate leading down the Nakamise lane (yatai under paper lanterns) to a south-facing shrine; cocoa/amazake hut, koi pond, star flyer; an illumination tunnel; an izakaya alley with a torii; vending machines and a konbini in the south-east. A pagoda and Tokyo Tower stand across the river (north-east).

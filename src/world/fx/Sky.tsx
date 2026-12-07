@@ -4,9 +4,11 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { motion } from '../core/motion'
 import { PARTICLE_SHARE, quality } from '../core/quality'
+import { insideCase } from '../scenery/displayCaseShared'
 
 // Everything here lives in camera space at the far plane, so it only shows where the
 // background is bare (above the river and backdrops) and is occluded by the whole map.
+// Every material is insideCase(): the sky only draws through the glass of the display case, not in the gallery round it.
 const DEPTH = -250
 const N_STARS = 260
 
@@ -106,39 +108,49 @@ export function Sky() {
   const auroraRef = useRef<THREE.ShaderMaterial>(null)
   const starMat = useMemo(
     () =>
-      new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uPx: { value: dpr }, uCalm: { value: 1 } },
-        vertexShader: starVert,
-        fragmentShader: starFrag,
-        transparent: true,
-        depthWrite: false,
-        fog: false,
-        toneMapped: false,
-      }),
+      insideCase(
+        new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0 }, uPx: { value: dpr }, uCalm: { value: 1 } },
+          vertexShader: starVert,
+          fragmentShader: starFrag,
+          transparent: true,
+          depthWrite: false,
+          fog: false,
+          toneMapped: false,
+        }),
+      ),
     [dpr],
   )
   const auroraMat = useMemo(
     () =>
-      new THREE.ShaderMaterial({
-        uniforms: { uTime: { value: 0 }, uAmp: { value: 0.13 } },
-        vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-        fragmentShader: auroraFrag,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide,
-        fog: false,
-        toneMapped: false,
-      }),
+      insideCase(
+        new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0 }, uAmp: { value: 0.13 } },
+          vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+          fragmentShader: auroraFrag,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          side: THREE.DoubleSide,
+          fog: false,
+          toneMapped: false,
+        }),
+      ),
     [],
   )
   const tex = useMemo(() => haloTex(), [])
   const haloMat = useMemo(
-    () => new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(P.coolLight).multiplyScalar(0.9), transparent: true, opacity: 0.35, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending }),
+    () =>
+      insideCase(
+        new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(P.coolLight).multiplyScalar(0.9), transparent: true, opacity: 0.35, depthWrite: false, fog: false, toneMapped: false, blending: THREE.AdditiveBlending }),
+      ),
     [tex],
   )
-  const moonMat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(P.cream).multiplyScalar(1.3), fog: false, toneMapped: false }), [])
-  const shootMat = useMemo(() => new THREE.MeshBasicMaterial({ color: new THREE.Color(P.goldLight).multiplyScalar(1.8), transparent: true, depthWrite: false, fog: false, toneMapped: false }), [])
+  const moonMat = useMemo(() => insideCase(new THREE.MeshBasicMaterial({ color: new THREE.Color(P.cream).multiplyScalar(1.3), fog: false, toneMapped: false })), [])
+  const shootMat = useMemo(
+    () => insideCase(new THREE.MeshBasicMaterial({ color: new THREE.Color(P.goldLight).multiplyScalar(1.8), transparent: true, depthWrite: false, fog: false, toneMapped: false })),
+    [],
+  )
   useEffect(
     () => () => {
       starGeo.dispose()

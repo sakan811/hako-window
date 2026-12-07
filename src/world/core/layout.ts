@@ -45,8 +45,26 @@ const riversideFestoons = riversideLamps
   .slice(1)
   .map((l, i) => [{ x: riversideLamps[i]?.x ?? l.x, z: l.z }, { x: l.x, z: l.z }] as const)
 
+/**
+ * The model base and glass vitrine the whole map stands in (a museum diorama on a table).
+ * Everything drawn, backdrops included, stays inside minX..maxX / minZ..maxZ; the river, bridge, grass and far bank span it edge to edge.
+ */
+const diorama = {
+  minX: -56,
+  maxX: 56,
+  minZ: -42,
+  maxZ: 47,
+  /** raised wooden rim round the base board; hides the cut edges of the terrain and the river */
+  rimH: 0.7,
+  /** top of the glass case (Tokyo Tower reaches ~24 m) */
+  glassTop: 30,
+  /** the plinth runs from the rim down to this y, where it sits on the table */
+  tableY: -4.5,
+} as const
+
 export const LAYOUT = {
-  river: { z: -16.5, width: 8, length: 120 },
+  diorama,
+  river: { z: -16.5, width: 8, length: diorama.maxX - diorama.minX },
   embankmentZ: -12,
   bridge: { z: -16.5, towerXs: [-8, 8] as const },
 

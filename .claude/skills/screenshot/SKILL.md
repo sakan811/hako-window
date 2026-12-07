@@ -17,6 +17,8 @@ node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png
 | `--wait` | `8000` | ms to wait after the canvas appears, before any keys. 8–10 s is enough for the first frame with bloom and the pencil pass |
 | `--keys` | none | comma-separated steps: `KeyW:2000` holds W for 2 s (walk), a bare `KeyE` taps it (talk / next line) |
 | `--size` | `1280x800` | viewport |
+| `--wheel` | none | wheel delta scrolled over the canvas after the keys (positive zooms out; `4000` reaches the full display-case view, `1200` the case edges) |
+| `--settle` | `15000` | ms to wait after `--wheel` for the eased zoom to settle |
 | `--url` | `http://localhost:5173/` | page to open |
 
 - If nothing is listening on :5173, the script starts `pnpm dev` itself and stops it afterwards. If you already run a dev server there, the script reuses it and leaves it running.

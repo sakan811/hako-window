@@ -54,10 +54,11 @@ export default function App() {
         frameloop={hidden ? 'never' : 'always'}
         dpr={dpr}
         orthographic
-        camera={{ zoom: 38, position: [20, 20, 20], near: 0.1, far: 300 }}
-        gl={{ antialias: true }}
+        // near < 0: the ortho camera also draws what lies behind it, so the zoomed-out display case and table never clip
+        camera={{ zoom: 38, position: [20, 20, 20], near: -150, far: 300 }}
+        gl={{ antialias: true, stencil: true }}
       >
-        <color attach="background" args={[P.nightDeep]} />
+        <color attach="background" args={[P.gallery]} />
         <Suspense fallback={null}>
           {import.meta.env.DEV && <SceneProbe />}
           <Lighting />
