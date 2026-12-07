@@ -354,7 +354,7 @@ export const NPCS: readonly NpcDef[] = [
       'Snow outside, fire inside, a pint in hand. That is England, that is.',
     ],
     outfit: { coat: P.coatGreen, hat: P.iron, scarf: P.red, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie' },
-    // by the hearth, local (2.6, -1.6)
+    // by the hearth, local (2.0, -1.4)
     route: { kind: 'idle', x: -28.4, z: -6.2, rotY: Math.PI / 4 },
     idle: 'look',
   },
@@ -369,7 +369,7 @@ export const NPCS: readonly NpcDef[] = [
       'Do not tell the clerk, but I read the whole magazine rack.',
     ],
     outfit: { coat: P.coatMustard, hat: P.pink, scarf: P.indigo, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
-    // beside the magazine rack, local (2.6, 1.0)
+    // beside the magazine rack, local (2.2, 1.4)
     route: { kind: 'idle', x: 35.2, z: 32.9, rotY: Math.PI / 4 },
     idle: 'look',
   },
@@ -399,7 +399,7 @@ export const NPCS: readonly NpcDef[] = [
     route: {
       kind: 'wander',
       speed: 1.1,
-      // runs between the lantern poles at x 13 and x 21 on the Nakamise lane
+      // runs along the Nakamise lane under the first lantern run (poles at x 15, 22 and 29.5)
       points: [
         { x: 14.2, z: -4.5 },
         { x: 19.8, z: -4.5 },

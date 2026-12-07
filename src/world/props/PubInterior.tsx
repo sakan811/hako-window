@@ -18,6 +18,10 @@ const PUB_COLLIDERS: readonly (readonly [number, number, number])[] = [
   [-2.7, 1.9, 0.55],
   [2.5, 1.6, 0.55],
   [-3.3, -2.2, 0.4],
+  // three stools around each round table (match Table below)
+  ...[[-2.7, 1.9], [2.5, 1.6]].flatMap(([tx = 0, tz = 0]) =>
+    [0.7, 2.4, 4.0].map((a) => [tx + Math.cos(a) * 0.9, tz + Math.sin(a) * 0.9, 0.22] as const),
+  ),
 ]
 
 const FAIRY: V3[] = Array.from({ length: 13 }, (_, i) => {

@@ -148,6 +148,16 @@ function fadeMaterials() {
   return _fade
 }
 
+/** The fade materials as one array, built once so the frame loop does not allocate. */
+let _fadeList: ReturnType<typeof fadeMaterials>[keyof ReturnType<typeof fadeMaterials>][] | undefined
+function fadeMaterialList() {
+  if (!_fadeList) {
+    const fm = fadeMaterials()
+    _fadeList = [fm.roof, fm.snow, fm.gable, fm.warm, fm.red]
+  }
+  return _fadeList
+}
+
 const SMOKE_N = 4
 
 export function ChristmasHouse() {
@@ -217,7 +227,6 @@ export function ChristmasHouse() {
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
-    const fm = fadeMaterials()
     const { player: p, pov } = useWorld.getState()
     const dx = Math.abs(p.x - x)
     const dz = p.z - z
@@ -235,7 +244,7 @@ export function ChristmasHouse() {
       }
       const op = 1 - k
       const needTrans = op < 1
-      const fadeList = [fm.roof, fm.snow, fm.gable, fm.warm, fm.red]
+      const fadeList = fadeMaterialList()
       for (let i = 0; i < fadeList.length; i++) {
         const m = fadeList[i]
         if (!m) continue

@@ -1,4 +1,4 @@
-import { Points, type Scene } from 'three'
+import { Points, type Object3D, type Scene } from 'three'
 import type { NormalPass } from 'postprocessing'
 import { useThree } from '@react-three/fiber'
 import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo } from 'react'
@@ -11,14 +11,17 @@ import { PencilEffect } from './pencilEffect'
  */
 function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
   const original = pass.render.bind(pass)
+  // reused every frame: no per-frame array or closure allocation
+  const hidden: Points[] = []
+  const hide = (o: Object3D) => {
+    if (o instanceof Points && o.visible) {
+      o.visible = false
+      hidden.push(o)
+    }
+  }
   pass.render = (...args: Parameters<typeof original>) => {
-    const hidden: Points[] = []
-    scene.traverse((o) => {
-      if (o instanceof Points && o.visible) {
-        o.visible = false
-        hidden.push(o)
-      }
-    })
+    hidden.length = 0
+    scene.traverse(hide)
     original(...args)
     for (const o of hidden) o.visible = true
   }

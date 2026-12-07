@@ -60,7 +60,8 @@ export function Fireflies() {
     const col = geometry.getAttribute('color') as THREE.BufferAttribute
     const { x: px, z: pz } = useWorld.getState().player
     const n = anchors.length / 3
-    for (let i = 0; i < n; i++) {
+    const drawn = Math.floor(n * (PARTICLE_SHARE[quality.level] ?? 1))
+    for (let i = 0; i < drawn; i++) {
       const ph = seeds[i * 3] as number
       const sp = seeds[i * 3 + 1] as number
       const wob = seeds[i * 3 + 2] as number
@@ -79,7 +80,6 @@ export function Fireflies() {
     }
     pos.needsUpdate = true
     col.needsUpdate = true
-    const drawn = Math.floor(n * (PARTICLE_SHARE[quality.level] ?? 1))
     if (geometry.drawRange.count !== drawn) geometry.setDrawRange(0, drawn)
   })
 
