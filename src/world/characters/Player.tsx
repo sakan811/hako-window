@@ -25,6 +25,9 @@ const ADVANCE_KEYS = new Set(['KeyE', 'Space', 'Enter'])
  * Player-controlled character. Movement is camera-relative for the isometric
  * camera: W/Up goes toward screen-top (world -X,-Z), D/Right toward (+X,-Z).
  */
+/** keys a focused range/select handles itself */
+const CONTROL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Home', 'End', 'PageUp', 'PageDown'])
+
 export function Player() {
   const group = useRef<Group>(null)
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
@@ -47,6 +50,10 @@ export function Player() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const code = e.code
+      // a focused HUD control (volume slider, select) keeps the keys it uses itself: arrows adjust it instead of walking.
+      // Every other key (E, Escape, WASD, P...) still reaches the game.
+      const t = e.target as HTMLElement | null
+      if (CONTROL_KEYS.has(code) && t?.closest?.('input, select, textarea')) return
       if (MOVE_KEYS.has(code)) e.preventDefault()
       keys.current.add(code)
 

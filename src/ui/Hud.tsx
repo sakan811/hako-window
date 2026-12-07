@@ -73,15 +73,20 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.code === 'Escape' && onClose()
+    // capture phase + stopPropagation: Escape only closes the panel, it does not also leave street view
+    const key = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape') return
+      e.stopPropagation()
+      onClose()
+    }
     const down = (e: PointerEvent) => {
       const t = e.target as HTMLElement | null
       if (ref.current && t && !ref.current.contains(t) && !t.closest('.hud-settings-toggle')) onClose()
     }
-    window.addEventListener('keydown', key)
+    window.addEventListener('keydown', key, true)
     window.addEventListener('pointerdown', down)
     return () => {
-      window.removeEventListener('keydown', key)
+      window.removeEventListener('keydown', key, true)
       window.removeEventListener('pointerdown', down)
     }
   }, [onClose])

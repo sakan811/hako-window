@@ -34,6 +34,7 @@ export function SkyLanterns() {
     return m
   }, [])
   useEffect(() => () => geo.dispose(), [geo])
+  useEffect(() => () => mat.dispose(), [mat])
 
   const respawn = (i: number, t: number) => {
     const s = st.current

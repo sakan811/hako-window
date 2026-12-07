@@ -73,7 +73,8 @@ export function Breath() {
         idx++
         if (pose.moving) continue
         if (Math.hypot(pose.x - player.x, pose.z - player.z) > NPC_RANGE) continue
-        const last = s.lastNpcSpawn.get(id) ?? -1e9 + (idx * 0.53) % NPC_EVERY
+        // first sight: pretend the last puff was a staggered while ago, so NPCs in range don't all puff on the same frame
+        const last = s.lastNpcSpawn.get(id) ?? t - NPC_EVERY + ((idx * 0.53) % NPC_EVERY)
         if (t - last > NPC_EVERY) {
           s.lastNpcSpawn.set(id, t + ((idx * 0.37) % 0.9))
           const i = s.next

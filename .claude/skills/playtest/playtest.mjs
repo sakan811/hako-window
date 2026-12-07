@@ -190,11 +190,12 @@ try {
         }, [it.x, it.z, it.r])
         expect(spot, 'no free standing spot inside its interact range')
         // release this activity's test hold (see below) so the prompt can show it
-        const by = await page.evaluate((id) => { const { occupied } = window.__hako; const o = occupied.get(id); if (o === 'playtest-hold') { occupied.delete(id); return null } return o ?? null }, it.id)
+        await page.evaluate((id) => { const { occupied } = window.__hako; if (occupied.get(id) === 'playtest-hold') occupied.delete(id) }, it.id)
         await go(spot.x, spot.z)
         let s = await st()
-        // re-read after the move: the NPC may have finished meanwhile (then it is free and must prompt)
-        const still = by && (await page.evaluate((id) => window.__hako.occupied.get(id) ?? null, it.id))
+        // re-read after the move: the NPC may have finished meanwhile (then it is free and must prompt), or a wanderer
+        // may have claimed it in the frames between releasing the hold and arriving (then the prompt must stay hidden)
+        const still = await page.evaluate((id) => { const o = window.__hako.occupied.get(id); return o && o !== 'player' && o !== 'playtest-hold' ? o : null }, it.id)
         if (still) {
           // headless NPCs walk ~20x slow (dt is capped per frame at 1-2 fps), so an outing under way may not finish
           // during the run: check the other half of the contract instead, that the prompt stays hidden while in use
@@ -261,6 +262,14 @@ try {
       const a = (await st()).muted
       await key('KeyM'); expect((await st()).muted !== a, 'M did nothing')
       await key('KeyM'); expect((await st()).muted === a, 'M did not restore')
+    })
+    await test('controls: game keys still work while a HUD slider has focus; Escape closes settings', async () => {
+      await go(0, 10)
+      await page.click('.hud-settings-toggle')
+      await page.focus('.hud-settings input[type=range]')
+      await key('Digit1'); expect((await st()).emote === 'wave', 'Digit1 ignored while the volume slider had focus')
+      await key('Digit1'); expect((await st()).emote === null, 'Digit1 did not toggle off')
+      await key('Escape'); expect(!(await page.$('.hud-settings')), 'Escape did not close settings')
     })
     await test('controls: click-to-move reaches a nearby target', async () => {
       await go(0, 10)
@@ -520,8 +529,10 @@ try {
         if (gap !== null && gap >= 0.02 && missing === 0) floats.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], y: +bb.min.y.toFixed(3), gap: +gap.toFixed(3), where: label(o) })
         else if (missing >= 2 && bb.min.y > 0.01 && bb.min.y < 0.3 && Math.min(ex, ez) >= 0.4 && ex * ez >= 1.2 && cz > -12 && Math.abs(cx) < 70) unsupported.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], missing, size: [+ex.toFixed(1), +ez.toFixed(1)], where: label(o) })
       }
+      const inCharacter = (o) => { for (let n = o; n; n = n.parent) if (n.name === 'character' || n.name === 'animated') return true; return false }
       for (const o of meshes) {
         if (isWater(o)) continue
+        if (inCharacter(o)) continue // walking feet and flickering flames lift off the ground by design
         if (o.isInstancedMesh) { const t = new M(), m = new M(); for (let i = 0; i < Math.min(o.count, 400); i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); visit(o, m) } }
         else visit(o, o.matrixWorld)
       }
