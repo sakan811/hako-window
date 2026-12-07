@@ -67,7 +67,7 @@ export function Kotatsu() {
         <Box size={[0.32, 0.04, 0.32]} pos={[0, 0.5, 0]} color={P.woodDark} />
       </group>
 
-      <Collide x={x} z={z} r={0.75} />
+      <Collide x={x} z={z} r={1.0} />
       <Collide x={x + ANDON.x} z={z + ANDON.z} r={0.25} />
     </group>
   )
