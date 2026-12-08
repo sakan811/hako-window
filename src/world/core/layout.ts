@@ -13,7 +13,7 @@
 //       │ carousel   London Eye   cabs    │ ░ (0,-3)   ░ │ cocoa hut   koi pond   star flyer
 //       │ ice rink + igloo                │ ░ statue   ░ │ illumination tunnel (z 10.5)
 //       │ chalet street ← arch            │ ░ light tree░│ izakaya alley ← torii
-//       │ XMAS COTTAGE, bandstand, snowman│ ░ ░ ░ ░ ░ ░  │ vending machines, konbini
+//       │ XMAS COTTAGE+fire pit, bandstand│ ░ ░ ░ ░ ░ ░  │ vending machines, konbini
 // z 33.5│                                 │ ░ MARKET HALL│
 //       └──────────────────────────────────────────────────────────────────┘ z 41
 // backdrops: Greenwich dome (far west), Tower Bridge (north), pagoda + Tokyo Tower across the river (north-east)
@@ -300,6 +300,36 @@ export const LAYOUT = {
   /** mochitsuki (rice-cake pounding) corner on the star flyer green, front faces +z; stand at z - 1.4 behind the mortar.
    *  Kept south-west of the x 38.5 bamboo grove's sight line (x - z > 21.5) so the grove does not hide it from the camera. */
   mochitsuki: { x: 36.0, z: 13.4, rotY: 0 },
+
+  // ---- things to watch and do (fire pit, skate hire, chestnuts, kumade) ----
+  /** Carol Green fire pit: stone ring (r) with embers, between the cottage's east wall (x -27.9) and the snowman-family spur.
+   *  Deckchairs stand on its north / west side at `chairR`, facing the pit and so the camera; `chairs` are world angles
+   *  (radians, 0 = +x, PI/2 = +z). Chairs 0 and 2 are seats for "toast a marshmallow"; the third stand spot is on the east. */
+  firePit: { x: -24.4, z: 31.3, r: 1.0, chairR: 2.2, chairs: [-1.745, -2.618, 2.705] as const },
+  /** skate-hire booth against the rink's east rail (south of the east gate), 2 m wide x 1.6 m deep, front faces +x (rotY PI/2); stand at x + 1.7 */
+  skateHire: { x: -14.5, z: 8.3, rotY: Math.PI / 2 },
+  /** hot-chestnut cart on the west riverside walk, between the double-decker's east end and the river lamp at x -9
+   *  (further west the bus hides it from the default camera); front faces +z, buyers stand at its +x end where the drum is */
+  chestnutCart: { x: -11.6, z: -10.1, rotY: 0 },
+  /** kumade (lucky bamboo rake) year-end stall north of the koi-pond path (z 5), ~3 x 1.6 m, front faces +z; stand at z + 1.7.
+   *  Kept east of x 31 so the star flyer's mast (34, 9.5) does not stand on the default camera's line to it. */
+  kumadeStall: { x: 31.4, z: 2.9, rotY: 0 },
+
+  // ---- hidden vignettes (props/Vignettes.tsx): tiny scenes (< 1 m) on the sides the default camera does not look at,
+  // a reward for zooming in and orbiting. rotY turns the scene's front (local +z) toward where it is seen from. ----
+  vignettes: {
+    /** a fox peeking out of the north (-z) side of the izakaya-alley bamboo grove (38.5, 19) */
+    fox: { x: 38.4, z: 17.55, rotY: Math.PI + 0.35 },
+    /** a half-built snowman with its carrot dropped in the snow, behind the igloo from the default view; faces south-west
+     *  (a north-west front would only be seen past the Greenwich dome backdrop) */
+    snowmanKit: { x: -37.5, z: 9.5, rotY: -Math.PI / 4 },
+    /** a little tanuki statue behind the shrine, by the riverside walk (shrine back wall ~z -8.9, river lamp at 39, -10.5) */
+    tanuki: { x: 37.4, z: -10.1, rotY: Math.PI },
+    /** a dropped letter and a lost mitten behind the pillar box (-7.4, 13), on its north-west side */
+    lostLetter: { x: -7.95, z: 12.55, rotY: -Math.PI * 0.75 },
+    /** mice having a tea party under the east hallway bench at z 13.8 (index into hallwayBenches; it faces -x, so its back hides them from the default view) */
+    teaParty: { bench: 4 },
+  },
 
   // ---- shared ----
   // cream canopy tents, one per side, beside the market hall

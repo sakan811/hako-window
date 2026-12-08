@@ -6,21 +6,27 @@ import { glow } from '../core/materials'
 import { motion } from '../core/motion'
 import { quality, PARTICLE_SHARE } from '../core/quality'
 import { LAYOUT } from '../core/layout'
+import { eventSignals } from '../core/events'
+import { debug } from '../core/debug'
 
 const MAX = 9
+/** extra slots for the late-phase release (core/events.ts 'lantern-release'): a cluster let go together from the hall plaza */
+const CLUSTER = 7
+const TOTAL = MAX + CLUSTER
 const LIFE = 46
 const RISE = 0.32
 const TOP = 3
 
-/** A few glowing paper sky lanterns that drift up and away from the Tokyo side, one after another. */
+/** A few glowing paper sky lanterns that drift up and away from the Tokyo side, one after another, plus a cluster let go together in the late phase. */
 export function SkyLanterns() {
   const mesh = useRef<THREE.InstancedMesh>(null)
   const st = useRef({
-    born: Float32Array.from({ length: MAX }, (_, i) => -(i / MAX) * LIFE),
-    x: new Float32Array(MAX),
-    z: new Float32Array(MAX),
-    ph: new Float32Array(MAX),
+    born: Float32Array.from({ length: TOTAL }, (_, i) => (i < MAX ? -(i / MAX) * LIFE : -1e9)),
+    x: new Float32Array(TOTAL),
+    z: new Float32Array(TOTAL),
+    ph: new Float32Array(TOTAL),
     ready: false,
+    released: 0,
   })
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const geo = useMemo(() => {
@@ -57,14 +63,32 @@ export function SkyLanterns() {
         respawn(i, b)
       }
     }
+    if (s.released !== eventSignals.lanterns) {
+      // a cluster rises together from the hall plaza, staggered a breath apart, and drifts north-west over the hallway
+      s.released = eventSignals.lanterns
+      const hall = LAYOUT.marketHall
+      for (let j = 0; j < CLUSTER; j++) {
+        const i = MAX + j
+        s.born[i] = t + j * 0.45
+        s.x[i] = hall.x + 1.5 + (Math.random() - 0.5) * 3
+        s.z[i] = hall.z - hall.depth / 2 - 4 + (Math.random() - 0.5) * 2.5
+        s.ph[i] = Math.random() * 6.28
+      }
+    }
+    const held = debug.hold?.lanterns
+    if (held !== undefined && s.released > 0) for (let j = 0; j < CLUSTER; j++) s.born[MAX + j] = t - held + j * 0.45
     const share = Math.max(1, Math.round(MAX * PARTICLE_SHARE[quality.level]))
+    const clusterShare = Math.max(4, Math.round(CLUSTER * PARTICLE_SHARE[quality.level]))
     const slow = motion.reduced ? 0.5 : 1
-    for (let i = 0; i < MAX; i++) {
-      if (t - (s.born[i] as number) > LIFE) respawn(i, t)
-      const age = (t - (s.born[i] as number)) * slow
+    for (let i = 0; i < TOTAL; i++) {
+      const cluster = i >= MAX
+      if (!cluster && t - (s.born[i] as number) > LIFE) respawn(i, t)
+      // clamped, so idle cluster slots (born far in the past or the future) stay at their spawn point, not at x = -1e8
+      const age = Math.min(LIFE, Math.max(0, (t - (s.born[i] as number)) * slow))
       const k = age / LIFE
       // fades in over the first and out over the last few seconds by scaling
-      const vis = i < share && k > 0 ? Math.min(1, k * 12, (1 - k) * 8) : 0
+      const shown = cluster ? i - MAX < clusterShare : i < share
+      const vis = shown && k > 0 && k < 1 ? Math.min(1, k * 12, (1 - k) * 8) : 0
       dummy.position.set(
         (s.x[i] as number) - age * 0.22 + Math.sin(age * 0.5 + (s.ph[i] as number)) * 0.5,
         TOP + age * RISE + Math.sin(age * 1.3 + (s.ph[i] as number)) * 0.08,
@@ -78,5 +102,5 @@ export function SkyLanterns() {
     m.instanceMatrix.needsUpdate = true
   })
 
-  return <instancedMesh ref={mesh} args={[geo, mat, MAX]} frustumCulled={false} />
+  return <instancedMesh ref={mesh} args={[geo, mat, TOTAL]} frustumCulled={false} />
 }

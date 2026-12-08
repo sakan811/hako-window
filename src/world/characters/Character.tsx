@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CapsuleGeometry, ConeGeometry, CylinderGeometry, SphereGeometry, TorusGeometry } from 'three'
+import { CanvasTexture, CapsuleGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, MeshBasicMaterial, SphereGeometry, TorusGeometry } from 'three'
 import type { Group, Mesh } from 'three'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
@@ -28,6 +28,32 @@ const GEO = {
   santaCone: new ConeGeometry(0.29, 0.5, 14),
   santaPom: new SphereGeometry(0.09, 10, 8),
 }
+
+// Soft contact shadow under every figure: one flat disc geometry + one material shared by all characters.
+// y 0.105 clears every ground decal it can sit on (light pools 0.09, plaza stones 0.08, interior floors 0.06) by >= 10 mm.
+const BLOB_Y = 0.105
+let _blob: { geo: CircleGeometry; mat: MeshBasicMaterial } | null = null
+function contactBlob() {
+  if (_blob) return _blob
+  const canvas = document.createElement('canvas')
+  canvas.width = 64
+  canvas.height = 64
+  const ctx = canvas.getContext('2d')
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, 'rgba(255,255,255,1)')
+    g.addColorStop(0.45, 'rgba(255,255,255,0.75)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 64, 64)
+  }
+  const geo = new CircleGeometry(0.46, 20)
+  geo.rotateX(-Math.PI / 2)
+  const mat = new MeshBasicMaterial({ color: P.nightDeep, map: new CanvasTexture(canvas), transparent: true, opacity: 0.5, depthWrite: false })
+  _blob = { geo, mat }
+  return _blob
+}
+const noRaycast = () => {}
 
 export type HatStyle = 'beanie' | 'bobble' | 'none' | 'santa'
 
@@ -70,6 +96,7 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
   const tailB = useRef<Mesh>(null)
   const eyeL = useRef<Mesh>(null)
   const eyeR = useRef<Mesh>(null)
+  const blob = useRef<Mesh>(null)
   const amp = useRef(0)
   const phase = useRef(0)
   const wv = useRef(0)
@@ -176,6 +203,12 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
       bob.current.rotation.y = dx * 0.25 * ed
       // lean into the walk (more into a gust), bow to pray, bend to pet
       bob.current.rotation.x = (0.07 + 0.05 * g) * a * calm + 0.22 * x.pet + 0.12 * x.pray + 0.05 * x.sip + 0.05 * rub + Math.sin(t * 30) * 0.015 * shv
+      // contact shadow shrinks as the body lifts (walk bob, dance, hop) and spreads a little on landing / sitting
+      if (blob.current) {
+        const lift = Math.max(0, bob.current.position.y)
+        const sk = Math.max(0.55, 1 - lift * 2.2) * (1 + land * 1.5 + 0.12 * es)
+        blob.current.scale.set(sk, 1, sk * 0.9)
+      }
     }
     if (head.current) {
       head.current.rotation.y += ((lookRef?.current ?? 0) - head.current.rotation.y) * k
@@ -228,6 +261,15 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
   return (
     // named so scene audits (playtest ground-float check) can skip animated feet
     <group scale={scale} name="character">
+      <mesh
+        ref={blob}
+        position={[0, BLOB_Y, 0.02]}
+        geometry={contactBlob().geo}
+        material={contactBlob().mat}
+        renderOrder={2}
+        raycast={noRaycast}
+        userData={{ noNormalPass: true }}
+      />
       <group ref={bob}>
         {/* torso (coat) */}
         <mesh ref={torso} castShadow position={[0, 0.66, 0]} material={pencil(coat)} geometry={GEO.torso} />

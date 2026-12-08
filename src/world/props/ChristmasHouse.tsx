@@ -7,7 +7,7 @@ import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import type { PencilKind } from '../core/materials'
 import { useWorld } from '../core/store'
-import { isCutaway } from '../core/view'
+import { isCutaway, setCutawayShadow } from '../core/view'
 import { Box, Collide, Dots, facesCamera } from './parts'
 import type { V3 } from './parts'
 import { ChristmasHouseInterior } from './ChristmasHouseInterior'
@@ -265,6 +265,7 @@ export function ChristmasHouse() {
     let changed = false
     for (let i = 0; i < 4; i++) {
       const t = target && facesCamera(SIDE_ANGLES[i], camYaw) ? 1 : 0
+      setCutawayShadow(sideRefs.current[i], sf[i] === 0 && t === 0)
       if (sf[i] === t) continue
       const n = sf[i] + (t - sf[i]) * ease
       sf[i] = Math.abs(t - n) < 0.003 ? t : n
@@ -284,6 +285,7 @@ export function ChristmasHouse() {
       for (let i = 0; i < 4; i++) {
         const k = Math.min(sf[CORNERS[i][2]], sf[CORNERS[i][3]])
         const g = cornerRefs.current[i]
+        setCutawayShadow(g, k === 0)
         if (g) {
           g.scale.y = Math.max(0.001, 1 - k)
           g.visible = k < 0.98
@@ -291,6 +293,8 @@ export function ChristmasHouse() {
       }
     }
 
+    // a see-through roof would still cast a full shadow: it shades the interior only while it stands fully
+    setCutawayShadow(roofRef.current, fade.current === 0 && target === 0)
     if (fade.current !== target) {
       fade.current += (target - fade.current) * ease
       if (Math.abs(target - fade.current) < 0.003) fade.current = target

@@ -49,6 +49,11 @@ import { TreeLot } from './TreeLot'
 import { Omikuji } from './Omikuji'
 import { Kotatsu } from './Kotatsu'
 import { Mochitsuki } from './Mochitsuki'
+import { FirePit } from './FirePit'
+import { SkateHire } from './SkateHire'
+import { ChestnutCart } from './ChestnutCart'
+import { KumadeStall } from './KumadeStall'
+import { Vignettes } from './Vignettes'
 import { BurstEffects } from '../interact/BurstEffects'
 
 export function Props() {
@@ -107,6 +112,11 @@ export function Props() {
       <Omikuji />
       <Kotatsu />
       <Mochitsuki />
+      <FirePit />
+      <SkateHire />
+      <ChestnutCart />
+      <KumadeStall />
+      <Vignettes />
       <BurstEffects />
     </group>
   )

@@ -196,8 +196,15 @@ function setOpacity(mats: THREE.Material[], opacity: number) {
   // Fully opaque again: back to the normal opaque pass with depth writes.
   const solid = opacity >= 1
   for (const m of mats) {
-    m.opacity = opacity
-    m.transparent = !solid
+    // glow bulbs (unlit, colour > 1) would still bloom at the wheel's see-through opacity and flash across the
+    // zoomed-in view as the wheel turns: fade them much harder (0.2 -> 0.04) so they stay under the bloom threshold
+    m.opacity = m.toneMapped === false ? opacity * opacity : opacity
+    // a material compiled while opaque keeps a shader that forces alpha to 1 (three's OPAQUE define): switching
+    // `transparent` must recompile it, or the faded wheel still draws its bulbs at full strength
+    if (m.transparent === solid) {
+      m.transparent = !solid
+      m.needsUpdate = true
+    }
     m.depthWrite = solid
   }
 }

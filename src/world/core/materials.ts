@@ -56,6 +56,9 @@ function tint(hex: string): THREE.Color {
  * - shadeCool / shadeWarm: hue-shifted toon ramp, shaded bands lean to P.night, lit bands to P.beige
  * - contact: darkening of walls where they meet the ground; dust: pale lift on raised upward faces
  */
+/** Fake warm point-light slots in the pencil surface pass (fx/WarmLights.tsx fills them with the nearest sources). */
+export const PM_LIGHTS = 32
+
 export const pencilSurface = {
   uPmTooth: { value: 0.34 },
   uPmCool: { value: tint(P.night) },
@@ -69,6 +72,14 @@ export const pencilSurface = {
   uPmGlint: { value: 0.14 },
   uPmLeaf: { value: 0.3 },
   uPmPaperWrap: { value: 0.4 },
+  // warm light wash: xyz = position, w = reach (m); colour is pre-multiplied by strength (0 = slot off)
+  uPmLightPos: { value: Array.from({ length: PM_LIGHTS }, () => new THREE.Vector4(0, -100, 0, 0.001)) },
+  uPmLightCol: { value: Array.from({ length: PM_LIGHTS }, () => new THREE.Color(0, 0, 0)) },
+  uPmLightN: { value: 0 },
+  /** overall strength of the warm wash, relative to albedo */
+  uPmLightK: { value: 1.1 },
+  /** how much flat ground keeps of the wash (scenery/LightPools.tsx already paints warm pools there); raised tops keep 0.6 */
+  uPmLightGround: { value: 0.35 },
 }
 
 const PM_VERT_PARS = /* glsl */ `
@@ -102,6 +113,12 @@ uniform float uPmSnowShade;
 uniform float uPmGlint;
 uniform float uPmLeaf;
 uniform float uPmPaperWrap;
+#define PM_LIGHTS ${PM_LIGHTS}
+uniform vec4 uPmLightPos[PM_LIGHTS];
+uniform vec3 uPmLightCol[PM_LIGHTS];
+uniform int uPmLightN;
+uniform float uPmLightK;
+uniform float uPmLightGround;
 float pmHash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
 float pmNoise(vec2 p) {
   vec2 i = floor(p); vec2 f = fract(p); vec2 u = f * f * (3.0 - 2.0 * f);
@@ -121,6 +138,22 @@ float pmTooth(vec3 p, vec3 n) {
   return pmPlane(p.zy, 3.1) * w.x + pmPlane(p.xz, 7.7) * w.y + pmPlane(p.xy, 1.3) * w.z;
 }
 float pmLum(vec3 c) { return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+// Sum of the fake warm lights: (1 - d / r)^2 falloff with a wrapped N.L, so faces turned toward a lamp catch more
+// and faces turned away (outside walls of a lit room, roofs above a lantern) catch nothing.
+vec3 pmWarmLights(vec3 p, vec3 n) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < PM_LIGHTS; i++) {
+    if (i >= uPmLightN) break;
+    vec4 L = uPmLightPos[i];
+    vec3 d = L.xyz - p;
+    float dist = length(d);
+    float f = 1.0 - dist / L.w;
+    if (f <= 0.0) continue;
+    float wrap = clamp((dot(n, d / max(dist, 1e-3)) + 0.35) / 1.35, 0.0, 1.0);
+    sum += uPmLightCol[i] * (f * f * wrap);
+  }
+  return sum;
+}
 `
 const PM_FRAG = /* glsl */ `
 {
@@ -148,6 +181,20 @@ const PM_FRAG = /* glsl */ `
     pmCol *= mix(vec3(1.0), uPmCool, (1.0 - pmT) * uPmShadeCool);
   #endif
   pmCol *= mix(vec3(1.0), uPmWarm, pmT * uPmShadeWarm);
+  // Warm lamp wash, stepped like the toon ramp (with a little world-space jitter so band edges look hand-shaded).
+  vec3 pmW = pmWarmLights(vPmWorld, pmN);
+  float pmWl = pmLum(pmW);
+  if (pmWl > 0.002) {
+    float pmJit = (pmNoise(vPmWorld.xz * 5.0 + vPmWorld.y * 3.7) - 0.5) * 0.12;
+    // steps are even in sqrt space, so the faint outer bands are finer than the bright core (0.06, 0.25, 0.56, 1)
+    float pmWs = floor(sqrt(clamp(pmWl * (1.0 + pmJit * 2.5), 0.0, 1.2)) * 4.0 + 0.5) / 4.0;
+    pmW *= pmWs * pmWs / pmWl;
+    // up-facing surfaces keep less: flat ground (already pooled by LightPools) the least, raised tops (roofs under
+    // a lantern string) a bit more, so the wash reads on walls, counters and figures rather than as blotches on tops
+    float pmUpW = smoothstep(0.7, 0.95, pmN.y);
+    float pmLow = 1.0 - smoothstep(0.15, 0.5, vPmWorld.y);
+    pmCol += diffuseColor.rgb * pmW * uPmLightK * mix(1.0, mix(0.6, uPmLightGround, pmLow), pmUpW);
+  }
   #if PM_KIND == 2
     // Foliage: blotchy dapple at two scales, like stippled leaf clusters.
     float pmLeafN = 0.65 * pmNoise(vPmWorld.xz * 2.6 + vPmWorld.y * 1.9) + 0.35 * pmNoise(vPmWorld.xy * 7.0 + vPmWorld.z * 3.1);

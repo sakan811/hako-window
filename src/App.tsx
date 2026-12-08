@@ -14,6 +14,7 @@ import { Breath } from './world/fx/Breath'
 import { Steam } from './world/fx/Steam'
 import { Sky } from './world/fx/Sky'
 import { SkyLanterns } from './world/fx/SkyLanterns'
+import { EventFx } from './world/fx/EventFx'
 import { AmbientAudio } from './world/fx/AmbientAudio'
 import { PhotoMode } from './world/fx/PhotoMode'
 import { Whispers } from './world/fx/Whispers'
@@ -82,6 +83,7 @@ export default function App() {
           />
           <Sky />
           <SkyLanterns />
+          <EventFx />
           <Breath />
           <Steam />
           <AmbientAudio />

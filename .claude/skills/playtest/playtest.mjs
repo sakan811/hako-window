@@ -43,6 +43,7 @@ const STOPS = {
   kaminarimon: [10, -4.5], nakamise: [22, -4.5], shrine: [36, -3], 'ema-wall': [31.5, -3.5],
   'cocoa-hut': [16, 4], 'koi-pond': [22.5, 8], 'star-flyer': [34, 13], tunnel: [18, 10.5], 'gold-trees': [22, 16],
   izakaya: [22, 22], torii: [9.5, 22], vending: [10, 31.5], konbini: [33, 34], imagawayaki: [23, 35],
+  'fire-pit': [-24.4, 31.8, 70], 'skate-hire': [-13.5, 8.8, 70], 'chestnut-cart': [-11.2, -9.6, 70], kumade: [31.4, 3.8, 70],
   'e-edge': [37, 20], 'w-edge': [-37, 5], 'se-corner': [37, 38], 'sw-corner': [-37, 38],
   // orbited views: the backs of things, which the default south-east view never shows
   'hallway-from-sw': [0, 10, TOUR_ZOOM, Q], 'london-from-nw': [-20, 10, TOUR_ZOOM, Math.PI], 'tokyo-from-ne': [20, 10, TOUR_ZOOM, -Q],
@@ -52,6 +53,10 @@ const STOPS = {
   // zoomed in on the walk-in buildings: camera-facing walls and roofs cut away (core/view.ts isCutaway)
   'pub-inside': [-27, -4.2, INSIDE], 'pub-inside-orbit': [-27, -4.2, INSIDE, Math.PI], 'konbini-inside': [33, 31.5, INSIDE],
   'konbini-inside-orbit': [33, 31.5, INSIDE, Q], 'xmas-cottage-inside': [-32.9, 32.6, INSIDE], 'xmas-cottage-inside-orbit': [-32.9, 32.6, INSIDE, -Q],
+  // hidden vignettes (props/Vignettes.tsx), zoomed in and orbited to face each scene's front (yaw = front angle - PI/4)
+  'vignette-fox': [38.4, 17.55, 90, Math.PI * 0.75 + 0.35], 'vignette-snowman-kit': [-37.5, 9.5, 90, -Q],
+  'vignette-tanuki': [37.4, -10.1, 90, Math.PI * 0.75], 'vignette-lost-letter': [-7.95, 12.55, 90, -Math.PI],
+  'vignette-tea-party': [4.0, 13.8, 90, -Math.PI * 0.75],
 }
 
 if (args.list) { console.log(Object.keys(STOPS).join('\n')); process.exit(0) }

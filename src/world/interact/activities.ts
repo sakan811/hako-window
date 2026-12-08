@@ -44,13 +44,15 @@ const tone = (hz: number[]) => (audible: boolean) => {
   if (audible) hz.forEach((h) => softTone(h, 0.9))
 }
 
-function make(a: Omit<Activity, 'perform'> & { sound?: (audible: boolean) => void; fx?: Burst }): Activity {
-  const { sound, fx, ...rest } = a
+/** `then` is a second burst a moment after `fx` (e.g. embers, then a heart once the marshmallow is toasted). */
+function make(a: Omit<Activity, 'perform'> & { sound?: (audible: boolean) => void; fx?: Burst; then?: Burst }): Activity {
+  const { sound, fx, then, ...rest } = a
   return {
     ...rest,
     perform: (audible) => {
       sound?.(audible)
       if (fx) spawn(fx)
+      if (then) setTimeout(() => spawn(then), 1200)
     },
   }
 }
@@ -205,6 +207,57 @@ function build(): Activity[] {
   const mc = LAYOUT.mochitsuki
   const [mcx, mcz] = localToWorld(mc.x, mc.z, mc.rotY, 0, -1.4)
   add({ id: 'mochitsuki', kind: 'play', x: mcx, z: mcz, tx: mc.x, tz: mc.z, label: 'pound the mochi', secs: 7, sound: tone([146.83, 196]), fx: { kind: 'steam', x: mc.x, y: 0.9, z: mc.z } })
+
+  // ---- things to watch and do (fire pit, skate hire, chestnuts, kumade, stalls) ----
+  const pit = LAYOUT.firePit
+  const toast = (x: number, z: number) => ({ fx: { kind: 'ember', x: pit.x, y: 0.8, z: pit.z } as Burst, then: { kind: 'heart', x, y: 1.4, z } as Burst })
+  // deckchairs 0 and 2 are seats (exit spot between the chair and the stones); the third spot stands on the east side, by the spur
+  ;[0, 2].forEach((ci) => {
+    const a = pit.chairs[ci] ?? 0
+    const cx = pit.x + Math.cos(a) * pit.chairR
+    const cz = pit.z + Math.sin(a) * pit.chairR
+    const ex = pit.x + Math.cos(a) * (pit.r + 0.55)
+    const ez = pit.z + Math.sin(a) * (pit.r + 0.55)
+    const rotY = Math.atan2(pit.x - cx, pit.z - cz)
+    add({ id: `fire-pit-${ci}`, kind: 'warm', x: ex, z: ez, tx: pit.x, tz: pit.z, label: 'toast a marshmallow', secs: 12, sound: tone([196, 293.66]), seat: { x: cx, y: 0.36, z: cz, rotY }, ...toast(cx, cz) })
+  })
+  {
+    const a = 0.35
+    const sx = pit.x + Math.cos(a) * (pit.r + 0.95)
+    const sz = pit.z + Math.sin(a) * (pit.r + 0.95)
+    add({ id: 'fire-pit-east', kind: 'warm', x: sx, z: sz, tx: pit.x, tz: pit.z, label: 'toast a marshmallow', secs: 9, sound: tone([220, 329.63]), ...toast(sx, sz) })
+  }
+
+  const sk = LAYOUT.skateHire
+  const [skx, skz] = localToWorld(sk.x, sk.z, sk.rotY, 0, 1.7)
+  add({ id: 'skate-hire', kind: 'play', x: skx, z: skz, tx: sk.x, tz: sk.z, label: 'lace up skates', secs: 7, sound: tone([329.63, 392]), fx: { kind: 'snow', x: skx, y: 0.5, z: skz } })
+
+  const cn = LAYOUT.chestnutCart
+  // the strip in front of the cart is narrow (the bus is behind it), so buyers stand at the drum end (+x)
+  const [cnx, cnz] = localToWorld(cn.x, cn.z, cn.rotY, 1.45, 0.25)
+  const [cdx, cdz] = localToWorld(cn.x, cn.z, cn.rotY, 0.45, 0)
+  add({ id: 'chestnuts', kind: 'sip', x: cnx, z: cnz, tx: cdx, tz: cdz, label: 'buy hot chestnuts', secs: 6, sound: tone([233.08, 311.13]), fx: { kind: 'steam', x: cdx, y: 1.4, z: cdz } })
+
+  const km = LAYOUT.kumadeStall
+  const [kmx, kmz] = localToWorld(km.x, km.z, km.rotY, 0.3, 1.7)
+  add({ id: 'kumade', kind: 'wish', x: kmx, z: kmz, tx: km.x, tz: km.z, label: 'buy a lucky rake', secs: 7, sound: chord([523.25, 659.25, 880.0]), fx: { kind: 'note', x: km.x, y: 2.0, z: km.z + 0.4 } })
+
+  // existing stalls that had nothing to do: a sweets chalet (variant 6 = 'sweets', faces +z), the yakitori yatai and the brazier cart
+  const ginger = LAYOUT.marketStalls[6]
+  if (ginger) {
+    const [gx, gz] = localToWorld(ginger.x, ginger.z, ginger.rotY, 0, 1.5)
+    add({ id: 'gingerbread', kind: 'sip', x: gx, z: gz, tx: ginger.x, tz: ginger.z, label: 'buy gingerbread', secs: 6, sound: chord([587.33, 739.99]), fx: { kind: 'heart', x: gx, y: 1.6, z: gz } })
+  }
+  const yaki = LAYOUT.yatai.find((y) => y.kind === 'yakitori' && y.rotY === 0)
+  if (yaki) {
+    // the cook stands at z + 1.9, so the customer waits a little further out on the lane
+    const [yx, yz] = localToWorld(yaki.x, yaki.z, yaki.rotY, 0.4, 3.0)
+    add({ id: 'yakitori', kind: 'sip', x: yx, z: yz, tx: yaki.x, tz: yaki.z, label: 'share yakitori', secs: 7, sound: tone([246.94, 329.63]), fx: { kind: 'steam', x: yaki.x, y: 1.5, z: yaki.z + 0.6 } })
+  }
+  const bc = LAYOUT.brazierCart
+  const [bcx, bcz] = localToWorld(bc.x, bc.z, bc.rotY, 0.4, 1.6)
+  const [bpx, bpz] = localToWorld(bc.x, bc.z, bc.rotY, 0.62, 0.2)
+  add({ id: 'mulled-wine', kind: 'sip', x: bcx, z: bcz, tx: bpx, tz: bpz, label: 'sip mulled wine', secs: 8, sound: chord([392.0, 466.16]), fx: { kind: 'steam', x: bpx, y: 1.6, z: bpz } })
 
   return out
 }

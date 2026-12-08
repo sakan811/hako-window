@@ -16,6 +16,7 @@ import { BARK_GLYPHS, setGlyph, useBubbleMaterial } from './Bubble'
 import { NPCS, type NpcDef, type NpcRoute, type Point } from './npcData'
 import { npcPoses } from './npcPoses'
 import { occupied, pickActivity, type Activity, type ActivityKind } from '../interact/activities'
+import { spawn } from '../interact/bursts'
 
 const DOING_EMOTE: Partial<Record<ActivityKind, CharacterEmote>> = { wave: 'wave', play: 'dance', sip: 'sip', wish: 'pray', warm: 'warm', pet: 'pet', ring: 'ring' }
 
@@ -25,6 +26,10 @@ const AUDIBLE_DIST = 14
 const BARK_DIST = 22
 /** Standing NPCs glance at a neighbour this close. */
 const HEAD_DIST = 3.5
+/** Bystanders this close to someone doing an activity glance over at them. */
+const REACT_DIST = 5
+/** Chance a bystander also shows a small heart / note. */
+const REACT_BURST = 0.18
 /** A press that moved more than this (px) was a camera drag, not a click on a person. */
 const CLICK_PX = 6
 
@@ -62,6 +67,9 @@ function onPick(id: string) {
 function publish(registry: Registry, id: string, p: Point) {
   registry[id] = p
 }
+
+/** The latest activity someone started (who, where); `seq` bumps per event so each Speaker reacts once, O(1) per frame. */
+const lastAct = { seq: 0, x: 0, z: 0, by: '' }
 
 const SEP_DIST = 1.1
 /** dev only: unreachable waypoints already reported (npc id + waypoint), so the warning is not repeated per frame */
@@ -188,6 +196,10 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
   // who to glance at while standing: a nearby NPC, re-picked every couple of seconds
   const glanceAt = useRef<Point | null>(null)
   const nextGlanceAt = useRef(0)
+  // bystander reaction: the last activity event seen, the point to look at and until when
+  const seenAct = useRef(lastAct.seq)
+  const reactPt = useRef<Point>({ x: 0, z: 0 })
+  const reactUntil = useRef(0)
   const barkUntil = useRef(0)
   const nextBark = useRef(0)
   // a hobby in progress: walking to the spot ('go'), then doing it ('do')
@@ -264,6 +276,10 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
         cur.until = now + s0.secs * (0.8 + Math.random() * 0.5)
         cur.faceYaw = s0.seat ? s0.seat.rotY : Math.atan2(s0.tx - p.x, s0.tz - p.z)
         s0.perform(d2f < AUDIBLE_DIST * AUDIBLE_DIST)
+        lastAct.seq++
+        lastAct.x = p.x
+        lastAct.z = p.z
+        lastAct.by = def.id
       }
       if (sr.moving) {
         moving = true
@@ -329,6 +345,23 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     }
     yaw.current = lerpAngle(yaw.current, baseYaw.current + offset, 1 - Math.exp(-6 * dt))
 
+    // someone nearby just started an activity: look over for 2-3 s, now and then with a little heart or note
+    if (seenAct.current !== lastAct.seq) {
+      seenAct.current = lastAct.seq
+      const ax = lastAct.x - p.x
+      const az = lastAct.z - p.z
+      const d2a = ax * ax + az * az
+      if (lastAct.by !== def.id && act.current?.stage !== 'do' && d2a < REACT_DIST * REACT_DIST && d2a > 0.36) {
+        reactPt.current.x = lastAct.x
+        reactPt.current.z = lastAct.z
+        glanceAt.current = reactPt.current
+        reactUntil.current = now + 2 + Math.random()
+        nextGlanceAt.current = reactUntil.current
+        if (Math.random() < REACT_BURST && d2f < BARK_DIST * BARK_DIST) {
+          spawn({ kind: Math.random() < 0.5 ? 'heart' : 'note', x: p.x, y: 2.0, z: p.z, n: 1 })
+        }
+      }
+    }
     // standing still, the head turns toward the nearest neighbour now and then (clamped so the neck stays sane)
     if (now > nextGlanceAt.current) {
       nextGlanceAt.current = now + 1.5 + Math.random() * 2
@@ -347,7 +380,7 @@ function Speaker({ def, registry }: { def: NpcDef; registry: Registry }) {
     }
     let headTarget = 0
     const ga = glanceAt.current
-    if (ga && !moving) {
+    if (ga && (!moving || now < reactUntil.current)) {
       const to = Math.atan2(ga.x - p.x, ga.z - p.z)
       const rel = Math.atan2(Math.sin(to - yaw.current), Math.cos(to - yaw.current))
       headTarget = Math.max(-1, Math.min(1, rel))

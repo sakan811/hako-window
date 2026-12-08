@@ -69,7 +69,9 @@ src/world/characters/       Character (chibi mesh + walk anim), Npcs (+ npcData.
                             follow the watched NPC; writes useWorld.getState().focus every frame)
 src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (Bloom, then a
                             custom PencilEffect: wobbly Sobel outlines, paper grain, pencil
-                            tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette)
+                            tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette,
+                            depth-based miniature focus blur around the camera focus that scales with zoom and is off at the whole-case view).
+                            Bloom intensity eases down with zoom. Characters draw a soft contact-shadow disc (Character.tsx)
 src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, caption blips, a sparse generative music box that ducks while a caption plays); started on first key/click, M mutes
 src/world/fx/               also AmbientAudio (starts audio, mixes by the camera focus)
 src/world/scenery/DisplayCase.tsx  the map is a museum diorama: wooden plinth with a brass label, glass vitrine, table and gallery floor (bounds in
@@ -86,6 +88,11 @@ src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, 
 src/world/core/settings.ts  useSettings: master volume + render scale (auto | 1..3x), persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules
+src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp glow, hall bell, lantern release, fireworks over the river);
+                            tickEvents(t) per frame, fx/EventFx.tsx draws them. Dev: __hako.fireBeat(id), skipToPhase, pinPhase, holdEvents
+src/world/fx/WarmLights.tsx fake warm lamp light: picks the nearest lamps/lanterns/interiors (from LAYOUT) to the camera focus each frame
+                            and feeds them to the pencil surface pass (uPmLight* in core/materials.ts); no real pointLights
+src/world/props/Vignettes.tsx  tiny hidden scenes (LAYOUT.vignettes) placed out of the default view, to reward zooming and orbiting
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
 src/world/props/Motion.tsx  <Sway>: pivoted wind/idle swing for signs, noren, lanterns (reads gust(t), honours motion.reduced)
