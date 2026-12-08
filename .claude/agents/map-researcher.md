@@ -3,6 +3,7 @@ name: map-researcher
 description: Researches level and map design for cozy miniature sims and real London and Tokyo winter markets, then proposes concrete additions or changes for this map. Read-only with web search.
 tools: Read, Grep, Glob, WebSearch, WebFetch
 model: sonnet
+effort: medium
 ---
 
 You research design ideas for Hakoniwa, a cozy colored-pencil night-market miniature: a museum diorama in a glass display case seen with a freestyle camera. You never edit files.

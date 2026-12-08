@@ -1,0 +1,98 @@
+// Shared headless harness for playtest.mjs and screenshot/shot.mjs: dev server, cached chromium, fast-render page setup,
+// frame-counted waits and a render pause. Everything here is about wall-clock speed on a GPU-less box (~1 fps).
+import { spawn } from 'node:child_process'
+import { existsSync, readdirSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { join, resolve } from 'node:path'
+import { chromium } from 'playwright-core'
+
+export const root = resolve(import.meta.dirname, '../../..')
+
+/** `--flag value` / bare `--flag` (true) into an object. A value starting with `--` is the next flag, not a value. */
+export function parseArgs(argv = process.argv.slice(2)) {
+  const out = {}
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i]
+    if (!a.startsWith('--')) continue
+    const v = argv[i + 1]
+    out[a.slice(2)] = v === undefined || v.startsWith('--') ? true : v
+  }
+  return out
+}
+
+export function findChromium() {
+  const base = join(homedir(), '.cache/ms-playwright')
+  if (!existsSync(base)) return undefined
+  const dirs = readdirSync(base).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
+  for (const d of dirs) for (const sub of ['chrome-linux64', 'chrome-linux-arm64', 'chrome-linux']) {
+    const p = join(base, d, sub, 'chrome')
+    if (existsSync(p)) return p
+  }
+}
+
+const up = (url) => fetch(url).then((r) => r.ok).catch(() => false)
+
+/**
+ * Reuse a dev server on the URL's port, or start `pnpm dev` there. Returns stop(): kills only a server we started, and
+ * not at all with keep (so a series of runs pays Vite's cold module transform once; stop it with `kill <pid>` later).
+ */
+export async function ensureDev(url, { keep = false } = {}) {
+  if (await up(url)) return { stop: () => {}, started: false }
+  const port = new URL(url).port || '5173'
+  const dev = spawn('pnpm', ['dev', '--port', port, '--strictPort'], { cwd: root, detached: true, stdio: 'ignore' })
+  if (keep) dev.unref()
+  for (let i = 0; i < 160 && !(await up(url)); i++) await new Promise((r) => setTimeout(r, 250))
+  if (keep) console.error(`dev server left running (pid ${dev.pid}); stop it with: kill -- -${dev.pid}`)
+  return { stop: () => { if (!keep) try { process.kill(-dev.pid, 'SIGTERM') } catch { /* already gone */ } }, started: true }
+}
+
+/**
+ * Launch the cached chromium (ANGLE over EGL, the only GL setup that renders here) and open a page prepared for speed:
+ *  - render scale pinned to `dpr` (default 1) through the app's own settings key, instead of App's auto start at 2x,
+ *    which costs 4x the pixels for a screenshot taken at 1x anyway;
+ *  - volume 0 (no audio graph work);
+ *  - a controllable document.hidden, so pauseRendering() can stop R3F's frameloop (App renders 'never' while hidden)
+ *    and give the CPU to in-page audits.
+ */
+export async function openPage({ width = 960, height = 600, dpr = 1 } = {}) {
+  const executablePath = findChromium()
+  if (!executablePath) throw new Error('No cached chromium in ~/.cache/ms-playwright. Run: pnpm exec playwright-core install chromium')
+  const browser = await chromium.launch({
+    executablePath,
+    args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--mute-audio'],
+  })
+  const page = await browser.newPage({ viewport: { width, height } })
+  await page.addInitScript((resolution) => {
+    try { localStorage.setItem('hakoniwa.settings.v1', JSON.stringify({ volume: 0, resolution })) } catch { /* ignore */ }
+    window.__ptHidden = false
+    Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__ptHidden === true })
+    Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (window.__ptHidden ? 'hidden' : 'visible') })
+  }, dpr)
+  return { browser, page }
+}
+
+/** Stop (true) or resume (false) rendering. Frame-counted waits never advance while paused. */
+export const pauseRendering = (page, on) => page.evaluate((v) => { window.__ptHidden = v; document.dispatchEvent(new Event('visibilitychange')) }, on)
+
+/** Frames rendered so far (CameraRig increments __hako.debug.frames every frame). */
+export const frames = (page) => page.evaluate(() => window.__hako.debug.frames)
+
+/** Wait for n more rendered frames. Headless runs at ~1-3 fps, so the timeout scales with n. */
+export async function waitFrames(page, n, timeout = Math.max(40000, n * 8000)) {
+  const f0 = await frames(page)
+  await page.waitForFunction((t) => window.__hako.debug.frames >= t, f0 + n, { timeout, polling: 100 }).catch(() => {})
+}
+
+/** Load the app and wait until the dev hook exists and `n` frames have rendered. */
+export async function boot(page, url, n) {
+  await page.goto(url)
+  await page.waitForFunction(() => window.__hako?.debug, null, { timeout: 180000, polling: 200 })
+  await page.waitForFunction(() => window.__hako.debug.frames > 0, null, { timeout: 180000, polling: 200 })
+  if (n > 1) await waitFrames(page, n - 1)
+}
+
+/** `[  12.3s] label` on stderr: where a run spends its time. */
+export function timer() {
+  const t0 = Date.now()
+  return (label) => console.error(`[${((Date.now() - t0) / 1000).toFixed(1).padStart(6)}s] ${label}`)
+}

@@ -2,25 +2,28 @@
 // Playtest harness: one persistent headless browser, points the free camera at vantage points around the map,
 // screenshots every stop and runs automated checks. Needs the dev server (started if absent).
 //
-//   node .claude/skills/playtest/playtest.mjs [--out DIR] [--only name,name] [--size 960x600]
+//   node .claude/skills/playtest/playtest.mjs [--out DIR] [--only name,name] [--size 960x600] [--dpr 1] [--keep-dev]
 //        [--zoom 38] [--list] [--checks-only] [--at x,z[,zoom[,yaw]]] [--logic] [--collision] [--invariants] [--zfight] [--geometry] [--no-shots]
+//        [--audits]   (= --checks-only --geometry --collision --zfight --invariants: every in-page audit, ~1 min)
 //
-// Output: DIR/<stop>.png, DIR/report.json, and a summary on stdout. Uses window.__hako (dev only,
-// src/world/core/debug.ts): store, layout, look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), findPath,
-// resolveMovement, npcs, npcPoses, activities, debug.frames, debug.scene.
-import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+// Speed: render scale is pinned to --dpr (default 1, not App's auto 2x); runs without screenshots use a 640x400
+// viewport; the in-page audits run first with rendering paused (no frame competes for the 2 CPUs), then rendering
+// resumes for --logic and the tour. --keep-dev leaves a dev server it started running for the next run.
+//
+// Output: DIR/<stop>.png, DIR/report.json (with `world`: colliders, activities and NPC routes, for read-only agents),
+// and a summary on stdout. Uses window.__hako (dev only, src/world/core/debug.ts): store, layout,
+// look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), findPath, resolveMovement, npcs, npcPoses, activities,
+// debug.frames, debug.scene.
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { chromium } from 'playwright-core'
+import { boot, ensureDev, frames as framesOf, openPage, parseArgs, pauseRendering, timer, waitFrames as waitFramesOf } from './harness.mjs'
 
-const args = Object.fromEntries(
-  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]?.startsWith('--') ? true : (all[i + 1] ?? true)]] : acc), []),
-)
+const args = parseArgs()
+if (args.audits) Object.assign(args, { 'checks-only': true, geometry: true, collision: true, zfight: true, invariants: true })
+const shots = !args['checks-only'] && !args['no-shots']
 const outDir = resolve(args.out ?? '/tmp/hakoniwa-playtest')
-const [w, h] = (args.size ?? '960x600').split('x').map(Number)
+const [w, h] = (args.size ?? (shots ? '960x600' : '640x400')).split('x').map(Number)
 const url = 'http://localhost:5173/'
-const root = resolve(import.meta.dirname, '../../..')
 mkdirSync(outDir, { recursive: true })
 
 /** Default tour zoom (CameraRig's ZOOM_DEFAULT is 38); --zoom overrides it for stops that do not set their own. */
@@ -51,45 +54,29 @@ const STOPS = {
   'konbini-inside-orbit': [33, 31.5, INSIDE, Q], 'xmas-cottage-inside': [-32.9, 32.6, INSIDE], 'xmas-cottage-inside-orbit': [-32.9, 32.6, INSIDE, -Q],
 }
 
-function findChromium() {
-  const base = join(homedir(), '.cache/ms-playwright')
-  if (!existsSync(base)) return undefined
-  const dirs = readdirSync(base).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-  for (const d of dirs) for (const sub of ['chrome-linux64', 'chrome-linux-arm64', 'chrome-linux']) {
-    const p = join(base, d, sub, 'chrome')
-    if (existsSync(p)) return p
-  }
-}
 if (args.list) { console.log(Object.keys(STOPS).join('\n')); process.exit(0) }
 
-const up = async () => fetch(url).then((r) => r.ok).catch(() => false)
-let dev
-if (!(await up())) {
-  dev = spawn('pnpm', ['dev', '--port', '5173', '--strictPort'], { cwd: root, detached: true, stdio: 'ignore' })
-  for (let i = 0; i < 80 && !(await up()); i++) await new Promise((r) => setTimeout(r, 500))
-}
-const stopDev = () => dev && process.kill(-dev.pid, 'SIGTERM')
-const executablePath = findChromium()
-if (!executablePath) { console.error('No cached chromium. Run: pnpm exec playwright-core install chromium'); stopDev(); process.exit(1) }
+const tick = timer()
+const dev = await ensureDev(url, { keep: !!args['keep-dev'] })
+tick(dev.started ? 'dev server started' : 'dev server reused')
 
 const report = { console: [], stops: {}, checks: {} }
 let browser
 try {
-  browser = await chromium.launch({ executablePath, args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--no-sandbox'] })
-  const page = await browser.newPage({ viewport: { width: w, height: h } })
+  const opened = await openPage({ width: w, height: h, dpr: Number(args.dpr ?? 1) })
+  browser = opened.browser
+  const page = opened.page
   let current = 'boot'
   page.on('console', (m) => ['error', 'warning'].includes(m.type()) && report.console.push({ at: current, type: m.type(), text: m.text().slice(0, 300) }))
   page.on('pageerror', (e) => report.console.push({ at: current, type: 'pageerror', text: e.message.slice(0, 300) }))
-  await page.goto(url)
-  await page.waitForSelector('canvas', { timeout: 180000 })
-  await page.waitForFunction(() => window.__hako, null, { timeout: 180000 })
-  const frames = () => page.evaluate(() => window.__hako.debug.frames)
-  // headless rendering runs at ~0.3-1 fps, so allow several seconds per frame
-  const waitFrames = async (n, timeout = Math.max(40000, n * 8000)) => {
-    const f0 = await frames()
-    await page.waitForFunction((t) => window.__hako.debug.frames >= t, f0 + n, { timeout, polling: 200 }).catch(() => {})
-  }
-  await waitFrames(10)
+  const frames = () => framesOf(page)
+  const waitFrames = (n, timeout) => waitFramesOf(page, n, timeout)
+  // the tour and the logic suite want the scene warm (shaders compiled, NPCs placed); the in-page audits only need it mounted
+  await boot(page, url, shots || args.logic ? 10 : 3)
+  await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
+  tick(`booted (${w}x${h} @ dpr ${args.dpr ?? 1})`)
+  // in-page audits are pure JS over the scene graph and the colliders: no frame needs to render meanwhile
+  await pauseRendering(page, true)
 
   // ---- automated checks (in-page, no rendering needed) ----
   report.checks = await page.evaluate(() => {
@@ -113,8 +100,397 @@ try {
     out.overlaps = out.overlaps.slice(0, 40)
     return out
   })
+  // a snapshot of what read-only agents would otherwise reconstruct by reading source: colliders (world coords), activity
+  // spots and every NPC route, so placement / NPC audits can compute clearances from report.json instead of guessing
+  report.world = await page.evaluate(() => {
+    const { store, activities, npcs } = window.__hako
+    const r2 = (v) => Math.round(v * 100) / 100
+    return {
+      colliders: Object.values(store.getState().colliders).map((c) => ({ id: c.id, x: r2(c.x), z: r2(c.z), r: r2(c.r) })),
+      activities: activities.map((a) => ({ id: a.id, kind: a.kind, x: r2(a.x), z: r2(a.z), tx: r2(a.tx), tz: r2(a.tz) })),
+      npcs: npcs.map((n) => ({ id: n.id, hobbies: n.hobbies ?? [], routes: [n.route, ...(n.schedule ?? []).map((s) => s.route)].map((r) => (r.kind === 'idle' ? { kind: 'idle', x: r.x, z: r.z } : { kind: r.kind, points: r.points.map((p) => [p.x, p.z]) })) })),
+    }
+  })
+  tick('checks')
+  if (args.invariants) {
+    // Property / fuzz checks over the movement + nav code. Seeded, so a failure reproduces. No rendering needed.
+    const inv = await page.evaluate(() => {
+      const { store, resolveMovement: res, layout } = window.__hako
+      let seed = 12345
+      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
+      const cs = Object.values(store.getState().colliders)
+      const R = 0.4, EPS = 1e-3
+      // penetration depth: how far a walker (NPC body) of radius R is inside collider c (0.1 m of squeeze is tolerated)
+      const DEPTH = 0.1
+      const inside = (x, z) => cs.find((c) => c.r + R - Math.hypot(x - c.x, z - c.z) > DEPTH)
+      const out = { colliders: cs.length, results: [] }
+      const add = (name, bad, info = false) => out.results.push({ name, ok: info || bad.length === 0, info, count: bad.length, detail: bad.slice(0, 5) })
+      const rx = () => -40 + rnd() * 80, rz = () => -11 + rnd() * 52
+      // 1. a resolved position is never inside a collider or outside WORLD
+      let bad = []
+      for (let i = 0; i < 20000; i++) {
+        const p = res(rx(), rz(), R)
+        const c = inside(p.x, p.z)
+        if (c || p.x < -40 - EPS || p.x > 40 + EPS || p.z < -11 - EPS || p.z > 41 + EPS) bad.push({ at: [+p.x.toFixed(2), +p.z.toFixed(2)], c: c && [c.x, c.z, c.r], depth: c && +(c.r + R - Math.hypot(p.x - c.x, p.z - c.z)).toFixed(2) })
+      }
+      add('info: random points resolved inside a collider (mostly sealed building interiors, unreachable)', bad, true)
+      // 2. idempotent: resolving twice moves nothing further
+      bad = []
+      for (let i = 0; i < 5000; i++) { const a = res(rx(), rz(), R), b = res(a.x, a.z, R); if (Math.hypot(a.x - b.x, a.z - b.z) > 0.02) bad.push({ at: [+a.x.toFixed(2), +a.z.toFixed(2)] }) }
+      add('info: resolveMovement not idempotent (squeezed creases)', bad, true)
+      // 3. random walks (a walker moving ~0.1 m per step): never inside a collider, never jumps across one
+      bad = []
+      for (let w = 0; w < 400; w++) {
+        let p = res(rx(), rz(), R), a = rnd() * Math.PI * 2
+        if (inside(p.x, p.z)) continue // started in a sealed interior, not a place anyone walks
+        for (let i = 0; i < 300; i++) {
+          if (rnd() < 0.05) a = rnd() * Math.PI * 2
+          const n = res(p.x + Math.cos(a) * 0.1, p.z + Math.sin(a) * 0.1, R)
+          const jump = Math.hypot(n.x - p.x, n.z - p.z)
+          if (jump > 0.45) { bad.push({ at: [+p.x.toFixed(2), +p.z.toFixed(2)], jump: +jump.toFixed(2) }); break }
+          const hit = inside(n.x, n.z)
+          if (hit) { bad.push({ at: [+n.x.toFixed(2), +n.z.toFixed(2)], why: 'inside', collider: [hit.x, hit.z, hit.r], id: hit.id.slice(0, 12) }); break }
+          p = n
+        }
+      }
+      add('random walks never end inside a collider or jump (tunnel through a wall)', bad)
+      // 4. no collider sits in the river, outside the world, or duplicates another exactly
+      bad = []
+      const seen = new Set()
+      for (const c of cs) {
+        const k = `${c.x.toFixed(2)},${c.z.toFixed(2)},${c.r.toFixed(2)}`
+        if (c.z - c.r < -11.5 || c.x < -41 || c.x > 41 || c.z > 42) bad.push({ id: c.id, at: [c.x, c.z], why: 'outside world' })
+        if (seen.has(k)) bad.push({ id: c.id, at: [c.x, c.z], why: 'duplicate' })
+        seen.add(k)
+      }
+      add('colliders: none outside the world, no exact duplicates', bad)
+      // 4b. every activity stand spot (benches: the exit spot) has >= 0.4 m edge clearance from all colliders, and its
+      // target differs from the stand spot (NPCs face atan2(target - stand), so equal points face a random way)
+      bad = []
+      for (const a of window.__hako.activities) {
+        const near = cs.reduce((m, c) => { const e = Math.hypot(c.x - a.x, c.z - a.z) - c.r; return !m || e < m.e ? { e, c } : m }, null)
+        if (near && near.e < 0.4) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], clearance: +near.e.toFixed(2), collider: [+near.c.x.toFixed(2), +near.c.z.toFixed(2), near.c.r] })
+        if (Math.hypot(a.tx - a.x, a.tz - a.z) < 0.05) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], why: 'target equals stand spot' })
+      }
+      add('activities: stand spots >= 0.4 m clear of colliders, target != stand spot', bad)
+      // 5. flood fill from the hallway (cameraStart) over the real movement code (0.25 m cells): free cells no NPC can ever reach
+      const CELLS = 0.25, NX = Math.round(80 / CELLS) + 1, NZ = Math.round(52 / CELLS) + 1
+      const freeG = new Uint8Array(NX * NZ)
+      for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
+        const x = -40 + i * CELLS, z = -11 + j * CELLS
+        const r = res(x, z, R)
+        if (Math.hypot(r.x - x, r.z - z) < 0.01) freeG[j * NX + i] = 1
+      }
+      const seenG = new Uint8Array(NX * NZ)
+      const sp = layout.cameraStart
+      const start = Math.round((sp.z + 11) / CELLS) * NX + Math.round((sp.x + 40) / CELLS)
+      const q = [start]; seenG[start] = 1
+      for (let h = 0; h < q.length; h++) {
+        const k = q[h], i = k % NX, j = (k - i) / NX
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const ni = i + di, nj = j + dj
+          if (ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue
+          const nk = nj * NX + ni
+          if (freeG[nk] && !seenG[nk]) { seenG[nk] = 1; q.push(nk) }
+        }
+      }
+      const pockets = []
+      for (let k = 0; k < freeG.length; k++) {
+        if (!freeG[k] || seenG[k]) continue
+        const stack = [k]; seenG[k] = 1; let n = 0, sx = 0, sz = 0
+        while (stack.length) {
+          const m = stack.pop(), i = m % NX, j = (m - i) / NX
+          n++; sx += i; sz += j
+          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const ni = i + di, nj = j + dj
+            if (ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue
+            const nk = nj * NX + ni
+            if (freeG[nk] && !seenG[nk]) { seenG[nk] = 1; stack.push(nk) }
+          }
+        }
+        if (n >= 8) pockets.push({ at: [+(-40 + (sx / n) * CELLS).toFixed(1), +(-11 + (sz / n) * CELLS).toFixed(1)], m2: +(n * CELLS * CELLS).toFixed(1) })
+      }
+      pockets.sort((a, b) => b.m2 - a.m2)
+      out.reachable = { freeM2: +(freeG.reduce((a, b) => a + b, 0) * CELLS * CELLS).toFixed(0), reachedM2: +(q.length * CELLS * CELLS).toFixed(0), pockets: pockets.slice(0, 15) }
+      // a sealed pocket of 3 m2 or more is a place no NPC could ever get to: usually a prop that walls something in
+      add('no free pocket of 3 m2+ is sealed off from the hallway', pockets.filter((p) => p.m2 >= 3))
+      return out
+    })
+    report.invariants = inv
+    if (inv.reachable) console.error(`reachable ${inv.reachable.reachedM2} of ${inv.reachable.freeM2} m2 of free ground; pockets: ${JSON.stringify(inv.reachable.pockets.slice(0, 8))}`)
+    report.logic = report.logic ?? []
+    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
+    for (const r of inv.results) {
+      console.error(`${r.info ? 'INFO' : r.ok ? 'PASS' : 'FAIL'} invariant: ${r.name}${r.info ? ` (${r.count})` : r.ok ? '' : ` (${r.count}) e.g. ${JSON.stringify(r.detail.slice(0, 3))}`}`)
+      report.logicSummary.total += 1
+      if (!r.ok) { report.logicSummary.failed += 1; report.logic.push({ name: `invariant: ${r.name}`, ok: false, detail: `${r.count} counterexample(s)` }) }
+    }
+  }
+
+  if (args.invariants) tick('invariants')
+  if (args.zfight) {
+    // Z-fighting audit: flat, near-horizontal surfaces whose tops sit within 8 mm of each other and overlap in XZ flicker
+    // against each other (ground decals, snow slabs, path layers). Reported with both owners' positions.
+    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
+    const zf = await page.evaluate(() => {
+      const scene = window.__hako.debug.scene
+      scene.updateMatrixWorld(true)
+      const flats = []
+      const label = (o) => { const c = []; let n = o; while (n && c.length < 3) { c.push(`${n.position.x.toFixed(1)},${n.position.z.toFixed(1)}`); n = n.parent } return c.join(' < ') }
+      const take = (o, mat) => {
+        const bb = o.geometry.boundingBox.clone().applyMatrix4(mat)
+        const h = bb.max.y - bb.min.y
+        const m = Array.isArray(o.material) ? o.material[0] : o.material
+        if (!m || m.transparent || m.depthWrite === false || m.depthTest === false) return
+        if (h > 0.2 || bb.max.y > 0.6) return // only low flat things near the ground
+        const ex = bb.max.x - bb.min.x, ez = bb.max.z - bb.min.z
+        if (ex < 0.05 || ez < 0.05 || ex > 90) return
+        flats.push({ top: bb.max.y, bot: bb.min.y, x0: bb.min.x, x1: bb.max.x, z0: bb.min.z, z1: bb.max.z, who: label(o), mat: m.uuid })
+      }
+      scene.traverse((o) => {
+        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
+        if (!o.isMesh || !o.geometry) return
+        for (let n = o; n; n = n.parent) if (!n.visible) return
+        o.geometry.computeBoundingBox()
+        if (o.isInstancedMesh) { const M = o.matrixWorld.constructor, t = new M(), m = new M(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); take(o, m) } }
+        else take(o, o.matrixWorld)
+      })
+      const buckets = new Map()
+      flats.forEach((f, i) => { const k = Math.round(f.top / 0.008); for (const kk of [k - 1, k, k + 1]) { if (!buckets.has(kk)) buckets.set(kk, []); if (kk === k) buckets.get(kk).push(i) } })
+      const hits = new Map()
+      for (const [k, idx] of buckets) {
+        const cand = [...idx, ...(buckets.get(k + 1) ?? [])]
+        for (let a = 0; a < idx.length; a++) for (const bi of cand) {
+          const A = flats[idx[a]], B = flats[bi]
+          if (A === B || idx[a] >= bi && cand !== idx && false) continue
+          if (A.who === B.who && A.top === B.top) continue
+          const dy = Math.abs(A.top - B.top)
+          if (dy > 0.008 || (A.top === B.top && A.who === B.who)) continue
+          const ox = Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0), oz = Math.min(A.z1, B.z1) - Math.max(A.z0, B.z0)
+          if (ox < 0.2 || oz < 0.2) continue
+          // same-material neighbours merge visually, only different surfaces flicker
+          if (A.mat === B.mat) continue
+          const key = [A.who, B.who].sort().join(' | ') + Math.round(A.top * 1000)
+          if (!hits.has(key)) hits.set(key, { a: A.who, b: B.who, topA: +A.top.toFixed(3), topB: +B.top.toFixed(3), at: [+((Math.max(A.x0, B.x0) + Math.min(A.x1, B.x1)) / 2).toFixed(1), +((Math.max(A.z0, B.z0) + Math.min(A.z1, B.z1)) / 2).toFixed(1)], area: +(ox * oz).toFixed(2) })
+        }
+      }
+      return { flats: flats.length, hits: [...hits.values()].sort((a, b) => b.area - a.area) }
+    })
+    report.zfight = zf
+    console.error(`zfight: ${zf.flats} flat surfaces, ${zf.hits.length} coplanar overlaps`)
+    for (const h of zf.hits.slice(0, 25)) console.error(`  ${h.area >= 1 ? 'ZFIGHT' : 'warn zfight'} at (${h.at}) tops ${h.topA}/${h.topB} area ${h.area} ${h.a} | ${h.b}`)
+    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
+    report.logic = report.logic ?? []
+    report.logicSummary.total += 1
+    // fail only on overlaps of 1 m2 or more (a visible flicker); smaller path-stone overlaps are listed as warnings above
+    const big = zf.hits.filter((h) => h.area >= 1)
+    if (big.length) { report.logicSummary.failed += 1; report.logic.push({ name: 'zfight: coplanar surfaces', ok: false, detail: `${big.length} overlap(s) >= 1 m2` }) }
+  }
+
+  if (args.zfight) tick('zfight')
+  if (args.geometry) {
+    // Geometry audit (in-page, no rendering): ground support and terrain sanity, found by raycasting the scene.
+    //  - void: a walkable cell (free of colliders, inside WORLD) with nothing below it, or only water
+    //  - float: a solid mesh whose underside hovers 5-150 mm above the surface directly beneath (visible gap)
+    //  - unsupported: a solid mesh standing at ground level with no ground under part of its footprint
+    //  - step: walkable ground whose height jumps > 6 cm between neighbouring 0.5 m cells
+    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
+    const geo = await page.evaluate(() => {
+      const { debug, resolveMovement } = window.__hako
+      const scene = debug.scene
+      scene.updateMatrixWorld(true)
+      const V = scene.position.constructor
+      const rc = new debug.Raycaster()
+      rc.far = 60
+      const down = new V(0, -1, 0)
+      const meshes = []
+      scene.traverse((o) => {
+        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
+        if (!o.isMesh || !o.geometry) return
+        for (let n = o; n; n = n.parent) if (!n.visible) return
+        const m = Array.isArray(o.material) ? o.material[0] : o.material
+        if (!m || m.transparent || m.depthWrite === false) return
+        o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere?.()
+        meshes.push(o)
+      })
+      const isWater = (o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return m && (m.isShaderMaterial || /water|river/i.test(o.name || '')) }
+      // XZ grid of meshes by world bounding box (instanced: the box over all instances), so a vertical ray only tests the
+      // few meshes whose footprint covers it instead of all of them. A downward ray can only hit a mesh whose box holds
+      // (x, z), so this returns exactly what testing every mesh would.
+      const G = 4, grid = new Map()
+      const Box = meshes[0].geometry.boundingBox.constructor
+      for (const o of meshes) {
+        let bb
+        if (o.isInstancedMesh) { o.computeBoundingBox(); bb = o.boundingBox.clone().applyMatrix4(o.matrixWorld) }
+        else bb = new Box().copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)
+        if (!Number.isFinite(bb.min.x) || !Number.isFinite(bb.max.x)) continue
+        for (let i = Math.floor((bb.min.x - 0.01) / G); i <= Math.floor((bb.max.x + 0.01) / G); i++)
+          for (let j = Math.floor((bb.min.z - 0.01) / G); j <= Math.floor((bb.max.z + 0.01) / G); j++) {
+            const k = i * 100003 + j
+            const cell = grid.get(k)
+            if (cell) cell.push(o); else grid.set(k, [o])
+          }
+      }
+      const origin = new V()
+      // top surface under (x, z) starting from yFrom, ignoring `skip`. Returns {y, water} or null.
+      const under = (x, z, yFrom, skip) => {
+        const cell = grid.get(Math.floor(x / G) * 100003 + Math.floor(z / G))
+        if (!cell) return null
+        rc.set(origin.set(x, yFrom, z), down)
+        const hits = rc.intersectObjects(skip ? cell.filter((m) => m !== skip) : cell, false)
+        const h = hits.find((i) => i.point.y <= yFrom + 1e-6)
+        return h ? { y: h.point.y, water: isWater(h.object), obj: h.object } : null
+      }
+      const label = (o) => { const c = []; let n = o; while (n && c.length < 4) { c.push(`${n.position.x.toFixed(1)},${n.position.z.toFixed(1)}`); n = n.parent } return c.join(' < ') }
+      const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
+      // 1) walkable cells: void / water / steps
+      const voids = [], heights = new Map()
+      for (let x = -39; x <= 39; x += 1) for (let z = -10; z <= 40; z += 1) {
+        if (!free(x, z)) continue
+        const h = under(x, z, 3)
+        if (!h) voids.push({ x, z, why: 'nothing below' })
+        else if (h.water) voids.push({ x, z, why: 'water below' })
+        else heights.set(x + ',' + z, h.y)
+      }
+      const steps = []
+      for (const [k, y] of heights) {
+        const [x, z] = k.split(',').map(Number)
+        for (const [dx, dz] of [[1, 0], [0, 1]]) {
+          const y2 = heights.get(x + dx + ',' + (z + dz))
+          if (y2 !== undefined && Math.abs(y2 - y) > 0.06 && Math.abs(y2 - y) < 0.2) steps.push({ x: x + dx / 2, z: z + dz / 2, dy: +(y2 - y).toFixed(3) })
+        }
+      }
+      // 2) floating / unsupported solids (chunky, near-ground; instances sampled at their own centre)
+      const floats = new Map(), unsupported = new Map()
+      const M = scene.matrixWorld.constructor
+      const visit = (o, mat) => {
+        const bb = o.geometry.boundingBox.clone().applyMatrix4(mat)
+        const h = bb.max.y - bb.min.y, ex = bb.max.x - bb.min.x, ez = bb.max.z - bb.min.z
+        if (h < 0.15 || bb.min.y < -0.5 || bb.min.y > 2.5 || ex > 30 || ez > 30 || ex < 0.15 || ez < 0.15) return
+        const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2
+        const pts = [[cx, cz], [bb.min.x + ex * 0.2, bb.min.z + ez * 0.2], [bb.max.x - ex * 0.2, bb.min.z + ez * 0.2], [bb.min.x + ex * 0.2, bb.max.z - ez * 0.2], [bb.max.x - ex * 0.2, bb.max.z - ez * 0.2]]
+        let gap = null, missing = 0
+        for (const [x, z] of pts) {
+          const u = under(x, z, bb.min.y + 0.06, o)
+          if (!u) { missing++; continue }
+          const d = bb.min.y - u.y
+          if (d > 0.005 && d < 0.06) gap = Math.max(gap ?? 0, d)
+        }
+        const key = label(o) + '|' + (bb.min.y).toFixed(2)
+        if (gap !== null && gap >= 0.02 && missing === 0) floats.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], y: +bb.min.y.toFixed(3), gap: +gap.toFixed(3), where: label(o) })
+        else if (missing >= 2 && bb.min.y > 0.01 && bb.min.y < 0.3 && Math.min(ex, ez) >= 0.4 && ex * ez >= 1.2 && cz > -12 && Math.abs(cx) < 70) unsupported.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], missing, size: [+ex.toFixed(1), +ez.toFixed(1)], where: label(o) })
+      }
+      const inCharacter = (o) => { for (let n = o; n; n = n.parent) if (n.name === 'character' || n.name === 'animated') return true; return false }
+      for (const o of meshes) {
+        if (isWater(o)) continue
+        if (inCharacter(o)) continue // walking feet and flickering flames lift off the ground by design
+        if (o.isInstancedMesh) { const t = new M(), m = new M(); for (let i = 0; i < Math.min(o.count, 400); i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); visit(o, m) } }
+        else visit(o, o.matrixWorld)
+      }
+      return { cells: heights.size, voids, steps: steps.slice(0, 60), floats: [...floats.values()].sort((a, b) => b.gap - a.gap), unsupported: [...unsupported.values()] }
+    })
+    report.geometry = geo
+    console.error(`geometry: ${geo.cells} walkable cells, ${geo.voids.length} void, ${geo.steps.length} steps, ${geo.floats.length} floating, ${geo.unsupported.length} unsupported`)
+    for (const v of geo.voids.slice(0, 20)) console.error(`  VOID walkable (${v.x}, ${v.z}) ${v.why}`)
+    for (const s of geo.steps.slice(0, 15)) console.error(`  STEP at (${s.x}, ${s.z}) dy ${s.dy}`)
+    for (const f of geo.floats.filter((f) => f.y < 0.3 && f.gap >= 0.05)) console.error(`  GROUND-FLOAT at (${f.at}) y ${f.y} gap ${f.gap} ${f.where}`)
+    for (const f of geo.floats.slice(0, 30)) console.error(`  FLOAT at (${f.at}) y ${f.y} gap ${f.gap} ${f.where}`)
+    for (const u of geo.unsupported.slice(0, 30)) console.error(`  UNSUPPORTED at (${u.at}) ${u.size[0]}x${u.size[1]} missing ${u.missing}/5 ${u.where}`)
+    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
+    report.logic = report.logic ?? []
+    report.logicSummary.total += 1
+    // stacked parts (lamp heads, roof trim) hover by design: only ground-level floats (<0.3 m, gap >= 5 cm) fail the run; 2-5 cm gaps are objects resting on decals
+    const groundFloats = geo.floats.filter((f) => f.y < 0.3 && f.gap >= 0.05)
+    const bad = geo.voids.length + groundFloats.length + geo.unsupported.length
+    if (bad) { report.logicSummary.failed += 1; report.logic.push({ name: 'geometry: ground support', ok: false, detail: `${geo.voids.length} void, ${groundFloats.length} ground-level floating, ${geo.unsupported.length} unsupported` }) }
+  }
+
+  if (args.geometry) tick('geometry')
+  if (args.collision) {
+    // Footprint audit (in-page, no rendering): can an NPC (radius 0.4) stand where the scene has something solid?
+    // Needs window.__hako.debug.scene (set by SceneProbe in App, dev only).
+    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
+    const col = await page.evaluate(() => {
+      const { debug, resolveMovement } = window.__hako
+      const scene = debug.scene
+      scene.updateMatrixWorld(true)
+      const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
+      const V = scene.position.constructor
+      const rails = [], solids = new Map()
+      const label = (o) => { const c = []; let n = o; while (n && c.length < 4) { c.push(`${n.position.x.toFixed(1)},${n.position.z.toFixed(1)}`); n = n.parent } return c.join(' < ') }
+      const visit = (o, mat) => {
+        const bb = o.geometry.boundingBox
+        const ext = bb.max.clone().sub(bb.min)
+        const w = bb.clone().applyMatrix4(mat)
+        const wy0 = w.min.y, wy1 = w.max.y
+        // rail: long thin bar at shin..chest height. Check its centre line along the longest local axis.
+        const axis = ext.x >= ext.y && ext.x >= ext.z ? 'x' : ext.y >= ext.z ? 'y' : 'z'
+        const len = ext[axis] * Math.hypot(...[0, 1, 2].map((i) => mat.elements[(axis === 'x' ? 0 : axis === 'y' ? 4 : 8) + i]))
+        const others = ['x', 'y', 'z'].filter((a) => a !== axis)
+        if (axis !== 'y' && len >= 0.9 && others.every((a) => ext[a] <= 0.4) && wy0 > 0.1 && wy1 < 1.3 && wy1 - wy0 >= 0.04 && wy1 - wy0 <= 0.5) {
+          const c = bb.getCenter(new V()), a = c.clone(), b = c.clone()
+          a[axis] = bb.min[axis]; b[axis] = bb.max[axis]
+          a.applyMatrix4(mat); b.applyMatrix4(mat)
+          rails.push({ a, b, len, where: label(o) })
+        }
+        // solid: stands on the ground, shin..head high
+        if (wy0 <= 0.3 && wy1 >= 0.45 && wy1 <= 2.2 && wy1 - wy0 >= 0.3 && w.max.x - w.min.x <= 12 && w.max.z - w.min.z <= 12) {
+          for (let x = Math.ceil(w.min.x / 0.2) * 0.2; x <= w.max.x; x += 0.2) for (let z = Math.ceil(w.min.z / 0.2) * 0.2; z <= w.max.z; z += 0.2) {
+            const k = x.toFixed(1) + ',' + z.toFixed(1)
+            if (!solids.has(k)) solids.set(k, { x, z, where: label(o) })
+          }
+        }
+      }
+      scene.traverse((o) => {
+        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
+        if (!o.isMesh || !o.geometry) return
+        for (let n = o; n; n = n.parent) if (!n.visible) return
+        const m = Array.isArray(o.material) ? o.material[0] : o.material
+        if (m && (m.transparent || m.depthWrite === false)) return
+        o.geometry.computeBoundingBox()
+        if (o.isInstancedMesh) {
+          const M = o.matrixWorld.constructor, t = new M(), m = new M()
+          for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); visit(o, m) }
+          return
+        }
+        visit(o, o.matrixWorld)
+      })
+      // rails: sample the centre line every 0.15 m; any free sample is a gap a walker can cross through
+      // deliberately walkable railings (name, x, z, radius)
+      const ALLOW = [['koi pond bridge', 22.5, 5, 2.2], ['shrine bell frame (reviewed, minor)', 35.4, -5.8, 1.2]]
+      const leaks = []
+      for (const r of rails) {
+        const n = Math.max(2, Math.ceil(r.len / 0.15)); let open = 0, first = null
+        for (let i = 0; i <= n; i++) {
+          const x = r.a.x + ((r.b.x - r.a.x) * i) / n, z = r.a.z + ((r.b.z - r.a.z) * i) / n
+          if (x < -39.9 || x > 39.9 || z > 40.9 || z < -10.9) continue
+          if (free(x, z)) { open++; first ??= [+x.toFixed(1), +z.toFixed(1)] }
+        }
+        const mx = (r.a.x + r.b.x) / 2, mz = (r.a.z + r.b.z) / 2
+        if (ALLOW.some(([, ax, az, ar]) => Math.hypot(mx - ax, mz - az) < ar)) continue
+        if (open / (n + 1) > 0.25) leaks.push({ at: first, open: +(open / (n + 1)).toFixed(2), len: +r.len.toFixed(1), where: r.where })
+      }
+      const open = []
+      for (const c of solids.values()) if (c.z > -10.6 && c.x > -39.5 && c.x < 39.5 && c.z < 40.5 && free(c.x, c.z)) open.push(c)
+      const clusters = []
+      for (const c of open) { let f = clusters.find((k) => Math.hypot(k.x - c.x, k.z - c.z) < 1.6); if (!f) clusters.push(f = { x: +c.x.toFixed(1), z: +c.z.toFixed(1), cells: 0, where: c.where }); f.cells++ }
+      clusters.sort((a, b) => b.cells - a.cells)
+      return { rails: rails.length, solidCells: solids.size, leaks, openSolids: clusters.slice(0, 25) }
+    })
+    report.collision = col
+    console.error(`collision: ${col.rails} rails, ${col.solidCells} solid cells, ${col.leaks.length} rail leaks, ${col.openSolids.length} walkable solid clusters`)
+    for (const l of col.leaks) console.error(`  LEAK rail near (${l.at}) len ${l.len} open ${l.open} ${l.where}`)
+    for (const c of col.openSolids.slice(0, 10)) console.error(`  warn walkable solid ~(${c.x}, ${c.z}) ${c.cells} cells ${c.where}`)
+    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
+    report.logicSummary.total += 1
+    if (col.leaks.length) { report.logicSummary.failed += 1; report.logic = [...(report.logic ?? []), { name: 'collision: fence rails', ok: false, detail: `${col.leaks.length} leaking rail(s)` }] }
+  }
+  if (args.collision) tick('collision')
+  // everything below needs frames: resume rendering
+  await pauseRendering(page, false)
+  if (args.logic) tick('logic suite')
   if (args.logic) {
-    report.logic = []
+    const logicStart = (report.logic ??= []).length
     const key = (k) => page.keyboard.press(k)
     const cam = () => page.evaluate(() => window.__hako.camera())
     const st = () => page.evaluate(() => { const s = window.__hako.store.getState(); return { photo: s.photo, muted: s.muted, watching: s.watching } })
@@ -406,361 +782,15 @@ try {
       const errs = realErrors()
       expect(!errs.length, `${errs.length} error(s): ${errs.slice(0, 3).map((e) => `[${e.at}] ${e.text}`).join(' | ')}`)
     })
-    const failed = report.logic.filter((t) => !t.ok)
-    report.logicSummary = { total: report.logic.length, failed: failed.length }
+    // the audits above only push their failures; add this suite's tests (passes and failures) to the same summary
+    const mine = report.logic.slice(logicStart)
+    report.logicSummary ??= { total: 0, failed: 0 }
+    report.logicSummary.total += mine.length
+    report.logicSummary.failed += mine.filter((t) => !t.ok).length
   }
 
-  if (args.invariants) {
-    // Property / fuzz checks over the movement + nav code. Seeded, so a failure reproduces. No rendering needed.
-    const inv = await page.evaluate(() => {
-      const { store, resolveMovement: res, layout } = window.__hako
-      let seed = 12345
-      const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
-      const cs = Object.values(store.getState().colliders)
-      const R = 0.4, EPS = 1e-3
-      // penetration depth: how far a walker (NPC body) of radius R is inside collider c (0.1 m of squeeze is tolerated)
-      const DEPTH = 0.1
-      const inside = (x, z) => cs.find((c) => c.r + R - Math.hypot(x - c.x, z - c.z) > DEPTH)
-      const out = { colliders: cs.length, results: [] }
-      const add = (name, bad, info = false) => out.results.push({ name, ok: info || bad.length === 0, info, count: bad.length, detail: bad.slice(0, 5) })
-      const rx = () => -40 + rnd() * 80, rz = () => -11 + rnd() * 52
-      // 1. a resolved position is never inside a collider or outside WORLD
-      let bad = []
-      for (let i = 0; i < 20000; i++) {
-        const p = res(rx(), rz(), R)
-        const c = inside(p.x, p.z)
-        if (c || p.x < -40 - EPS || p.x > 40 + EPS || p.z < -11 - EPS || p.z > 41 + EPS) bad.push({ at: [+p.x.toFixed(2), +p.z.toFixed(2)], c: c && [c.x, c.z, c.r], depth: c && +(c.r + R - Math.hypot(p.x - c.x, p.z - c.z)).toFixed(2) })
-      }
-      add('info: random points resolved inside a collider (mostly sealed building interiors, unreachable)', bad, true)
-      // 2. idempotent: resolving twice moves nothing further
-      bad = []
-      for (let i = 0; i < 5000; i++) { const a = res(rx(), rz(), R), b = res(a.x, a.z, R); if (Math.hypot(a.x - b.x, a.z - b.z) > 0.02) bad.push({ at: [+a.x.toFixed(2), +a.z.toFixed(2)] }) }
-      add('info: resolveMovement not idempotent (squeezed creases)', bad, true)
-      // 3. random walks (a walker moving ~0.1 m per step): never inside a collider, never jumps across one
-      bad = []
-      for (let w = 0; w < 400; w++) {
-        let p = res(rx(), rz(), R), a = rnd() * Math.PI * 2
-        if (inside(p.x, p.z)) continue // started in a sealed interior, not a place anyone walks
-        for (let i = 0; i < 300; i++) {
-          if (rnd() < 0.05) a = rnd() * Math.PI * 2
-          const n = res(p.x + Math.cos(a) * 0.1, p.z + Math.sin(a) * 0.1, R)
-          const jump = Math.hypot(n.x - p.x, n.z - p.z)
-          if (jump > 0.45) { bad.push({ at: [+p.x.toFixed(2), +p.z.toFixed(2)], jump: +jump.toFixed(2) }); break }
-          const hit = inside(n.x, n.z)
-          if (hit) { bad.push({ at: [+n.x.toFixed(2), +n.z.toFixed(2)], why: 'inside', collider: [hit.x, hit.z, hit.r], id: hit.id.slice(0, 12) }); break }
-          p = n
-        }
-      }
-      add('random walks never end inside a collider or jump (tunnel through a wall)', bad)
-      // 4. no collider sits in the river, outside the world, or duplicates another exactly
-      bad = []
-      const seen = new Set()
-      for (const c of cs) {
-        const k = `${c.x.toFixed(2)},${c.z.toFixed(2)},${c.r.toFixed(2)}`
-        if (c.z - c.r < -11.5 || c.x < -41 || c.x > 41 || c.z > 42) bad.push({ id: c.id, at: [c.x, c.z], why: 'outside world' })
-        if (seen.has(k)) bad.push({ id: c.id, at: [c.x, c.z], why: 'duplicate' })
-        seen.add(k)
-      }
-      add('colliders: none outside the world, no exact duplicates', bad)
-      // 4b. every activity stand spot (benches: the exit spot) has >= 0.4 m edge clearance from all colliders, and its
-      // target differs from the stand spot (NPCs face atan2(target - stand), so equal points face a random way)
-      bad = []
-      for (const a of window.__hako.activities) {
-        const near = cs.reduce((m, c) => { const e = Math.hypot(c.x - a.x, c.z - a.z) - c.r; return !m || e < m.e ? { e, c } : m }, null)
-        if (near && near.e < 0.4) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], clearance: +near.e.toFixed(2), collider: [+near.c.x.toFixed(2), +near.c.z.toFixed(2), near.c.r] })
-        if (Math.hypot(a.tx - a.x, a.tz - a.z) < 0.05) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], why: 'target equals stand spot' })
-      }
-      add('activities: stand spots >= 0.4 m clear of colliders, target != stand spot', bad)
-      // 5. flood fill from the hallway (cameraStart) over the real movement code (0.25 m cells): free cells no NPC can ever reach
-      const CELLS = 0.25, NX = Math.round(80 / CELLS) + 1, NZ = Math.round(52 / CELLS) + 1
-      const freeG = new Uint8Array(NX * NZ)
-      for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-        const x = -40 + i * CELLS, z = -11 + j * CELLS
-        const r = res(x, z, R)
-        if (Math.hypot(r.x - x, r.z - z) < 0.01) freeG[j * NX + i] = 1
-      }
-      const seenG = new Uint8Array(NX * NZ)
-      const sp = layout.cameraStart
-      const start = Math.round((sp.z + 11) / CELLS) * NX + Math.round((sp.x + 40) / CELLS)
-      const q = [start]; seenG[start] = 1
-      for (let h = 0; h < q.length; h++) {
-        const k = q[h], i = k % NX, j = (k - i) / NX
-        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const ni = i + di, nj = j + dj
-          if (ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue
-          const nk = nj * NX + ni
-          if (freeG[nk] && !seenG[nk]) { seenG[nk] = 1; q.push(nk) }
-        }
-      }
-      const pockets = []
-      for (let k = 0; k < freeG.length; k++) {
-        if (!freeG[k] || seenG[k]) continue
-        const stack = [k]; seenG[k] = 1; let n = 0, sx = 0, sz = 0
-        while (stack.length) {
-          const m = stack.pop(), i = m % NX, j = (m - i) / NX
-          n++; sx += i; sz += j
-          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const ni = i + di, nj = j + dj
-            if (ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue
-            const nk = nj * NX + ni
-            if (freeG[nk] && !seenG[nk]) { seenG[nk] = 1; stack.push(nk) }
-          }
-        }
-        if (n >= 8) pockets.push({ at: [+(-40 + (sx / n) * CELLS).toFixed(1), +(-11 + (sz / n) * CELLS).toFixed(1)], m2: +(n * CELLS * CELLS).toFixed(1) })
-      }
-      pockets.sort((a, b) => b.m2 - a.m2)
-      out.reachable = { freeM2: +(freeG.reduce((a, b) => a + b, 0) * CELLS * CELLS).toFixed(0), reachedM2: +(q.length * CELLS * CELLS).toFixed(0), pockets: pockets.slice(0, 15) }
-      // a sealed pocket of 3 m2 or more is a place no NPC could ever get to: usually a prop that walls something in
-      add('no free pocket of 3 m2+ is sealed off from the hallway', pockets.filter((p) => p.m2 >= 3))
-      return out
-    })
-    report.invariants = inv
-    if (inv.reachable) console.error(`reachable ${inv.reachable.reachedM2} of ${inv.reachable.freeM2} m2 of free ground; pockets: ${JSON.stringify(inv.reachable.pockets.slice(0, 8))}`)
-    report.logic = report.logic ?? []
-    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
-    for (const r of inv.results) {
-      console.error(`${r.info ? 'INFO' : r.ok ? 'PASS' : 'FAIL'} invariant: ${r.name}${r.info ? ` (${r.count})` : r.ok ? '' : ` (${r.count}) e.g. ${JSON.stringify(r.detail.slice(0, 3))}`}`)
-      report.logicSummary.total += 1
-      if (!r.ok) { report.logicSummary.failed += 1; report.logic.push({ name: `invariant: ${r.name}`, ok: false, detail: `${r.count} counterexample(s)` }) }
-    }
-  }
-
-  if (args.zfight) {
-    // Z-fighting audit: flat, near-horizontal surfaces whose tops sit within 8 mm of each other and overlap in XZ flicker
-    // against each other (ground decals, snow slabs, path layers). Reported with both owners' positions.
-    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
-    const zf = await page.evaluate(() => {
-      const scene = window.__hako.debug.scene
-      scene.updateMatrixWorld(true)
-      const flats = []
-      const label = (o) => { const c = []; let n = o; while (n && c.length < 3) { c.push(`${n.position.x.toFixed(1)},${n.position.z.toFixed(1)}`); n = n.parent } return c.join(' < ') }
-      const take = (o, mat) => {
-        const bb = o.geometry.boundingBox.clone().applyMatrix4(mat)
-        const h = bb.max.y - bb.min.y
-        const m = Array.isArray(o.material) ? o.material[0] : o.material
-        if (!m || m.transparent || m.depthWrite === false || m.depthTest === false) return
-        if (h > 0.2 || bb.max.y > 0.6) return // only low flat things near the ground
-        const ex = bb.max.x - bb.min.x, ez = bb.max.z - bb.min.z
-        if (ex < 0.05 || ez < 0.05 || ex > 90) return
-        flats.push({ top: bb.max.y, bot: bb.min.y, x0: bb.min.x, x1: bb.max.x, z0: bb.min.z, z1: bb.max.z, who: label(o), mat: m.uuid })
-      }
-      scene.traverse((o) => {
-        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
-        if (!o.isMesh || !o.geometry) return
-        for (let n = o; n; n = n.parent) if (!n.visible) return
-        o.geometry.computeBoundingBox()
-        if (o.isInstancedMesh) { const M = o.matrixWorld.constructor, t = new M(), m = new M(); for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); take(o, m) } }
-        else take(o, o.matrixWorld)
-      })
-      const buckets = new Map()
-      flats.forEach((f, i) => { const k = Math.round(f.top / 0.008); for (const kk of [k - 1, k, k + 1]) { if (!buckets.has(kk)) buckets.set(kk, []); if (kk === k) buckets.get(kk).push(i) } })
-      const hits = new Map()
-      for (const [k, idx] of buckets) {
-        const cand = [...idx, ...(buckets.get(k + 1) ?? [])]
-        for (let a = 0; a < idx.length; a++) for (const bi of cand) {
-          const A = flats[idx[a]], B = flats[bi]
-          if (A === B || idx[a] >= bi && cand !== idx && false) continue
-          if (A.who === B.who && A.top === B.top) continue
-          const dy = Math.abs(A.top - B.top)
-          if (dy > 0.008 || (A.top === B.top && A.who === B.who)) continue
-          const ox = Math.min(A.x1, B.x1) - Math.max(A.x0, B.x0), oz = Math.min(A.z1, B.z1) - Math.max(A.z0, B.z0)
-          if (ox < 0.2 || oz < 0.2) continue
-          // same-material neighbours merge visually, only different surfaces flicker
-          if (A.mat === B.mat) continue
-          const key = [A.who, B.who].sort().join(' | ') + Math.round(A.top * 1000)
-          if (!hits.has(key)) hits.set(key, { a: A.who, b: B.who, topA: +A.top.toFixed(3), topB: +B.top.toFixed(3), at: [+((Math.max(A.x0, B.x0) + Math.min(A.x1, B.x1)) / 2).toFixed(1), +((Math.max(A.z0, B.z0) + Math.min(A.z1, B.z1)) / 2).toFixed(1)], area: +(ox * oz).toFixed(2) })
-        }
-      }
-      return { flats: flats.length, hits: [...hits.values()].sort((a, b) => b.area - a.area) }
-    })
-    report.zfight = zf
-    console.error(`zfight: ${zf.flats} flat surfaces, ${zf.hits.length} coplanar overlaps`)
-    for (const h of zf.hits.slice(0, 25)) console.error(`  ${h.area >= 1 ? 'ZFIGHT' : 'warn zfight'} at (${h.at}) tops ${h.topA}/${h.topB} area ${h.area} ${h.a} | ${h.b}`)
-    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
-    report.logic = report.logic ?? []
-    report.logicSummary.total += 1
-    // fail only on overlaps of 1 m2 or more (a visible flicker); smaller path-stone overlaps are listed as warnings above
-    const big = zf.hits.filter((h) => h.area >= 1)
-    if (big.length) { report.logicSummary.failed += 1; report.logic.push({ name: 'zfight: coplanar surfaces', ok: false, detail: `${big.length} overlap(s) >= 1 m2` }) }
-  }
-
-  if (args.geometry) {
-    // Geometry audit (in-page, no rendering): ground support and terrain sanity, found by raycasting the scene.
-    //  - void: a walkable cell (free of colliders, inside WORLD) with nothing below it, or only water
-    //  - float: a solid mesh whose underside hovers 5-150 mm above the surface directly beneath (visible gap)
-    //  - unsupported: a solid mesh standing at ground level with no ground under part of its footprint
-    //  - step: walkable ground whose height jumps > 6 cm between neighbouring 0.5 m cells
-    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
-    const geo = await page.evaluate(() => {
-      const { debug, resolveMovement } = window.__hako
-      const scene = debug.scene
-      scene.updateMatrixWorld(true)
-      const V = scene.position.constructor
-      const rc = new debug.Raycaster()
-      rc.far = 60
-      const down = new V(0, -1, 0)
-      const meshes = []
-      scene.traverse((o) => {
-        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
-        if (!o.isMesh || !o.geometry) return
-        for (let n = o; n; n = n.parent) if (!n.visible) return
-        const m = Array.isArray(o.material) ? o.material[0] : o.material
-        if (!m || m.transparent || m.depthWrite === false) return
-        o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere?.()
-        meshes.push(o)
-      })
-      const isWater = (o) => { const m = Array.isArray(o.material) ? o.material[0] : o.material; return m && (m.isShaderMaterial || /water|river/i.test(o.name || '')) }
-      // top surface under (x, z) starting from yFrom, ignoring `skip`. Returns {y, water} or null.
-      const under = (x, z, yFrom, skip) => {
-        rc.set(new V(x, yFrom, z), down)
-        const hits = rc.intersectObjects(meshes.filter((m) => m !== skip), false)
-        const h = hits.find((i) => i.point.y <= yFrom + 1e-6)
-        return h ? { y: h.point.y, water: isWater(h.object), obj: h.object } : null
-      }
-      const label = (o) => { const c = []; let n = o; while (n && c.length < 4) { c.push(`${n.position.x.toFixed(1)},${n.position.z.toFixed(1)}`); n = n.parent } return c.join(' < ') }
-      const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
-      // 1) walkable cells: void / water / steps
-      const voids = [], heights = new Map()
-      for (let x = -39; x <= 39; x += 1) for (let z = -10; z <= 40; z += 1) {
-        if (!free(x, z)) continue
-        const h = under(x, z, 3)
-        if (!h) voids.push({ x, z, why: 'nothing below' })
-        else if (h.water) voids.push({ x, z, why: 'water below' })
-        else heights.set(x + ',' + z, h.y)
-      }
-      const steps = []
-      for (const [k, y] of heights) {
-        const [x, z] = k.split(',').map(Number)
-        for (const [dx, dz] of [[1, 0], [0, 1]]) {
-          const y2 = heights.get(x + dx + ',' + (z + dz))
-          if (y2 !== undefined && Math.abs(y2 - y) > 0.06 && Math.abs(y2 - y) < 0.2) steps.push({ x: x + dx / 2, z: z + dz / 2, dy: +(y2 - y).toFixed(3) })
-        }
-      }
-      // 2) floating / unsupported solids (chunky, near-ground; instances sampled at their own centre)
-      const floats = new Map(), unsupported = new Map()
-      const M = scene.matrixWorld.constructor
-      const visit = (o, mat) => {
-        const bb = o.geometry.boundingBox.clone().applyMatrix4(mat)
-        const h = bb.max.y - bb.min.y, ex = bb.max.x - bb.min.x, ez = bb.max.z - bb.min.z
-        if (h < 0.15 || bb.min.y < -0.5 || bb.min.y > 2.5 || ex > 30 || ez > 30 || ex < 0.15 || ez < 0.15) return
-        const cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2
-        const pts = [[cx, cz], [bb.min.x + ex * 0.2, bb.min.z + ez * 0.2], [bb.max.x - ex * 0.2, bb.min.z + ez * 0.2], [bb.min.x + ex * 0.2, bb.max.z - ez * 0.2], [bb.max.x - ex * 0.2, bb.max.z - ez * 0.2]]
-        let gap = null, missing = 0
-        for (const [x, z] of pts) {
-          const u = under(x, z, bb.min.y + 0.06, o)
-          if (!u) { missing++; continue }
-          const d = bb.min.y - u.y
-          if (d > 0.005 && d < 0.06) gap = Math.max(gap ?? 0, d)
-        }
-        const key = label(o) + '|' + (bb.min.y).toFixed(2)
-        if (gap !== null && gap >= 0.02 && missing === 0) floats.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], y: +bb.min.y.toFixed(3), gap: +gap.toFixed(3), where: label(o) })
-        else if (missing >= 2 && bb.min.y > 0.01 && bb.min.y < 0.3 && Math.min(ex, ez) >= 0.4 && ex * ez >= 1.2 && cz > -12 && Math.abs(cx) < 70) unsupported.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], missing, size: [+ex.toFixed(1), +ez.toFixed(1)], where: label(o) })
-      }
-      const inCharacter = (o) => { for (let n = o; n; n = n.parent) if (n.name === 'character' || n.name === 'animated') return true; return false }
-      for (const o of meshes) {
-        if (isWater(o)) continue
-        if (inCharacter(o)) continue // walking feet and flickering flames lift off the ground by design
-        if (o.isInstancedMesh) { const t = new M(), m = new M(); for (let i = 0; i < Math.min(o.count, 400); i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); visit(o, m) } }
-        else visit(o, o.matrixWorld)
-      }
-      return { cells: heights.size, voids, steps: steps.slice(0, 60), floats: [...floats.values()].sort((a, b) => b.gap - a.gap), unsupported: [...unsupported.values()] }
-    })
-    report.geometry = geo
-    console.error(`geometry: ${geo.cells} walkable cells, ${geo.voids.length} void, ${geo.steps.length} steps, ${geo.floats.length} floating, ${geo.unsupported.length} unsupported`)
-    for (const v of geo.voids.slice(0, 20)) console.error(`  VOID walkable (${v.x}, ${v.z}) ${v.why}`)
-    for (const s of geo.steps.slice(0, 15)) console.error(`  STEP at (${s.x}, ${s.z}) dy ${s.dy}`)
-    for (const f of geo.floats.filter((f) => f.y < 0.3 && f.gap >= 0.05)) console.error(`  GROUND-FLOAT at (${f.at}) y ${f.y} gap ${f.gap} ${f.where}`)
-    for (const f of geo.floats.slice(0, 30)) console.error(`  FLOAT at (${f.at}) y ${f.y} gap ${f.gap} ${f.where}`)
-    for (const u of geo.unsupported.slice(0, 30)) console.error(`  UNSUPPORTED at (${u.at}) ${u.size[0]}x${u.size[1]} missing ${u.missing}/5 ${u.where}`)
-    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
-    report.logic = report.logic ?? []
-    report.logicSummary.total += 1
-    // stacked parts (lamp heads, roof trim) hover by design: only ground-level floats (<0.3 m, gap >= 5 cm) fail the run; 2-5 cm gaps are objects resting on decals
-    const groundFloats = geo.floats.filter((f) => f.y < 0.3 && f.gap >= 0.05)
-    const bad = geo.voids.length + groundFloats.length + geo.unsupported.length
-    if (bad) { report.logicSummary.failed += 1; report.logic.push({ name: 'geometry: ground support', ok: false, detail: `${geo.voids.length} void, ${groundFloats.length} ground-level floating, ${geo.unsupported.length} unsupported` }) }
-  }
-
-  if (args.collision) {
-    // Footprint audit (in-page, no rendering): can an NPC (radius 0.4) stand where the scene has something solid?
-    // Needs window.__hako.debug.scene (set by SceneProbe in App, dev only).
-    await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
-    const col = await page.evaluate(() => {
-      const { debug, resolveMovement } = window.__hako
-      const scene = debug.scene
-      scene.updateMatrixWorld(true)
-      const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
-      const V = scene.position.constructor
-      const rails = [], solids = new Map()
-      const label = (o) => { const c = []; let n = o; while (n && c.length < 4) { c.push(`${n.position.x.toFixed(1)},${n.position.z.toFixed(1)}`); n = n.parent } return c.join(' < ') }
-      const visit = (o, mat) => {
-        const bb = o.geometry.boundingBox
-        const ext = bb.max.clone().sub(bb.min)
-        const w = bb.clone().applyMatrix4(mat)
-        const wy0 = w.min.y, wy1 = w.max.y
-        // rail: long thin bar at shin..chest height. Check its centre line along the longest local axis.
-        const axis = ext.x >= ext.y && ext.x >= ext.z ? 'x' : ext.y >= ext.z ? 'y' : 'z'
-        const len = ext[axis] * Math.hypot(...[0, 1, 2].map((i) => mat.elements[(axis === 'x' ? 0 : axis === 'y' ? 4 : 8) + i]))
-        const others = ['x', 'y', 'z'].filter((a) => a !== axis)
-        if (axis !== 'y' && len >= 0.9 && others.every((a) => ext[a] <= 0.4) && wy0 > 0.1 && wy1 < 1.3 && wy1 - wy0 >= 0.04 && wy1 - wy0 <= 0.5) {
-          const c = bb.getCenter(new V()), a = c.clone(), b = c.clone()
-          a[axis] = bb.min[axis]; b[axis] = bb.max[axis]
-          a.applyMatrix4(mat); b.applyMatrix4(mat)
-          rails.push({ a, b, len, where: label(o) })
-        }
-        // solid: stands on the ground, shin..head high
-        if (wy0 <= 0.3 && wy1 >= 0.45 && wy1 <= 2.2 && wy1 - wy0 >= 0.3 && w.max.x - w.min.x <= 12 && w.max.z - w.min.z <= 12) {
-          for (let x = Math.ceil(w.min.x / 0.2) * 0.2; x <= w.max.x; x += 0.2) for (let z = Math.ceil(w.min.z / 0.2) * 0.2; z <= w.max.z; z += 0.2) {
-            const k = x.toFixed(1) + ',' + z.toFixed(1)
-            if (!solids.has(k)) solids.set(k, { x, z, where: label(o) })
-          }
-        }
-      }
-      scene.traverse((o) => {
-        // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
-        if (!o.isMesh || !o.geometry) return
-        for (let n = o; n; n = n.parent) if (!n.visible) return
-        const m = Array.isArray(o.material) ? o.material[0] : o.material
-        if (m && (m.transparent || m.depthWrite === false)) return
-        o.geometry.computeBoundingBox()
-        if (o.isInstancedMesh) {
-          const M = o.matrixWorld.constructor, t = new M(), m = new M()
-          for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, t); m.multiplyMatrices(o.matrixWorld, t); visit(o, m) }
-          return
-        }
-        visit(o, o.matrixWorld)
-      })
-      // rails: sample the centre line every 0.15 m; any free sample is a gap a walker can cross through
-      // deliberately walkable railings (name, x, z, radius)
-      const ALLOW = [['koi pond bridge', 22.5, 5, 2.2], ['shrine bell frame (reviewed, minor)', 35.4, -5.8, 1.2]]
-      const leaks = []
-      for (const r of rails) {
-        const n = Math.max(2, Math.ceil(r.len / 0.15)); let open = 0, first = null
-        for (let i = 0; i <= n; i++) {
-          const x = r.a.x + ((r.b.x - r.a.x) * i) / n, z = r.a.z + ((r.b.z - r.a.z) * i) / n
-          if (x < -39.9 || x > 39.9 || z > 40.9 || z < -10.9) continue
-          if (free(x, z)) { open++; first ??= [+x.toFixed(1), +z.toFixed(1)] }
-        }
-        const mx = (r.a.x + r.b.x) / 2, mz = (r.a.z + r.b.z) / 2
-        if (ALLOW.some(([, ax, az, ar]) => Math.hypot(mx - ax, mz - az) < ar)) continue
-        if (open / (n + 1) > 0.25) leaks.push({ at: first, open: +(open / (n + 1)).toFixed(2), len: +r.len.toFixed(1), where: r.where })
-      }
-      const open = []
-      for (const c of solids.values()) if (c.z > -10.6 && c.x > -39.5 && c.x < 39.5 && c.z < 40.5 && free(c.x, c.z)) open.push(c)
-      const clusters = []
-      for (const c of open) { let f = clusters.find((k) => Math.hypot(k.x - c.x, k.z - c.z) < 1.6); if (!f) clusters.push(f = { x: +c.x.toFixed(1), z: +c.z.toFixed(1), cells: 0, where: c.where }); f.cells++ }
-      clusters.sort((a, b) => b.cells - a.cells)
-      return { rails: rails.length, solidCells: solids.size, leaks, openSolids: clusters.slice(0, 25) }
-    })
-    report.collision = col
-    console.error(`collision: ${col.rails} rails, ${col.solidCells} solid cells, ${col.leaks.length} rail leaks, ${col.openSolids.length} walkable solid clusters`)
-    for (const l of col.leaks) console.error(`  LEAK rail near (${l.at}) len ${l.len} open ${l.open} ${l.where}`)
-    for (const c of col.openSolids.slice(0, 10)) console.error(`  warn walkable solid ~(${c.x}, ${c.z}) ${c.cells} cells ${c.where}`)
-    report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
-    report.logicSummary.total += 1
-    if (col.leaks.length) { report.logicSummary.failed += 1; report.logic = [...(report.logic ?? []), { name: 'collision: fence rails', ok: false, detail: `${col.leaks.length} leaking rail(s)` }] }
-  }
-  if (!args['checks-only'] && !args['no-shots']) {
+  if (args.logic) tick('logic suite done')
+  if (shots) {
     const want = args.at ? { at: args.at.split(',').map(Number) } : args.only ? Object.fromEntries(String(args.only).split(',').map((n) => [n, STOPS[n]])) : STOPS
     for (const [name, pos] of Object.entries(want)) {
       if (!pos) { console.error('unknown stop', name); continue }
@@ -770,7 +800,7 @@ try {
       const t0 = Date.now(); const f0 = await frames()
       // zoomed-in stops wait longer: the cut-away walls and roof ease down over ~15 frames
       await waitFrames(zoom >= 55 ? 16 : 7)
-      await page.waitForTimeout(600)
+      await page.waitForTimeout(150)
       const f1 = await frames()
       const info = await page.evaluate(() => window.__hako.camera())
       const file = join(outDir, `${name.replace(/[^\w-]/g, '_')}.png`)
@@ -785,5 +815,5 @@ try {
   if (report.logicSummary?.failed) process.exitCode = 1
 } finally {
   await browser?.close()
-  stopDev()
+  dev.stop()
 }

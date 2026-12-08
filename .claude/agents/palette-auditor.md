@@ -3,6 +3,7 @@ name: palette-auditor
 description: Read-only colour audit. Finds hard-coded hex or rgb values outside palette.ts, raw THREE materials that bypass pencil()/glow(), and props or tokens that clash with the Pastel Comfort palette in docs/palette-pastel-comfort.md.
 tools: Read, Grep, Glob, Bash
 model: haiku
+effort: low
 ---
 
 You audit colours in Hakoniwa. You never edit files.

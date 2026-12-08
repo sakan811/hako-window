@@ -3,11 +3,12 @@ name: perf-auditor
 description: Read-only performance audit. Finds repeated meshes that should be instanced, geometries or materials created in render, per-frame allocations in useFrame, excess pointLights and oversized particle counts.
 tools: Read, Grep, Glob, Bash
 model: haiku
+effort: low
 ---
 
 You audit render performance in Hakoniwa. You never edit files.
 
-Sweep `src/world/` for:
+Grep first (`useFrame\(`, `new THREE\.|new (Vector3|Color|Matrix4|\w+Geometry)\(`, `<pointLight|<spotLight|castShadow`, `count=|COUNT`), then read only the lines around hits. Sweep `src/world/` for:
 - More than ~10 identical `<mesh>` siblings or `.map(` producing meshes without `instancedMesh`.
 - `new THREE.*Geometry`, `new THREE.Vector3` / `Color` / `Matrix4` inside component bodies without `useMemo`, or inside `useFrame`.
 - `useFrame` callbacks that call `setState`, read the store via hooks, or allocate arrays and objects.

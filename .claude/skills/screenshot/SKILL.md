@@ -9,18 +9,27 @@ There is no GPU in the headless environment, so the scene runs at about 1–2 fp
 
 ```bash
 node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png
+node .claude/skills/screenshot/shot.mjs --out <scratchpad>/x.png --batch "a.png=__hako.look(0,10,38) ;; b.png=__hako.look(-27,-4.2,90)" --frames 16
 ```
+
+Waits are counted in rendered frames (`__hako.debug.frames`), not fixed delays. Booting costs ~30 s (more on a cold dev
+server); each frame then costs ~1-3 s at 1280x800. So **batch several views into one call** rather than paying the boot
+per view, and pass `--keep-dev` when you will call the script again soon.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
 | `--out` | `/tmp/hakoniwa-shot.png` | where the PNG goes (use the session scratchpad when you have one) |
-| `--wait` | `8000` | ms to wait after the canvas appears, before any keys. 8–10 s is enough for the first frame with bloom and the pencil pass |
+| `--frames` | `8` | frames rendered after `--eval` / each `--batch` item / `--wheel` before the shot. `16` for a zoomed-in cut-away, `24` for a follow to converge |
+| `--batch` | none | several shots in one boot: `file=expr` pairs separated by `;;` (relative files go next to `--out`) |
+| `--dpr` | `1` | render scale. The shot is taken at 1x, so higher only costs time |
+| `--keep-dev` | off | leave a dev server the script started running, so the next call skips Vite's cold start |
+| `--wait` | none | extra ms after boot (boot already waits for 8 rendered frames) |
 | `--keys` | none | comma-separated steps: `KeyW:2000` holds W for 2 s (pans the camera), a bare `KeyZ` taps it (snap-orbit) |
 | `--eval` | none | JS run in the page after the keys, e.g. `"__hako.look(-27, -4.2, 90)"` or `"__hako.selectNpc('baker')"` |
-| `--after` | `6000` | ms to wait after `--eval` for the result to render (use 12000+ after a zoom-in cut-away or a follow) |
+| `--after` | none | extra ms after `--eval` / each batch item, on top of `--frames` |
 | `--size` | `1280x800` | viewport |
 | `--wheel` | none | wheel delta scrolled over the canvas after the keys (positive zooms out; `4000` reaches the full display-case view, `1200` the case edges) |
-| `--settle` | `15000` | ms to wait after `--wheel` for the eased zoom to settle |
+| `--settle` | none | extra ms after `--wheel` (which already waits for max(`--frames`, 20) frames) |
 | `--url` | `http://localhost:5173/` | page to open |
 
 - If nothing is listening on :5173, the script starts `pnpm dev` itself and stops it afterwards. If you already run a dev server there, the script reuses it and leaves it running.
@@ -42,9 +51,9 @@ the dev hook `window.__hako` (`src/world/core/debug.ts`) through `--eval`:
 Examples:
 
 ```bash
-node .claude/skills/screenshot/shot.mjs --out <scratchpad>/pub.png --eval "__hako.look(-27, -4.2, 90)" --after 15000   # pub, cut away
-node .claude/skills/screenshot/shot.mjs --out <scratchpad>/back.png --eval "__hako.look(22, -4.5, 45, Math.PI)"        # Nakamise from the north
-node .claude/skills/screenshot/shot.mjs --out <scratchpad>/npc.png --eval "__hako.selectNpc('couple')" --after 12000    # follow + caption
+node .claude/skills/screenshot/shot.mjs --out <scratchpad>/pub.png --eval "__hako.look(-27, -4.2, 90)" --frames 16   # pub, cut away
+node .claude/skills/screenshot/shot.mjs --out <scratchpad>/back.png --eval "__hako.look(22, -4.5, 45, Math.PI)"       # Nakamise from the north
+node .claude/skills/screenshot/shot.mjs --out <scratchpad>/npc.png --eval "__hako.selectNpc('couple')" --frames 24    # follow + caption
 ```
 
 Keys also work (`--keys`): WASD / arrows pan screen-relative (Shift faster), Q / R orbit, Z / X snap-orbit 90 deg,
