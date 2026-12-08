@@ -1,73 +1,50 @@
 #!/usr/bin/env node
 // Screenshot the running world with Playwright (headless, no GPU: ANGLE over EGL).
 //
-//   node .claude/skills/screenshot/shot.mjs [--out file.png] [--url URL] [--wait ms]
-//        [--keys "KeyW:1500,KeyQ:800"] [--size 1280x800] [--wheel 2400]
-//        [--eval "__hako.look(-24, 7, 80)"] [--after 6000]
+//   node .claude/skills/screenshot/shot.mjs [--out file.png] [--url URL] [--size 1280x800] [--dpr 1] [--keep-dev]
+//        [--keys "KeyW:1500,KeyQ:800"] [--eval "__hako.look(-24, 7, 80)"] [--frames 8] [--wheel 2400]
+//        [--batch "a.png=__hako.look(0,10,38) ;; b.png=__hako.selectNpc('baker')"]
 //
-// --keys: comma-separated steps run after the scene loads. "Code:ms" holds a key for ms
-//         (WASD pans the camera, Q/R orbit), a bare "Code" taps it.
-// --eval: a JS expression run in the page after the keys (dev hook window.__hako: look(x, z, zoom?, yaw?, pitch?),
-//         selectNpc(id)); then waits --after ms (default 6000) for it to render.
-// Starts `pnpm dev` on :5173 if nothing is listening there, and stops it afterwards.
-// Prints the output path; browser console errors go to stderr.
-import { spawn } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
-import { homedir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { chromium } from 'playwright-core'
+// Waits are counted in rendered frames (window.__hako.debug.frames), not wall-clock time, so a shot is taken as soon as
+// the scene has settled instead of after a fixed worst-case delay:
+//   boot: 8 frames (shaders compiled, NPCs placed); after --keys / --eval / --wheel: --frames (default 8; 16 is enough
+//   for a zoomed-in cut-away, 24 for a follow to converge). --wait / --after (ms) are still honoured as extra minimums.
+// --keys: comma-separated steps run after boot. "Code:ms" holds a key for ms (WASD pans, Q/R orbit), a bare "Code" taps it.
+// --eval: JS run in the page after the keys (dev hook window.__hako: look(x, z, zoom?, yaw?, pitch?), selectNpc(id)).
+// --batch: several shots in one browser session (boot paid once): `file=expr` pairs separated by ";;". Relative files go
+//          next to --out (or /tmp). Each expr runs, then --frames frames render, then the shot is taken.
+// --dpr: render scale (default 1: the screenshot is taken at 1x, so App's auto 2x would only cost 4x the pixels).
+// Starts `pnpm dev` on :5173 if nothing is listening there and stops it afterwards (--keep-dev leaves it running for
+// the next call). Prints each output path; browser console errors go to stderr.
+import { dirname, isAbsolute, join, resolve } from 'node:path'
+import { boot, ensureDev, openPage, parseArgs, timer, waitFrames } from '../playtest/harness.mjs'
 
-const args = Object.fromEntries(
-  process.argv.slice(2).reduce((acc, a, i, all) => (a.startsWith('--') ? [...acc, [a.slice(2), all[i + 1]]] : acc), []),
-)
+const args = parseArgs()
 const out = resolve(args.out ?? '/tmp/hakoniwa-shot.png')
 const url = args.url ?? 'http://localhost:5173/'
-const wait = Number(args.wait ?? 8000)
 const [w, h] = (args.size ?? '1280x800').split('x').map(Number)
-const root = resolve(import.meta.dirname, '../../..')
+const settleFrames = Number(args.frames ?? 8)
+const tick = timer()
 
-function findChromium() {
-  const base = join(homedir(), '.cache/ms-playwright')
-  if (!existsSync(base)) return undefined
-  const dirs = readdirSync(base).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
-  for (const d of dirs) {
-    for (const sub of ['chrome-linux64', 'chrome-linux-arm64', 'chrome-linux']) {
-      const p = join(base, d, sub, 'chrome')
-      if (existsSync(p)) return p
-    }
-  }
-}
-
-const up = async () => fetch(url).then((r) => r.ok).catch(() => false)
-
-let dev
-if (!(await up())) {
-  dev = spawn('pnpm', ['dev', '--port', '5173', '--strictPort'], { cwd: root, detached: true, stdio: 'ignore' })
-  for (let i = 0; i < 60 && !(await up()); i++) await new Promise((r) => setTimeout(r, 500))
-}
-const stopDev = () => dev && process.kill(-dev.pid, 'SIGTERM')
-
-const executablePath = findChromium()
-if (!executablePath) {
-  console.error('No cached chromium in ~/.cache/ms-playwright. Run: pnpm exec playwright-core install chromium')
-  stopDev()
-  process.exit(1)
-}
-
+const dev = await ensureDev(url, { keep: !!args['keep-dev'] })
 let browser
 try {
-  browser = await chromium.launch({
-    executablePath,
-    args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--no-sandbox'],
-  })
-  const page = await browser.newPage({ viewport: { width: w, height: h } })
+  const opened = await openPage({ width: w, height: h, dpr: Number(args.dpr ?? 1) })
+  browser = opened.browser
+  const page = opened.page
   page.on('console', (m) => m.type() === 'error' && console.error('[console]', m.text()))
   page.on('pageerror', (e) => console.error('[pageerror]', e.message))
-  await page.goto(url)
-  await page.waitForSelector('canvas', { timeout: 60000 })
-  await page.waitForTimeout(wait)
+  // the dev hook only exists in dev builds: fall back to a plain wait for any other URL
+  const hasHook = await boot(page, url, 8).then(() => true, () => false)
+  if (!hasHook) await page.waitForTimeout(8000)
+  if (args.wait) await page.waitForTimeout(Number(args.wait))
+  tick('booted')
+  const settle = async (ms) => {
+    if (hasHook) await waitFrames(page, settleFrames)
+    if (ms) await page.waitForTimeout(Number(ms))
+  }
 
-  for (const step of (args.keys ?? '').split(',').filter(Boolean)) {
+  for (const step of String(args.keys ?? '').split(',').filter((s) => s && s !== 'true')) {
     const [code, ms] = step.trim().split(':')
     const key = code.trim()
     if (ms) {
@@ -77,12 +54,13 @@ try {
     } else {
       await page.keyboard.press(key)
     }
-    await page.waitForTimeout(1500)
+    if (hasHook) await waitFrames(page, 2)
+    else await page.waitForTimeout(1500)
   }
 
   if (args.eval) {
     await page.evaluate(args.eval)
-    await page.waitForTimeout(Number(args.after ?? 6000))
+    await settle(args.after)
   }
 
   // --wheel: scroll over the canvas (positive zooms out), then wait for the eased zoom to settle
@@ -90,12 +68,28 @@ try {
     const total = Number(args.wheel)
     await page.mouse.move(w / 2, h / 2)
     for (let i = 0; i < 10; i++) await page.mouse.wheel(0, total / 10)
-    await page.waitForTimeout(Number(args.settle ?? 15000))
+    if (hasHook) await waitFrames(page, Math.max(settleFrames, 20))
+    if (args.settle) await page.waitForTimeout(Number(args.settle))
   }
 
-  await page.screenshot({ path: out, timeout: 180000 })
-  console.log(out)
+  if (args.batch) {
+    const base = args.out ? dirname(out) : '/tmp'
+    for (const item of String(args.batch).split(';;').map((s) => s.trim()).filter(Boolean)) {
+      const i = item.indexOf('=')
+      const file = item.slice(0, i).trim()
+      const path = isAbsolute(file) ? file : join(base, file)
+      await page.evaluate(item.slice(i + 1))
+      await settle(args.after)
+      await page.screenshot({ path, timeout: 180000 })
+      console.log(path)
+      tick(file)
+    }
+  } else {
+    await page.screenshot({ path: out, timeout: 180000 })
+    console.log(out)
+    tick('shot')
+  }
 } finally {
   await browser?.close()
-  stopDev()
+  dev.stop()
 }

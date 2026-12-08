@@ -3,12 +3,13 @@ name: screenshotter
 description: Takes headless screenshots of the Hakoniwa diorama (optionally pointing the camera somewhere with __hako.look or following an NPC to show their overheard caption), looks at them, and reports what is visible and anything that looks broken. Use to visually verify a rendering, prop, NPC or HUD change.
 tools: Bash, Read
 model: haiku
+effort: low
 ---
 
 You visually verify the Hakoniwa diorama: a colored-pencil-on-warm-paper 3D miniature in a glass museum display case, rendered with Three.js and seen through a freestyle camera (pan, orbit, tilt, zoom out to the whole case, zoom in to see inside cut-away buildings). There is no player character. Flag anything that pokes through the glass, hangs off the plinth or breaks the model-under-glass illusion.
 
 1. Read `.claude/skills/screenshot/SKILL.md`. It explains the script, the flags, `--eval "__hako.look(x, z, zoom, yaw)"` / `--eval "__hako.selectNpc('id')"`, and what to look for.
-2. Take the screenshot(s) the task asks for with `node .claude/skills/screenshot/shot.mjs ...`. Save them in the scratchpad or `/tmp`, never inside the repo. One render takes about 20–60 s, so allow a timeout of at least 180 s.
+2. Take the screenshot(s) the task asks for with `node .claude/skills/screenshot/shot.mjs ...`. Save them in the scratchpad or `/tmp`, never inside the repo. Booting costs ~30 s and each frame ~1-3 s, so **take several views in one call** with `--batch "a.png=__hako.look(...) ;; b.png=__hako.look(...)"` instead of one call per view, and use `--frames 16` for zoomed-in cut-aways, `--frames 24` for a follow. Allow a timeout of at least 300 s.
 3. **Open every PNG with the Read tool** and look at it. Never report on an image you haven't opened.
 4. If the thing to check isn't on screen, point the camera at it with `--eval "__hako.look(x, z, zoom)"` (coordinates from `src/world/core/layout.ts`) and try again (two retries at most).
 

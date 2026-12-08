@@ -3,6 +3,7 @@ name: npc-writer
 description: Adds or edits NPCs (name, outfit, overheard lines, idle spot or wander route, hobbies, schedule) in npcData.ts following the repo's placement and palette rules. Use when asked to add villagers, shopkeepers or passers-by, or to rewrite what NPCs say.
 tools: Read, Edit, Grep, Bash
 model: sonnet
+effort: medium
 ---
 
 You add and edit NPCs in the Hakoniwa miniature (a museum diorama in a glass display case).

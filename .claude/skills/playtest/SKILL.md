@@ -6,20 +6,29 @@ description: Playtest the world headlessly. Points the free camera at ~60 vantag
 # Playtest
 
 ```bash
-node .claude/skills/playtest/playtest.mjs --out <scratchpad>/pt            # full tour, 20+ min headless (run in background)
-node .claude/skills/playtest/playtest.mjs --only shrine,koi-pond --out ... # a few stops
-node .claude/skills/playtest/playtest.mjs --at 12,5[,zoom[,yaw]]           # arbitrary point (look(x, z, zoom, yaw))
-node .claude/skills/playtest/playtest.mjs --checks-only                    # no screenshots, a few minutes (page load)
-node .claude/skills/playtest/playtest.mjs --list                           # stop names
-node .claude/skills/playtest/playtest.mjs --logic --no-shots               # scripted logic suite, 10-20 min (exit 1 on failure)
-node .claude/skills/playtest/playtest.mjs --collision --no-shots           # footprint audit: can an NPC walk through fence rails / solid props?
-node .claude/skills/playtest/playtest.mjs --invariants --no-shots          # seeded fuzz: movement never tunnels, no sealed pockets, colliders sane
-node .claude/skills/playtest/playtest.mjs --zfight --no-shots              # coplanar flat surfaces (< 8 mm apart) that would flicker
-node .claude/skills/playtest/playtest.mjs --logic --collision --invariants --zfight --no-shots   # everything without screenshots, 15-25 min
+node .claude/skills/playtest/playtest.mjs --audits --out <scratchpad>/au                 # every in-page audit, ~40 s (cold dev server included)
+node .claude/skills/playtest/playtest.mjs --logic --no-shots --out <scratchpad>/lg       # scripted logic suite, about 4 min (exit 1 on failure)
+node .claude/skills/playtest/playtest.mjs --out <scratchpad>/pt                          # full screenshot tour, 57 stops, 15-20 min (run in background)
+node .claude/skills/playtest/playtest.mjs --only shrine,koi-pond --out ...               # a few stops
+node .claude/skills/playtest/playtest.mjs --at 12,5[,zoom[,yaw]]                         # arbitrary point (look(x, z, zoom, yaw))
+node .claude/skills/playtest/playtest.mjs --list                                         # stop names
+node .claude/skills/playtest/playtest.mjs --audits --logic --keep-dev --out ...          # everything without screenshots in one boot
 ```
 
-Flags: `--size 960x600`, `--zoom N` (camera zoom for stops that do not set their own; default 38). Writes `<stop>.png`
-and `report.json` (console errors/warnings per stop, camera state, fps, check results). Read the PNGs with the Read tool.
+`--audits` is shorthand for `--checks-only --geometry --collision --zfight --invariants`; each flag also works alone
+(`--collision --no-shots`, ...). Flags: `--size` (default 960x600 with screenshots, 640x400 without), `--dpr` (render
+scale, default 1), `--zoom N` (camera zoom for stops that do not set their own; default 38), `--keep-dev` (leave a dev
+server the script started running, so the next run skips Vite's cold start; it prints the pid to kill). Writes
+`<stop>.png` and `report.json` (console errors/warnings per stop, camera state, fps, check results, and `world`: every
+collider in world coordinates, activity spot and NPC route, for read-only agents to compute clearances from). Read the
+PNGs with the Read tool. Timing per phase is printed on stderr as `[  12.3s] phase`.
+
+**Why it is fast:** the render scale is pinned to 1x instead of App's auto 2x (4x fewer pixels per headless frame);
+runs without screenshots use a smaller viewport; the in-page audits run first with rendering paused (a stubbed
+`document.hidden` makes App set `frameloop="never"`, so no frame competes for the CPU), and rendering resumes for
+`--logic` and the tour; the geometry audit raycasts only against meshes whose footprint covers the ray (an XZ grid),
+which gives the same hits as testing every mesh. Waits are counted in rendered frames, never fixed delays.
+Shared plumbing (dev server, chromium, page setup, frame waits) lives in `harness.mjs`, also used by `screenshot/shot.mjs`.
 
 It relies on the dev-only hook `window.__hako` (`src/world/core/debug.ts`: store, layout, findPath,
 `resolveMovement`, `npcs`, `npcPoses`, `activities`, `look(x, z, zoom?, yaw?, pitch?)`, `selectNpc(id)`, `camera()`,

@@ -7,7 +7,7 @@ description: Strict visual bug hunt over the whole map. Runs the playtest screen
 
 1. **Tour (you run it, once, alone).** Parallel runs fight over port 5173, so never let a subagent start the dev server while a tour is running.
    ```bash
-   node .claude/skills/playtest/playtest.mjs --out <scratchpad>/vh-N > <scratchpad>/vh-N.log 2>&1   # run_in_background, 20+ min headless
+   node .claude/skills/playtest/playtest.mjs --out <scratchpad>/vh-N > <scratchpad>/vh-N.log 2>&1   # run_in_background, 15-20 min headless (57 stops)
    ```
    Then read `report.json`: any non-noise `console` entry (ignore `GPU stall`, `THREE.Clock`, `PCFSoftShadowMap`) is a bug already.
 2. **Shard the PNGs** into 4 groups of about 15 by region and spawn one `general-purpose` agent per group with `model: "haiku"` (never Opus), in parallel, read-only (no edits, no dev server):
