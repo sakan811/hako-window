@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { P } from '../core/palette'
 import { useWorld } from '../core/store'
-import { isCutaway } from '../core/view'
+import { isCutaway, setCutawayShadow } from '../core/view'
 import { Box, Collide, facesCamera, localToWorld } from './parts'
 
 // Generic cut-away building shell. Local frame: origin at the footprint centre on the ground,
@@ -229,12 +229,15 @@ export function Enterable({
         roofRef.current.visible = k < 0.98
       }
     }
+    // the roof shades the interior only while it stands fully: no shadow pop when it vanishes
+    setCutawayShadow(roofRef.current, fade.current === 0 && target === 0)
 
     // walls: only the ones facing the current camera drop
     const sf = sideFade.current
     let changed = false
     for (let i = 0; i < 4; i++) {
       const t = target && facesCamera(SIDES[i].angle + rotY, camYaw) ? 1 : 0
+      setCutawayShadow(sideRefs.current[i], sf[i] === 0 && t === 0)
       if (sf[i] === t) continue
       sf[i] = easeTo(sf[i], t, ease)
       changed = true
@@ -249,6 +252,7 @@ export function Enterable({
         const { a, b } = CORNERS[i]
         const k = Math.min(sf[a], sf[b])
         const g = cornerRefs.current[i]
+        setCutawayShadow(g, k === 0)
         if (g) {
           g.scale.y = Math.max(0.001, 1 - k)
           g.visible = k < 0.98

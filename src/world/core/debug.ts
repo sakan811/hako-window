@@ -5,6 +5,8 @@ import { resolveMovement, useWorld } from './store'
 import { NPCS } from '../characters/npcData'
 import { npcPoses } from '../characters/npcPoses'
 import { ACTIVITIES, occupied } from '../interact/activities'
+import { BEATS, fireBeat, type BeatId } from './events'
+import { marketPhase, marketTime, phaseClock, PHASE_SECONDS } from './phase'
 
 /** A camera move requested by a script; CameraRig applies it on its next frame (instantly, no easing) and clears it. */
 export type LookRequest = { x: number; z: number; zoom?: number; yaw?: number; pitch?: number }
@@ -18,6 +20,10 @@ export const debug = {
   look: null as LookRequest | null,
   /** Live camera state, written by CameraRig every frame. */
   camera: { x: 0, z: 0, zoom: 0, yaw: 0, pitch: 0 },
+  /** Render-clock seconds (three's elapsedTime), written by fx/EventFx every frame, for the clock hooks. */
+  clockT: 0,
+  /** Screenshot aid: pin the last fireworks show / lantern cluster at this age (s) instead of letting it run. Null in normal runs. */
+  hold: null as { fireworks?: number; lanterns?: number } | null,
   /** Incremented by CameraRig every frame, so a script can wait for N rendered frames. */
   frames: 0,
   /** The three.js scene, set by SceneProbe in App (dev only), for footprint audits. */
@@ -45,6 +51,27 @@ if (import.meta.env.DEV) {
       },
       /** Follow an NPC by id (as clicking it does) and show its caption; null releases. */
       selectNpc: (id: string | null) => useWorld.getState().setWatching(id),
+      /** The evening clock's beats (core/events.ts). */
+      beats: BEATS,
+      /** Fire one beat now (e.g. 'fireworks', 'lantern-release', 'hall-bell', 'phase-chime'). */
+      fireBeat: (id: BeatId) => fireBeat(id, debug.clockT, marketPhase(debug.clockT)),
+      /** Pin the fireworks show / lantern cluster at an age in seconds (headless frames are slow); null releases. */
+      holdEvents: (h: { fireworks?: number; lanterns?: number } | null) => {
+        debug.hold = h
+      },
+      /** Jump the market clock to `secs` into phase `phase` (0..2): schedules switch at once; beats in between do not fire. */
+      skipToPhase: (phase: number, secs = 1) => {
+        const cur = marketTime(debug.clockT)
+        const cycle = PHASE_SECONDS * 3
+        const target = Math.floor(cur / cycle) * cycle + phase * PHASE_SECONDS + secs
+        phaseClock.offset += target - cur + (target < cur ? cycle : 0)
+      },
+      /** Freeze the market clock at `secs` into `phase` (slow headless frames would otherwise run a phase out); null releases. */
+      pinPhase: (phase: number | null, secs = 10) => {
+        phaseClock.pin = phase === null ? null : phase * PHASE_SECONDS + secs
+      },
+      /** Market phase and seconds into it. */
+      phase: () => ({ phase: marketPhase(debug.clockT), secs: marketTime(debug.clockT) % PHASE_SECONDS }),
       /** Current camera focus, zoom, yaw and pitch, plus the followed NPC. */
       camera: () => ({ ...debug.camera, watching: useWorld.getState().watching }),
     },

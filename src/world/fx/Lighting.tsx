@@ -1,4 +1,5 @@
 import { P } from '../core/palette'
+import { WarmLights } from './WarmLights'
 
 // Moody night lighting: a cool moon from upper-left-back casts the shadows,
 // a warm hemisphere bounce keeps the toon bands readable, and a low warm fill
@@ -30,6 +31,9 @@ export function Lighting() {
       />
 
       <directionalLight color={P.warmLight} intensity={0.35} position={[12, 6, 14]} />
+
+      {/* fake warm point lights near the camera focus, fed into the pencil surface pass (no real lights) */}
+      <WarmLights />
     </>
   )
 }

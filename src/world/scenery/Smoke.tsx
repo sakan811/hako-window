@@ -23,6 +23,8 @@ const SMOKE: Source[] = [
   { x: LAYOUT.warmingHut.x + 0.6, y: 2.8, z: LAYOUT.warmingHut.z },
   { x: LAYOUT.imagawayakiCart.x, y: 1.9, z: LAYOUT.imagawayakiCart.z },
   { x: LAYOUT.pub.x - 1.5, y: 6.4, z: LAYOUT.pub.z + 1 },
+  { x: LAYOUT.firePit.x, y: 0.9, z: LAYOUT.firePit.z },
+  { x: LAYOUT.chestnutCart.x + 0.45, y: 1.9, z: LAYOUT.chestnutCart.z - 0.25 }, // the drum's chimney pipe (cart rotY 0)
   ...LAYOUT.yatai
     .filter((y) => y.kind === 'yakitori' || y.kind === 'takoyaki' || y.kind === 'oden')
     .slice(0, 5)
@@ -35,6 +37,7 @@ const EMBER_SRC: Source[] = [
   { x: LAYOUT.pub.x - 1.5, y: 6.4, z: LAYOUT.pub.z + 1 },
   { x: LAYOUT.cocoaHut.x, y: 3.0, z: LAYOUT.cocoaHut.z },
   { x: LAYOUT.imagawayakiCart.x, y: 1.9, z: LAYOUT.imagawayakiCart.z },
+  { x: LAYOUT.firePit.x, y: 0.5, z: LAYOUT.firePit.z },
 ]
 
 /** Chimney and grill smoke columns that lean with the wind, plus a few embers drifting off the fires. No colliders. */

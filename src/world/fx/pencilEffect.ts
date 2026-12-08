@@ -4,7 +4,8 @@ import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 
 // Post pass that turns the lit scene into a colored-pencil drawing:
 // wobbly ink outlines (luminance + depth Sobel), paper grain, diagonal and
-// cross hatching in shadows, a touch of desaturation and a soft vignette.
+// cross hatching in shadows, a touch of desaturation, a soft vignette and a
+// miniature depth of field around the camera focus (setFocus, driven by zoom).
 // Built-ins provided by postprocessing: resolution, texelSize, time,
 // cameraNear, cameraFar, readDepth(), getViewZ(). Our own names are prefixed
 // with pc / uTime-style names so they do not collide with them.
@@ -14,6 +15,8 @@ uniform float uOutline;
 uniform float uHatch;
 uniform float uGrain;
 uniform float uTilt;
+uniform float uFocusZ;
+uniform float uFocusRange;
 uniform sampler2D uNormalBuffer;
 uniform float uHasNormal;
 
@@ -51,28 +54,35 @@ float pcViewZ(vec2 uv) {
   return getViewZ(readDepth(uv));
 }
 
-// Miniature-diorama blur: 8 taps on a ring, strength grows toward the top and bottom edges.
-vec3 pcTilt(vec3 base, vec2 uv) {
-  float band = smoothstep(0.22, 0.5, abs(uv.y - 0.5));
-  float r = band * uTilt * 5.0;
-  if (r < 0.01) return base;
+// Miniature focus: 0 within uFocusRange metres of view depth from the camera focus, 1 past 2.6x that.
+float pcCoc(float vz) {
+  return smoothstep(uFocusRange, uFocusRange * 2.6, abs(vz - uFocusZ));
+}
+
+// Depth-of-field blur for the tilt-shift miniature look: two rings of 8 taps, each tap weighted by its own blur
+// amount so a sharp, in-focus figure does not smear a halo into the blurred ground behind it.
+vec3 pcFocusBlur(vec3 base, vec2 uv, float coc, float px) {
+  float r = coc * uTilt * 4.5 * px;
+  if (r < 0.4) return base;
   vec3 sum = base;
   float wsum = 1.0;
-  for (int k = 0; k < 8; k++) {
-    float a = float(k) * 0.785398;
-    vec2 o = vec2(cos(a), sin(a)) * texelSize * r;
-    sum += texture2D(inputBuffer, uv + o).rgb;
-    wsum += 1.0;
+  for (int k = 0; k < 16; k++) {
+    float ring = k < 8 ? 1.0 : 0.5;
+    float a = float(k) * 0.785398 + (k < 8 ? 0.0 : 0.3927);
+    vec2 tuv = uv + vec2(cos(a), sin(a)) * texelSize * r * ring;
+    float w = 0.15 + 0.85 * pcCoc(pcViewZ(tuv));
+    sum += texture2D(inputBuffer, tuv).rgb * w;
+    wsum += w;
   }
-  return mix(base, sum / wsum, clamp(band * 1.4, 0.0, 1.0));
+  return mix(base, sum / wsum, clamp(coc * 1.2, 0.0, 1.0));
 }
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
-  vec3 col = pcTilt(inputColor.rgb, uv);
-  float L = pcLum(col);
-
   // Resolution-independent stroke size (about 1 px at 720p, grows with the canvas).
   float px = clamp(resolution.y / 720.0, 0.75, 3.0);
+  float coc = uTilt > 0.001 ? pcCoc(pcViewZ(uv)) * step(depth, 0.99999) : 0.0;
+  vec3 col = pcFocusBlur(inputColor.rgb, uv, coc, px);
+  float L = pcLum(col);
   vec2 d = texelSize * px;
   vec2 frag = uv * resolution;
 
@@ -135,7 +145,8 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   // Lines are not perfectly continuous: noise breaks them a little.
   float brk = 0.7 + 0.3 * mix(pcNoise(frag / (6.0 * px) + seedPrev), pcNoise(frag / (6.0 * px) + seed), blend);
   float edge = max(max(lumEdge, depthEdge), normalEdge * 0.85);
-  float outlineMask = clamp(edge * brk, 0.0, 1.0) * uOutline;
+  // out-of-focus areas draw softer lines, so the depth of field reads in the line work too
+  float outlineMask = clamp(edge * brk, 0.0, 1.0) * uOutline * (1.0 - 0.5 * coc * min(uTilt, 1.0));
 
   // Paper grain and warm paper tint, stronger in bright areas.
   float tooth = mix(pcFbm(frag / (2.6 * px)), pcNoise(frag / (0.9 * px)), 0.35);
@@ -214,7 +225,7 @@ export interface PencilEffectOptions {
   hatch?: number
   /** Paper grain strength, 0..1. */
   grain?: number
-  /** Tilt-shift blur at the top and bottom of the screen, 0..1. */
+  /** Miniature depth-of-field strength, 0..1 (PencilEffects.tsx drives it by zoom every frame via setFocus). */
   tilt?: number
 }
 
@@ -222,9 +233,15 @@ export class PencilEffect extends Effect {
   private readonly timeUniform: Uniform<number>
   private readonly normalUniform: Uniform<Texture | null>
   private readonly hasNormalUniform: Uniform<number>
+  private readonly tiltUniform: Uniform<number>
+  private readonly focusZUniform: Uniform<number>
+  private readonly focusRangeUniform: Uniform<number>
 
-  constructor({ outline = 0.85, hatch = 0.45, grain = 0.6, tilt = 0.6 }: PencilEffectOptions = {}) {
+  constructor({ outline = 0.85, hatch = 0.45, grain = 0.6, tilt = 0 }: PencilEffectOptions = {}) {
     const uTime = new Uniform(0)
+    const uTilt = new Uniform(tilt)
+    const uFocusZ = new Uniform(0)
+    const uFocusRange = new Uniform(1e4)
     const uNormalBuffer = new Uniform<Texture | null>(null)
     const uHasNormal = new Uniform(0)
     super('PencilEffect', FRAGMENT, {
@@ -235,7 +252,9 @@ export class PencilEffect extends Effect {
         ['uOutline', new Uniform(outline)],
         ['uHatch', new Uniform(hatch)],
         ['uGrain', new Uniform(grain)],
-        ['uTilt', new Uniform(tilt)],
+        ['uTilt', uTilt],
+        ['uFocusZ', uFocusZ],
+        ['uFocusRange', uFocusRange],
         ['uNormalBuffer', uNormalBuffer],
         ['uHasNormal', uHasNormal],
       ]),
@@ -243,6 +262,19 @@ export class PencilEffect extends Effect {
     this.timeUniform = uTime
     this.normalUniform = uNormalBuffer
     this.hasNormalUniform = uHasNormal
+    this.tiltUniform = uTilt
+    this.focusZUniform = uFocusZ
+    this.focusRangeUniform = uFocusRange
+  }
+
+  /**
+   * Depth of field around the camera focus: `viewZ` is the focus point's view-space z, `range` the depth (m) kept
+   * sharp on either side of it, `strength` 0..1 (0 turns the blur off).
+   */
+  setFocus(viewZ: number, range: number, strength: number): void {
+    this.focusZUniform.value = viewZ
+    this.focusRangeUniform.value = Math.max(range, 0.01)
+    this.tiltUniform.value = strength
   }
 
   setNormalBuffer(texture: Texture | null): void {

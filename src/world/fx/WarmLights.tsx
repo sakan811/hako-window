@@ -1,0 +1,117 @@
+import { useFrame } from '@react-three/fiber'
+import { Color } from 'three'
+import { LAYOUT } from '../core/layout'
+import { motion } from '../core/motion'
+import { P } from '../core/palette'
+import { quality } from '../core/quality'
+import { useWorld } from '../core/store'
+import { PM_LIGHTS, pencilSurface } from '../core/materials'
+
+/**
+ * Fake warm point lights for the pencil surface pass (core/materials.ts): no real pointLights, just a uniform
+ * array of the nearest light sources to the camera focus. Each frame the nearest PM_LIGHTS (fewer on low
+ * quality) are copied into `pencilSurface.uPmLightPos` / `uPmLightCol`; the shader adds a quantised warm wash
+ * to every pencil() surface in reach, so stalls, walls and faces near lamps pick up the glow that
+ * scenery/LightPools.tsx paints on the ground. The sources mirror LightPools' list, lifted to the height of
+ * the actual lamp / lantern, plus walk-in interiors and open fires.
+ */
+
+interface WarmSource {
+  x: number
+  y: number
+  z: number
+  /** reach in metres; the wash falls off as (1 - d / r)^2 */
+  r: number
+  /** colour pre-multiplied by strength */
+  col: Color
+  phase: number
+}
+
+function buildSources(): WarmSource[] {
+  const list: WarmSource[] = []
+  const add = (x: number, y: number, z: number, r: number, color: string, strength: number) => {
+    list.push({ x, y, z, r, col: new Color(color).multiplyScalar(strength), phase: (x * 0.73 + z * 1.19) % 6.283 })
+  }
+  // Victorian lamp heads (scenery/Lamps.tsx LANTERN_Y 2.95)
+  for (const l of LAYOUT.riversideLamps) add(l.x, 2.95, l.z, 5.2, P.warmLight, 1)
+  for (const l of LAYOUT.hallwayLamps) add(l.x, 2.95, l.z, 5.2, P.warmLight, 1)
+  for (const l of LAYOUT.streetLamps) add(l.x, 2.95, l.z, 5.2, P.warmLight, 1)
+  // low lanterns
+  for (const l of LAYOUT.pathLanterns) add(l.x, 1.1, l.z, 3.0, P.warmLight, 0.9)
+  for (const l of LAYOUT.stoneLanterns) add(l.x, 1.1, l.z, 3.0, P.warmLight, 0.8)
+  // stall and shop fronts
+  for (const s of LAYOUT.marketStalls) add(s.x + Math.sin(s.rotY) * 1.3, 2.0, s.z + Math.cos(s.rotY) * 1.3, 3.6, P.warmLight, 0.85)
+  for (const y of LAYOUT.yatai) add(y.x + Math.sin(y.rotY) * 1.2, 2.0, y.z + Math.cos(y.rotY) * 1.2, 3.4, P.tangerine, 0.9)
+  for (const iz of LAYOUT.izakayas) add(iz.x + Math.sin(iz.rotY) * 1.5, 2.1, iz.z + Math.cos(iz.rotY) * 1.5, 3.6, P.tangerine, 0.9)
+  // chōchin runs over the Nakamise lane: two sources per run, at the thirds
+  for (const run of LAYOUT.lanternRuns) {
+    const a = run[0]
+    const b = run[1]
+    if (!a || !b) continue
+    for (const t of [1 / 3, 2 / 3]) add(a.x + (b.x - a.x) * t, a.y - 0.5, a.z + (b.z - a.z) * t, 4.4, P.tangerine, 1)
+  }
+  // festive trees and big lanterns
+  add(LAYOUT.bigTree.x, 3.0, LAYOUT.bigTree.z, 7.0, P.goldLight, 0.8)
+  add(LAYOUT.lightTree.x, 3.0, LAYOUT.lightTree.z, 6.0, P.goldLight, 0.75)
+  add(LAYOUT.kaminarimon.x, 2.6, LAYOUT.kaminarimon.z, 4.0, P.tangerine, 0.8)
+  const tun = LAYOUT.illuminationTunnel
+  for (let i = 0; i < 3; i++) add(tun.x0 + ((i + 0.5) / 3) * (tun.x1 - tun.x0), 2.6, tun.z, 4.6, P.goldLight, 0.7)
+  add(LAYOUT.cocoaHut.x + 1.0, 1.9, LAYOUT.cocoaHut.z + 1.0, 3.6, P.warmLight, 0.9)
+  add(LAYOUT.shrine.x, 2.2, LAYOUT.shrine.z + 2.4, 4.2, P.warmLight, 0.8)
+  add(LAYOUT.warmingHut.x, 1.8, LAYOUT.warmingHut.z + 1.6, 3.4, P.ember, 0.75)
+  // walk-in interiors: a pendant-height source in the room (walls facing away from it get no wash)
+  add(LAYOUT.pub.x, 2.1, LAYOUT.pub.z, 4.8, P.warmLight, 0.85)
+  add(LAYOUT.konbini.x, 2.3, LAYOUT.konbini.z, 4.6, P.coolLight, 0.75)
+  add(LAYOUT.christmasHouse.x, 2.0, LAYOUT.christmasHouse.z, 5.2, P.warmLight, 0.8)
+  // open fires and braziers: low and ember-coloured
+  add(LAYOUT.firePit.x, 0.7, LAYOUT.firePit.z, 4.0, P.ember, 1.0)
+  add(LAYOUT.brazierCart.x, 1.2, LAYOUT.brazierCart.z + 0.6, 3.0, P.ember, 0.9)
+  add(LAYOUT.chestnutCart.x, 1.2, LAYOUT.chestnutCart.z + 0.6, 3.0, P.ember, 0.9)
+  add(LAYOUT.imagawayakiCart.x + 0.8, 1.4, LAYOUT.imagawayakiCart.z, 3.0, P.warmLight, 0.8)
+  return list
+}
+
+const SOURCES = buildSources()
+/** Light slots used per quality level (PerformanceMonitor in App sets quality.level). */
+const SLOTS_BY_QUALITY = [12, 20, PM_LIGHTS] as const
+// scratch, reused every frame
+const dist = new Float32Array(SOURCES.length)
+const order = SOURCES.map((_, i) => i)
+const byDist = (a: number, b: number) => (dist[a] ?? 0) - (dist[b] ?? 0)
+
+/** Feeds the nearest warm sources to the pencil surface pass each frame. Renders nothing. */
+export function WarmLights() {
+  useFrame(({ clock }) => {
+    const f = useWorld.getState().focus
+    for (let i = 0; i < SOURCES.length; i++) {
+      const s = SOURCES[i]
+      if (!s) continue
+      const dx = s.x - f.x
+      const dz = s.z - f.z
+      // rank by the near edge of the light's reach, so big sources win over small ones at the same distance
+      dist[i] = Math.sqrt(dx * dx + dz * dz) - s.r
+    }
+    order.sort(byDist)
+    const n = Math.min(SLOTS_BY_QUALITY[quality.level] ?? PM_LIGHTS, SOURCES.length)
+    // fade the farthest picks out instead of popping them when the focus moves
+    const edge = dist[order[n - 1] ?? 0] ?? 0
+    const fadeFrom = edge - 6
+    const t = clock.elapsedTime
+    const pos = pencilSurface.uPmLightPos.value
+    const col = pencilSurface.uPmLightCol.value
+    for (let k = 0; k < n; k++) {
+      const i = order[k] ?? 0
+      const s = SOURCES[i]
+      const p = pos[k]
+      const c = col[k]
+      if (!s || !p || !c) continue
+      const d = dist[i] ?? 0
+      const fade = d <= fadeFrom ? 1 : Math.max(0, 1 - (d - fadeFrom) / (edge - fadeFrom + 1e-3))
+      const flicker = motion.reduced ? 1 : 0.94 + 0.06 * Math.sin(t * 2.4 + s.phase) * Math.cos(t * 1.1 + s.phase * 1.7)
+      p.set(s.x, s.y, s.z, s.r)
+      c.copy(s.col).multiplyScalar(fade * flicker)
+    }
+    pencilSurface.uPmLightN.value = n
+  })
+  return null
+}

@@ -1,9 +1,10 @@
-import { Points, type Object3D, type Scene } from 'three'
-import type { NormalPass } from 'postprocessing'
-import { useThree } from '@react-three/fiber'
-import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo } from 'react'
+import { MathUtils, OrthographicCamera, Points, Vector3, type Object3D, type Scene } from 'three'
+import type { BloomEffect, NormalPass } from 'postprocessing'
+import { useFrame, useThree } from '@react-three/fiber'
+import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import { Bloom, EffectComposer, EffectComposerContext } from '@react-three/postprocessing'
 import { PencilEffect } from './pencilEffect'
+import { useWorld } from '../core/store'
 
 /**
  * The normal pass's override material draws every THREE.Points as solid squares (it ignores the sprite map),
@@ -35,6 +36,17 @@ function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
   }
 }
 
+// Miniature depth of field by zoom: off at the whole-case view (case edges and plinth stay crisp), gentle at the
+// default zoom 38, stronger in close-ups. The sharp band is a share of the visible height, so it scales with zoom.
+const DOF_ZOOM_OFF = 20
+const DOF_ZOOM_DEFAULT = 38
+const DOF_ZOOM_CLOSE = 100
+const DOF_AT_DEFAULT = 0.45
+const DOF_AT_CLOSE = 1
+/** sharp depth either side of the focus, as a share of the half visible height (orthographic world units) */
+const DOF_RANGE = 0.6
+const _focusV = new Vector3()
+
 /** React wrapper for PencilEffect. The effect instance is created once per mount. */
 const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_props, ref) {
   const { normalPass } = useContext(EffectComposerContext)
@@ -45,15 +57,52 @@ const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_pro
   }, [effect, normalPass])
   useEffect(() => () => effect.dispose(), [effect])
 
+  useFrame(({ camera, size }) => {
+    const z = camera.zoom
+    const k =
+      z <= DOF_ZOOM_DEFAULT
+        ? DOF_AT_DEFAULT * MathUtils.smoothstep(z, DOF_ZOOM_OFF, DOF_ZOOM_DEFAULT)
+        : DOF_AT_DEFAULT + (DOF_AT_CLOSE - DOF_AT_DEFAULT) * MathUtils.smoothstep(z, DOF_ZOOM_DEFAULT, DOF_ZOOM_CLOSE)
+    if (k <= 0.001) {
+      effect.setFocus(0, 1e4, 0)
+      return
+    }
+    const f = useWorld.getState().focus
+    camera.updateMatrixWorld()
+    _focusV.set(f.x, 0, f.z).applyMatrix4(camera.matrixWorldInverse)
+    const halfH = camera instanceof OrthographicCamera ? (camera.top - camera.bottom) / 2 / z : size.height / 2 / z
+    effect.setFocus(_focusV.z, halfH * DOF_RANGE, k)
+  })
+
   const scene = useThree((s) => s.scene)
   useEffect(() => (normalPass ? hidePointsDuringPass(normalPass, scene) : undefined), [normalPass, scene])
   return <primitive object={effect} />
 })
 
+// Bloom strength by camera zoom. Bloom spreads over a share of the screen, so a lamp that fills 3x more pixels
+// when zoomed in throws 3x the glare: at close-up zooms a pendant lamp or a passing wheel bulb turned into a white
+// flash. Ease the intensity down from the overview to the close-up.
+const BLOOM_FAR = 1.2
+const BLOOM_NEAR = 0.55
+const BLOOM_ZOOM_FROM = 45
+const BLOOM_ZOOM_TO = 110
+
+function useZoomedBloom() {
+  const ref = useRef<BloomEffect>(null)
+  useFrame(({ camera }) => {
+    const b = ref.current
+    if (!b) return
+    const k = MathUtils.smoothstep(camera.zoom, BLOOM_ZOOM_FROM, BLOOM_ZOOM_TO)
+    b.intensity = BLOOM_FAR + (BLOOM_NEAR - BLOOM_FAR) * k
+  })
+  return ref
+}
+
 export function PencilEffects({ multisampling = 4 }: { multisampling?: number }) {
+  const bloom = useZoomedBloom()
   return (
     <EffectComposer enableNormalPass stencilBuffer multisampling={multisampling}>
-      <Bloom luminanceThreshold={1} luminanceSmoothing={0.2} mipmapBlur intensity={1.2} radius={0.6} />
+      <Bloom ref={bloom} luminanceThreshold={1} luminanceSmoothing={0.2} mipmapBlur intensity={BLOOM_FAR} radius={0.6} />
       <PencilEffectPass />
     </EffectComposer>
   )

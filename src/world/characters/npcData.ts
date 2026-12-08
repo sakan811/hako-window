@@ -62,8 +62,9 @@ export const NPCS: readonly NpcDef[] = [
       'Forty winters I have fed these fellows. Never missed one.',
       'Easy, Brenda, gentle beaks. Leave a crumb for the little grey one.',
     ],
-    // after the first stretch of the evening he rests on the spot he likes best, then walks again
-    schedule: [{ phase: 1, route: { kind: 'idle', x: -2.2, z: -7.2, rotY: Math.PI / 4 } }],
+    // after the first stretch of the evening he rests on the spot he likes best and feeds the birds (scenery/Birds.tsx
+    // lands them at his feet), then walks again. South-east of the big tree so the default view sees him, beside the east bench.
+    schedule: [{ phase: 1, route: { kind: 'idle', x: 2.2, z: -0.4, rotY: Math.PI / 4 } }],
     outfit: { coat: P.cobble, hat: P.snow, scarf: P.roofBlue, skin: P.skin, hair: P.snow, hatStyle: 'beanie' },
     hobbies: ['sit', 'admire', 'watch'],
     route: {
@@ -141,7 +142,7 @@ export const NPCS: readonly NpcDef[] = [
       'Mum says I can have one candy cane. I am negotiating for two.',
     ],
     outfit: { coat: P.coatGreen, hat: P.gold, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble' },
-    hobbies: ['sip', 'pet', 'wave', 'watch'],
+    hobbies: ['sip', 'pet', 'wave', 'watch', 'warm'],
     route: {
       kind: 'wander',
       speed: 1.2,
@@ -237,7 +238,7 @@ export const NPCS: readonly NpcDef[] = [
       'Mince pie after this. I have earned at least one.',
     ],
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie' },
-    hobbies: ['watch', 'sit', 'sip', 'warm'],
+    hobbies: ['watch', 'sit', 'sip', 'warm', 'play'],
     route: {
       kind: 'wander',
       speed: 1.1,
@@ -251,6 +252,27 @@ export const NPCS: readonly NpcDef[] = [
     },
   },
   {
+    id: 'skater-elsie',
+    name: 'Elsie',
+    lines: [
+      'Hold my hand on the corners, Kasper. Only the corners.',
+      'Look, I can do the little hop now. Well, half a hop.',
+      'Ingrid gave me the blue skates again. I have decided they are lucky.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble' },
+    route: {
+      kind: 'wander',
+      speed: 0.9,
+      // a smaller loop inside Kasper's, so the two glide past each other
+      points: [
+        { x: -21.0, z: 10.6 },
+        { x: -27.0, z: 10.6 },
+        { x: -27.0, z: 12.6 },
+        { x: -21.0, z: 12.6 },
+      ],
+    },
+  },
+  {
     id: 'skate-hire',
     name: 'Ingrid',
     lines: [
@@ -259,7 +281,8 @@ export const NPCS: readonly NpcDef[] = [
       'Half the town holds the rail on the first lap. Nobody here judges rail-holders.',
     ],
     outfit: { coat: P.coatGreen, hat: P.pineLight, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none' },
-    route: { kind: 'idle', x: -13.6, z: 9.6, rotY: Math.PI / 4 },
+    // beside the skate-hire booth's counter (LAYOUT.skateHire), clear of its colliders
+    route: { kind: 'idle', x: -13.2, z: 10.1, rotY: Math.PI / 4 },
   },
   {
     id: 'snow-kid',
