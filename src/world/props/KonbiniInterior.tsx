@@ -7,7 +7,7 @@ import type { V3 } from './parts'
 import { LocalColliders } from './Enterable'
 
 // Konbini-local frame (see Konbini.tsx): footprint 8 x 6 (x +-4, z +-3), door in the +z wall at x = 0.
-// Standing walls: -z (drink coolers) and -x (the counter). The +x wall and the front drop while you're inside.
+// Standing walls: -z (drink coolers) and -x (the counter, ATM). Camera-side (+x / +z) furniture stays waist high. The +x wall and the front drop while you're inside.
 const STOCK_COLORS = [P.red, P.coatBlue, P.bamboo, P.carrot, P.cream, P.teal, P.gold, P.pink] as const
 
 type Item = { p: V3; s: V3; c: string }
@@ -54,9 +54,9 @@ const KONBINI_COLLIDERS: readonly (readonly [number, number, number])[] = [
   ...GONDOLAS.flatMap((g) => [-0.7, 0, 0.7].map((o) => [g.cx + o, g.cz, 0.4] as const)),
   // checkout counter (x -2.2, z 0.2..2.2)
   ...[0.3, 0.75, 1.2, 1.65, 2.1].map((lz) => [-2.2, lz, 0.38] as const),
-  // magazine rack, ATM
+  // magazine bin (+x side), ATM (back -x wall)
   [3.35, 0.4, 0.4],
-  [3.4, 1.9, 0.4],
+  [-3.45, -1.9, 0.4],
 ]
 
 function BoxSet({ boxes, color }: { boxes: Item[]; color: string }) {
@@ -125,17 +125,18 @@ export function KonbiniInterior({ x, z, rotY }: { x: number; z: number; rotY: nu
       <Box size={[0.12, 0.1, 0.08]} pos={[-2.3, 1.22, 2.0]} color={P.carrot} />
       <Box size={[0.12, 0.1, 0.08]} pos={[-2.1, 1.22, 2.0]} color={P.pink} />
 
-      {/* magazine rack and ATM on the +x wall side */}
+      {/* low magazine bin on the +x side: waist height, so the camera sees the shoppers over it when the walls drop */}
       <group position={[3.35, 0, 0.4]}>
-        <Box size={[0.5, 1.4, 0.9]} pos={[0, 0.7, 0]} color={P.woodDark} />
-        {[0.3, 0.7, 1.1].map((sy, i) => (
-          <Box key={sy} size={[0.06, 0.28, 0.78]} pos={[-0.22, sy + 0.12, 0]} rot={[0, 0, -0.25]} color={STOCK_COLORS[i * 3 + 1] ?? P.cream} />
+        <Box size={[0.5, 0.75, 0.9]} pos={[0, 0.375, 0]} color={P.woodDark} />
+        {[0.3, 0.55].map((sy, i) => (
+          <Box key={sy} size={[0.06, 0.26, 0.78]} pos={[-0.22, sy + 0.1, 0]} rot={[0, 0, -0.25]} color={STOCK_COLORS[i * 3 + 1] ?? P.cream} />
         ))}
       </group>
-      <group position={[3.4, 0, 1.9]}>
+      {/* ATM against the back (-x) wall, between the drink coolers and the gondola, screen facing into the shop */}
+      <group position={[-3.45, 0, -1.9]}>
         <Box size={[0.6, 1.7, 0.8]} pos={[0, 0.85, 0]} color={P.bamboo} />
-        <Box size={[0.06, 0.45, 0.5]} pos={[-0.31, 1.3, 0]} color={P.coolLight} lit={1.8} />
-        <Box size={[0.2, 0.05, 0.4]} pos={[-0.3, 0.98, 0]} color={P.iron} />
+        <Box size={[0.06, 0.45, 0.5]} pos={[0.31, 1.3, 0]} color={P.coolLight} lit={1.8} />
+        <Box size={[0.2, 0.05, 0.4]} pos={[0.3, 0.98, 0]} color={P.iron} />
       </group>
 
       {/* welcome mat */}
