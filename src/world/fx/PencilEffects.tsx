@@ -49,11 +49,34 @@ function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
   }
 }
 
+// Zoom tuning for the pencil shader: crisp & subtle at whole-case zoom (<= 16), balanced at mid-market (~22..55),
+// and slightly richer hand-tinted storybook plates at close-up / interior zoom (>= 60).
+const ZOOM_CASE = 16
+const ZOOM_MID = 30
+const ZOOM_CLOSE_START = 50
+const ZOOM_CLOSE_END = 85
+
+const OUTLINE_CASE = 0.55
+const OUTLINE_MID = 0.85
+const OUTLINE_CLOSE = 0.94
+
+const OUTLINE_SCALE_CASE = 0.74
+const OUTLINE_SCALE_MID = 1
+const OUTLINE_SCALE_CLOSE = 1.18
+
+const GRAIN_CASE = 0.3
+const GRAIN_MID = 0.6
+const GRAIN_CLOSE = 0.78
+
+const HATCH_CASE = 0.26
+const HATCH_MID = 0.45
+const HATCH_CLOSE = 0.52
+
 // Miniature depth of field by zoom: off at the whole-case view (case edges and plinth stay crisp), gentle at the
 // default zoom 38, stronger in close-ups. The sharp band is a share of the visible height, so it scales with zoom.
 const DOF_ZOOM_OFF = 20
 const DOF_ZOOM_DEFAULT = 38
-const DOF_ZOOM_CLOSE = 100
+const DOF_ZOOM_CLOSE = 90
 const DOF_AT_DEFAULT = 0.45
 const DOF_AT_CLOSE = 1
 /** sharp depth either side of the focus, as a share of the half visible height (orthographic world units) */
@@ -72,15 +95,26 @@ const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_pro
 
   useFrame(({ camera, size }) => {
     const z = camera.zoom
-    const k =
+    const mid = MathUtils.smoothstep(z, ZOOM_CASE, ZOOM_MID)
+    const close = MathUtils.smoothstep(z, ZOOM_CLOSE_START, ZOOM_CLOSE_END)
+    effect.setZoomStyle(
+      MathUtils.lerp(MathUtils.lerp(OUTLINE_CASE, OUTLINE_MID, mid), OUTLINE_CLOSE, close),
+      MathUtils.lerp(MathUtils.lerp(OUTLINE_SCALE_CASE, OUTLINE_SCALE_MID, mid), OUTLINE_SCALE_CLOSE, close),
+      MathUtils.lerp(MathUtils.lerp(GRAIN_CASE, GRAIN_MID, mid), GRAIN_CLOSE, close),
+      MathUtils.lerp(MathUtils.lerp(HATCH_CASE, HATCH_MID, mid), HATCH_CLOSE, close),
+    )
+
+    const w = useWorld.getState()
+    const baseTilt =
       z <= DOF_ZOOM_DEFAULT
         ? DOF_AT_DEFAULT * MathUtils.smoothstep(z, DOF_ZOOM_OFF, DOF_ZOOM_DEFAULT)
         : DOF_AT_DEFAULT + (DOF_AT_CLOSE - DOF_AT_DEFAULT) * MathUtils.smoothstep(z, DOF_ZOOM_DEFAULT, DOF_ZOOM_CLOSE)
+    const k = w.photo ? baseTilt * w.photoTiltShift : baseTilt
     if (k <= 0.001) {
       effect.setFocus(0, 1e4, 0)
       return
     }
-    const f = useWorld.getState().focus
+    const f = w.focus
     camera.updateMatrixWorld()
     _focusV.set(f.x, 0, f.z).applyMatrix4(camera.matrixWorldInverse)
     const halfH = camera instanceof OrthographicCamera ? (camera.top - camera.bottom) / 2 / z : size.height / 2 / z

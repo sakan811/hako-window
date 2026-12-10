@@ -12,6 +12,7 @@ import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 const FRAGMENT = /* glsl */ `
 uniform float uTime;
 uniform float uOutline;
+uniform float uOutlineScale;
 uniform float uHatch;
 uniform float uGrain;
 uniform float uTilt;
@@ -64,12 +65,15 @@ float pcCoc(float vz) {
 vec3 pcFocusBlur(vec3 base, vec2 uv, float coc, float px) {
   float r = coc * uTilt * 4.5 * px;
   if (r < 0.4) return base;
-  vec3 sum = base;
-  float wsum = 1.0;
+  float cw = mix(1.0, 0.35, clamp((uTilt - 0.5) / 1.5, 0.0, 1.0));
+  vec3 sum = base * cw;
+  float wsum = cw;
+  vec2 minUv = texelSize * 0.5;
+  vec2 maxUv = vec2(1.0) - minUv;
   for (int k = 0; k < 8; k++) {
     float ring = k < 4 ? 1.0 : 0.5;
     float a = float(k) * 1.570796 + (k < 4 ? 0.0 : 0.785398);
-    vec2 tuv = uv + vec2(cos(a), sin(a)) * texelSize * r * ring;
+    vec2 tuv = clamp(uv + vec2(cos(a), sin(a)) * texelSize * r * ring, minUv, maxUv);
     float w = 0.15 + 0.85 * pcCoc(pcViewZ(tuv));
     sum += texture2D(inputBuffer, tuv).rgb * w;
     wsum += w;
@@ -84,6 +88,8 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   vec3 col = pcFocusBlur(inputColor.rgb, uv, coc, px);
   float L = pcLum(col);
   vec2 d = texelSize * px;
+  vec2 dEdge = d * uOutlineScale;
+  vec2 dGeom = max(dEdge, texelSize);
   vec2 frag = uv * resolution;
 
   // Boiling wobble: the offset field changes every 0.6 s, but cross-fades between the old and new field instead of
@@ -97,17 +103,17 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   vec2 wobNew = vec2(pcNoise(wobBase + seed), pcNoise(wobBase + seed + vec2(31.7, 11.1)));
   vec2 wobOld = vec2(pcNoise(wobBase + seedPrev), pcNoise(wobBase + seedPrev + vec2(31.7, 11.1)));
   vec2 wob = mix(wobOld, wobNew, blend) - 0.5;
-  vec2 c = uv + wob * d * 1.1;
+  vec2 c = uv + wob * dEdge * 1.1;
 
   // Sobel on luminance (bloomed bulbs are excluded so they keep glowing).
-  float tl = pcLum(texture2D(inputBuffer, c + vec2(-d.x,  d.y)).rgb);
-  float tc = pcLum(texture2D(inputBuffer, c + vec2( 0.0,  d.y)).rgb);
-  float tr = pcLum(texture2D(inputBuffer, c + vec2( d.x,  d.y)).rgb);
-  float ml = pcLum(texture2D(inputBuffer, c + vec2(-d.x,  0.0)).rgb);
-  float mr = pcLum(texture2D(inputBuffer, c + vec2( d.x,  0.0)).rgb);
-  float bl = pcLum(texture2D(inputBuffer, c + vec2(-d.x, -d.y)).rgb);
-  float bc = pcLum(texture2D(inputBuffer, c + vec2( 0.0, -d.y)).rgb);
-  float br = pcLum(texture2D(inputBuffer, c + vec2( d.x, -d.y)).rgb);
+  float tl = pcLum(texture2D(inputBuffer, c + vec2(-dEdge.x,  dEdge.y)).rgb);
+  float tc = pcLum(texture2D(inputBuffer, c + vec2( 0.0,      dEdge.y)).rgb);
+  float tr = pcLum(texture2D(inputBuffer, c + vec2( dEdge.x,  dEdge.y)).rgb);
+  float ml = pcLum(texture2D(inputBuffer, c + vec2(-dEdge.x,  0.0)).rgb);
+  float mr = pcLum(texture2D(inputBuffer, c + vec2( dEdge.x,  0.0)).rgb);
+  float bl = pcLum(texture2D(inputBuffer, c + vec2(-dEdge.x, -dEdge.y)).rgb);
+  float bc = pcLum(texture2D(inputBuffer, c + vec2( 0.0,     -dEdge.y)).rgb);
+  float br = pcLum(texture2D(inputBuffer, c + vec2( dEdge.x, -dEdge.y)).rgb);
   float gx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
   float gy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
   float lumEdge = smoothstep(0.32, 0.8, length(vec2(gx, gy)));
@@ -116,8 +122,8 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   // Depth discontinuities (silhouettes), scaled by view distance so far backdrops stay clean.
   float zc = pcViewZ(c);
   float dz = max(
-    max(abs(zc - pcViewZ(c + vec2(d.x, 0.0))), abs(zc - pcViewZ(c - vec2(d.x, 0.0)))),
-    max(abs(zc - pcViewZ(c + vec2(0.0, d.y))), abs(zc - pcViewZ(c - vec2(0.0, d.y))))
+    max(abs(zc - pcViewZ(c + vec2(dGeom.x, 0.0))), abs(zc - pcViewZ(c - vec2(dGeom.x, 0.0)))),
+    max(abs(zc - pcViewZ(c + vec2(0.0, dGeom.y))), abs(zc - pcViewZ(c - vec2(0.0, dGeom.y))))
   );
   float depthThresh = 0.25 + 0.012 * abs(zc);
   float depthEdge = smoothstep(depthThresh, depthThresh + 0.55, dz);
@@ -127,14 +133,14 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float fg = 1.0 - step(0.99999, depth);
   float normalEdge = 0.0;
   if (uHasNormal > 0.5 && fg > 0.5) {
-    vec3 ntl = texture2D(uNormalBuffer, c + vec2(-d.x,  d.y)).rgb;
-    vec3 ntc = texture2D(uNormalBuffer, c + vec2( 0.0,  d.y)).rgb;
-    vec3 ntr = texture2D(uNormalBuffer, c + vec2( d.x,  d.y)).rgb;
-    vec3 nml = texture2D(uNormalBuffer, c + vec2(-d.x,  0.0)).rgb;
-    vec3 nmr = texture2D(uNormalBuffer, c + vec2( d.x,  0.0)).rgb;
-    vec3 nbl = texture2D(uNormalBuffer, c + vec2(-d.x, -d.y)).rgb;
-    vec3 nbc = texture2D(uNormalBuffer, c + vec2( 0.0, -d.y)).rgb;
-    vec3 nbr = texture2D(uNormalBuffer, c + vec2( d.x, -d.y)).rgb;
+    vec3 ntl = texture2D(uNormalBuffer, c + vec2(-dGeom.x,  dGeom.y)).rgb;
+    vec3 ntc = texture2D(uNormalBuffer, c + vec2( 0.0,      dGeom.y)).rgb;
+    vec3 ntr = texture2D(uNormalBuffer, c + vec2( dGeom.x,  dGeom.y)).rgb;
+    vec3 nml = texture2D(uNormalBuffer, c + vec2(-dGeom.x,  0.0)).rgb;
+    vec3 nmr = texture2D(uNormalBuffer, c + vec2( dGeom.x,  0.0)).rgb;
+    vec3 nbl = texture2D(uNormalBuffer, c + vec2(-dGeom.x, -dGeom.y)).rgb;
+    vec3 nbc = texture2D(uNormalBuffer, c + vec2( 0.0,     -dGeom.y)).rgb;
+    vec3 nbr = texture2D(uNormalBuffer, c + vec2( dGeom.x, -dGeom.y)).rgb;
     vec3 ngx = (ntr + 2.0 * nmr + nbr) - (ntl + 2.0 * nml + nbl);
     vec3 ngy = (nbl + 2.0 * nbc + nbr) - (ntl + 2.0 * ntc + ntr);
     float nMag = sqrt(dot(ngx, ngx) + dot(ngy, ngy));
@@ -146,7 +152,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float brk = 0.7 + 0.3 * mix(pcNoise(frag / (6.0 * px) + seedPrev), pcNoise(frag / (6.0 * px) + seed), blend);
   float edge = max(max(lumEdge, depthEdge), normalEdge * 0.85);
   // out-of-focus areas draw softer lines, so the depth of field reads in the line work too
-  float outlineMask = clamp(edge * brk, 0.0, 1.0) * uOutline * (1.0 - 0.5 * coc * min(uTilt, 1.0));
+  float outlineMask = clamp(edge * brk, 0.0, 1.0) * uOutline * (1.0 - clamp(0.45 * uTilt, 0.0, 0.7) * coc);
 
   // Paper grain and warm paper tint, stronger in bright areas.
   float tooth = mix(pcFbm(frag / (2.6 * px)), pcNoise(frag / (0.9 * px)), 0.35);
@@ -162,7 +168,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   // already carry a world-space tooth, so this only adds a faint paper layer on top.
   vec2 r0 = vec2(0.8192 * frag.x + 0.5736 * frag.y, -0.5736 * frag.x + 0.8192 * frag.y);
   float streak = pcNoise(vec2(r0.x / (spacing * 14.0), r0.y / (spacing * 0.9)));
-  col *= mix(1.0, 0.82 + 0.3 * streak, fg * 0.25);
+  col *= mix(1.0, 0.82 + 0.3 * streak, fg * (0.14 + 0.18 * uGrain));
 
   // Sparse hatching only in the deepest shadows. Skip contour gradient taps on lit/sky pixels.
   float dark1 = 1.0 - smoothstep(0.03, 0.16, L);
@@ -223,24 +229,34 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
 export interface PencilEffectOptions {
   /** Ink outline strength, 0..1. */
   outline?: number
+  /** Ink outline tap & wobble scale relative to base pixel size. */
+  outlineScale?: number
   /** Hatching strength, 0..1. */
   hatch?: number
   /** Paper grain strength, 0..1. */
   grain?: number
-  /** Miniature depth-of-field strength, 0..1 (PencilEffects.tsx drives it by zoom every frame via setFocus). */
+  /** Miniature depth-of-field strength, 0..2 (PencilEffects.tsx drives it by zoom every frame via setFocus). */
   tilt?: number
 }
 
 export class PencilEffect extends Effect {
   private readonly timeUniform: Uniform<number>
+  private readonly outlineUniform: Uniform<number>
+  private readonly outlineScaleUniform: Uniform<number>
+  private readonly hatchUniform: Uniform<number>
+  private readonly grainUniform: Uniform<number>
   private readonly normalUniform: Uniform<Texture | null>
   private readonly hasNormalUniform: Uniform<number>
   private readonly tiltUniform: Uniform<number>
   private readonly focusZUniform: Uniform<number>
   private readonly focusRangeUniform: Uniform<number>
 
-  constructor({ outline = 0.85, hatch = 0.45, grain = 0.6, tilt = 0 }: PencilEffectOptions = {}) {
+  constructor({ outline = 0.85, outlineScale = 1, hatch = 0.45, grain = 0.6, tilt = 0 }: PencilEffectOptions = {}) {
     const uTime = new Uniform(0)
+    const uOutline = new Uniform(outline)
+    const uOutlineScale = new Uniform(outlineScale)
+    const uHatch = new Uniform(hatch)
+    const uGrain = new Uniform(grain)
     const uTilt = new Uniform(tilt)
     const uFocusZ = new Uniform(0)
     const uFocusRange = new Uniform(1e4)
@@ -251,9 +267,10 @@ export class PencilEffect extends Effect {
       blendFunction: BlendFunction.NORMAL,
       uniforms: new Map<string, Uniform>([
         ['uTime', uTime],
-        ['uOutline', new Uniform(outline)],
-        ['uHatch', new Uniform(hatch)],
-        ['uGrain', new Uniform(grain)],
+        ['uOutline', uOutline],
+        ['uOutlineScale', uOutlineScale],
+        ['uHatch', uHatch],
+        ['uGrain', uGrain],
         ['uTilt', uTilt],
         ['uFocusZ', uFocusZ],
         ['uFocusRange', uFocusRange],
@@ -262,6 +279,10 @@ export class PencilEffect extends Effect {
       ]),
     })
     this.timeUniform = uTime
+    this.outlineUniform = uOutline
+    this.outlineScaleUniform = uOutlineScale
+    this.hatchUniform = uHatch
+    this.grainUniform = uGrain
     this.normalUniform = uNormalBuffer
     this.hasNormalUniform = uHasNormal
     this.tiltUniform = uTilt
@@ -269,9 +290,17 @@ export class PencilEffect extends Effect {
     this.focusRangeUniform = uFocusRange
   }
 
+  /** Tunes outline weight, outline thickness scale, paper grain, and shadow hatching for the current zoom level. */
+  setZoomStyle(outline: number, outlineScale: number, grain: number, hatch: number): void {
+    this.outlineUniform.value = outline
+    this.outlineScaleUniform.value = outlineScale
+    this.grainUniform.value = grain
+    this.hatchUniform.value = hatch
+  }
+
   /**
    * Depth of field around the camera focus: `viewZ` is the focus point's view-space z, `range` the depth (m) kept
-   * sharp on either side of it, `strength` 0..1 (0 turns the blur off).
+   * sharp on either side of it, `strength` 0..2 (0 turns the blur off).
    */
   setFocus(viewZ: number, range: number, strength: number): void {
     this.focusZUniform.value = viewZ

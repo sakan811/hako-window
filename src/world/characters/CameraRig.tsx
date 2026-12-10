@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, OrthographicCamera } from 'three'
-import { useWorld } from '../core/store'
+import { useWorld, POSTCARDS, type GlideTarget } from '../core/store'
+import { useSettings } from '../core/settings'
 import { LAYOUT } from '../core/layout'
 import { debug } from '../core/debug'
+import { motion } from '../core/motion'
+import { sim } from '../sim/core'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW } from '../scenery/displayCaseShared'
 import { npcPoses } from './npcPoses'
 
@@ -15,6 +18,8 @@ const PITCH_MIN = MathUtils.degToRad(15)
 const PITCH_MAX = MathUtils.degToRad(80)
 const PITCH_KEY_SPEED = 0.9 // rad/s while PageUp / PageDown is held
 const ZOOM_DEFAULT = 38
+/** Zoom level when following an NPC inside an enterable building (past CUTAWAY_ZOOM = 55). */
+const FOLLOW_INDOOR_ZOOM = 78
 /** Low enough to pull back and see the whole display case on its table. */
 const MIN_ZOOM = 6
 /** Close-up at about figure height. */
@@ -29,22 +34,136 @@ const PAN_KEY_PX = 420
 const PAN_FAST = 2.5
 /** A press that moves less than this (px) is a click (select a person), not a drag. */
 const DRAG_PX = 6
-/** Wheel zoom stays anchored on the cursor for this long after the last wheel tick. */
+/** Wheel / pinch zoom stays anchored on the cursor for this long after the last tick. */
 const WHEEL_ANCHOR_S = 0.6
 const SNAP = Math.PI / 4
 const PAN_KEYS = new Set(['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'])
 /** Keys a focused HUD control (range, select) handles itself. */
 const CONTROL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Home', 'End', 'PageUp', 'PageDown'])
+const POSTCARD_KEYS: Record<string, number> = {
+  Digit1: 0,
+  Digit2: 1,
+  Digit3: 2,
+  Digit4: 3,
+  Digit5: 4,
+  Digit6: 5,
+  Numpad1: 0,
+  Numpad2: 1,
+  Numpad3: 2,
+  Numpad4: 3,
+  Numpad5: 4,
+  Numpad6: 5,
+}
+const MULTI_SCRIPTS = new Set(['chat', 'group3', 'buy', 'meeting', 'groupPhoto', 'closingStroll', 'brazierWarm'])
+const SOCIAL_SCRIPTS = new Set([
+  'chat',
+  'group3',
+  'buy',
+  'meeting',
+  'groupPhoto',
+  'closingStroll',
+  'brazierWarm',
+  'shrineBow',
+  'invite',
+  'snowballs',
+  'tag',
+  'strollTogether',
+  'skatePair',
+  'skateFall',
+])
+
+const ENTERABLE_BUILDINGS = [
+  { id: 'pub', x: LAYOUT.pub.x, z: LAYOUT.pub.z, rotY: LAYOUT.pub.rotY, hw: 4.0, hd: 3.0 },
+  { id: 'konbini', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, rotY: LAYOUT.konbini.rotY, hw: 4.0, hd: 3.0 },
+  {
+    id: 'christmasHouse',
+    x: LAYOUT.christmasHouse.x,
+    z: LAYOUT.christmasHouse.z,
+    rotY: 0,
+    hw: LAYOUT.christmasHouse.width / 2,
+    hd: LAYOUT.christmasHouse.depth / 2,
+  },
+  { id: 'warmingHut', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, rotY: LAYOUT.warmingHut.rotY, hw: 2.4, hd: 2.0 },
+  {
+    id: 'flagshipIzakaya',
+    x: LAYOUT.flagshipIzakaya.x,
+    z: LAYOUT.flagshipIzakaya.z,
+    rotY: LAYOUT.flagshipIzakaya.rotY,
+    hw: 3.8,
+    hd: 2.2,
+  },
+  { id: 'teaPavilion', x: LAYOUT.teaPavilion.x, z: LAYOUT.teaPavilion.z, rotY: LAYOUT.teaPavilion.rotY, hw: 2.5, hd: 2.5 },
+] as const
+
 const held = (k: Set<string>, a: string, b: string) => k.has(a) || k.has(b)
+
+function findEnterableAt(px: number, pz: number): string | null {
+  for (let i = 0; i < ENTERABLE_BUILDINGS.length; i++) {
+    const b = ENTERABLE_BUILDINGS[i]!
+    const dx = px - b.x
+    const dz = pz - b.z
+    const cr = Math.cos(b.rotY)
+    const sr = Math.sin(b.rotY)
+    const lx = dx * cr - dz * sr
+    const lz = dx * sr + dz * cr
+    if (Math.abs(lx) < b.hw && Math.abs(lz) < b.hd) return b.id
+  }
+  return null
+}
+
+function buildCycleList(watchingId: string | null, fx: number, fz: number): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  const push = (id: string) => {
+    if (!seen.has(id) && sim.agents.has(id)) {
+      seen.add(id)
+      out.push(id)
+    }
+  }
+
+  if (watchingId) {
+    push(watchingId)
+    const cur = sim.agents.get(watchingId)
+    if (cur?.script && cur.script.name !== 'life') {
+      for (const m of cur.script.cast) push(m.id)
+    }
+    if (cur) {
+      for (const fid of cur.person.friends) push(fid)
+    }
+  }
+
+  for (const s of sim.scripts) {
+    if (SOCIAL_SCRIPTS.has(s.name) || s.name.startsWith('story-')) {
+      for (const m of s.cast) push(m.id)
+    }
+  }
+  for (const s of sim.scripts) {
+    if (s.name !== 'life') {
+      for (const m of s.cast) push(m.id)
+    }
+  }
+  for (const a of sim.agents.values()) {
+    if (a.person.plays) push(a.id)
+  }
+
+  if (out.length <= (watchingId ? 1 : 0)) {
+    const rest = [...sim.agents.values()]
+      .filter((a) => a.person.roams || a.def.route.kind === 'wander')
+      .sort((a, b) => Math.hypot(a.x - fx, a.z - fz) - Math.hypot(b.x - fx, b.z - fz))
+    for (const a of rest) push(a.id)
+  }
+  return out
+}
 
 type Ptr = { x: number; y: number; button: number; touch: boolean }
 
 /**
  * The free camera, the only point of view: an orthographic orbit around a focus point on the ground.
  * Mouse: left-drag pans, right-drag orbits (sideways) and tilts (up/down), wheel zooms toward the cursor.
- * Touch: one finger pans, two fingers pinch to zoom and twist to orbit.
- * Keys: WASD / arrows pan (Shift faster), Q / R orbit, Z / X snap-orbit, PageUp / PageDown tilt, Home resets, Esc stops following.
- * Clicking a person (Npcs) sets `watching`: the focus then eases after them until a pan, Esc or a click on empty ground.
+ * Touch: one finger pans, two fingers pinch to zoom, twist to orbit, and pan by midpoint.
+ * Keys: WASD / arrows pan (Shift faster), Q / R orbit, Z / X snap-orbit, PageUp / PageDown tilt, Home resets, Esc stops following,
+ * 1-6 glide to curated postcards, [ / ] cycle followed NPC across active scenes and friends.
+ * Clicking a person (Npcs) sets `watching`: the focus then eases after them (or their active scene midpoint) until a pan, Esc or a click on empty ground.
  * Writes the focus to `useWorld.getState().focus` every frame (mutated in place, no re-renders).
  */
 export function CameraRig() {
@@ -57,10 +176,21 @@ export function CameraRig() {
   const yaw = useRef(0)
   const pitchTarget = useRef(PITCH_DEFAULT)
   const pitch = useRef(PITCH_DEFAULT)
-  // wheel anchor: cursor offset from the canvas centre (px) and when it expires (performance.now ms)
+  // wheel / pinch anchor: cursor offset from the canvas centre (px) and when it expires (performance.now ms)
   const anchor = useRef({ sx: 0, sy: 0, until: 0 })
   // screen-space pan accumulated by pointer events, applied (and cleared) on the next frame: right px, down px
   const dragPan = useRef({ x: 0, y: 0 })
+  // release coast velocities (screen px/s for pan, rad/s for orbit/tilt)
+  const panVel = useRef({ x: 0, y: 0 })
+  const rotVel = useRef({ yaw: 0, pitch: 0 })
+  const prevGlide = useRef<GlideTarget | null>(null)
+  const prevWatching = useRef<string | null>(null)
+  const autoIndoor = useRef<string | null>(null)
+  const cycleCache = useRef<{ list: string[]; lastId: string | null; builtAt: number }>({
+    list: [],
+    lastId: null,
+    builtAt: 0,
+  })
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
   keys.current ??= new Set<string>()
 
@@ -72,7 +202,21 @@ export function CameraRig() {
     let travel = 0
     // previous two-finger span and angle
     let pinch: { d: number; a: number; mx: number; my: number } | null = null
+    const motionSample = { t: 0, vx: 0, vy: 0, kind: null as 'pan' | 'rot' | null }
 
+    const clearVel = () => {
+      panVel.current.x = 0
+      panVel.current.y = 0
+      rotVel.current.yaw = 0
+      rotVel.current.pitch = 0
+      motionSample.vx = 0
+      motionSample.vy = 0
+      motionSample.kind = null
+    }
+    const cancelGlide = () => {
+      const w = useWorld.getState()
+      if (w.glideTarget) w.clearGlide()
+    }
     const releaseFollow = () => {
       const w = useWorld.getState()
       if (w.watching) w.setWatching(null)
@@ -80,21 +224,32 @@ export function CameraRig() {
     const twoFinger = () => {
       const [a, b] = [...ptrs.values()]
       if (!a || !b) return null
-      return { d: Math.hypot(b.x - a.x, b.y - a.y), a: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }
+      return {
+        d: Math.hypot(b.x - a.x, b.y - a.y),
+        a: Math.atan2(b.y - a.y, b.x - a.x),
+        mx: (a.x + b.x) / 2,
+        my: (a.y + b.y) / 2,
+      }
     }
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
-      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-e.deltaY * 0.0008), MIN_ZOOM, MAX_ZOOM)
+      cancelGlide()
+      const modeScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 240 : 1
+      const dy = e.deltaY * modeScale
+      const sens = e.ctrlKey ? 0.004 : 0.0008
+      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-dy * sens), MIN_ZOOM, MAX_ZOOM)
       const r = el.getBoundingClientRect()
       anchor.current.sx = e.clientX - r.left - r.width / 2
       anchor.current.sy = e.clientY - r.top - r.height / 2
       anchor.current.until = performance.now() + WHEEL_ANCHOR_S * 1000
     }
     const onDown = (e: PointerEvent) => {
+      clearVel()
       ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, touch: e.pointerType === 'touch' })
       if (ptrs.size === 1) travel = 0
       pinch = ptrs.size === 2 ? twoFinger() : null
+      motionSample.t = performance.now()
       el.setPointerCapture(e.pointerId)
       if (e.pointerType !== 'touch') el.style.cursor = e.button === 0 ? 'grabbing' : 'ew-resize'
     }
@@ -105,17 +260,38 @@ export function CameraRig() {
       const dy = e.clientY - p.y
       p.x = e.clientX
       p.y = e.clientY
+      const nowMs = performance.now()
+      const dtEv = Math.max(0.004, Math.min(0.08, (nowMs - motionSample.t) / 1000))
+      const inertiaOn = useSettings.getState().cameraInertia
+
       if (ptrs.size >= 2) {
-        // pinch zooms, twist orbits, the midpoint pans
+        // pinch zooms around midpoint, twist orbits, midpoint pans
         const now = twoFinger()
         if (now && pinch) {
-          if (pinch.d > 1 && now.d > 1) zoomTarget.current = MathUtils.clamp(zoomTarget.current * (now.d / pinch.d), MIN_ZOOM, MAX_ZOOM)
-          let da = now.a - pinch.a
-          if (da > Math.PI) da -= Math.PI * 2
-          if (da < -Math.PI) da += Math.PI * 2
-          yawTarget.current -= da
-          dragPan.current.x += now.mx - pinch.mx
-          dragPan.current.y += now.my - pinch.my
+          cancelGlide()
+          if (pinch.d > 10 && now.d > 10) {
+            zoomTarget.current = MathUtils.clamp(zoomTarget.current * (now.d / pinch.d), MIN_ZOOM, MAX_ZOOM)
+            const r = el.getBoundingClientRect()
+            anchor.current.sx = now.mx - r.left - r.width / 2
+            anchor.current.sy = now.my - r.top - r.height / 2
+            anchor.current.until = nowMs + WHEEL_ANCHOR_S * 1000
+          }
+          if (pinch.d > 14 && now.d > 14) {
+            let da = now.a - pinch.a
+            if (da > Math.PI) da -= Math.PI * 2
+            if (da < -Math.PI) da += Math.PI * 2
+            yawTarget.current -= da
+          }
+          const mdx = now.mx - pinch.mx
+          const mdy = now.my - pinch.my
+          dragPan.current.x += mdx
+          dragPan.current.y += mdy
+          if (inertiaOn) {
+            motionSample.vx = motionSample.vx * 0.55 + (mdx / dtEv) * 0.45
+            motionSample.vy = motionSample.vy * 0.55 + (mdy / dtEv) * 0.45
+            motionSample.kind = 'pan'
+          }
+          motionSample.t = nowMs
           travel = DRAG_PX + 1
         }
         pinch = now
@@ -125,43 +301,134 @@ export function CameraRig() {
       if (p.button === 0 || p.touch) {
         dragPan.current.x += dx
         dragPan.current.y += dy
-        // a real drag (not the jitter of a click) lets go of the person being followed
-        if (travel > DRAG_PX) releaseFollow()
+        if (inertiaOn && (dx !== 0 || dy !== 0)) {
+          motionSample.vx = motionSample.vx * 0.55 + (dx / dtEv) * 0.45
+          motionSample.vy = motionSample.vy * 0.55 + (dy / dtEv) * 0.45
+          motionSample.kind = 'pan'
+          motionSample.t = nowMs
+        }
+        // a real drag (not the jitter of a click) lets go of the person being followed and cancels any glide
+        if (travel > DRAG_PX) {
+          releaseFollow()
+          cancelGlide()
+        }
       } else {
+        if (dx !== 0 || dy !== 0) cancelGlide()
         yawTarget.current += dx * DRAG_ROTATE
         // dragging down lifts the camera toward a top-down view
         pitchTarget.current = MathUtils.clamp(pitchTarget.current + dy * DRAG_ROTATE * 0.6, PITCH_MIN, PITCH_MAX)
+        if (inertiaOn && (dx !== 0 || dy !== 0)) {
+          motionSample.vx = motionSample.vx * 0.55 + (dx / dtEv) * 0.45
+          motionSample.vy = motionSample.vy * 0.55 + (dy / dtEv) * 0.45
+          motionSample.kind = 'rot'
+          motionSample.t = nowMs
+        }
       }
     }
     const onUp = (e: PointerEvent) => {
       ptrs.delete(e.pointerId)
       pinch = ptrs.size === 2 ? twoFinger() : null
-      if (ptrs.size === 0) el.style.cursor = ''
+      if (ptrs.size === 0) {
+        el.style.cursor = ''
+        const recent = performance.now() - motionSample.t < 90
+        if (recent && useSettings.getState().cameraInertia) {
+          if (motionSample.kind === 'pan' && !useWorld.getState().watching) {
+            panVel.current.x = MathUtils.clamp(motionSample.vx, -2400, 2400)
+            panVel.current.y = MathUtils.clamp(motionSample.vy, -2400, 2400)
+          } else if (motionSample.kind === 'rot') {
+            rotVel.current.yaw = MathUtils.clamp(motionSample.vx * DRAG_ROTATE, -6, 6)
+            rotVel.current.pitch = MathUtils.clamp(motionSample.vy * DRAG_ROTATE * 0.6, -4, 4)
+          }
+        }
+        motionSample.vx = 0
+        motionSample.vy = 0
+        motionSample.kind = null
+      }
       if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
     }
     const onContext = (e: Event) => e.preventDefault()
     const onKeyDown = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null
+      const inInput = Boolean(t?.closest?.('input, select, textarea, [contenteditable]'))
       // a focused HUD control (volume slider, select) keeps the keys it uses itself
-      if (CONTROL_KEYS.has(e.code) && t?.closest?.('input, select, textarea')) return
+      if (CONTROL_KEYS.has(e.code) && inInput) return
       if (PAN_KEYS.has(e.code) || e.code === 'PageUp' || e.code === 'PageDown') e.preventDefault()
       keys.current.add(e.code)
-      if (PAN_KEYS.has(e.code)) releaseFollow()
+      if (PAN_KEYS.has(e.code)) {
+        releaseFollow()
+        cancelGlide()
+        clearVel()
+      }
+      if (e.code === 'KeyQ' || e.code === 'KeyR' || e.code === 'PageUp' || e.code === 'PageDown') {
+        cancelGlide()
+      }
       if (e.repeat) return
-      if (e.code === 'Escape') releaseFollow()
+      if (e.code === 'Escape') {
+        releaseFollow()
+        cancelGlide()
+        clearVel()
+      }
       if (e.code === 'Home') {
         releaseFollow()
+        cancelGlide()
+        clearVel()
         yawTarget.current = Math.round(yaw.current / (Math.PI * 2)) * Math.PI * 2
         pitchTarget.current = PITCH_DEFAULT
         zoomTarget.current = ZOOM_DEFAULT
         target.current.x = LAYOUT.cameraStart.x
         target.current.z = LAYOUT.cameraStart.z
       }
-      if (e.code === 'KeyZ') yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP - SNAP * 2
-      if (e.code === 'KeyX') yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + SNAP * 2
+      if (e.code === 'KeyZ') {
+        cancelGlide()
+        yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP - SNAP * 2
+      }
+      if (e.code === 'KeyX') {
+        cancelGlide()
+        yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + SNAP * 2
+      }
+      if (!inInput && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const pcIdx = POSTCARD_KEYS[e.code]
+        if (pcIdx !== undefined) {
+          const pc = POSTCARDS[pcIdx]
+          if (pc) {
+            clearVel()
+            const w = useWorld.getState()
+            if (w.watching) w.setWatching(null)
+            w.glideTo(pc)
+          }
+          return
+        }
+        if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
+          const dir = e.code === 'BracketRight' ? 1 : -1
+          const w = useWorld.getState()
+          const nowMs = performance.now()
+          const cache = cycleCache.current
+          const valid =
+            w.watching !== null &&
+            w.watching === cache.lastId &&
+            cache.list.length > 1 &&
+            nowMs - cache.builtAt < 20000
+          const list = valid ? cache.list : buildCycleList(w.watching, w.focus.x, w.focus.z)
+          if (list.length > 0) {
+            let nextIdx = dir > 0 ? 0 : list.length - 1
+            if (w.watching) {
+              const curIdx = list.indexOf(w.watching)
+              nextIdx = ((curIdx < 0 ? 0 : curIdx) + dir + list.length) % list.length
+            }
+            const nextId = list[nextIdx]!
+            cycleCache.current = { list, lastId: nextId, builtAt: valid ? cache.builtAt : nowMs }
+            clearVel()
+            w.setWatching(nextId)
+            if (zoomTarget.current < ZOOM_DEFAULT) zoomTarget.current = ZOOM_DEFAULT
+          }
+        }
+      }
     }
     const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code)
-    const onBlur = () => keys.current.clear()
+    const onBlur = () => {
+      keys.current.clear()
+      clearVel()
+    }
 
     el.addEventListener('wheel', onWheel, { passive: false })
     el.addEventListener('pointerdown', onDown)
@@ -191,14 +458,27 @@ export function CameraRig() {
     if (!(cam instanceof OrthographicCamera)) return
     const dt = Math.min(delta, 0.05)
     const world = useWorld.getState()
+    const inertia = useSettings.getState().cameraInertia
     const k = keys.current
     const tg = target.current
     debug.frames++
+
+    // reset indoor tracking when the watched person changes
+    if (world.watching !== prevWatching.current) {
+      prevWatching.current = world.watching
+      autoIndoor.current = null
+    }
 
     // a scripted look (dev hook) snaps the camera without easing
     const look = debug.look
     if (look) {
       debug.look = null
+      if (world.glideTarget) world.clearGlide()
+      prevGlide.current = null
+      panVel.current.x = 0
+      panVel.current.y = 0
+      rotVel.current.yaw = 0
+      rotVel.current.pitch = 0
       tg.x = look.x
       tg.z = look.z
       if (look.zoom !== undefined) {
@@ -211,14 +491,55 @@ export function CameraRig() {
       anchor.current.until = 0
     }
 
+    // initialize newly requested glide targets once (unwrapping yaw to take the shortest turn)
+    if (world.glideTarget !== prevGlide.current) {
+      prevGlide.current = world.glideTarget
+      if (world.glideTarget) {
+        anchor.current.until = 0
+        panVel.current.x = 0
+        panVel.current.y = 0
+        rotVel.current.yaw = 0
+        rotVel.current.pitch = 0
+        if (world.glideTarget.zoom !== undefined) {
+          zoomTarget.current = MathUtils.clamp(world.glideTarget.zoom, MIN_ZOOM, MAX_ZOOM)
+        }
+        if (world.glideTarget.yaw !== undefined) {
+          const dy = Math.atan2(Math.sin(world.glideTarget.yaw - yaw.current), Math.cos(world.glideTarget.yaw - yaw.current))
+          yawTarget.current = yaw.current + dy
+        }
+        if (world.glideTarget.pitch !== undefined) {
+          pitchTarget.current = MathUtils.clamp(world.glideTarget.pitch, PITCH_MIN, PITCH_MAX)
+        }
+      }
+    }
+
+    if (!inertia) {
+      panVel.current.x = 0
+      panVel.current.y = 0
+      rotVel.current.yaw = 0
+      rotVel.current.pitch = 0
+    } else if (Math.abs(rotVel.current.yaw) > 1e-3 || Math.abs(rotVel.current.pitch) > 1e-3) {
+      yawTarget.current += rotVel.current.yaw * dt
+      pitchTarget.current = MathUtils.clamp(pitchTarget.current + rotVel.current.pitch * dt, PITCH_MIN, PITCH_MAX)
+      const decay = Math.exp(-10 * dt)
+      rotVel.current.yaw *= decay
+      rotVel.current.pitch *= decay
+    } else {
+      rotVel.current.yaw = 0
+      rotVel.current.pitch = 0
+    }
+
+    const angRate = inertia ? 11 : 42
+    const zoomRate = inertia ? 9 : 42
+
     // rotation: Q / R held, then ease toward target
     if (k.has('KeyQ')) yawTarget.current -= ROTATE_KEY_SPEED * dt
     if (k.has('KeyR')) yawTarget.current += ROTATE_KEY_SPEED * dt
-    yaw.current += (yawTarget.current - yaw.current) * (1 - Math.exp(-10 * dt))
+    yaw.current += (yawTarget.current - yaw.current) * (1 - Math.exp(-angRate * dt))
     // tilt: PageUp / PageDown held, then ease toward target
     if (k.has('PageUp')) pitchTarget.current = Math.min(PITCH_MAX, pitchTarget.current + PITCH_KEY_SPEED * dt)
     if (k.has('PageDown')) pitchTarget.current = Math.max(PITCH_MIN, pitchTarget.current - PITCH_KEY_SPEED * dt)
-    pitch.current += (pitchTarget.current - pitch.current) * (1 - Math.exp(-10 * dt))
+    pitch.current += (pitchTarget.current - pitch.current) * (1 - Math.exp(-angRate * dt))
     if (Math.abs(world.camYaw - yaw.current) > 1e-4) world.setCamYaw(yaw.current)
 
     const c = Math.cos(yaw.current)
@@ -232,13 +553,13 @@ export function CameraRig() {
     // a screen-up pixel covers 1 / sin(pitch) of ground
     const upScale = 1 / Math.max(0.2, Math.sin(pitch.current))
 
-    // zoom eases from wherever it is; the wheel keeps the point under the cursor in place
+    // zoom eases from wherever it is; wheel / pinch keeps the point under the cursor in place
     const zoom0 = cam.zoom
-    const zoom1 = zoom0 + (zoomTarget.current - zoom0) * (1 - Math.exp(-8 * dt))
+    const zoom1 = zoom0 + (zoomTarget.current - zoom0) * (1 - Math.exp(-zoomRate * dt))
     const frame = MathUtils.smoothstep(CASE_ZOOM_SHOW - zoom1, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
     if (Math.abs(zoom1 - zoom0) > 1e-4) {
       const a = anchor.current
-      if (!world.watching && frame === 0 && performance.now() < a.until) {
+      if (!world.watching && !world.glideTarget && frame === 0 && performance.now() < a.until) {
         const g = 1 / zoom0 - 1 / zoom1
         tg.x += a.sx * g * rx - a.sy * g * upScale * ux
         tg.z += a.sx * g * rz - a.sy * g * upScale * uz
@@ -257,6 +578,22 @@ export function CameraRig() {
       dp.y = 0
     }
 
+    // pointer release pan inertia
+    if (inertia && !world.watching && !world.glideTarget) {
+      const pv = panVel.current
+      if (Math.abs(pv.x) > 0.5 || Math.abs(pv.y) > 0.5) {
+        const px = dt / cam.zoom
+        tg.x += -pv.x * px * rx + pv.y * px * upScale * ux
+        tg.z += -pv.x * px * rz + pv.y * px * upScale * uz
+        const decay = Math.exp(-7.5 * dt)
+        pv.x *= decay
+        pv.y *= decay
+      } else {
+        pv.x = 0
+        pv.y = 0
+      }
+    }
+
     // keyboard pan: camera-relative, constant on screen at any zoom
     let f = 0
     let r = 0
@@ -271,17 +608,67 @@ export function CameraRig() {
       tg.z += ((r * rz + f * upScale * uz) / n) * speed
     }
 
-    // following a person: ease after them (they walk slower than the ease, so it never overshoots)
-    if (world.watching) {
-      const pose = npcPoses.get(world.watching)
-      if (pose) {
-        const kf = 1 - Math.exp(-4 * dt)
-        tg.x += (pose.x - tg.x) * kf
-        tg.z += (pose.z - tg.z) * kf
+    // curated glide target (cancelled on manual input above)
+    const { minX, maxX, minZ, maxZ } = LAYOUT.diorama
+    if (world.glideTarget && !world.watching) {
+      const gx = MathUtils.clamp(world.glideTarget.x, minX, maxX)
+      const gz = MathUtils.clamp(world.glideTarget.z, minZ, maxZ)
+      const glideRate = motion.reduced || !inertia ? 14 : 5.5
+      const kg = 1 - Math.exp(-glideRate * dt)
+      tg.x += (gx - tg.x) * kg
+      tg.z += (gz - tg.z) * kg
+      const posDone = Math.hypot(gx - tg.x, gz - tg.z) < 0.05
+      const zoomDone = world.glideTarget.zoom === undefined || Math.abs(zoomTarget.current - cam.zoom) < 0.15
+      const yawDone = world.glideTarget.yaw === undefined || Math.abs(yawTarget.current - yaw.current) < 0.005
+      const pitchDone = world.glideTarget.pitch === undefined || Math.abs(pitchTarget.current - pitch.current) < 0.005
+      if (posDone && zoomDone && yawDone && pitchDone) {
+        tg.x = gx
+        tg.z = gz
+        world.clearGlide()
       }
     }
 
-    const { minX, maxX, minZ, maxZ } = LAYOUT.diorama
+    // following a person: frame active multi-person scene midpoint if nearby, and ease zoom in indoors
+    if (world.watching) {
+      const agent = sim.agents.get(world.watching)
+      const pose = npcPoses.get(world.watching) ?? (agent ? { x: agent.x, z: agent.z } : undefined)
+      if (pose) {
+        let tx = pose.x
+        let tz = pose.z
+        if (agent?.script && MULTI_SCRIPTS.has(agent.script.name) && agent.script.cast.length > 1) {
+          let sumX = 0
+          let sumZ = 0
+          let count = 0
+          const cast = agent.script.cast
+          for (let i = 0; i < cast.length; i++) {
+            const m = cast[i]!
+            const mp = npcPoses.get(m.id) ?? m
+            if (m.id === agent.id || Math.hypot(mp.x - pose.x, mp.z - pose.z) <= 8) {
+              sumX += mp.x
+              sumZ += mp.z
+              count++
+            }
+          }
+          if (count > 1) {
+            tx = sumX / count
+            tz = sumZ / count
+          }
+        }
+        const followRate = inertia ? 4.5 : 10
+        const kf = 1 - Math.exp(-followRate * dt)
+        tg.x += (tx - tg.x) * kf
+        tg.z += (tz - tg.z) * kf
+
+        const indoorId = findEnterableAt(pose.x, pose.z)
+        if (indoorId && indoorId !== autoIndoor.current) {
+          autoIndoor.current = indoorId
+          if (zoomTarget.current < FOLLOW_INDOOR_ZOOM) zoomTarget.current = FOLLOW_INDOOR_ZOOM
+        } else if (!indoorId) {
+          autoIndoor.current = null
+        }
+      }
+    }
+
     tg.x = MathUtils.clamp(tg.x, minX, maxX)
     tg.z = MathUtils.clamp(tg.z, minZ, maxZ)
 
