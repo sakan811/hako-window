@@ -136,6 +136,7 @@ src/ui/Hud.tsx              DOM overlay: region title card + controls hint, soun
 - **Needs** (warmth, food, fun, company, rest; 0..1) drain over time, and errands fill them. They only steer what people choose; never show them as scores or bars.
 - **Adding a scene:** write the generator in `scenes.ts`, offer it in `choose()` (life.ts) or start it in `director.ts`, and add a check to `.claude/skills/playtest/sim.mjs`.
 - **Colliders:** people who can leave their spot (`roams`, wanderers, scheduled) have none, so the nav grid is not rebuilt as they move; `stepElbows` keeps them apart.
+- **Visitors:** NPCs with `visitor?: { stay?: [min, max] }` in `npcData.ts` start `gone` (not drawn, clicked, recruited or counted by any loop: every `sim.agents` loop must skip `a.gone`). `director.ts` `stepVisitors` brings each back at a staggered time through a random `LAYOUT.gates` entry (`arrive` script: `walkStraight` from `out` to the threshold, which ignores colliders and the world clamp, then `goTo` inward, then `life`). After the stay a `leave` script walks to the nearest gate and out, and its `finally` scrubs queues, audiences, ride queues, `occupied` and `reserved`, releases the camera follow, and sets `gone`. With no gates, visitors simply stay out. Never use `walkStraight` inside the map.
 - **Testing:** `node .claude/skills/playtest/sim.mjs [--verbose]` fast-forwards two evenings without drawing and checks what people did. In the console: `__hako.ff(secs)`, `__hako.simReport()`.
 
 ## Maps

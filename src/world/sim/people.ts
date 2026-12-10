@@ -54,6 +54,23 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
   'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },
   'stroller-mia': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-ken', 'star-operator', 'waiting'], drain: { fun: 1.3, company: 1.4, warmth: 0.8 } },
+  // ---- more residents ----
+  'organ-grinder': { role: 'staff', friends: ['fir-seller', 'carol-walker'], drain: { company: 1.3, warmth: 1.0 } },
+  'fir-seller': { role: 'vendor', sells: { item: 'bag', need: 'fun', what: 'a sprig of fir' }, friends: ['organ-grinder', 'pavilion-tea'], drain: { warmth: 1.2 } },
+  'carol-walker': { role: 'visitor', roams: true, friends: ['organ-grinder', 'pavilion-tea', 'hall-sweeper'], drain: { warmth: 1.4, rest: 1.3, company: 1.0 } },
+  'hall-sweeper': { role: 'visitor', roams: true, prop: 'broom', friends: ['carol-walker', 'hall-keeper', 'visitor-fitz'], drain: { rest: 1.5, warmth: 1.0 } },
+  'hall-keeper': { role: 'staff', friends: ['hall-sweeper', 'pavilion-tea'], drain: { company: 1.2, rest: 1.0 } },
+  'pavilion-tea': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'spiced chai' }, friends: ['fir-seller', 'carol-walker', 'hall-keeper'], drain: { company: 1.2 } },
+
+  // ---- visitors: arrive through a gate, leave again ----
+  'visitor-hollis': { role: 'visitor', roams: true, friends: ['visitor-aiko', 'visitor-fitz', 'visitor-jun'], drain: { fun: 1.3, food: 1.2, warmth: 1.0 }, crossStrip: ['oden', 'shrine', 'ema', 'tea-sip'] },
+  'visitor-aiko': { role: 'visitor', roams: true, friends: ['visitor-hollis', 'visitor-saki', 'visitor-odette'], drain: { fun: 1.2, warmth: 1.2, company: 0.8 }, crossStrip: ['mulled-wine', 'gingerbread', 'chestnuts', 'pub-fire'] },
+  'visitor-dev': { role: 'visitor', roams: true, friends: ['visitor-jun', 'visitor-saki', 'visitor-fitz'], drain: { rest: 1.6, food: 1.4, warmth: 1.1 }, crossStrip: ['pub-pint', 'pub-fire', 'konbini-oden', 'mulled-cider'] },
+  'visitor-odette': { role: 'visitor', roams: true, friends: ['visitor-ben', 'visitor-aiko', 'visitor-fitz'], drain: { warmth: 1.3, rest: 1.2, food: 1.0 } },
+  'visitor-ben': { role: 'kid', roams: true, friends: ['visitor-odette', 'visitor-saki', 'visitor-jun'], drain: { fun: 2.0, food: 1.5, rest: 0.6 }, crossStrip: ['gingerbread', 'chestnuts', 'pond'] },
+  'visitor-fitz': { role: 'visitor', roams: true, friends: ['visitor-hollis', 'visitor-odette', 'visitor-dev', 'hall-sweeper'], drain: { rest: 1.7, warmth: 1.3, fun: 0.7 } },
+  'visitor-saki': { role: 'visitor', roams: true, friends: ['visitor-aiko', 'visitor-dev', 'visitor-ben'], drain: { food: 1.5, fun: 1.2, rest: 1.0 }, crossStrip: ['pub-fire', 'mulled-wine', 'gingerbread'] },
+  'visitor-jun': { role: 'visitor', roams: true, friends: ['visitor-hollis', 'visitor-dev', 'visitor-ben'], drain: { food: 1.4, warmth: 1.2, fun: 1.0 }, crossStrip: ['chestnuts', 'mulled-cider', 'oden'] },
 }
 
 export const TALKS: readonly Talk[] = [
@@ -272,6 +289,62 @@ export const TALKS: readonly Talk[] = [
     [1, 'Ren, you have just made my night. The creak and the screams, please.'],
     [0, 'The screams are free. I only charge for the creak.'],
     [1, 'Deal. I will pay you in one very good pigeon sound.'],
+  ] },
+
+  // ---------------- new residents and visitors ----------------
+  { who: ['organ-grinder', 'fir-seller'], kind: 'chat', lines: [
+    [0, 'Maud, the organ has sneezed. I think it caught a cold from your firs.'],
+    [1, 'Firs do not give colds, Barnaby. They give needles, and strong opinions.'],
+    [0, 'Then it has opinions about carols too. It refuses the fifth verse.'],
+    [1, 'Wise organ. Nobody knows the fifth verse.'],
+  ] },
+  { who: ['carol-walker', 'pavilion-tea'], kind: 'chat', lines: [
+    [0, 'Priya, one chai, and may I stand under your canopy while it steeps?'],
+    [1, 'Winnie, you may stand under it all evening. The tea is on the house, the stories cost extra.'],
+    [0, 'I have a story about a goose. It is mostly true.'],
+    [1, 'Then sit, sit. The goose goes well with cloves.'],
+  ] },
+  { who: ['hall-sweeper', 'hall-keeper'], kind: 'chat', lines: [
+    [0, 'Bertie, I swept the plaza clean and it snowed straight onto it. Rude.'],
+    [1, 'It is the snow that is polite, Cosmo. It tidies up everything but you.'],
+    [0, 'One day I shall sweep so well the snow gives up.'],
+    [1, 'Then I shall light the lamps in its honour.'],
+  ] },
+  { who: ['visitor-hollis', 'visitor-aiko'], kind: 'chat', lines: [
+    [0, 'Aiko, hold the map. No, the other way up. There. Wonderful.'],
+    [1, 'It says we are standing in a river. I do not think that is right.'],
+    [0, 'The river is up there. We are in the lovely bit.'],
+    [1, 'Then I shall trust the lovely bit and ignore the map.'],
+  ] },
+  { who: ['visitor-odette', 'visitor-ben'], kind: 'chat', lines: [
+    [0, 'Ben, one more look at the wheel and then cocoa. Hold my hand, please.'],
+    [1, 'Mum, a snowflake landed on my eyelash. Is that good luck?'],
+    [0, 'It is a very small wish. Make it before it melts.'],
+    [1, 'Done. I wished for a second cocoa.'],
+  ] },
+  { who: ['visitor-dev', 'visitor-jun'], kind: 'chat', lines: [
+    [0, 'Jun, you look like you have walked a hundred miles with a parcel on your back.'],
+    [1, 'Only seven. The last one is the long one, and it is mostly stairs.'],
+    [0, 'I have the last bus in half an hour. Share a hot can with me first.'],
+    [1, 'Half a can. Then I run.'],
+  ] },
+  { who: ['visitor-fitz', 'visitor-odette'], kind: 'chat', lines: [
+    [0, 'Odette, that holly by the bench wants a trim. I shall pretend I did not see it.'],
+    [1, 'Fitz, you say that about every hedge in London. Come and have a cocoa.'],
+    [0, 'A cocoa and a quiet look at the lamps. Then I go home.'],
+    [1, 'Home before midnight. That is the rule.'],
+  ] },
+  { who: ['visitor-saki', 'visitor-aiko'], kind: 'chat', lines: [
+    [0, 'Aiko, you are the first person who did not ask if I am studying.'],
+    [1, 'I assume you are. And procrastinating beautifully, with a scarf.'],
+    [0, 'Beautifully is a high bar. I shall try my best.'],
+    [1, 'Take a lantern with you for the trip home.'],
+  ] },
+  { who: ['visitor-jun', 'visitor-ben'], kind: 'chat', lines: [
+    [0, 'Little one, can you point me to the chalet with the knitted hats?'],
+    [1, 'That one! With the pom-poms. I counted forty-one.'],
+    [0, 'Forty-one. I shall tell them the number. They will be thrilled.'],
+    [1, 'Say I counted. I would like a hat tip.'],
   ] },
 
   // ---------------- generic chats ----------------

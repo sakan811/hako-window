@@ -115,7 +115,7 @@ function buildCycleList(watchingId: string | null, fx: number, fz: number): stri
   const seen = new Set<string>()
   const out: string[] = []
   const push = (id: string) => {
-    if (!seen.has(id) && sim.agents.has(id)) {
+    if (!seen.has(id) && sim.agents.has(id) && !sim.agents.get(id)!.gone) {
       seen.add(id)
       out.push(id)
     }
@@ -148,7 +148,7 @@ function buildCycleList(watchingId: string | null, fx: number, fz: number): stri
 
   if (out.length <= (watchingId ? 1 : 0)) {
     const rest = [...sim.agents.values()]
-      .filter((a) => a.person.roams || a.def.route.kind === 'wander')
+      .filter((a) => !a.gone && (a.person.roams || a.def.route.kind === 'wander'))
       .sort((a, b) => Math.hypot(a.x - fx, a.z - fz) - Math.hypot(b.x - fx, b.z - fz))
     for (const a of rest) push(a.id)
   }

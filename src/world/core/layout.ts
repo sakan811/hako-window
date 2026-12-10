@@ -76,6 +76,21 @@ export const LAYOUT = {
   embankmentZ: -12,
   bridge: { z: -16.5, towerXs: [-8, 8] as const },
 
+  /**
+   * Six visitor entrances round the edge of the walkable area. (x, z) is the open threshold between the two posts (inside WORLD,
+   * clear of colliders, opening 2.5 m); `out` is 3 m further out along the same line, where a visitor fades in or out.
+   * rotY 0 = passage along z (north / south gates), PI/2 = passage along x (west / east gates).
+   * theme: hall = lamp-lit arch, london = iron railing arch, tokyo = timber gate.
+   */
+  gates: [
+    { id: 'north', x: 0, z: -10.4, rotY: 0, out: { x: 0, z: -13.4 }, theme: 'hall' },
+    { id: 'north-east', x: 35, z: -10.4, rotY: 0, out: { x: 35, z: -13.4 }, theme: 'tokyo' },
+    { id: 'west', x: -39.5, z: 4.5, rotY: Math.PI / 2, out: { x: -42.5, z: 4.5 }, theme: 'london' },
+    { id: 'south-west', x: -27.5, z: 40.6, rotY: 0, out: { x: -27.5, z: 43.6 }, theme: 'london' },
+    { id: 'south-east', x: 36.5, z: 40.6, rotY: 0, out: { x: 36.5, z: 43.6 }, theme: 'tokyo' },
+    { id: 'east', x: 39.5, z: 6.5, rotY: Math.PI / 2, out: { x: 42.5, z: 6.5 }, theme: 'tokyo' },
+  ] as { id: string; x: number; z: number; rotY: number; out: { x: number; z: number }; theme: 'hall' | 'london' | 'tokyo' }[],
+
   // ---- centre: the hallway ----
   hallway: {
     halfWidth: 5,
