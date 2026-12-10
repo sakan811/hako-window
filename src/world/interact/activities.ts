@@ -169,7 +169,20 @@ function build(): Activity[] {
   add({ id: 'carousel', kind: 'watch', x: ca.x, z: ca.z + 4.8, tx: ca.x, tz: ca.z, label: 'watch the carousel go round', secs: 8, sound: chord([659.25, 783.99, 987.77]) })
 
   const wh = LAYOUT.warmingHut
-  add({ id: 'warming-hut', kind: 'warm', x: wh.x, z: wh.z + 2.6, tx: wh.x, tz: wh.z, label: 'warm up by the hut brazier', secs: 9, sound: tone([196, 246.94]), fx: { kind: 'ember', x: wh.x, y: 1.2, z: wh.z + 1.2 } })
+  const [whx, whz] = localToWorld(wh.x, wh.z, wh.rotY, 0.65, -0.35)
+  const [wsx, wsz] = localToWorld(wh.x, wh.z, wh.rotY, 0.9, -1.45)
+  add({ id: 'warming-hut', kind: 'warm', x: whx, z: whz, tx: wsx, tz: wsz, label: 'warm up by the lodge stove', secs: 9, sound: tone([196, 246.94]), fx: { kind: 'ember', x: wsx, y: 0.7, z: wsz + 0.35 } })
+  const [wbx, wbz] = localToWorld(wh.x, wh.z, wh.rotY, -1.45, 0.45)
+  const [wex, wez] = localToWorld(wh.x, wh.z, wh.rotY, -0.45, 0.45)
+  add({ id: 'warming-hut-bench', kind: 'sit', x: wex, z: wez, tx: wsx, tz: wsz, label: 'rest on the warming lodge bench', secs: 12, sound: tone([261.63]), seat: { x: wbx, y: 0.48, z: wbz, rotY: wh.rotY + Math.PI / 2 } })
+
+  const iz = LAYOUT.flagshipIzakaya
+  const [izx, izz] = localToWorld(iz.x, iz.z, iz.rotY, 0.5, 0.65)
+  const [igx, igz] = localToWorld(iz.x, iz.z, iz.rotY, -1.75, -0.85)
+  add({ id: 'izakaya-sake', kind: 'sip', x: izx, z: izz, tx: izx, tz: izz - 1.5, label: 'sip warm sake at the izakaya', secs: 8, sound: chord([392.0, 523.25]), fx: { kind: 'steam', x: igx, y: 1.35, z: igz } })
+  const [isx, isz] = localToWorld(iz.x, iz.z, iz.rotY, -0.9, -0.15)
+  const [iex, iez] = localToWorld(iz.x, iz.z, iz.rotY, -0.9, 0.75)
+  add({ id: 'izakaya-seat', kind: 'sit', x: iex, z: iez, tx: isx, tz: isz - 0.8, label: 'take a stool at the izakaya', secs: 12, sound: tone([293.66]), seat: { x: isx, y: 0.5, z: isz, rotY: iz.rotY + Math.PI } })
 
   LAYOUT.standingTables.forEach((t, i) => {
     add({ id: `table-${i}`, kind: 'sip', x: t.x - 1.0, z: t.z, tx: t.x, tz: t.z, label: 'sip a drink at the table', secs: 8, sound: tone([220, 277.18]), fx: { kind: 'steam', x: t.x, y: 1.2, z: t.z } })

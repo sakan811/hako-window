@@ -36,12 +36,16 @@ function choose(a: Agent): Idea | null {
     if (score > WORTH && (!best || score > best.score)) best = { score, start, ok }
   }
 
+  const aOut = outdoors(a)
   const hobbies = a.def.hobbies ?? DEFAULT_HOBBIES
   for (const spot of ACTIVITIES) {
     if (!hobbies.includes(spot.kind) || occupied.has(spot.id)) continue
     const d = dist(a, spot)
     if (d > RANGE || d < 1) continue
-    offer(gain(a, FILLS[spot.kind]), d, () => {
+    // encourage stepping inside warm buildings from the snow, and heading back outside once thawed
+    const sOut = outdoors(spot)
+    const bias = aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1
+    offer(gain(a, FILLS[spot.kind]) * bias, d, () => {
       // better with a friend, if one is about
       const pal = nearestFree(a, 22, (b) => areFriends(a, b) && canRoam(b) && !sim.reserved.has(b.id))
       if (pal) run('invite', [a, pal], (s) => invite(s, a, pal, spot))
@@ -55,7 +59,8 @@ function choose(a: Agent): Idea | null {
     if (d > RANGE) continue
     const { sells, plays } = b.person
     if (sells && !b.closed && !(sells.grownUps && isKid(a)) && b.queue.length < QUEUE_MAX && (b.def.route.kind !== 'idle' || dist(b, b.def.route) < 1.5)) {
-      offer(0.6 * urge(a, sells.need), d, () => run('buy', [a], (s) => buy(s, a, b)))
+      const vBias = aOut && !outdoors(b) ? 1.45 : 1
+      offer(0.6 * urge(a, sells.need) * vBias, d, () => run('buy', [a], (s) => buy(s, a, b)))
     }
     if (plays && b.audience.size < SEATS) {
       // a crowd draws a crowd
@@ -135,8 +140,13 @@ function react(a: Agent): boolean {
 
 /** Not under the roof of a walk-in building. */
 export function outdoors(p: { x: number; z: number }): boolean {
-  const { pub, konbini, christmasHouse } = LAYOUT
-  return ![pub, konbini, christmasHouse].some((b) => Math.abs(p.x - b.x) < 4.6 && Math.abs(p.z - b.z) < 4.6)
+  const { pub, konbini, christmasHouse, warmingHut, flagshipIzakaya } = LAYOUT
+  if (Math.abs(p.x - pub.x) < 3.4 && Math.abs(p.z - pub.z) < 4.4) return false
+  if (Math.abs(p.x - konbini.x) < 4.4 && Math.abs(p.z - konbini.z) < 3.4) return false
+  if (Math.abs(p.x - christmasHouse.x) < christmasHouse.width / 2 + 0.2 && Math.abs(p.z - christmasHouse.z) < christmasHouse.depth / 2 + 0.2) return false
+  if (Math.abs(p.x - warmingHut.x) < 2.6 && Math.abs(p.z - warmingHut.z) < 2.2) return false
+  if (Math.abs(p.x - flagshipIzakaya.x) < 4.0 && Math.abs(p.z - flagshipIzakaya.z) < 2.4) return false
+  return true
 }
 
 export function* life(a: Agent): Gen {

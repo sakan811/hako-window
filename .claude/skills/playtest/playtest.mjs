@@ -53,6 +53,8 @@ const STOPS = {
   // zoomed in on the walk-in buildings: camera-facing walls and roofs cut away (core/view.ts isCutaway)
   'pub-inside': [-27, -4.2, INSIDE], 'pub-inside-orbit': [-27, -4.2, INSIDE, Math.PI], 'konbini-inside': [33, 31.5, INSIDE],
   'konbini-inside-orbit': [33, 31.5, INSIDE, Q], 'xmas-cottage-inside': [-32.9, 32.6, INSIDE], 'xmas-cottage-inside-orbit': [-32.9, 32.6, INSIDE, -Q],
+  'warming-hut-inside': [-12.0, 13.6, INSIDE], 'warming-hut-inside-orbit': [-12.0, 13.6, INSIDE, Q],
+  'izakaya-inside': [20.3, 17.8, INSIDE], 'izakaya-inside-orbit': [20.3, 17.8, INSIDE, -Q],
   // hidden vignettes (props/Vignettes.tsx), zoomed in and orbited to face each scene's front (yaw = front angle - PI/4)
   'vignette-fox': [38.4, 17.55, 90, Math.PI * 0.75 + 0.35], 'vignette-snowman-kit': [-37.5, 9.5, 90, -Q],
   'vignette-tanuki': [37.4, -10.1, 90, Math.PI * 0.75], 'vignette-lost-letter': [-7.95, 12.55, 90, -Math.PI],
@@ -730,6 +732,8 @@ try {
         { id: 'pub', x: L.pub.x, z: L.pub.z, hw: 4, hd: 3, rotY: L.pub.rotY },
         { id: 'konbini', x: L.konbini.x, z: L.konbini.z, hw: 4, hd: 3, rotY: L.konbini.rotY },
         { id: 'xmas-cottage', x: L.christmasHouse.x, z: L.christmasHouse.z, hw: L.christmasHouse.width / 2, hd: L.christmasHouse.depth / 2, rotY: 0 },
+        { id: 'warming-hut', x: L.warmingHut.x, z: L.warmingHut.z, hw: 2.4, hd: 2.0, rotY: L.warmingHut.rotY },
+        { id: 'flagship-izakaya', x: L.flagshipIzakaya.x, z: L.flagshipIzakaya.z, hw: 3.8, hd: 2.2, rotY: L.flagshipIzakaya.rotY },
       ]
     })
     for (const b of buildings) {

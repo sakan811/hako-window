@@ -58,11 +58,12 @@ function buildSources(): WarmSource[] {
   for (let i = 0; i < 3; i++) add(tun.x0 + ((i + 0.5) / 3) * (tun.x1 - tun.x0), 2.6, tun.z, 4.6, P.goldLight, 0.7)
   add(LAYOUT.cocoaHut.x + 1.0, 1.9, LAYOUT.cocoaHut.z + 1.0, 3.6, P.warmLight, 0.9)
   add(LAYOUT.shrine.x, 2.2, LAYOUT.shrine.z + 2.4, 4.2, P.warmLight, 0.8)
-  add(LAYOUT.warmingHut.x, 1.8, LAYOUT.warmingHut.z + 1.6, 3.4, P.ember, 0.75)
+  add(LAYOUT.warmingHut.x, 1.8, LAYOUT.warmingHut.z, 3.8, P.ember, 0.85)
   // walk-in interiors: a pendant-height source in the room (walls facing away from it get no wash)
   add(LAYOUT.pub.x, 2.1, LAYOUT.pub.z, 4.8, P.warmLight, 0.85)
   add(LAYOUT.konbini.x, 2.3, LAYOUT.konbini.z, 4.6, P.coolLight, 0.75)
   add(LAYOUT.christmasHouse.x, 2.0, LAYOUT.christmasHouse.z, 5.2, P.warmLight, 0.8)
+  add(LAYOUT.flagshipIzakaya.x, 2.0, LAYOUT.flagshipIzakaya.z, 4.6, P.tangerine, 0.9)
   // open fires and braziers: low and ember-coloured
   add(LAYOUT.firePit.x, 0.7, LAYOUT.firePit.z, 4.0, P.ember, 1.0)
   add(LAYOUT.brazierCart.x, 1.2, LAYOUT.brazierCart.z + 0.6, 3.0, P.ember, 0.9)
