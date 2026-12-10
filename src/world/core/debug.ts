@@ -82,7 +82,7 @@ if (import.meta.env.DEV) {
       pinPhase: (phase: number | null, secs = 10) => {
         phaseClock.pin = phase === null ? null : phase * PHASE_SECONDS + secs
       },
-      /** Freeze the day / night cycle at u (0..1: 0 evening, 0.5 deep night, 0.76 sunrise, 0.84 day, 0.93 golden hour); null releases. */
+      /** Freeze the day / night cycle at u (0..1, six 10-minute phases: 0.08 evening, 0.25 night, 0.42 pre-dawn, 0.58 sunrise, 0.75 day, 0.92 golden hour); null releases. */
       pinDay: (u: number | null) => {
         dayClock.pin = u
       },

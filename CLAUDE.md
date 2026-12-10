@@ -91,7 +91,9 @@ src/world/core/motion.ts    motion.reduced mirrors prefers-reduced-motion (calms
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
 src/world/core/settings.ts  useSettings: master volume + render scale (auto | 1..3x), persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
-src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules
+src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
+src/world/core/daycycle.ts  the day / night clock: 6 phases (evening, night, pre-dawn, sunrise, day, golden hour) of 10 real minutes each; the settings
+                            panel can jump to a phase or hold it (selectDayPhase, setDayLocked); dev: __hako.pinDay(u)
 src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp glow, hall bell, lantern release, fireworks over the river);
                             tickEvents(t) per frame, fx/EventFx.tsx draws them. Dev: __hako.fireBeat(id), skipToPhase, pinPhase, holdEvents
 src/world/fx/WarmLights.tsx fake warm lamp light: picks the nearest lamps/lanterns/interiors (from LAYOUT) to the camera focus each frame

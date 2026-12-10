@@ -3,7 +3,14 @@ import { blip, voicePitch } from '../audio/ambience'
 import { debug } from '../world/core/debug'
 import { LAYOUT } from '../world/core/layout'
 import { P } from '../world/core/palette'
-import { dayPosition } from '../world/core/daycycle'
+import {
+  DAY_PHASES,
+  dayPhaseAt,
+  dayPosition,
+  selectDayPhase,
+  setDayLocked,
+  useDayControl,
+} from '../world/core/daycycle'
 import { marketPhase } from '../world/core/phase'
 import { regionAt, type Region } from '../world/core/regions'
 import {
@@ -367,13 +374,17 @@ function useIsTouch(): boolean {
 
 /** Name of the time of day on the map's one day / night clock (core/daycycle.ts). */
 function dayLabel(u: number): string {
-  if (u < 0.17) return 'Early Dusk'
-  if (u < 0.5) return 'Warm Night'
-  if (u < 0.68) return 'Late Night'
-  if (u < 0.76) return 'First Light'
-  if (u < 0.9) return 'Daytime'
-  if (u < 0.97) return 'Golden Hour'
-  return 'Sunset'
+  return DAY_PHASES[dayPhaseAt(u)]!
+}
+
+/** Index of the day phase now, polled slowly (the day clock is mutated per frame, never subscribed to). */
+function useDayPhaseIndex(): number {
+  const [i, setI] = useState(() => dayPhaseAt(dayPosition(debug.clockT)))
+  useEffect(() => {
+    const timer = window.setInterval(() => setI(dayPhaseAt(dayPosition(debug.clockT))), 500)
+    return () => window.clearInterval(timer)
+  }, [])
+  return i
 }
 
 function useDayLabel(): string {
@@ -772,6 +783,8 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
   const muted = useWorld((s) => s.muted)
   const setMuted = useWorld((s) => s.setMuted)
   const ref = useRef<HTMLDivElement>(null)
+  const locked = useDayControl((s) => s.locked)
+  const dayPhase = useDayPhaseIndex()
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-settings-toggle', onClose)
 
@@ -882,6 +895,50 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
               </button>
             ))}
           </div>
+        </div>
+      </div>
+
+      <div className="hud-settings-section">
+        <div className="hud-setting">
+          <span>
+            time of day <b>{locked === null ? 'running' : `held: ${DAY_PHASES[locked]}`}</b>
+          </span>
+          <div className="hud-seg" role="group" aria-label="Time of day">
+            {DAY_PHASES.map((name, i) => (
+              <button
+                key={name}
+                type="button"
+                className="hud-seg-btn"
+                aria-pressed={dayPhase === i}
+                onClick={(e) => {
+                  selectDayPhase(i, debug.clockT)
+                  release(e)
+                }}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          <small>Each phase lasts ten minutes. Pick one to jump there.</small>
+        </div>
+
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
+            <span>hold this time of day</span>
+            <small>Stops the clock on the current phase.</small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={locked !== null}
+            aria-label="Hold this time of day"
+            onClick={(e) => {
+              setDayLocked(locked === null, debug.clockT)
+              release(e)
+            }}
+          >
+            {locked !== null ? 'On' : 'Off'}
+          </button>
         </div>
       </div>
 
