@@ -106,6 +106,8 @@ export function Pub() {
         trim={P.woodDark}
         floor={P.floorWood}
         windows={{ front: [-2.6, 2.6], left: [-1.5, 1.5] }}
+        door="swing"
+        doorColor={P.redDeep}
         roof={upper}
         interior={<PubInterior x={x} z={z} rotY={rotY} />}
       >

@@ -8,6 +8,7 @@ import { pencil } from '../core/materials'
 import type { PencilKind } from '../core/materials'
 import { useWorld } from '../core/store'
 import { isCutaway, setCutawayShadow } from '../core/view'
+import { npcPoses } from '../characters/npcPoses'
 import { Box, Collide, Dots, facesCamera } from './parts'
 import type { V3 } from './parts'
 import { ChristmasHouseInterior } from './ChristmasHouseInterior'
@@ -193,9 +194,13 @@ export function ChristmasHouse() {
   const cornerRefs = useRef<(THREE.Group | null)[]>([])
   const sideFade = useRef([0, 0, 0, 0])
   const roofRef = useRef<THREE.Group>(null)
+  const interiorRef = useRef<THREE.Group>(null)
   const smokeRef = useRef<(THREE.Mesh | null)[]>([])
   const chimneyRef = useRef<THREE.Group>(null)
   const smokeGroupRef = useRef<THREE.Group>(null)
+  const doorLRef = useRef<THREE.Group>(null)
+  const doorRRef = useRef<THREE.Group>(null)
+  const doorOpen = useRef(0)
   const fade = useRef(0)
 
   const mats = fadeMaterials()
@@ -314,6 +319,29 @@ export function ChristmasHouse() {
       if (roofRef.current) roofRef.current.visible = op > 0.01
     }
 
+    // animated cottage door: swings inward when any NPC approaches the doorway
+    let nearDoor = false
+    const doorZ = z + halfD
+    for (const pose of npcPoses.values()) {
+      const dx = pose.x - x
+      const dz = pose.z - doorZ
+      if (dx * dx + dz * dz < 4.41) {
+        nearDoor = true
+        break
+      }
+    }
+    const dtgt = nearDoor ? 1 : 0
+    if (doorOpen.current !== dtgt) {
+      const n = doorOpen.current + (dtgt - doorOpen.current) * Math.min(1, dt * 7)
+      doorOpen.current = Math.abs(dtgt - n) < 0.003 ? dtgt : n
+      if (doorLRef.current) doorLRef.current.rotation.y = doorOpen.current * 1.45
+      if (doorRRef.current) doorRRef.current.rotation.y = -doorOpen.current * 1.45
+    }
+
+    if (interiorRef.current) {
+      interiorRef.current.visible = fade.current > 0.01 || doorOpen.current > 0.05
+    }
+
     // chimney smoke: puffs rise, drift and shrink away
     const t = clock.elapsedTime
     for (let i = 0; i < SMOKE_N; i++) {
@@ -389,6 +417,26 @@ export function ChristmasHouse() {
                       <Box size={[0.2, 0.34, 0.2]} pos={[0, 0, 0.3]} color={P.iron} />
                       <Box size={[0.14, 0.26, 0.14]} pos={[0, 0, 0.3]} color={P.warmLight} lit={3.2} />
                     </group>
+                    {/* double swinging cottage door */}
+                    {(() => {
+                      const leafW = doorWidth / 2 - 0.05
+                      const leafH = DOOR_H - 0.14
+                      const baseOff = -LOW_WALL + 0.08
+                      return (
+                        <group name="animated">
+                          <group ref={doorLRef} position={[-doorWidth / 2 + 0.04, baseOff, 0]}>
+                            <Box size={[leafW, leafH, 0.08]} pos={[leafW / 2, leafH / 2, 0]} color={P.wood} />
+                            <Box size={[leafW * 0.56, leafH * 0.32, 0.1]} pos={[leafW / 2, leafH * 0.7, 0]} color={P.warmLight} lit={1.5} />
+                            <Box size={[0.06, 0.14, 0.14]} pos={[leafW - 0.1, leafH * 0.44, 0]} color={P.gold} />
+                          </group>
+                          <group ref={doorRRef} position={[doorWidth / 2 - 0.04, baseOff, 0]}>
+                            <Box size={[leafW, leafH, 0.08]} pos={[-leafW / 2, leafH / 2, 0]} color={P.wood} />
+                            <Box size={[leafW * 0.56, leafH * 0.32, 0.1]} pos={[-leafW / 2, leafH * 0.7, 0]} color={P.warmLight} lit={1.5} />
+                            <Box size={[0.06, 0.14, 0.14]} pos={[-leafW + 0.1, leafH * 0.44, 0]} color={P.gold} />
+                          </group>
+                        </group>
+                      )
+                    })()}
                   </>
                 )}
               </WallRun>
@@ -452,7 +500,9 @@ export function ChristmasHouse() {
       {/* chimney breast stands proud of the north wall: block it so nobody clips into the stone */}
       <Collide x={x + chimneyX} z={z + chimneyZ} r={0.55} />
 
-      <ChristmasHouseInterior x={x} z={z} width={W} depth={D} />
+      <group ref={interiorRef} visible={false}>
+        <ChristmasHouseInterior x={x} z={z} width={W} depth={D} />
+      </group>
     </>
   )
 }

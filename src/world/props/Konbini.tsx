@@ -51,6 +51,7 @@ export function Konbini() {
         floor={P.stone}
         pane={P.coolLight}
         windows={{ front: [-2.7, 2.7], right: [-1.6, 1.6] }}
+        door="slide"
         roof={roof}
         interior={<KonbiniInterior x={x} z={z} rotY={rotY} />}
       >
