@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { motion } from '../core/motion'
 import { Box, Collide, Cyl, Dots, ringPoints } from './parts'
 
 const HORSES = 6
@@ -26,8 +27,8 @@ export function Carousel() {
   const trimGeo = useMemo(() => new THREE.TorusGeometry(3.0, 0.06, 6, 40), [])
 
   useFrame((state, dt) => {
-    if (spinRef.current) spinRef.current.rotation.y += dt * 0.22
-    const t = state.clock.elapsedTime
+    if (spinRef.current) spinRef.current.rotation.y += Math.min(dt, 0.05) * (motion.reduced ? 0.07 : 0.22)
+    const t = motion.reduced ? 0 : state.clock.elapsedTime
     horseRefs.current.forEach((h, i) => {
       if (h) h.position.y = 0.05 + 0.12 * Math.sin(t * 1.8 + i * 1.05)
     })

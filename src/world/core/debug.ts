@@ -5,6 +5,9 @@ import { resolveMovement, useWorld } from './store'
 import { NPCS } from '../characters/npcData'
 import { npcPoses } from '../characters/npcPoses'
 import { ACTIVITIES, occupied } from '../interact/activities'
+import { sim } from '../sim/core'
+import { cat } from '../sim/cat'
+import { fastForward, simReport } from '../sim/director'
 import { BEATS, fireBeat, type BeatId } from './events'
 import { marketPhase, marketTime, phaseClock, PHASE_SECONDS } from './phase'
 
@@ -44,6 +47,14 @@ if (import.meta.env.DEV) {
       npcPoses,
       occupied,
       activities: ACTIVITIES,
+      /** The people simulation: live state, a plain snapshot, and `ff(secs)` to run market time without drawing. */
+      sim,
+      cat,
+      simReport,
+      ff: (secs: number) => {
+        fastForward(secs, debug.clockT)
+        return simReport()
+      },
       /** Point the camera at (x, z), optionally with a zoom (6..120), yaw and pitch (radians). Releases any follow. */
       look: (x: number, z: number, zoom?: number, yaw?: number, pitch?: number) => {
         useWorld.getState().setWatching(null)
