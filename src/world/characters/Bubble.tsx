@@ -1,12 +1,12 @@
-import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 
-const cache = new Map<string, THREE.CanvasTexture>()
+const texCache = new Map<string, THREE.CanvasTexture>()
+const matCache = new Map<string, THREE.MeshBasicMaterial>()
 
 /** Round cream speech bubble with a single glyph, drawn once per glyph and shared. */
 function glyphTexture(glyph: string): THREE.CanvasTexture {
-  let tex = cache.get(glyph)
+  let tex = texCache.get(glyph)
   if (!tex) {
     const c = document.createElement('canvas')
     c.width = 64
@@ -24,24 +24,19 @@ function glyphTexture(glyph: string): THREE.CanvasTexture {
       ctx.fillText(glyph, 32, 35)
     }
     tex = new THREE.CanvasTexture(c)
-    cache.set(glyph, tex)
+    texCache.set(glyph, tex)
   }
   return tex
 }
 
 export const BARK_GLYPHS = ['♪', '♥', '…', '!'] as const
 
-/** Material for a bubble; swap `.map` with glyphTexture() to change the glyph. */
-export function useBubbleMaterial(): THREE.MeshBasicMaterial {
-  const mat = useMemo(
-    () => new THREE.MeshBasicMaterial({ map: glyphTexture('♪'), transparent: true, toneMapped: false, depthWrite: false }),
-    [],
-  )
-  useEffect(() => () => mat.dispose(), [mat])
+/** Shared material per glyph (4 total across all NPCs instead of one per person). */
+export function bubbleMaterial(glyph: string): THREE.MeshBasicMaterial {
+  let mat = matCache.get(glyph)
+  if (!mat) {
+    mat = new THREE.MeshBasicMaterial({ map: glyphTexture(glyph), transparent: true, toneMapped: false, depthWrite: false })
+    matCache.set(glyph, mat)
+  }
   return mat
-}
-
-/** Switch a bubble material to another glyph. */
-export function setGlyph(mat: THREE.MeshBasicMaterial, glyph: string): void {
-  mat.map = glyphTexture(glyph)
 }
