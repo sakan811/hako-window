@@ -68,13 +68,13 @@ export function Bells() {
                 />
                 <mesh geometry={clapperGeo} material={pencil(P.iron)} position={[0, -0.45, 0]} />
               </group>
-              {/* red bow with two loops and ribbon tails on the camera-facing side */}
+              {/* tangerine bow with two loops and ribbon tails on the camera-facing side */}
               <group position={[0, -0.3, 0.45]}>
-                <mesh geometry={loopGeo} material={pencil(P.red)} position={[-0.2, 0, 0]} scale={[1, 1.3, 0.5]} rotation={[0, 0, 0.3]} />
-                <mesh geometry={loopGeo} material={pencil(P.red)} position={[0.2, 0, 0]} scale={[1, 1.3, 0.5]} rotation={[0, 0, -0.3]} />
-                <mesh geometry={knotGeo} material={pencil(P.redDeep)} position={[0, 0, 0.02]} />
-                <Box size={[0.08, 0.5, 0.03]} pos={[-0.06, -0.35, 0]} rot={[0, 0, 0.15]} color={P.red} />
-                <Box size={[0.08, 0.5, 0.03]} pos={[0.06, -0.35, 0]} rot={[0, 0, -0.15]} color={P.red} />
+                <mesh geometry={loopGeo} material={pencil(P.tangerine)} position={[-0.2, 0, 0]} scale={[1, 1.3, 0.5]} rotation={[0, 0, 0.3]} />
+                <mesh geometry={loopGeo} material={pencil(P.tangerine)} position={[0.2, 0, 0]} scale={[1, 1.3, 0.5]} rotation={[0, 0, -0.3]} />
+                <mesh geometry={knotGeo} material={pencil(P.clay)} position={[0, 0, 0.02]} />
+                <Box size={[0.08, 0.5, 0.03]} pos={[-0.06, -0.35, 0]} rot={[0, 0, 0.15]} color={P.tangerine} kind="paper" />
+                <Box size={[0.08, 0.5, 0.03]} pos={[0.06, -0.35, 0]} rot={[0, 0, -0.15]} color={P.tangerine} kind="paper" />
               </group>
             </group>
           </group>

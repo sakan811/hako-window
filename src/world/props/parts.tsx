@@ -178,11 +178,11 @@ export function archCurve(span: number, rise: number, baseY = 0): THREE.CatmullR
   return new THREE.CatmullRomCurve3(pts)
 }
 
-/** Paper lantern (chōchin): red glowing drum with black caps. */
+/** Paper lantern (chōchin): tangerine glowing drum with dark caps. */
 export function Chochin({ pos }: { pos: V3 }) {
   return (
     <group position={pos}>
-      <Cyl r={0.17} h={0.34} pos={[0, 0, 0]} color={P.red} lit={2.2} seg={10} />
+      <Cyl r={0.17} h={0.34} pos={[0, 0, 0]} color={P.tangerine} lit={2.2} seg={10} />
       <Cyl r={0.14} h={0.04} pos={[0, 0.19, 0]} color={P.iron} seg={10} />
       <Cyl r={0.14} h={0.04} pos={[0, -0.19, 0]} color={P.iron} seg={10} />
     </group>

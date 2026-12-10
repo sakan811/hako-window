@@ -54,39 +54,39 @@ export function Sleigh() {
       <mesh geometry={prowGeo} material={pencil(P.gold)} castShadow />
 
       {/* body */}
-      <Box size={[2.0, 0.12, 1.2]} pos={[0, 0.65, 0]} color={P.red} receive />
+      <Box size={[2.0, 0.12, 1.2]} pos={[0, 0.65, 0]} color={P.clay} receive />
       {[-0.6, 0.6].map((sz) => (
         <group key={sz}>
-          <Box size={[2.0, 0.55, 0.1]} pos={[0, 0.97, sz]} color={P.red} />
+          <Box size={[2.0, 0.55, 0.1]} pos={[0, 0.97, sz]} color={P.clay} />
           <Box size={[2.04, 0.06, 0.14]} pos={[0, 1.26, sz]} color={P.gold} />
         </group>
       ))}
-      <Box size={[0.1, 0.55, 1.2]} pos={[1.0, 0.97, 0]} color={P.red} />
-      <Box size={[0.1, 0.7, 1.2]} pos={[-1.0, 1.03, 0]} color={P.red} />
+      <Box size={[0.1, 0.55, 1.2]} pos={[1.0, 0.97, 0]} color={P.clay} />
+      <Box size={[0.1, 0.7, 1.2]} pos={[-1.0, 1.03, 0]} color={P.clay} />
       <Box size={[0.12, 0.06, 1.22]} pos={[-1.0, 1.4, 0]} color={P.gold} />
 
-      {/* red velvet seat and back */}
-      <Box size={[1.1, 0.2, 1.05]} pos={[-0.25, 0.92, 0]} color={P.redDeep} />
-      <Box size={[0.16, 0.75, 1.1]} pos={[-0.8, 1.2, 0]} color={P.redDeep} />
+      {/* deep clay velvet seat and back */}
+      <Box size={[1.1, 0.2, 1.05]} pos={[-0.25, 0.92, 0]} color={P.clayDeep} />
+      <Box size={[0.16, 0.75, 1.1]} pos={[-0.8, 1.2, 0]} color={P.clayDeep} />
       <Box size={[0.18, 0.05, 1.12]} pos={[-0.8, 1.6, 0]} color={P.gold} />
 
       {/* presents */}
-      <Present pos={[0.6, 0.96, -0.3]} s={0.5} color={P.red} />
+      <Present pos={[0.6, 0.96, -0.3]} s={0.5} color={P.sageMist} />
       <Present pos={[0.62, 0.89, 0.3]} s={0.36} color={P.gold} />
-      <Present pos={[0.62, 1.38, -0.3]} s={0.34} color={P.plum} />
+      <Present pos={[0.62, 1.38, -0.3]} s={0.34} color={P.beige} />
 
-      {/* big red sack */}
-      <mesh position={[-0.35, 1.38, 0.3]} scale={[1, 0.85, 0.85]} geometry={sackGeo} material={pencil(P.red)} castShadow />
-      <Cyl r={0.11} h={0.2} pos={[-0.35, 1.83, 0.3]} color={P.red} seg={8} />
+      {/* big tangerine sack */}
+      <mesh position={[-0.35, 1.38, 0.3]} scale={[1, 0.85, 0.85]} geometry={sackGeo} material={pencil(P.tangerine)} castShadow />
+      <Cyl r={0.11} h={0.2} pos={[-0.35, 1.83, 0.3]} color={P.tangerine} seg={8} />
       <Box size={[0.26, 0.05, 0.14]} pos={[-0.35, 1.74, 0.3]} color={P.gold} />
 
       {/* leaning chalkboard sign */}
       <group position={[0.2, 0, 0.85]} rotation={[-0.12, 0, 0]}>
-        <Box size={[0.76, 0.96, 0.04]} pos={[0, 0.48, -0.01]} color={P.cream} />
+        <Box size={[0.76, 0.96, 0.04]} pos={[0, 0.48, -0.01]} color={P.beige} />
         <Box size={[0.68, 0.88, 0.05]} pos={[0, 0.48, 0.01]} color={P.iron} />
-        <Box size={[0.5, 0.03, 0.02]} pos={[0, 0.75, 0.05]} color={P.cream} />
-        <Box size={[0.4, 0.03, 0.02]} pos={[-0.05, 0.6, 0.05]} color={P.cream} />
-        <Box size={[0.46, 0.03, 0.02]} pos={[0, 0.45, 0.05]} color={P.cream} />
+        <Box size={[0.5, 0.03, 0.02]} pos={[0, 0.75, 0.05]} color={P.beige} />
+        <Box size={[0.4, 0.03, 0.02]} pos={[-0.05, 0.6, 0.05]} color={P.beige} />
+        <Box size={[0.46, 0.03, 0.02]} pos={[0, 0.45, 0.05]} color={P.beige} />
       </group>
 
       <Collide x={x - 0.8} z={z} r={1.0} />

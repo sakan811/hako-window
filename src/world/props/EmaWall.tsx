@@ -74,7 +74,7 @@ export function EmaWall() {
   const stringGeo = useMemo(() => new THREE.CylinderGeometry(STRING_R, STRING_R, 1, 4), [])
   const woodMat = pencil(P.wood)
   const creamMat = pencil(P.cream)
-  const stringMat = pencil(P.vermilion)
+  const stringMat = pencil(P.clay)
 
   const woodMesh = useMemo(() => instanced(emaGeo, woodMat, instances.wood, undefined, true), [emaGeo, woodMat, instances])
   const creamMesh = useMemo(() => instanced(emaGeo, creamMat, instances.cream, undefined, true), [emaGeo, creamMat, instances])
@@ -109,9 +109,9 @@ export function EmaWall() {
       <Cyl r={0.02} h={0.06} pos={[bellX, 1.07, 0]} color={P.iron} seg={6} />
       <Cyl r={0.14} h={0.025} pos={[bellX, 0.915, 0]} color={P.gold} seg={10} />
       <Cyl r={0.12} h={0.12} pos={[bellX, 0.98, 0]} color={P.gold} seg={10} />
-      {/* red rope and tassel hanging in front of the bell */}
-      <Cyl r={0.012} h={0.5} pos={[bellX, 0.65, 0.13]} color={P.red} seg={6} />
-      <Cyl r={0.03} h={0.08} pos={[bellX, 0.36, 0.13]} color={P.red} seg={8} />
+      {/* tangerine rope and tassel hanging in front of the bell */}
+      <Cyl r={0.012} h={0.5} pos={[bellX, 0.65, 0.13]} color={P.tangerine} seg={6} />
+      <Cyl r={0.03} h={0.08} pos={[bellX, 0.36, 0.13]} color={P.tangerine} seg={8} />
 
       {/* colliders at the two ends only */}
       <Collide x={westX} z={westZ} r={0.2} />

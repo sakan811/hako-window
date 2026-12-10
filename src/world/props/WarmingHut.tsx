@@ -54,9 +54,9 @@ export function WarmingHut() {
       <mesh geometry={gableGeo} material={pencil(P.wood)} position={[W / 2 - 0.08, 0, 0]} rotation={[0, Math.PI / 2, 0]} castShadow />
       <mesh geometry={gableGeo} material={pencil(P.wood)} position={[-W / 2 + 0.08, 0, 0]} rotation={[0, Math.PI / 2, 0]} castShadow />
 
-      {/* pitched red roof, ridge along x, slopes facing +z and -z */}
-      <Box size={[W + 0.6, 0.14, SLOPE_LEN]} pos={[0, ROOF_Y + 0.06 * Math.cos(PITCH), ROOF_Z + 0.06 * Math.sin(PITCH)]} rot={[PITCH, 0, 0]} color={P.redDeep} />
-      <Box size={[W + 0.6, 0.14, SLOPE_LEN]} pos={[0, ROOF_Y + 0.06 * Math.cos(PITCH), -ROOF_Z - 0.06 * Math.sin(PITCH)]} rot={[-PITCH, 0, 0]} color={P.redDeep} />
+      {/* pitched clay roof, ridge along x, slopes facing +z and -z */}
+      <Box size={[W + 0.6, 0.14, SLOPE_LEN]} pos={[0, ROOF_Y + 0.06 * Math.cos(PITCH), ROOF_Z + 0.06 * Math.sin(PITCH)]} rot={[PITCH, 0, 0]} color={P.clayDeep} />
+      <Box size={[W + 0.6, 0.14, SLOPE_LEN]} pos={[0, ROOF_Y + 0.06 * Math.cos(PITCH), -ROOF_Z - 0.06 * Math.sin(PITCH)]} rot={[-PITCH, 0, 0]} color={P.clayDeep} />
       <Box size={[W + 0.7, 0.16, 0.24]} pos={[0, WALL_H + RISE + 0.06, 0]} color={P.woodDark} />
 
       {/* snow on both slopes */}
@@ -72,7 +72,7 @@ export function WarmingHut() {
 
       {/* wreath over the door (lives in roof so it lifts away with the cut-away) */}
       <mesh geometry={wreathGeo} material={pencil(P.pineLight, { kind: 'foliage' })} position={[0, 2.48, D / 2 + 0.18]} castShadow />
-      <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.045} />
+      <Dots points={WREATH_BERRIES} material={pencil(P.tangerine)} radius={0.045} />
     </>
   )
 

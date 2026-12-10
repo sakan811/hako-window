@@ -13,7 +13,7 @@ const BULBS = 240
 const TURNS = 7
 
 const PRESENTS = [
-  { ang: 0.3, w: 0.5, h: 0.4, color: P.red },
+  { ang: 0.3, w: 0.5, h: 0.4, color: P.clay },
   { ang: 2.4, w: 0.42, h: 0.5, color: P.teal },
   { ang: 4.3, w: 0.46, h: 0.34, color: P.coatMustard },
 ]

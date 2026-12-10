@@ -13,7 +13,7 @@ const PLANK_Y = 1.85
 /**
  * Wayfinding posts at the hallway's kerb-gap mouths. Each is a wooden post with a
  * snow-capped arrow plank pointing away from the hallway (-x on the west, +x on the
- * east), a red or vermilion stripe and icon block (no text rendering), and a small
+ * east), a clay or tangerine stripe and icon block (no text rendering), and a small
  * glowing lantern on top. Front faces +z.
  */
 export function Signboards() {
@@ -31,7 +31,7 @@ function SignBoard({ x, z, arrowGeo }: { x: number; z: number; arrowGeo: THREE.C
   const west = x < 0
   // outward direction along the lane, away from the hallway
   const sx = west ? -1 : 1
-  const signColor = west ? P.red : P.vermilion
+  const signColor = west ? P.clay : P.tangerine
   const tipX = sx * (PLANK_LEN + 0.17)
   const bodyX = sx * (PLANK_LEN / 2 + 0.06)
   // cone axis is Y by default; rotate so its tip points outward along X

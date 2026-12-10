@@ -120,7 +120,7 @@ function BigTree() {
   )
 }
 
-/** Smaller decorated Christmas tree (red baubles, warm lights) for the market hall. `s` scales the whole tree. */
+/** Smaller decorated Christmas tree (tangerine, clay and gold baubles, warm lights) for the market hall. `s` scales the whole tree. */
 function HallTree({ x, z, s = 1 }: { x: number; z: number; s?: number }) {
   const tierGeos = useMemo(
     () => HALL_TIERS.map((t, i) => faceted(new THREE.ConeGeometry(t.r, t.h, 7, 1, false), 0.08, 200 + i)),
@@ -130,7 +130,7 @@ function HallTree({ x, z, s = 1 }: { x: number; z: number; s?: number }) {
   const finialGeo = useMemo(() => new THREE.SphereGeometry(0.08, 6, 4), [])
   const { bulbs, baubles } = useMemo(() => {
     const bulbMs = spiral(46, 0.6, 2.95, 6, hallRadius, 0.05, 300 + x * 10 + z)
-    const { ms, cols } = scatter(HALL_TIERS, 14, 400 + x * 10 + z, [P.red, P.redDeep, P.gold], hallRadius)
+    const { ms, cols } = scatter(HALL_TIERS, 14, 400 + x * 10 + z, [P.tangerine, P.clay, P.gold], hallRadius)
     return {
       bulbs: instanced(new THREE.SphereGeometry(0.05, 6, 4), glow(P.warmLight, 3), bulbMs),
       baubles: instanced(new THREE.SphereGeometry(0.09, 7, 5), pencil(P.white), ms, cols),

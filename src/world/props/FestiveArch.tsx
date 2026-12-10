@@ -11,7 +11,7 @@ const RISE = 0.9
 const CLUMPS = 80
 const ORNAMENTS = 14
 const BULBS = 48
-const BAUBLE_COLORS = [P.red, P.gold, P.coatBlue, P.redDeep]
+const BAUBLE_COLORS = [P.tangerine, P.gold, P.sageMist, P.clay]
 
 /** Festive garland arch spanning along z between two posts, with glowing fairy lights and a warm star. */
 export function FestiveArch() {
@@ -47,7 +47,7 @@ export function FestiveArch() {
     for (let k = 0; k < ORNAMENTS; k++) {
       const p = curve.getPointAt((k + 0.5) / ORNAMENTS)
       ms.push(xf(p.x + 0.12, p.y - 0.34, p.z))
-      cols.push(BAUBLE_COLORS[k % BAUBLE_COLORS.length] ?? P.red)
+      cols.push(BAUBLE_COLORS[k % BAUBLE_COLORS.length] ?? P.tangerine)
     }
     return instanced(baubleGeo, pencil(P.white), ms, cols)
   }, [curve, baubleGeo])

@@ -7,7 +7,7 @@ import type { V3 } from './parts'
 type Bank = (typeof LAYOUT.vendingMachines)[number]
 
 // Vending-bank-local frame: three machines side by side at lx = -0.8, 0, 0.8; fronts face +z; floor at y = 0.
-const BODIES = [P.red, P.coatBlue, P.cream] as const
+const BODIES = [P.clay, P.coatBlue, P.beige] as const
 const PANELS = [P.warmLight, P.coolLight, P.warmLight] as const
 
 // Drinks behind the front glass: four rows of four, each row a different colour.

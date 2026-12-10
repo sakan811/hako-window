@@ -18,7 +18,7 @@ const CHAIN_L = 8.6 // pivot to seat, metres
 const CROWN_DROP = 0.6 // crown sits this far below the top of the mast
 const SPIN = 0.35 // crown rotation, rad/s
 const TILT = 0.35 // resting outward swing of the seats, rad
-const SEAT_COLORS = [P.red, P.teal, P.gold, P.plum, P.pink]
+const SEAT_COLORS = [P.clay, P.teal, P.gold, P.plum, P.pink]
 
 const BASE_BULBS = ringPoints(16, BASE_R - 0.1, 0.34)
 const CROWN_BULBS = ringPoints(20, RIM_R, 0.03)
@@ -70,7 +70,7 @@ export function StarFlyer() {
 
       {/* striped base platform */}
       {wedges.map((g, i) => (
-        <mesh key={i} geometry={g} material={pencil(i % 2 === 0 ? P.red : P.cream)} position={[0, 0.15, 0]} receiveShadow />
+        <mesh key={i} geometry={g} material={pencil(i % 2 === 0 ? P.tangerine : P.beige)} position={[0, 0.15, 0]} receiveShadow />
       ))}
       <Dots points={BASE_BULBS} material={glow(P.warmLight, 2.5)} radius={0.06} />
 
@@ -96,7 +96,7 @@ export function StarFlyer() {
         })}
         <Dots points={CROWN_BULBS} material={glow(P.coolLight, 2.5)} radius={0.06} />
         {Array.from({ length: SEATS }, (_, i) => (
-          <Seat key={i} index={i} color={SEAT_COLORS[i % SEAT_COLORS.length] ?? P.red} />
+          <Seat key={i} index={i} color={SEAT_COLORS[i % SEAT_COLORS.length] ?? P.clay} />
         ))}
       </group>
     </group>

@@ -108,7 +108,7 @@ export function Bandstand() {
         )
       })}
       {FLAGS.map((f, i) => {
-        const mat = pencil(f.red ? P.red : P.cream)
+        const mat = pencil(f.red ? P.tangerine : P.beige, { kind: 'paper' })
         return (
           <group key={`flag-${i}`} position={[f.x, EAVE_Y, f.z]} rotation={[0, f.rot, 0]}>
             <mesh geometry={flagGeo} material={mat} />
@@ -131,9 +131,9 @@ export function Bandstand() {
         <Cyl r={0.03} h={1.0} pos={[-0.3, 0.5, 0]} color={P.woodDark} seg={6} />
         <Cyl r={0.03} h={1.0} pos={[0.3, 0.5, 0]} color={P.woodDark} seg={6} />
         <Box size={[0.86, 0.62, 0.03]} pos={[0, 1.05, 0]} color={P.woodDark} />
-        <Box size={[0.72, 0.5, 0.02]} pos={[0, 1.05, 0.02]} color={P.cream} />
+        <Box size={[0.72, 0.5, 0.02]} pos={[0, 1.05, 0.02]} color={P.beige} />
         {[1.17, 1.07, 0.97].map((ly) => (
-          <Box key={ly} size={[0.5, 0.03, 0.01]} pos={[0, ly, 0.035]} color={P.redDeep} />
+          <Box key={ly} size={[0.5, 0.03, 0.01]} pos={[0, ly, 0.035]} color={P.clayDeep} />
         ))}
       </group>
 

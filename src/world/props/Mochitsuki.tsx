@@ -7,7 +7,7 @@ import type { V3 } from './parts'
 import { Sway } from './Motion'
 
 // Local frame: front on +z (the pounder stands at local z -1.4 behind the mortar, facing the front).
-// Pieces run along local x: steamer (-x), mortar (centre), mallet and trestle (+x). A red/cream curtain hangs high behind.
+// Pieces run along local x: steamer (-x), mortar (centre), mallet and trestle (+x). A tangerine/beige curtain hangs high behind.
 const MORTAR_R = 0.45
 const MORTAR_H = 0.55
 const STEAMER = { x: -1.3, z: -0.2 }
@@ -74,7 +74,7 @@ export function Mochitsuki() {
       {/* steamer stack on an iron brazier */}
       <group position={[STEAMER.x, 0, STEAMER.z]}>
         <Cyl r={0.3} h={0.3} pos={[0, 0.15, 0]} color={P.iron} seg={12} />
-        <Box size={[0.3, 0.06, 0.02]} pos={[0, 0.12, 0.3]} color={P.carrot} lit={2.2} />
+        <Box size={[0.3, 0.06, 0.02]} pos={[0, 0.12, 0.3]} color={P.tangerine} lit={2.2} />
         <Cyl r={0.28} h={0.18} pos={[0, 0.39, 0]} color={P.wood} seg={12} />
         <Cyl r={0.28} h={0.18} pos={[0, 0.57, 0]} color={P.wood} seg={12} />
         <Cyl r={0.29} h={0.04} pos={[0, 0.68, 0]} color={P.woodDark} seg={12} />
@@ -91,7 +91,7 @@ export function Mochitsuki() {
           key={i}
           size={[CURTAIN_W, 0.55, 0.02]}
           pos={[POLES[0].x + CURTAIN_W * (i + 0.5), 2.2, POLES[0].z]}
-          color={i % 2 === 0 ? P.red : P.cream}
+          color={i % 2 === 0 ? P.tangerine : P.beige}
           kind="paper"
         />
       ))}
