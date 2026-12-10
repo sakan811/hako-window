@@ -5,7 +5,8 @@ import type * as THREE from 'three'
 import { P } from '../core/palette'
 import { useWorld } from '../core/store'
 import { isCutaway, setCutawayShadow } from '../core/view'
-import { Box, Collide, facesCamera, localToWorld } from './parts'
+import { npcPoses } from '../characters/npcPoses'
+import { Box, Collide, Cyl, facesCamera, localToWorld } from './parts'
 
 // Generic cut-away building shell. Local frame: origin at the footprint centre on the ground,
 // +z is the front (door), +x east, footprint W (x) x D (z). rotY must be a multiple of PI/2.
@@ -51,6 +52,10 @@ export type EnterableProps = {
   windows?: Partial<Record<Side['name'], number[]>>
   /** glow tint of the window panes */
   pane?: string
+  /** optional animated doorway that opens when an NPC walks in or out */
+  door?: 'swing' | 'slide' | 'noren'
+  /** colour for the door leaves or noren fabric */
+  doorColor?: string
   /** everything above the walls: upper floor, roof, chimney, string lights. Squashes while inside. */
   roof?: ReactNode
   /** rest-of-building decoration that stays put (porch, sign, outside clutter) */
@@ -181,6 +186,8 @@ export function Enterable({
   floor,
   windows = {},
   pane = P.warmLight,
+  door,
+  doorColor,
   roof,
   children,
   interior,
@@ -188,11 +195,17 @@ export function Enterable({
   const sideRefs = useRef<(THREE.Group | null)[]>([])
   const cornerRefs = useRef<(THREE.Group | null)[]>([])
   const roofRef = useRef<THREE.Group>(null)
+  const interiorRef = useRef<THREE.Group>(null)
+  const doorLRef = useRef<THREE.Group>(null)
+  const doorRRef = useRef<THREE.Group>(null)
+  const doorMRef = useRef<THREE.Group>(null)
+  const doorOpen = useRef(0)
   const fade = useRef(0)
   // per-wall drop amount (0 standing .. 1 down to the curb), in SIDES order
   const sideFade = useRef([0, 0, 0, 0])
   const halfW = W / 2
   const halfD = D / 2
+  const [doorWx, doorWz] = useMemo(() => localToWorld(x, z, rotY, 0, halfD), [x, z, rotY, halfD])
 
   const colliders = useMemo(() => {
     const g = doorW / 2 + WALL_R
@@ -259,6 +272,39 @@ export function Enterable({
         }
       }
     }
+
+    // animated door / noren: opens when any NPC approaches the doorway
+    if (door) {
+      let near = false
+      for (const pose of npcPoses.values()) {
+        const dx = pose.x - doorWx
+        const dz = pose.z - doorWz
+        if (dx * dx + dz * dz < 4.41) {
+          near = true
+          break
+        }
+      }
+      const dtgt = near ? 1 : 0
+      if (doorOpen.current !== dtgt) {
+        doorOpen.current = easeTo(doorOpen.current, dtgt, Math.min(1, dt * 7))
+        const o = doorOpen.current
+        if (door === 'swing') {
+          if (doorLRef.current) doorLRef.current.rotation.y = o * 1.45
+          if (doorRRef.current) doorRRef.current.rotation.y = -o * 1.45
+        } else if (door === 'slide') {
+          const slide = o * (doorW * 0.44)
+          if (doorLRef.current) doorLRef.current.position.x = -doorW / 4 - slide
+          if (doorRRef.current) doorRRef.current.position.x = doorW / 4 + slide
+        } else if (door === 'noren') {
+          if (doorLRef.current) doorLRef.current.rotation.x = -o * 0.65
+          if (doorMRef.current) doorMRef.current.rotation.x = -o * 0.85
+          if (doorRRef.current) doorRRef.current.rotation.x = -o * 0.65
+        }
+      }
+    }
+    if (interiorRef.current) {
+      interiorRef.current.visible = fade.current > 0.01 || doorOpen.current > 0.05
+    }
   })
 
   const sideLen = (sd: Side) => (sd.len === 'W' ? W : D)
@@ -295,6 +341,68 @@ export function Enterable({
                   trim={trim}
                   pane={pane}
                 />
+                {sd.name === 'front' && door === 'swing' && (() => {
+                  const leafW = doorW / 2 - 0.05
+                  const leafH = DOOR_H - 0.14
+                  const baseOff = -LOW_WALL + 0.08
+                  const dc = doorColor ?? trim
+                  return (
+                    <group name="animated">
+                      <group ref={doorLRef} position={[-doorW / 2 + 0.04, baseOff, 0]}>
+                        <Box size={[leafW, leafH, 0.08]} pos={[leafW / 2, leafH / 2, 0]} color={dc} />
+                        <Box size={[leafW * 0.58, leafH * 0.34, 0.1]} pos={[leafW / 2, leafH * 0.7, 0]} color={pane} lit={1.5} />
+                        <Box size={[0.06, 0.14, 0.14]} pos={[leafW - 0.12, leafH * 0.44, 0]} color={P.gold} />
+                      </group>
+                      <group ref={doorRRef} position={[doorW / 2 - 0.04, baseOff, 0]}>
+                        <Box size={[leafW, leafH, 0.08]} pos={[-leafW / 2, leafH / 2, 0]} color={dc} />
+                        <Box size={[leafW * 0.58, leafH * 0.34, 0.1]} pos={[-leafW / 2, leafH * 0.7, 0]} color={pane} lit={1.5} />
+                        <Box size={[0.06, 0.14, 0.14]} pos={[-leafW + 0.12, leafH * 0.44, 0]} color={P.gold} />
+                      </group>
+                    </group>
+                  )
+                })()}
+                {sd.name === 'front' && door === 'slide' && (() => {
+                  const leafW = doorW / 2 - 0.03
+                  const leafH = DOOR_H - 0.14
+                  const baseOff = -LOW_WALL + 0.08
+                  const dc = doorColor ?? P.coolLight
+                  return (
+                    <group name="animated">
+                      <group ref={doorLRef} position={[-doorW / 4, baseOff, 0]}>
+                        <Box size={[leafW, leafH, 0.06]} pos={[0, leafH / 2, 0]} color={dc} lit={0.9} />
+                        <Box size={[leafW, 0.1, 0.08]} pos={[0, leafH * 0.46, 0]} color={trim} />
+                        <Box size={[0.06, leafH, 0.08]} pos={[leafW / 2 - 0.03, leafH / 2, 0]} color={trim} />
+                      </group>
+                      <group ref={doorRRef} position={[doorW / 4, baseOff, 0]}>
+                        <Box size={[leafW, leafH, 0.06]} pos={[0, leafH / 2, 0]} color={dc} lit={0.9} />
+                        <Box size={[leafW, 0.1, 0.08]} pos={[0, leafH * 0.46, 0]} color={trim} />
+                        <Box size={[0.06, leafH, 0.08]} pos={[-leafW / 2 + 0.03, leafH / 2, 0]} color={trim} />
+                      </group>
+                    </group>
+                  )
+                })()}
+                {sd.name === 'front' && door === 'noren' && (() => {
+                  const topY = DOOR_H - LOW_WALL - 0.04
+                  const pw = (doorW - 0.14) / 3
+                  const dc = doorColor ?? P.indigo
+                  return (
+                    <group name="animated" position={[0, topY, WALL_T / 2 + 0.08]}>
+                      <Cyl r={0.025} h={doorW + 0.2} pos={[0, 0, 0]} rot={[0, 0, Math.PI / 2]} color={P.woodDark} seg={6} />
+                      <group ref={doorLRef} position={[-(pw + 0.04), 0, 0]}>
+                        <Box size={[pw, 0.72, 0.03]} pos={[0, -0.36, 0]} color={dc} kind="paper" />
+                        <Box size={[0.14, 0.14, 0.036]} pos={[0, -0.36, 0.01]} color={P.cream} />
+                      </group>
+                      <group ref={doorMRef} position={[0, 0, 0]}>
+                        <Box size={[pw, 0.72, 0.03]} pos={[0, -0.36, 0]} color={dc} kind="paper" />
+                        <Box size={[0.14, 0.14, 0.036]} pos={[0, -0.36, 0.01]} color={P.cream} />
+                      </group>
+                      <group ref={doorRRef} position={[pw + 0.04, 0, 0]}>
+                        <Box size={[pw, 0.72, 0.03]} pos={[0, -0.36, 0]} color={dc} kind="paper" />
+                        <Box size={[0.14, 0.14, 0.036]} pos={[0, -0.36, 0.01]} color={P.cream} />
+                      </group>
+                    </group>
+                  )
+                })()}
               </group>
             </group>
           )
@@ -321,7 +429,11 @@ export function Enterable({
         </group>
 
         {children}
-        {interior}
+        {interior && (
+          <group ref={interiorRef} visible={false}>
+            {interior}
+          </group>
+        )}
       </group>
 
       {colliders.map(([cx, cz], i) => (
