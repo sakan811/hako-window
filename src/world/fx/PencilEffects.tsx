@@ -16,21 +16,32 @@ import { useWorld } from '../core/store'
  */
 function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
   const original = pass.render.bind(pass)
-  // reused every frame: no per-frame array or closure allocation
+  // cache matching nodes and only re-scan periodically or when top-level children change, avoiding a full scene.traverse() every frame
+  const tracked: Object3D[] = []
   const hidden: Object3D[] = []
-  const hide = (o: Object3D) => {
-    if ((o instanceof Points || o.userData.noNormalPass === true) && o.visible) {
-      o.visible = false
-      hidden.push(o)
-    }
+  let frame = 0
+  let lastChildren = -1
+  const collect = (o: Object3D) => {
+    if (o instanceof Points || o.userData.noNormalPass === true) tracked.push(o)
   }
   pass.render = (...args: Parameters<typeof original>) => {
+    if (frame++ % 120 === 0 || scene.children.length !== lastChildren) {
+      tracked.length = 0
+      scene.traverse(collect)
+      lastChildren = scene.children.length
+    }
     hidden.length = 0
-    scene.traverse(hide)
+    for (let i = 0; i < tracked.length; i++) {
+      const o = tracked[i]!
+      if (o.visible) {
+        o.visible = false
+        hidden.push(o)
+      }
+    }
     try {
       original(...args)
     } finally {
-      for (const o of hidden) o.visible = true
+      for (let i = 0; i < hidden.length; i++) hidden[i]!.visible = true
     }
   }
   return () => {

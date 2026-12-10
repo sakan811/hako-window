@@ -37,7 +37,7 @@ export default function App() {
   const resolution = useSettings((s) => s.resolution)
   // a fixed render scale from the settings panel wins over the adaptive one
   const dpr = resolution === 'auto' ? autoDpr : resolution
-  const [msaa, setMsaa] = useState(4)
+  const [msaa, setMsaa] = useState(2)
   // stop rendering while the tab is hidden (the clock then resumes without a catch-up burst)
   const [hidden, setHidden] = useState(() => document.hidden)
   useEffect(() => {
@@ -54,7 +54,7 @@ export default function App() {
         orthographic
         // near < 0: the ortho camera also draws what lies behind it, so the zoomed-out display case and table never clip
         camera={{ zoom: 38, position: [20, 20, 20], near: -150, far: 300 }}
-        gl={{ antialias: true, stencil: true }}
+        gl={{ antialias: false, stencil: true, powerPreference: 'high-performance' }}
         // a click (not a drag) on empty ground lets go of the person the camera follows
         onPointerMissed={(e) => {
           if (e.button === 0) useWorld.getState().setWatching(null)
@@ -72,7 +72,7 @@ export default function App() {
             flipflops={3}
             onChange={({ factor }) => {
               setAutoDpr(Math.round((0.75 + (AUTO_MAX_DPR - 0.75) * factor) * 20) / 20)
-              setMsaa(factor > 0.8 ? 4 : 0)
+              setMsaa(factor > 0.8 ? 2 : 0)
               quality.level = factor > 0.8 ? 2 : factor > 0.4 ? 1 : 0
             }}
             onFallback={() => {

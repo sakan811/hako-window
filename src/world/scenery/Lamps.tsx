@@ -1,12 +1,9 @@
-import { useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { Collide } from '../props/parts'
-import { motion } from '../core/motion'
-import { gust } from '../core/wind'
 import { useFlicker } from './flicker'
 import { instanced, xf } from './util'
 
@@ -55,36 +52,11 @@ export function Lamps() {
   }, [])
   const objects = built.out
   useFlicker([built.lit], 0.1, 3)
-  const lights = useRef<Array<THREE.PointLight | null>>([])
-  // lamps breathe slowly, and gutter a little when a gust passes
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime
-    const g = gust(t)
-    const amp = motion.reduced ? 0.03 : 0.12
-    const ls = lights.current
-    for (let i = 0; i < ls.length; i++) {
-      const l = ls[i]
-      if (l) l.intensity = 4 * (1 + amp * Math.sin(t * 0.8 + i * 1.7) - g * 0.1 * Math.sin(t * 5 + i))
-    }
-  })
 
   return (
     <group>
       {objects.map((o, i) => (
         <primitive key={i} object={o} />
-      ))}
-      {LAMPS.filter((l) => l.light).map((l, i) => (
-        <pointLight
-          key={`pl${i}`}
-          ref={(el) => {
-            lights.current[i] = el
-          }}
-          position={[l.x, LANTERN_Y, l.z]}
-          color={P.warmLight}
-          intensity={4}
-          distance={6}
-          decay={2}
-        />
       ))}
       {LAMPS.map((l, i) => (
         <Collide key={`c${i}`} x={l.x} z={l.z} r={0.25} />

@@ -5,8 +5,8 @@ export type Resolution = 'auto' | number
 
 export const RESOLUTION_STEPS: readonly number[] = [1, 1.5, 2, 2.5, 3]
 
-/** Highest scale 'auto' may reach: the screen's own pixel ratio, but never below 2 or above 3. */
-export const AUTO_MAX_DPR = Math.min(3, Math.max(2, typeof window === 'undefined' ? 2 : window.devicePixelRatio || 2))
+/** Highest scale 'auto' may reach: respects the screen's own pixel ratio, capped at 2 to keep VRAM and GPU load low. */
+export const AUTO_MAX_DPR = Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1)
 
 const KEY = 'hakoniwa.settings.v1'
 
