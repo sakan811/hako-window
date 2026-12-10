@@ -1,9 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
-import { useWorld } from '../world/core/store'
-import { regionAt } from '../world/core/regions'
-import { AUTO_MAX_DPR, RESOLUTION_STEPS, useSettings } from '../world/core/settings'
-import { findNpc, type NpcDef } from '../world/characters/npcData'
+import { debug } from '../world/core/debug'
+import { LAYOUT } from '../world/core/layout'
+import { P } from '../world/core/palette'
+import { marketPhase } from '../world/core/phase'
+import { regionAt, type Region } from '../world/core/regions'
+import {
+  AUTO_MAX_DPR,
+  RESOLUTION_STEPS,
+  useSettings,
+  type CaptionSize,
+  type ParticleDensity,
+} from '../world/core/settings'
+import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/core/store'
+import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
 import './Hud.css'
 
@@ -13,10 +23,17 @@ const HOLD_MS = 2200
 const HOLD_PER_CHAR_MS = 35
 /** How often the title card checks which area the camera looks at. */
 const REGION_POLL_MS = 250
+/** How often the HUD gently checks the evening phase (0..2). */
+const PHASE_POLL_MS = 1000
+/** How often the Residents tab refreshes agent status while open. */
+const RESIDENT_POLL_MS = 1000
 /** Wait this long after mount, so the scene is visible before the idle countdown starts. */
 const TITLE_DELAY_MS = 3000
 /** The title card collapses to its small form this long after the delay, or on the first key press. */
 const TITLE_IDLE_MS = 8000
+const LEGEND_STORAGE_KEY = 'hakoniwa.legend.dismissed'
+const INTERIOR_GLIDE_ZOOM = 84
+
 /** Bare modifier presses (e.g. Shift for a fast pan) do not count as interaction. */
 const MODIFIER_CODES = new Set([
   'ShiftLeft',
@@ -29,13 +46,252 @@ const MODIFIER_CODES = new Set([
   'MetaRight',
 ])
 
+type EveningPhase = 0 | 1 | 2
+type PamphletTab = 'strips' | 'interiors' | 'residents'
+type StripKind = Region['strip']
+
+const PHASE_META: Record<EveningPhase, { label: string; title: string }> = {
+  0: { label: 'Early Dusk', title: 'Early evening — lamps warming up' },
+  1: { label: 'Warm Night', title: 'Mid-evening — snow & sky lanterns' },
+  2: { label: 'Late Market', title: 'Late evening — bells & fireworks' },
+}
+
+const PARTICLE_DENSITY_OPTIONS: ReadonlyArray<{ value: ParticleDensity; label: string }> = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High' },
+]
+
+const CAPTION_SIZE_OPTIONS: ReadonlyArray<{ value: CaptionSize; label: string }> = [
+  { value: 'normal', label: 'Normal' },
+  { value: 'large', label: 'Large' },
+]
+
+const TOUCH_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
+  { keys: 'Drag', desc: 'pan around' },
+  { keys: 'Pinch', desc: 'zoom (in for interiors)' },
+  { keys: 'Twist', desc: 'orbit around the case' },
+  { keys: 'Tap person', desc: 'follow & overhear' },
+]
+
+const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
+  { keys: 'Drag / WASD', desc: 'pan view' },
+  { keys: 'Right-drag / Q·R', desc: 'orbit & tilt' },
+  { keys: 'Wheel', desc: 'zoom (in for interiors)' },
+  { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
+]
+
+const STRIP_SUMMARIES: Record<StripKind, { title: string; subtitle: string; zoom: number }> = {
+  London: {
+    title: 'London Winter Market',
+    subtitle: 'West Strip · Elizabeth Tower, pub, ice rink & chalets',
+    zoom: 24,
+  },
+  Hallway: {
+    title: 'The Hallway',
+    subtitle: 'Centre · Festoon promenade, grand tree & market hall',
+    zoom: 28,
+  },
+  Tokyo: {
+    title: 'Tokyo Winter Market',
+    subtitle: 'East Strip · Kaminarimon, yatai lane, shrine & izakaya',
+    zoom: 24,
+  },
+}
+
+interface InteriorEntry {
+  id: string
+  name: string
+  strip: StripKind
+  x: number
+  z: number
+}
+
+interface StripEntry {
+  strip: StripKind
+  title: string
+  subtitle: string
+  x: number
+  z: number
+  zoom: number
+}
+
+interface ResidentEntry {
+  id: string
+  name: string
+  strip: StripKind
+  regionName: string
+  activity: string
+}
+
+function buildStripEntries(): readonly StripEntry[] {
+  const order: readonly StripKind[] = ['London', 'Hallway', 'Tokyo']
+  return order.map((strip) => {
+    const rects = LAYOUT.regions.filter((r) => r.strip === strip)
+    let minX = Infinity
+    let maxX = -Infinity
+    let minZ = Infinity
+    let maxZ = -Infinity
+    for (const r of rects) {
+      if (r.minX < minX) minX = r.minX
+      if (r.maxX > maxX) maxX = r.maxX
+      if (r.minZ < minZ) minZ = r.minZ
+      if (r.maxZ > maxZ) maxZ = r.maxZ
+    }
+    const meta = STRIP_SUMMARIES[strip]
+    const cx = strip === 'Hallway' ? LAYOUT.cameraStart.x : (minX + maxX) / 2
+    const cz = strip === 'Hallway' ? LAYOUT.cameraStart.z : (minZ + maxZ) / 2
+    return {
+      strip,
+      title: meta.title,
+      subtitle: meta.subtitle,
+      x: cx,
+      z: cz,
+      zoom: meta.zoom,
+    }
+  })
+}
+
+const STRIP_ENTRIES = buildStripEntries()
+
+const INTERIOR_ENTRIES: readonly InteriorEntry[] = [
+  { id: 'pub', name: 'The Pub', strip: 'London', x: LAYOUT.pub.x, z: LAYOUT.pub.z },
+  { id: 'double-decker', name: 'Double-Decker Café', strip: 'London', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z },
+  { id: 'warming-hut', name: 'Warming Hut', strip: 'London', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z },
+  { id: 'christmas-house', name: 'Christmas Cottage', strip: 'London', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z },
+  { id: 'market-hall', name: 'Glass Market Hall', strip: 'Hallway', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z },
+  { id: 'flagship-izakaya', name: 'Flagship Izakaya', strip: 'Tokyo', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z },
+  { id: 'tea-pavilion', name: 'Tokyo Tea Pavilion', strip: 'Tokyo', x: LAYOUT.teaPavilion.x, z: LAYOUT.teaPavilion.z },
+  { id: 'konbini', name: 'Konbini', strip: 'Tokyo', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z },
+]
+
+function hexToRgba(hex: string, alpha: number): string {
+  const clean = hex.replace('#', '')
+  const full =
+    clean.length === 3
+      ? clean
+          .split('')
+          .map((c) => c + c)
+          .join('')
+      : clean
+  const n = Number.parseInt(full, 16)
+  if (!Number.isFinite(n)) return `rgba(31, 40, 36, ${alpha})`
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`
+}
+
+function syncPaletteCssVars(): void {
+  const root = document.documentElement.style
+  const vars: Record<string, string> = {
+    '--p-beige': P.beige,
+    '--p-cream': P.cream,
+    '--p-snow': P.snow,
+    '--p-sage-mist': P.sageMist,
+    '--p-tea-green': P.teaGreen,
+    '--p-tangerine': P.tangerine,
+    '--p-clay': P.clay,
+    '--p-clay-deep': P.clayDeep,
+    '--p-clay-light': P.clayLight,
+    '--p-dusty-green': P.dustyGreen,
+    '--p-dusk': P.dusk,
+    '--p-night': P.night,
+    '--p-night-deep': P.nightDeep,
+    '--p-gallery': P.gallery,
+    '--p-wood-dark': P.woodDark,
+    '--p-cocoa': P.cocoa,
+    '--p-stone-shade': P.stoneShade,
+    '--p-iron': P.iron,
+    '--p-gold-light': P.goldLight,
+    '--p-ink': P.galleryFloor,
+    '--p-border': P.woodDark,
+    '--p-shadow': hexToRgba(P.gallery, 0.45),
+    '--p-shadow-deep': hexToRgba(P.gallery, 0.25),
+  }
+  for (const [key, value] of Object.entries(vars)) {
+    root.setProperty(key, value)
+  }
+}
+
+function readPhase(): EveningPhase {
+  const raw = marketPhase(debug.clockT)
+  return (((raw % 3) + 3) % 3) as EveningPhase
+}
+
+function readLegendDismissed(): boolean {
+  try {
+    return localStorage.getItem(LEGEND_STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function writeLegendDismissed(dismissed: boolean): void {
+  try {
+    localStorage.setItem(LEGEND_STORAGE_KEY, dismissed ? '1' : '0')
+  } catch {
+    /* private mode or storage full */
+  }
+}
+
+function detectTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false
+  const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
+  const touchPts = typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0
+  return coarse || touchPts
+}
+
+function readResidentsSnapshot(): ResidentEntry[] {
+  return NPCS.map((npc) => {
+    const agent = sim.agents.get(npc.id)
+    const fallbackPt = npc.route.kind === 'idle' ? npc.route : (npc.route.points[0] ?? { x: 0, z: 0 })
+    const region = regionAt(agent ? agent.x : fallbackPt.x, agent ? agent.z : fallbackPt.z)
+    const activity = agent?.status || (npc.route.kind === 'idle' ? 'at their spot' : 'strolling')
+    return {
+      id: npc.id,
+      name: npc.name,
+      strip: region.strip,
+      regionName: region.name,
+      activity,
+    }
+  })
+}
+
+function blurOnPointer(e: ReactMouseEvent<HTMLElement>): void {
+  if (e.detail > 0) e.currentTarget.blur()
+}
+
+/** Closes an open floating card on capture-phase Escape (without unfollowing) or on click outside. */
+function useDismissOnOutsideOrEsc(
+  active: boolean,
+  ref: React.RefObject<HTMLElement | null>,
+  toggleSelector: string,
+  onClose: () => void,
+) {
+  useEffect(() => {
+    if (!active) return
+    const key = (e: KeyboardEvent) => {
+      if (e.code !== 'Escape') return
+      e.stopPropagation()
+      onClose()
+    }
+    const down = (e: PointerEvent) => {
+      const t = e.target as HTMLElement | null
+      if (ref.current && t && !ref.current.contains(t) && !t.closest(toggleSelector)) onClose()
+    }
+    window.addEventListener('keydown', key, true)
+    window.addEventListener('pointerdown', down)
+    return () => {
+      window.removeEventListener('keydown', key, true)
+      window.removeEventListener('pointerdown', down)
+    }
+  }, [active, ref, toggleSelector, onClose])
+}
+
 /**
  * Title card state: collapsed (title only) after TITLE_DELAY_MS + TITLE_IDLE_MS or the first key press,
  * whichever comes first. H toggles it at any time.
  */
 function useTitleCollapsed() {
   const [collapsed, setCollapsed] = useState(false)
-  // true until the auto-collapse has happened or the visitor has taken over with H
   const auto = useRef(true)
 
   useEffect(() => {
@@ -48,7 +304,6 @@ function useTitleCollapsed() {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return
       if (e.code === 'KeyH') {
-        // leave Ctrl/Cmd/Alt+H to the browser and other shortcuts
         if (e.ctrlKey || e.metaKey || e.altKey) return
         auto.current = false
         setCollapsed((c) => !c)
@@ -64,86 +319,6 @@ function useTitleCollapsed() {
   }, [])
 
   return collapsed
-}
-
-/** Sound volume and render resolution. Opens from the settings button; closes on Esc or a click elsewhere. */
-function SettingsPanel({ onClose }: { onClose: () => void }) {
-  const volume = useSettings((s) => s.volume)
-  const resolution = useSettings((s) => s.resolution)
-  const setVolume = useSettings((s) => s.setVolume)
-  const setResolution = useSettings((s) => s.setResolution)
-  const muted = useWorld((s) => s.muted)
-  const setMuted = useWorld((s) => s.setMuted)
-  const ref = useRef<HTMLDivElement>(null)
-
-  useEffect(() => {
-    // capture phase + stopPropagation: Escape only closes the panel, it does not also stop following a person
-    const key = (e: KeyboardEvent) => {
-      if (e.code !== 'Escape') return
-      e.stopPropagation()
-      onClose()
-    }
-    const down = (e: PointerEvent) => {
-      const t = e.target as HTMLElement | null
-      if (ref.current && t && !ref.current.contains(t) && !t.closest('.hud-settings-toggle')) onClose()
-    }
-    window.addEventListener('keydown', key, true)
-    window.addEventListener('pointerdown', down)
-    return () => {
-      window.removeEventListener('keydown', key, true)
-      window.removeEventListener('pointerdown', down)
-    }
-  }, [onClose])
-
-  // hand the keyboard back to the camera after a slider or button, so the arrow keys pan again
-  const release = (e: { currentTarget: HTMLElement }) => e.currentTarget.blur()
-  const pct = Math.round(volume * 100)
-
-  return (
-    <div className="hud-card hud-settings" ref={ref} role="dialog" aria-label="Settings">
-      <label className="hud-setting">
-        <span>
-          sound volume <b>{muted ? 'muted' : `${pct}%`}</b>
-        </span>
-        <input
-          type="range"
-          min={0}
-          max={100}
-          step={1}
-          value={pct}
-          aria-label="Sound volume"
-          onChange={(e) => {
-            setVolume(Number(e.target.value) / 100)
-            if (muted && Number(e.target.value) > 0) setMuted(false)
-          }}
-          onPointerUp={release}
-          onKeyUp={release}
-        />
-      </label>
-      <div className="hud-setting">
-        <span>
-          resolution <b>{resolution === 'auto' ? `auto (up to ${AUTO_MAX_DPR}x)` : `${resolution}x`}</b>
-        </span>
-        <div className="hud-seg" role="group" aria-label="Resolution">
-          {(['auto', ...RESOLUTION_STEPS] as const).map((r) => (
-            <button
-              key={r}
-              type="button"
-              className="hud-seg-btn"
-              aria-pressed={resolution === r}
-              onClick={(e) => {
-                setResolution(r)
-                release(e)
-              }}
-            >
-              {r === 'auto' ? 'auto' : `${r}x`}
-            </button>
-          ))}
-        </div>
-        <small>Higher is sharper but heavier. Auto lowers it when the frame rate drops.</small>
-      </div>
-    </div>
-  )
 }
 
 /** The area the camera looks at, polled from the store's mutable focus (which never triggers re-renders itself). */
@@ -163,24 +338,658 @@ function useRegion() {
   return region
 }
 
-/** DOM overlay: title card (area at the camera focus), actions, settings, hovered name and the overheard caption. */
+/** Current evening phase (0..2), gently polled without per-frame React renders. */
+function usePhase(): EveningPhase {
+  const [phase, setPhase] = useState<EveningPhase>(readPhase)
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const next = readPhase()
+      setPhase((prev) => (prev === next ? prev : next))
+    }, PHASE_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [])
+  return phase
+}
+
+/** Tracks touch-first vs desktop input so the control legend shows tailored hints. */
+function useIsTouch(): boolean {
+  const [isTouch, setIsTouch] = useState(detectTouchDevice)
+  useEffect(() => {
+    const mq = window.matchMedia?.('(pointer: coarse)')
+    if (!mq) return
+    const update = () => setIsTouch(detectTouchDevice())
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  return isTouch
+}
+
+/** Quiet inline phase mark (early dusk / warm night / late market). */
+function PhaseEmblem({ phase }: { phase: EveningPhase }) {
+  const meta = PHASE_META[phase]
+  return (
+    <span className="hud-phase" title={meta.title}>
+      <svg
+        className="hud-phase-icon"
+        width="13"
+        height="13"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {phase === 0 && (
+          <>
+            <path d="M10.8 3.2a4.8 4.8 0 1 0 2 8.1 4.1 4.1 0 0 1-2-8.1Z" />
+            <path d="M2.5 13.2h11" />
+          </>
+        )}
+        {phase === 1 && (
+          <>
+            <path d="M8 1.8v1.6" />
+            <rect x="4.5" y="3.5" width="7" height="8" rx="3.2" />
+            <path d="M5 6.2h6M5 8.8h6M8 11.5v2.2" />
+          </>
+        )}
+        {phase === 2 && (
+          <>
+            <path d="M8 2.2l1.2 3.3 3.3 1.2-3.3 1.2L8 11.2 6.8 7.9 3.5 6.7l3.3-1.2L8 2.2Z" />
+            <circle cx="12.8" cy="12" r="0.8" fill="currentColor" stroke="none" />
+            <circle cx="3.4" cy="11.5" r="0.7" fill="currentColor" stroke="none" />
+          </>
+        )}
+      </svg>
+      <span>{meta.label}</span>
+    </span>
+  )
+}
+
+/** Quiet, dismissible control legend tailored to touch or desktop. */
+function ControlLegend({ isTouch, onDismiss }: { isTouch: boolean; onDismiss: () => void }) {
+  const items = isTouch ? TOUCH_CONTROLS : DESKTOP_CONTROLS
+  return (
+    <aside className="hud-card hud-legend" aria-label="Controls guide">
+      <div className="hud-legend-head">
+        <span className="hud-legend-title">
+          Controls <span className="hud-legend-mode">{isTouch ? 'Touch' : 'Desktop'}</span>
+        </span>
+        <button
+          type="button"
+          className="hud-close-btn"
+          aria-label="Dismiss controls guide"
+          onClick={(e) => {
+            blurOnPointer(e)
+            onDismiss()
+          }}
+        >
+          ×
+        </button>
+      </div>
+      <ul className="hud-legend-list">
+        {items.map((item) => (
+          <li key={item.keys}>
+            <span className="hud-legend-keys">{item.keys}</span>
+            <span className="hud-legend-desc">{item.desc}</span>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  )
+}
+
+/** Collapsible strip of curated postcard viewpoints (1–6). */
+function PostcardStrip({ raised }: { raised: boolean }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  const close = useCallback(() => setOpen(false), [])
+
+  useDismissOnOutsideOrEsc(open, ref, '.hud-postcard-toggle', close)
+
+  const handleSelect = (p: Postcard, e: ReactMouseEvent<HTMLButtonElement>) => {
+    blurOnPointer(e)
+    useWorld.getState().glideTo(p)
+  }
+
+  return (
+    <div
+      ref={ref}
+      className={`hud-postcards${open ? ' is-open' : ''}${raised ? ' is-above-caption' : ''}`}
+    >
+      {open && (
+        <div className="hud-card hud-postcard-tray" role="region" aria-label="Curated postcards">
+          {POSTCARDS.map((p, idx) => (
+            <button
+              key={p.id}
+              type="button"
+              className="hud-postcard-btn"
+              onClick={(e) => handleSelect(p, e)}
+            >
+              <kbd>{idx + 1}</kbd>
+              <span className="hud-postcard-copy">
+                <strong>{p.label}</strong>
+                <small>{p.subtitle}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      <button
+        type="button"
+        className="hud-card hud-action hud-postcard-toggle"
+        aria-expanded={open}
+        aria-pressed={open}
+        onClick={(e) => {
+          blurOnPointer(e)
+          setOpen((o) => !o)
+        }}
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 16 16"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="2" y="3.2" width="12" height="9.6" rx="1.6" />
+          <path d="M4.2 10.6l2.6-2.8 2.2 2.2 1.6-1.6 1.6 2.2" />
+          <circle cx="11" cy="6.1" r="0.9" fill="currentColor" stroke="none" />
+        </svg>
+        postcards
+      </button>
+    </div>
+  )
+}
+
+/** Brief, quiet handwritten toast emitted on timed evening beats. */
+function WhisperToast({ whisper, raised }: { whisper: EventWhisper; raised: boolean }) {
+  useEffect(() => {
+    const remaining = Math.max(0, whisper.expiresAt - Date.now())
+    const timer = window.setTimeout(() => {
+      const cur = useWorld.getState().eventWhisper
+      if (cur && cur.expiresAt === whisper.expiresAt) useWorld.getState().setEventWhisper(null)
+    }, remaining + 80)
+    return () => window.clearTimeout(timer)
+  }, [whisper])
+
+  const handleInspect = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    blurOnPointer(e)
+    useWorld.getState().glideTo({ x: whisper.x, z: whisper.z, zoom: whisper.zoom })
+    useWorld.getState().setEventWhisper(null)
+  }
+
+  const handleDismiss = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation()
+    blurOnPointer(e)
+    useWorld.getState().setEventWhisper(null)
+  }
+
+  return (
+    <div
+      key={`${whisper.id}-${whisper.expiresAt}`}
+      className={`hud-card hud-whisper${raised ? ' is-above-caption' : ''}`}
+      role="status"
+      aria-live="polite"
+    >
+      <button type="button" className="hud-whisper-main" onClick={handleInspect}>
+        <span className="hud-whisper-text">{whisper.text}</span>
+        <span className="hud-whisper-cue">
+          <span className="hud-whisper-dot" aria-hidden="true" />
+          Click to glide closer
+        </span>
+      </button>
+      <button type="button" className="hud-close-btn" aria-label="Dismiss whisper" onClick={handleDismiss}>
+        ×
+      </button>
+    </div>
+  )
+}
+
+/** Optional museum pamphlet drawer: strips, cut-away interiors, and residents currently in the market. */
+function PamphletDrawer({ onClose }: { onClose: () => void }) {
+  const [tab, setTab] = useState<PamphletTab>('strips')
+  const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
+  const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
+  const watching = useWorld((s) => s.watching)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useDismissOnOutsideOrEsc(true, ref, '.hud-pamphlet-toggle', onClose)
+
+  useEffect(() => {
+    if (tab !== 'residents') return
+    const timer = window.setInterval(() => {
+      setResidents(readResidentsSnapshot())
+    }, RESIDENT_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [tab])
+
+  const filteredResidents = useMemo(
+    () => (stripFilter === 'all' ? residents : residents.filter((r) => r.strip === stripFilter)),
+    [residents, stripFilter],
+  )
+
+  const closeOnCompactScreen = () => {
+    if (window.innerWidth <= 640) onClose()
+  }
+
+  return (
+    <div className="hud-card hud-pamphlet" ref={ref} role="dialog" aria-label="Museum pamphlet directory">
+      <div className="hud-pamphlet-head">
+        <img
+          className="hud-pamphlet-logo"
+          src={`${import.meta.env.BASE_URL}logo.png`}
+          alt=""
+          aria-hidden="true"
+        />
+        <div className="hud-pamphlet-titles">
+          <span>Winter Market · Fuyu no Ichi</span>
+          <h2>Museum Pamphlet</h2>
+        </div>
+        <button
+          type="button"
+          className="hud-close-btn"
+          aria-label="Close pamphlet"
+          onClick={(e) => {
+            blurOnPointer(e)
+            onClose()
+          }}
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="hud-seg" role="tablist" aria-label="Directory sections">
+        {(
+          [
+            { id: 'strips', label: 'Strips' },
+            { id: 'interiors', label: 'Interiors' },
+            { id: 'residents', label: 'Residents' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            className="hud-seg-btn"
+            aria-selected={tab === t.id}
+            aria-pressed={tab === t.id}
+            onClick={(e) => {
+              blurOnPointer(e)
+              if (t.id === 'residents') setResidents(readResidentsSnapshot())
+              setTab(t.id)
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="hud-pamphlet-body">
+        {tab === 'strips' && (
+          <>
+            <p className="hud-pamphlet-note">Three miniature strips stand side by side inside the vitrine.</p>
+            {STRIP_ENTRIES.map((s) => (
+              <button
+                key={s.strip}
+                type="button"
+                className="hud-dir-item"
+                onClick={(e) => {
+                  blurOnPointer(e)
+                  useWorld.getState().glideTo({ x: s.x, z: s.z, zoom: s.zoom })
+                  closeOnCompactScreen()
+                }}
+              >
+                <div className="hud-dir-row">
+                  <span className="hud-dir-name">{s.title}</span>
+                  <span className="hud-dir-tag">{s.strip}</span>
+                </div>
+                <span className="hud-dir-sub">{s.subtitle}</span>
+              </button>
+            ))}
+          </>
+        )}
+
+        {tab === 'interiors' && (
+          <>
+            <p className="hud-pamphlet-note">Zoom past 55× or choose a model below to open its walls and roof.</p>
+            {INTERIOR_ENTRIES.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                className="hud-dir-item"
+                onClick={(e) => {
+                  blurOnPointer(e)
+                  useWorld.getState().glideTo({ x: b.x, z: b.z, zoom: INTERIOR_GLIDE_ZOOM })
+                  closeOnCompactScreen()
+                }}
+              >
+                <div className="hud-dir-row">
+                  <span className="hud-dir-name">{b.name}</span>
+                  <span className="hud-dir-tag">{b.strip}</span>
+                </div>
+                <span className="hud-dir-sub">Glide inside ({INTERIOR_GLIDE_ZOOM}× cut-away view)</span>
+              </button>
+            ))}
+          </>
+        )}
+
+        {tab === 'residents' && (
+          <>
+            <div className="hud-pamphlet-filters" role="group" aria-label="Filter residents by strip">
+              {(['all', 'Hallway', 'London', 'Tokyo'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className="hud-filter-pill"
+                  aria-pressed={stripFilter === f}
+                  onClick={(e) => {
+                    blurOnPointer(e)
+                    setStripFilter(f)
+                  }}
+                >
+                  {f === 'all' ? `All (${residents.length})` : f}
+                </button>
+              ))}
+            </div>
+            {filteredResidents.map((r) => {
+              const isWatched = watching === r.id
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`hud-dir-item${isWatched ? ' is-active' : ''}`}
+                  onClick={(e) => {
+                    blurOnPointer(e)
+                    useWorld.getState().setWatching(r.id)
+                    closeOnCompactScreen()
+                  }}
+                >
+                  <div className="hud-dir-row">
+                    <span className="hud-dir-name">{r.name}</span>
+                    <span className="hud-dir-tag">{isWatched ? 'following' : r.strip}</span>
+                  </div>
+                  <span className="hud-dir-sub">
+                    {r.regionName} · {r.activity}
+                  </span>
+                </button>
+              )
+            })}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** Audio levels, render scale, particles, camera feel and caption comfort settings. */
+function SettingsPanel({ onClose }: { onClose: () => void }) {
+  const volume = useSettings((s) => s.volume)
+  const ambienceVolume = useSettings((s) => s.ambienceVolume)
+  const musicVolume = useSettings((s) => s.musicVolume)
+  const resolution = useSettings((s) => s.resolution)
+  const particleDensity = useSettings((s) => s.particleDensity)
+  const cameraInertia = useSettings((s) => s.cameraInertia)
+  const captionSize = useSettings((s) => s.captionSize)
+  const highContrastCaptions = useSettings((s) => s.highContrastCaptions)
+
+  const setVolume = useSettings((s) => s.setVolume)
+  const setAmbienceVolume = useSettings((s) => s.setAmbienceVolume)
+  const setMusicVolume = useSettings((s) => s.setMusicVolume)
+  const setResolution = useSettings((s) => s.setResolution)
+  const setParticleDensity = useSettings((s) => s.setParticleDensity)
+  const setCameraInertia = useSettings((s) => s.setCameraInertia)
+  const setCaptionSize = useSettings((s) => s.setCaptionSize)
+  const setHighContrastCaptions = useSettings((s) => s.setHighContrastCaptions)
+
+  const muted = useWorld((s) => s.muted)
+  const setMuted = useWorld((s) => s.setMuted)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useDismissOnOutsideOrEsc(true, ref, '.hud-settings-toggle', onClose)
+
+  // hand the keyboard back to the camera after a slider or button, so the arrow keys pan again
+  const release = (e: { currentTarget: HTMLElement }) => e.currentTarget.blur()
+  const masterPct = Math.round(volume * 100)
+  const ambiencePct = Math.round(ambienceVolume * 100)
+  const musicPct = Math.round(musicVolume * 100)
+
+  return (
+    <div className="hud-card hud-settings" ref={ref} role="dialog" aria-label="Settings">
+      <div className="hud-settings-section">
+        <label className="hud-setting">
+          <span>
+            master volume <b>{muted ? 'muted' : `${masterPct}%`}</b>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={masterPct}
+            aria-label="Master volume"
+            onChange={(e) => {
+              const v = Number(e.target.value)
+              setVolume(v / 100)
+              if (muted && v > 0) setMuted(false)
+            }}
+            onPointerUp={release}
+            onKeyUp={release}
+          />
+        </label>
+        <label className="hud-setting">
+          <span>
+            ambience <b>{`${ambiencePct}%`}</b>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={ambiencePct}
+            aria-label="Ambience volume"
+            onChange={(e) => setAmbienceVolume(Number(e.target.value) / 100)}
+            onPointerUp={release}
+            onKeyUp={release}
+          />
+        </label>
+        <label className="hud-setting">
+          <span>
+            music box <b>{`${musicPct}%`}</b>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={musicPct}
+            aria-label="Music box volume"
+            onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
+            onPointerUp={release}
+            onKeyUp={release}
+          />
+        </label>
+      </div>
+
+      <div className="hud-settings-section">
+        <div className="hud-setting">
+          <span>
+            render scale <b>{resolution === 'auto' ? `auto (up to ${AUTO_MAX_DPR}x)` : `${resolution}x`}</b>
+          </span>
+          <div className="hud-seg" role="group" aria-label="Render scale">
+            {(['auto', ...RESOLUTION_STEPS] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                className="hud-seg-btn"
+                aria-pressed={resolution === r}
+                onClick={(e) => {
+                  setResolution(r)
+                  release(e)
+                }}
+              >
+                {r === 'auto' ? 'auto' : `${r}x`}
+              </button>
+            ))}
+          </div>
+          <small>Higher is sharper but heavier. Auto lowers it when the frame rate drops.</small>
+        </div>
+
+        <div className="hud-setting">
+          <span>
+            particle density <b>{particleDensity}</b>
+          </span>
+          <div className="hud-seg" role="group" aria-label="Particle density">
+            {PARTICLE_DENSITY_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className="hud-seg-btn"
+                aria-pressed={particleDensity === opt.value}
+                onClick={(e) => {
+                  setParticleDensity(opt.value)
+                  release(e)
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="hud-settings-section">
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
+            <span>camera inertia</span>
+            <small>Gentle coast after panning or orbiting.</small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={cameraInertia}
+            aria-label="Camera inertia"
+            onClick={(e) => {
+              setCameraInertia(!cameraInertia)
+              release(e)
+            }}
+          >
+            {cameraInertia ? 'On' : 'Off'}
+          </button>
+        </div>
+
+        <div className="hud-setting">
+          <span>
+            caption size <b>{captionSize}</b>
+          </span>
+          <div className="hud-seg" role="group" aria-label="Caption size">
+            {CAPTION_SIZE_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className="hud-seg-btn"
+                aria-pressed={captionSize === opt.value}
+                onClick={(e) => {
+                  setCaptionSize(opt.value)
+                  release(e)
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
+            <span>high-contrast captions</span>
+            <small>Deep ink backing for crisp readability.</small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={highContrastCaptions}
+            aria-label="High-contrast captions"
+            onClick={(e) => {
+              setHighContrastCaptions(!highContrastCaptions)
+              release(e)
+            }}
+          >
+            {highContrastCaptions ? 'On' : 'Off'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** DOM overlay: title card, adaptive controls legend, postcards, whispers, pamphlet, settings and overheard caption. */
 export function Hud() {
+  useEffect(() => {
+    syncPaletteCssVars()
+  }, [])
+
   const titleCollapsed = useTitleCollapsed()
   const photo = useWorld((s) => s.photo)
   const muted = useWorld((s) => s.muted)
   const setMuted = useWorld((s) => s.setMuted)
   const watching = useWorld((s) => s.watching)
   const hovered = useWorld((s) => s.hovered)
+  const eventWhisper = useWorld((s) => s.eventWhisper)
+
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [pamphletOpen, setPamphletOpen] = useState(false)
+  const [legendOpen, setLegendOpen] = useState(() => !readLegendDismissed())
+  const isTouch = useIsTouch()
+
   const region = useRegion()
+  const phase = usePhase()
   const watched = watching ? findNpc(watching) : undefined
   const hoveredNpc = hovered && hovered !== watching ? findNpc(hovered) : undefined
+  const hasBottomCard = Boolean(watched || hoveredNpc)
+
+  const dismissLegend = useCallback(() => {
+    setLegendOpen(false)
+    writeLegendDismissed(true)
+  }, [])
+
+  const toggleLegend = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    blurOnPointer(e)
+    setLegendOpen((prev) => {
+      const next = !prev
+      writeLegendDismissed(!next)
+      return next
+    })
+  }
 
   return (
     <div className={photo ? 'hud is-photo' : 'hud'}>
       <div className="hud-actions">
-        <button type="button" className="hud-card hud-action" onClick={() => setMuted(!muted)} aria-pressed={muted}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '4px' }}>
+        <button
+          type="button"
+          className="hud-card hud-action"
+          onClick={(e) => {
+            blurOnPointer(e)
+            setMuted(!muted)
+          }}
+          aria-pressed={muted}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M2 6v4h3l4 3V3L5 6H2z" fill="currentColor" />
             {muted ? (
               <path d="M12 6l3 4M15 6l-3 4" />
@@ -193,8 +1002,56 @@ export function Hud() {
           </svg>
           {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
         </button>
-        <button type="button" className="hud-card hud-action hud-settings-toggle" onClick={() => setSettingsOpen((o) => !o)} aria-pressed={settingsOpen} aria-expanded={settingsOpen}>
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true" style={{ verticalAlign: '-2px', marginRight: '5px' }}>
+
+        <button
+          type="button"
+          className="hud-card hud-action hud-pamphlet-toggle"
+          onClick={(e) => {
+            blurOnPointer(e)
+            setSettingsOpen(false)
+            setPamphletOpen((o) => !o)
+          }}
+          aria-pressed={pamphletOpen}
+          aria-expanded={pamphletOpen}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M2.5 3.5h4.5a1.5 1.5 0 0 1 1 1.4v8.2a1.5 1.5 0 0 0-1-.4H2.5V3.5Z" />
+            <path d="M13.5 3.5H9a1.5 1.5 0 0 0-1 1.4v8.2a1.5 1.5 0 0 1 1-.4h4.5V3.5Z" />
+          </svg>
+          pamphlet
+        </button>
+
+        <button
+          type="button"
+          className="hud-card hud-action hud-settings-toggle"
+          onClick={(e) => {
+            blurOnPointer(e)
+            setPamphletOpen(false)
+            setSettingsOpen((o) => !o)
+          }}
+          aria-pressed={settingsOpen}
+          aria-expanded={settingsOpen}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M2 4.5h12M2 8h12M2 11.5h12" />
             <circle cx="5" cy="4.5" r="1.5" fill="currentColor" />
             <circle cx="10.5" cy="8" r="1.5" fill="currentColor" />
@@ -202,16 +1059,49 @@ export function Hud() {
           </svg>
           settings
         </button>
+
+        <button
+          type="button"
+          className="hud-card hud-action hud-action-icon hud-legend-toggle"
+          onClick={toggleLegend}
+          aria-pressed={legendOpen}
+          aria-expanded={legendOpen}
+          aria-label="Toggle controls guide"
+          title="Controls guide"
+        >
+          ?
+        </button>
       </div>
+
+      {pamphletOpen && <PamphletDrawer onClose={() => setPamphletOpen(false)} />}
       {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
-      <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
-        <span className="hud-region-sub">Winter Market · {region.strip}</span>
-        <h1 key={region.id}>{region.name}</h1>
-        <p>
-          WASD / drag to pan · right-drag or Q/R to orbit · PgUp/PgDn to tilt · scroll to zoom (in to see inside, out
-          for the whole case) · Home resets · click a person to follow · P photo · H hides this
-        </p>
+
+      <div className="hud-top-left">
+        <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
+          <div className="hud-title-head">
+            <img
+              className="hud-logo"
+              src={`${import.meta.env.BASE_URL}logo.png`}
+              alt=""
+              aria-hidden="true"
+            />
+            <div className="hud-title-copy">
+              <div className="hud-title-meta">
+                <span className="hud-region-sub">Winter Market · {region.strip}</span>
+                <PhaseEmblem phase={phase} />
+              </div>
+              <h1 key={region.id}>{region.name}</h1>
+            </div>
+          </div>
+          <p className="hud-title-note">Miniature museum diorama under glass · H compacts</p>
+        </div>
+
+        {legendOpen && <ControlLegend isTouch={isTouch} onDismiss={dismissLegend} />}
       </div>
+
+      <PostcardStrip raised={hasBottomCard} />
+
+      {!photo && eventWhisper && <WhisperToast whisper={eventWhisper} raised={hasBottomCard} />}
 
       {hoveredNpc && !watched && (
         <div className="hud-card hud-prompt">
@@ -219,49 +1109,88 @@ export function Hud() {
         </div>
       )}
 
-      {watched && <Overheard key={watched.id} npc={watched} />}
+      {watched && <Overheard key={watched.id} npc={watched} phase={phase} />}
     </div>
   )
 }
 
 const SIM_POLL_MS = 150
 
-/** What the followed person is up to, and either the conversation they are in or their own small talk. */
-function Overheard({ npc }: { npc: NpcDef }) {
-  const [now, setNow] = useState<{ status: string; mood: string; line: { speaker: string; text: string; seq: number } | null }>({ status: '', mood: 'calm', line: null })
+/** What the followed person is up to, and either the conversation they are in or their own phase-aware small talk. */
+function Overheard({ npc, phase }: { npc: NpcDef; phase: EveningPhase }) {
+  const [now, setNow] = useState<{
+    status: string
+    mood: string
+    line: { speaker: string; text: string; seq: number } | null
+  }>({ status: '', mood: 'calm', line: null })
+
   useEffect(() => {
     const timer = window.setInterval(() => {
       const a = sim.agents.get(npc.id)
       if (!a) return
       const mood = moodOf(a)
-      setNow((p) => (p.status === a.status && p.mood === mood && p.line?.seq === a.convo?.seq ? p : { status: a.status, mood, line: a.convo }))
+      setNow((p) =>
+        p.status === a.status && p.mood === mood && p.line?.seq === a.convo?.seq
+          ? p
+          : { status: a.status, mood, line: a.convo },
+      )
     }, SIM_POLL_MS)
     return () => window.clearInterval(timer)
   }, [npc.id])
+
   // where their own small talk has got to, kept while a live conversation takes the caption over
   const [ownAt, setOwnAt] = useState(0)
+  const ownLines = useMemo(() => captionLines(npc, phase), [npc, phase])
   const note = `${MOOD_WORD[now.mood] ?? ''}${now.status}`
+
   return now.line ? (
     <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} once />
   ) : (
-    <Caption key="own" speaker={npc.name} lines={captionLines(npc)} note={note} start={ownAt} onIndex={setOwnAt} />
+    <Caption key="own" speaker={npc.name} lines={ownLines} note={note} start={ownAt} onIndex={setOwnAt} />
   )
 }
-const MOOD_WORD: Record<string, string> = { happy: 'cheerful, ', laugh: 'laughing, ', sad: 'a bit lonely, ', surprised: 'wide-eyed, ', sleepy: 'sleepy, ' }
 
-/** Everything a person says, in order: their first lines, then each further conversation. */
-function captionLines(def: { lines: readonly string[]; repeat?: readonly (readonly string[])[] }): readonly string[] {
-  return def.repeat ? [...def.lines, ...def.repeat.flat()] : def.lines
+const MOOD_WORD: Record<string, string> = {
+  happy: 'cheerful, ',
+  laugh: 'laughing, ',
+  sad: 'a bit lonely, ',
+  surprised: 'wide-eyed, ',
+  sleepy: 'sleepy, ',
+}
+
+/** Phase-aware overheard lines for an NPC, followed by any repeat conversations. */
+function captionLines(npc: NpcDef, phase: EveningPhase): readonly string[] {
+  const phased = linesForPhase(npc, phase)
+  return npc.repeat ? [...phased, ...npc.repeat.flat()] : phased
 }
 
 /** Overheard speech of the followed person: types out each line, holds it, then moves on (looping). Click skips ahead. */
-function Caption({ speaker, lines, note, once = false, start = 0, onIndex }: { speaker: string; lines: readonly string[]; note?: string; once?: boolean; start?: number; onIndex?: (i: number) => void }) {
+function Caption({
+  speaker,
+  lines,
+  note,
+  once = false,
+  start = 0,
+  onIndex,
+}: {
+  speaker: string
+  lines: readonly string[]
+  note?: string
+  once?: boolean
+  start?: number
+  onIndex?: (i: number) => void
+}) {
+  const captionSize = useSettings((s) => s.captionSize)
+  const highContrastCaptions = useSettings((s) => s.highContrastCaptions)
+
   const [index, setIndex] = useState(start)
   useEffect(() => {
     onIndex?.(index)
   }, [onIndex, index])
-  const [shown, setShown] = useState(0)
+
   const text = lines[index % lines.length] ?? ''
+  const [shownState, setShownState] = useState(() => ({ text, count: 0 }))
+  const shown = shownState.text === text ? shownState.count : 0
   const done = shown >= text.length
 
   useEffect(() => {
@@ -270,26 +1199,36 @@ function Caption({ speaker, lines, note, once = false, start = 0, onIndex }: { s
       if (once) return
       const id = window.setTimeout(() => {
         setIndex((i) => i + 1)
-        setShown(0)
+        setShownState({ text, count: 0 })
       }, HOLD_MS + text.length * HOLD_PER_CHAR_MS)
       return () => window.clearTimeout(id)
     }
     // a soft blip per letter (not for spaces), pitched per speaker
     if (shown > 0 && text[shown - 1] !== ' ') blip(voicePitch(speaker))
-    const id = window.setTimeout(() => setShown((n) => n + 1), TYPE_MS)
+    const id = window.setTimeout(() => setShownState({ text, count: shown + 1 }), TYPE_MS)
     return () => window.clearTimeout(id)
   }, [shown, done, once, speaker, text])
 
-  const onClick = () => {
+  const onClick = (e: ReactMouseEvent<HTMLButtonElement>) => {
+    blurOnPointer(e)
     if (done) {
       if (once) return
       setIndex((i) => i + 1)
-      setShown(0)
-    } else setShown(text.length)
+      setShownState({ text, count: 0 })
+    } else setShownState({ text, count: text.length })
   }
 
+  const classes = [
+    'hud-card',
+    'hud-caption',
+    captionSize === 'large' ? 'is-large' : '',
+    highContrastCaptions ? 'is-high-contrast' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+
   return (
-    <button type="button" className="hud-card hud-caption" onClick={onClick} aria-live="polite">
+    <button type="button" className={classes} onClick={onClick} aria-live="polite">
       <span className="hud-name">{speaker}</span>
       <span className="hud-text">
         {text.slice(0, shown)}

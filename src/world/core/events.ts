@@ -2,6 +2,7 @@ import { chime, softTone } from '../../audio/ambience'
 import { spawn } from '../interact/bursts'
 import { LAYOUT } from './layout'
 import { marketTime, PHASE_COUNT, PHASE_SECONDS } from './phase'
+import { useWorld } from './store'
 
 /**
  * The evening's timed beats, keyed to the market clock (core/phase.ts: 3 phases of 90 s, looping).
@@ -26,6 +27,53 @@ export const BEATS: readonly Beat[] = [
   { id: 'lantern-release', phase: 2, at: 10, label: 'a cluster of sky lanterns is let go from the hall plaza' },
   { id: 'fireworks', phase: 2, at: 22, label: 'soft fireworks bloom over the river' },
 ]
+
+/** Duration (ms) a quiet beat whisper stays visible before expiring. */
+const WHISPER_DURATION_MS = 7000
+
+const BELLS_CENTER = LAYOUT.bells.reduce(
+  (acc, b) => ({ x: acc.x + b.x / LAYOUT.bells.length, z: acc.z + b.z / LAYOUT.bells.length }),
+  { x: 0, z: 0 },
+)
+
+const PHASE_CHIME_LINES = [
+  'A chime turns the hour — warm light ripples down the walkway lamps.',
+  'Evening settles deeper — a gentle pulse of gold wakes the lamps.',
+  'Late night arrives — warm lantern light sweeps along the path.',
+] as const
+
+function beatWhisperData(id: BeatId, phase: number): { text: string; x: number; z: number; zoom: number } {
+  switch (id) {
+    case 'phase-chime':
+      return {
+        text: PHASE_CHIME_LINES[phase % PHASE_CHIME_LINES.length] ?? PHASE_CHIME_LINES[0],
+        x: LAYOUT.bigTree.x,
+        z: (LAYOUT.hallway.minZ + LAYOUT.hallway.maxZ) / 2,
+        zoom: 32,
+      }
+    case 'hall-bell':
+      return {
+        text: 'The market hall bells ring softly for the late hour.',
+        x: BELLS_CENTER.x,
+        z: BELLS_CENTER.z,
+        zoom: 64,
+      }
+    case 'lantern-release':
+      return {
+        text: 'Paper sky lanterns lift from the hall plaza into the night.',
+        x: LAYOUT.marketHall.x,
+        z: LAYOUT.marketHall.z - LAYOUT.marketHall.depth / 2 - 4,
+        zoom: 32,
+      }
+    case 'fireworks':
+      return {
+        text: 'Soft fireworks bloom and drift above the river.',
+        x: (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2,
+        z: LAYOUT.river.z,
+        zoom: 24,
+      }
+  }
+}
 
 /** Counters and timestamps the drawing side watches. `*At` are render-clock seconds (three's elapsedTime). */
 export const eventSignals = {
@@ -79,6 +127,15 @@ export function fireBeat(id: BeatId, t: number, phase = 0): void {
       eventSignals.fireworksAt = t
       break
   }
+  const w = beatWhisperData(id, phase)
+  useWorld.getState().setEventWhisper({
+    id,
+    text: w.text,
+    x: w.x,
+    z: w.z,
+    zoom: w.zoom,
+    expiresAt: Date.now() + WHISPER_DURATION_MS,
+  })
 }
 
 const CYCLE = PHASE_SECONDS * PHASE_COUNT
@@ -93,6 +150,9 @@ function crossed(from: number, to: number, period: number, offset: number): bool
 
 /** Fire the beats crossed since the last call. A jump of more than 3 s (hidden tab, dev skip) fires nothing. */
 export function tickEvents(t: number): void {
+  const whisper = useWorld.getState().eventWhisper
+  if (whisper && Date.now() >= whisper.expiresAt) useWorld.getState().setEventWhisper(null)
+
   const now = marketTime(t)
   const prev = last
   last = now
