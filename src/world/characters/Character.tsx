@@ -1,33 +1,17 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { CanvasTexture, CapsuleGeometry, CircleGeometry, ConeGeometry, CylinderGeometry, MeshBasicMaterial, SphereGeometry, TorusGeometry } from 'three'
+import { CanvasTexture, CircleGeometry, MeshBasicMaterial } from 'three'
 import type { Group, Mesh } from 'three'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import { gust } from '../core/wind'
 import { motion } from '../core/motion'
+import type { Build, Emote, HeldItem, Mood, Wear } from '../sim/types'
+import { Cane, Face, GEO, HeadWear, UpperWear } from './CharacterParts'
+import type { HatStyle } from './CharacterParts'
+import { GRIP, HeldItemModel, TWO_HANDED } from './HeldItem'
 
-// Shared geometries: created once, reused by every character (never disposed per instance).
-const GEO = {
-  torso: new CapsuleGeometry(0.28, 0.16, 6, 12),
-  scarf: new TorusGeometry(0.25, 0.075, 10, 22),
-  tailA: new CapsuleGeometry(0.07, 0.26, 4, 8),
-  tailB: new CapsuleGeometry(0.06, 0.18, 4, 8),
-  leg: new CapsuleGeometry(0.11, 0.06, 4, 10),
-  boot: new SphereGeometry(0.12, 12, 8),
-  arm: new CapsuleGeometry(0.085, 0.1, 4, 8),
-  mitten: new SphereGeometry(0.1, 10, 8),
-  head: new SphereGeometry(0.28, 20, 14),
-  hair: new SphereGeometry(0.292, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.55),
-  eye: new SphereGeometry(0.038, 8, 6),
-  cheek: new SphereGeometry(0.055, 8, 6),
-  beanieBand: new CylinderGeometry(0.3, 0.31, 0.14, 16),
-  beanieRim: new TorusGeometry(0.305, 0.022, 6, 20),
-  beanieDome: new SphereGeometry(0.31, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2),
-  santaBrim: new CylinderGeometry(0.31, 0.31, 0.12, 16),
-  santaCone: new ConeGeometry(0.29, 0.5, 14),
-  santaPom: new SphereGeometry(0.09, 10, 8),
-}
+export type { HatStyle } from './CharacterParts'
 
 // Soft contact shadow under every figure: one flat disc geometry + one material shared by all characters.
 // y 0.105 clears every ground decal it can sit on (light pools 0.09, plaza stones 0.08, interior floors 0.06) by >= 10 mm.
@@ -55,8 +39,6 @@ function contactBlob() {
 }
 const noRaycast = () => {}
 
-export type HatStyle = 'beanie' | 'bobble' | 'none' | 'santa'
-
 export type Outfit = {
   coat: string
   hat: string
@@ -64,9 +46,13 @@ export type Outfit = {
   skin: string
   hair: string
   hatStyle: HatStyle
+  /** Silhouette (default adult). */
+  build?: Build
+  /** Extra modelled pieces (apron, glasses, cane...). */
+  wear?: readonly Wear[]
 }
 
-export type CharacterEmote = 'wave' | 'dance' | 'sit' | 'sip' | 'pray' | 'warm' | 'pet' | 'ring'
+export type CharacterEmote = Emote
 
 export type CharacterProps = Outfit & {
   walking: boolean
@@ -76,115 +62,508 @@ export type CharacterProps = Outfit & {
   paused?: boolean
   /** Head turn relative to the body, radians; written by the parent each frame (read in useFrame, no re-render). */
   lookRef?: { current: number }
+  /** What the right hand (or both, for the crate and guitar) carries. */
+  held?: HeldItem | null
+  /** Facial expression. */
+  mood?: Mood
 }
 
+// ---------------------------------------------------------------------------------------------------------------------
+// Rig. Units are model units at build scale 1. The body pivots at the hips (y 0.4): `upper` holds torso, head and arms.
+// Angles: rotation.x of a hanging limb is NEGATIVE swinging forward, POSITIVE back. Arms use order YXZ: roll out (z),
+// then pitch (x), then yaw (y, brings a forward-pointing arm in across the chest). Knees bend with POSITIVE x.
+// ---------------------------------------------------------------------------------------------------------------------
+const HIP_Y = 0.33
+const THIGH = 0.13
+const SHIN = 0.128
+const FOOT = 0.072 // boot half height below the shin end
+
+type BuildSpec = { sx: number; sy: number; sz: number; head: number; stoop: number; stride: number; freq: number; bounce: number; arm: number }
+const BUILD: Record<Build, BuildSpec> = {
+  adult: { sx: 1, sy: 1, sz: 1, head: 1, stoop: 0, stride: 1, freq: 1, bounce: 0, arm: 1 },
+  kid: { sx: 0.52, sy: 0.52, sz: 0.52, head: 1.38, stoop: 0, stride: 1.15, freq: 1.4, bounce: 1, arm: 1.3 },
+  elder: { sx: 0.94, sy: 0.92, sz: 0.94, head: 1, stoop: 0.3, stride: 0.7, freq: 0.72, bounce: 0, arm: 0.55 },
+  stout: { sx: 1.26, sy: 0.95, sz: 1.2, head: 1.14, stoop: 0, stride: 0.82, freq: 0.9, bounce: 0.2, arm: 0.8 },
+  tall: { sx: 0.92, sy: 1.14, sz: 0.92, head: 0.95, stoop: 0, stride: 1.08, freq: 0.92, bounce: 0, arm: 1 },
+}
+
+/** Everything the active poses add up to this frame (one shared record, zeroed per frame: no allocations). */
+const O: Record<string, number> = {}
+const FIELDS = [
+  'lsx', 'lsz', 'lsy', 'lex', 'rsx', 'rsz', 'rsy', 'rex', 'lean', 'twist', 'roll', 'hx', 'hy', 'hz', 'mouth', 'squint',
+  'y', 'z', 'lh', 'lk', 'rh', 'rk', 'ownL', 'ownR', 'ownLeg',
+]
+const resetO = () => {
+  for (const f of FIELDS) O[f] = 0
+}
+resetO()
+
+const sm = (a: number, b: number, x: number) => {
+  const u = Math.min(1, Math.max(0, (x - a) / (b - a)))
+  return u * u * (3 - 2 * u)
+}
+const lerp = (a: number, b: number, u: number) => a + (b - a) * u
+
+// pitch: shoulder pitch (negative = forward/up); out: roll away from the body (negative = in); elbow: negative = bends forward;
+// yawIn: swings a forward-pointing arm in across the chest.
+function armL(w: number, pitch: number, out: number, elbow: number, yawIn = 0) {
+  O.lsx += w * pitch
+  O.lsz -= w * out
+  O.lex += w * elbow
+  O.lsy += w * yawIn
+  O.ownL += w
+}
+function armR(w: number, pitch: number, out: number, elbow: number, yawIn = 0) {
+  O.rsx += w * pitch
+  O.rsz += w * out
+  O.rex += w * elbow
+  O.rsy -= w * yawIn
+  O.ownR += w
+}
+function both(w: number, pitch: number, out: number, elbow: number, yawIn = 0) {
+  armL(w, pitch, out, elbow, yawIn)
+  armR(w, pitch, out, elbow, yawIn)
+}
+const talkMouth = (t: number) => Math.max(0, Math.sin(t * 12) * Math.sin(t * 7.3 + 1) * 0.9 + 0.15)
+
+type PoseFn = (t: number, w: number, c: number) => void
+type Slot = Emote | 'rub' | 'crate' | 'guitar' | 'carry'
+
+const POSES: Record<Slot, PoseFn> = {
+  wave: (t, w, c) => {
+    armR(w, 0, 2.5 + Math.sin(t * 10) * 0.3 * c, -0.35)
+  },
+  dance: (t, w, c) => {
+    const dz = Math.sin(t * 6)
+    const dx = Math.sin(t * 3)
+    armL(w, dz * 0.5 * c, 1.3 + dx * 0.5 * c, -0.45)
+    armR(w, -dz * 0.5 * c, 1.3 - dx * 0.5 * c, -0.45)
+    O.y += w * Math.abs(dz) * 0.08 * c
+    O.twist += w * dx * 0.25 * c
+    O.roll += w * dx * 0.12 * c
+    O.ownLeg += w
+    O.lh += w * dz * 0.35 * c
+    O.rh -= w * dz * 0.35 * c
+    O.lk += w * (0.25 + Math.max(0, -dz) * 0.6 * c)
+    O.rk += w * (0.25 + Math.max(0, dz) * 0.6 * c)
+    O.mouth += w * 0.3
+  },
+  sit: (_t, w) => {
+    O.y -= w * 0.28
+    O.ownLeg += w
+    O.lh -= w * 1.4
+    O.rh -= w * 1.4
+    O.lk += w * 0.15
+    O.rk += w * 0.15
+    both(w, -0.55, -0.1, -1.0, 0.35)
+  },
+  sip: (t, w) => {
+    const sp = 0.5 + 0.5 * Math.sin(t * 1.6)
+    armR(w, -0.9 - 0.45 * sp, -0.1, -1.0 - 0.7 * sp, 0.7)
+    armL(w, -0.7, -0.1, -1.2, 0.8)
+    O.hx -= w * 0.14 * sp
+    O.lean -= w * 0.04 * sp
+  },
+  pray: (_t, w) => {
+    both(w, -0.9, -0.1, -1.2, 0.8)
+    O.hx += w * 0.3
+    O.lean += w * 0.12
+  },
+  warm: (t, w, c) => {
+    both(w, -1.2, -0.05, -0.45, 0.35)
+    O.rsx += w * Math.sin(t * 9) * 0.03 * c
+    O.hx += w * 0.05
+  },
+  rub: (t, w, c) => {
+    both(w, -1.0, -0.1, -1.3, 0.9)
+    O.lsx += w * Math.sin(t * 16) * 0.12 * c
+    O.rsx -= w * Math.sin(t * 16) * 0.12 * c
+    O.lean += w * 0.05
+  },
+  pet: (t, w, c) => {
+    armR(w, -0.9 + Math.sin(t * 5) * 0.2 * c, 0.1, -0.25)
+    armL(w, -0.3, -0.05, -0.6, 0.1)
+    O.lean += w * 0.22
+    O.hx += w * 0.12
+    O.hz += w * Math.sin(t * 3) * 0.04 * c
+  },
+  ring: (t, w, c) => {
+    armR(w, Math.sin(t * 4.5) * 0.5 * c - 0.3, 2.4, -0.2)
+  },
+  talk: (t, w, c) => {
+    armR(w, -0.7 + Math.sin(t * 2.7) * 0.35 * c, -0.1, -1.0 + Math.sin(t * 3.6 + 1) * 0.4 * c, 0.3)
+    armL(w, -0.4 + Math.sin(t * 1.9 + 2) * 0.25 * c, -0.1, -0.9, 0.2)
+    O.hx += w * Math.sin(t * 3.3) * 0.06 * c
+    O.hz += w * Math.sin(t * 1.5) * 0.05 * c
+    O.mouth += w * talkMouth(t)
+  },
+  listen: (t, w, c) => {
+    both(w, -0.5, -0.05, -1.25, 0.45)
+    O.hz += w * 0.22
+    O.hx += w * (0.03 + Math.sin(t * 1.2) * 0.09 * c)
+  },
+  laugh: (t, w, c) => {
+    both(w, -0.7, -0.05, -1.4, 0.4)
+    O.lean -= w * 0.16
+    O.hx -= w * 0.3
+    O.roll += w * Math.sin(t * 23) * 0.035 * c
+    O.y += w * Math.abs(Math.sin(t * 11)) * 0.03 * c
+    O.lsx += w * Math.sin(t * 23) * 0.05 * c
+    O.rsx -= w * Math.sin(t * 23) * 0.05 * c
+    O.mouth += w
+    O.squint += w * 0.7
+  },
+  clap: (t, w, c) => {
+    const ph = 0.5 + 0.5 * Math.sin(t * 14)
+    both(w, -1.0, -0.05, -1.2, 0.25 + 0.45 * lerp(1, ph, c))
+    O.y += w * Math.abs(Math.sin(t * 7)) * 0.02 * c
+    O.mouth += w * 0.3
+  },
+  cheer: (t, w, c) => {
+    const b = Math.abs(Math.sin(t * 7))
+    armL(w, Math.sin(t * 12) * 0.15 * c, 2.7, -0.15)
+    armR(w, -Math.sin(t * 12) * 0.15 * c, 2.7, -0.15)
+    O.y += w * b * 0.16 * c
+    O.ownLeg += w
+    O.lk += w * (0.35 + (1 - b) * 0.3)
+    O.rk += w * (0.35 + (1 - b) * 0.3)
+    O.lh -= w * 0.2
+    O.rh -= w * 0.2
+    O.hx -= w * 0.2
+    O.mouth += w * 0.9
+  },
+  throw: (t, w, c) => {
+    const u = (t % 0.8) / 0.8
+    let pitch: number
+    let elbow: number
+    let twist: number
+    let lean: number
+    if (u < 0.4) {
+      const p = sm(0, 1, u / 0.4)
+      pitch = lerp(-0.1, 1.15, p)
+      elbow = lerp(-0.2, -0.7, p)
+      twist = 0.5 * p
+      lean = -0.12 * p
+    } else if (u < 0.55) {
+      const q = sm(0, 1, (u - 0.4) / 0.15)
+      pitch = lerp(1.15, -2.7, q)
+      elbow = lerp(-0.7, -0.05, q)
+      twist = lerp(0.5, -0.3, q)
+      lean = lerp(-0.12, 0.35, q)
+    } else {
+      const q = sm(0, 1, (u - 0.55) / 0.45)
+      pitch = lerp(-2.7, -0.2, q)
+      elbow = lerp(-0.05, -0.2, q)
+      twist = lerp(-0.3, 0, q)
+      lean = lerp(0.35, 0, q)
+    }
+    armR(w, pitch, 0.25, elbow)
+    armL(w, -1.0, 0.15, -0.4)
+    O.twist += w * twist * lerp(1, 0.5, 1 - c)
+    O.lean += w * lean
+    O.z += w * 0.1 * sm(0.4, 0.6, u) * (1 - sm(0.7, 1, u))
+  },
+  give: (t, w, c) => {
+    armR(w, -1.45 + Math.sin(t * 2) * 0.04 * c, 0.05, -0.12)
+    armL(w, -0.4, -0.05, -1.1, 0.2)
+    O.lean += w * 0.2
+    O.z += w * 0.12
+    O.hx += w * 0.05
+  },
+  take: (_t, w) => {
+    both(w, -1.35, 0, -0.35, 0.15)
+    O.lean += w * 0.18
+    O.z += w * 0.1
+    O.hx += w * 0.1
+  },
+  eat: (t, w, c) => {
+    const u = 0.5 + 0.5 * Math.sin(t * 3)
+    armR(w, -0.6 - 0.65 * u, -0.05, -0.5 - 1.2 * u, 0.5)
+    armL(w, -0.7, -0.05, -1.2, 0.5)
+    O.mouth += w * (0.1 + 0.9 * sm(0.75, 1, u) + (1 - u) * Math.abs(Math.sin(t * 14)) * 0.25 * c)
+    O.hx += w * 0.06 * u
+  },
+  sing: (t, w, c) => {
+    armL(w, -0.85, -0.2, -1.8, 0.6)
+    armR(w, -0.5, 0.9 + Math.sin(t * 1.8) * 0.15 * c, -0.3)
+    O.lean -= w * 0.1
+    O.hx -= w * 0.12
+    O.hz += w * Math.sin(t * 1.8) * 0.18 * c
+    O.roll += w * Math.sin(t * 1.8) * 0.04 * c
+    O.mouth += w * (0.35 + 0.55 * Math.abs(Math.sin(t * 5.5)) * (0.6 + 0.4 * Math.sin(t * 2.3)))
+  },
+  strum: (t, w, c) => {
+    armR(w, -0.9, 0.15, -1.1 + Math.sin(t * 9) * 0.28 * c, 0.5)
+    armL(w, -1.15, -0.15, -0.9, 0.15)
+    O.hx += w * 0.12
+    O.hz += w * Math.sin(t * 1.6) * 0.06 * c
+    O.lean += w * 0.05
+  },
+  bow: (_t, w) => {
+    both(w, -0.2, 0.1, -0.3)
+    O.lean += w * 1.15
+    O.hx -= w * 0.45
+    O.z -= w * 0.1
+  },
+  hug: (t, w, c) => {
+    both(w, -1.1, -0.05, -0.9, 0.95 + Math.sin(t * 2) * 0.04 * c)
+    O.lean += w * 0.22
+    O.z += w * 0.18
+    O.hz += w * 0.18
+  },
+  lookup: (t, w, c) => {
+    armR(w, -1.2, -0.05, -1.95, 0.45)
+    O.hx -= w * 0.6
+    O.lean -= w * 0.14
+    O.hz += w * Math.sin(t * 0.9) * 0.05 * c
+    O.mouth += w * 0.25
+  },
+  cook: (t, w, c) => {
+    const ph = t * 5
+    armR(w, -0.95 + Math.sin(ph) * 0.12 * c, -0.05 + Math.cos(ph) * 0.12 * c, -1.0, 0.25)
+    armL(w, -0.85, -0.1, -1.1, 0.5)
+    O.lean += w * 0.12
+    O.hx += w * 0.2
+  },
+  sweep: (t, w, c) => {
+    const sw = Math.sin(t * 3)
+    both(w, -0.75, -0.05, -0.35, 0.35)
+    O.twist += w * sw * 0.28 * c
+    O.lean += w * 0.22
+    O.z += w * sw * 0.05 * c
+    O.hx += w * 0.1
+  },
+  push: (_t, w) => {
+    both(w, -1.15, -0.12, -0.1, 0.25)
+    O.lean += w * 0.38
+    O.hx -= w * 0.15
+  },
+  crouch: (_t, w) => {
+    O.ownLeg += w
+    O.lh -= w * 1.5
+    O.rh -= w * 1.5
+    O.lk += w * 2.6
+    O.rk += w * 2.6
+    armR(w, -0.75, 0.1, -0.2)
+    armL(w, -0.3, -0.1, -0.5)
+    O.lean += w * 0.5
+    O.hx += w * 0.15
+  },
+  point: (t, w, c) => {
+    armR(w, -1.62 + Math.sin(t * 3) * 0.03 * c, -0.05, 0, 0.15)
+    armL(w, 0.3, 0.55, -1.3)
+    O.lean += w * 0.06
+  },
+  // held-item poses (weights are scaled by the free arm by the caller; they set arms only)
+  crate: (_t, w) => {
+    both(w, -0.7, 0, -0.8, 0.3)
+    O.lean -= w * 0.08
+  },
+  guitar: (_t, w) => {
+    armR(w, -0.9, 0.15, -1.0, 0.5)
+    armL(w, -1.15, -0.15, -0.9, 0.15)
+  },
+  carry: (_t, w) => {
+    armR(w, -0.45, 0.05, -1.15, 0.15)
+  },
+}
+const SLOTS = Object.keys(POSES) as Slot[]
+const N = SLOTS.length
+const IDX = Object.fromEntries(SLOTS.map((s, i) => [s, i])) as Record<Slot, number>
+const POSE_FN: PoseFn[] = SLOTS.map((s) => POSES[s])
+const EXTRA = new Set<Slot>(['rub', 'crate', 'guitar', 'carry'])
+const IS_EMOTE: boolean[] = SLOTS.map((s) => !EXTRA.has(s))
+const I_RUB = IDX.rub
+const I_CRATE = IDX.crate
+const I_GUITAR = IDX.guitar
+const I_CARRY = IDX.carry
+const I_SIP = IDX.sip
+
+// Face: eased mood weights -> mouth shape, brows and eyes.
+const MOODS: Mood[] = ['calm', 'happy', 'laugh', 'sad', 'surprised', 'sleepy']
+//                        open  curve width  browY   browRz  eye
+const FACE: Record<Mood, [number, number, number, number, number, number]> = {
+  calm: [0, 0.35, 0.8, 0, 0, 1],
+  happy: [0, 1, 1, 0.012, -0.12, 0.85],
+  laugh: [0.85, 1, 1.2, 0.02, -0.15, 0.25],
+  sad: [0, -0.8, 0.7, 0, 0.45, 0.9],
+  surprised: [0.55, 0, 0.55, 0.045, 0, 1.3],
+  sleepy: [0.14, 0, 0.5, -0.015, 0.1, 0.2],
+}
+
+// Where the item sits for the two-handed ones, and per-item hand tilt.
+const CRATE_POS: [number, number, number] = [0, 0.17, 0.46]
+const GUITAR_POS: [number, number, number] = [0.14, 0.04, 0.34]
+const ITEM_TILT: Partial<Record<HeldItem, number>> = { broom: 0.0, skewer: -0.25, songbook: 0.0 }
+
 /**
- * Chunky chibi figure, ~1.4 units tall, standing on y = 0 and facing +Z.
- * Walk cycle and idle breathing run in useFrame, so parents never re-render
- * for animation.
+ * Chunky chibi figure, ~1.4 units tall (kids ~0.75), standing on y = 0 and facing +Z.
+ * All animation runs in useFrame from one eased weight per emote, so parents never re-render for animation.
  */
-export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, scale = 1, emote = null, paused = false, lookRef }: CharacterProps) {
+export function Character({
+  coat, hat, scarf, skin, hair, hatStyle, build = 'adult', wear = NO_WEAR, walking, scale = 1, emote = null, paused = false,
+  lookRef, held = null, mood = 'calm'
+}: CharacterProps) {
+  const bd = BUILD[build]
+  const item: HeldItem | null = held ?? (emote === 'strum' ? 'guitar' : null)
   const bob = useRef<Group>(null)
+  const upper = useRef<Group>(null)
   const torso = useRef<Mesh>(null)
   const head = useRef<Group>(null)
   const legL = useRef<Group>(null)
   const legR = useRef<Group>(null)
-  const armL = useRef<Group>(null)
-  const armR = useRef<Group>(null)
+  const kneeL = useRef<Group>(null)
+  const kneeR = useRef<Group>(null)
+  const armL_ = useRef<Group>(null)
+  const armR_ = useRef<Group>(null)
+  const elbowL = useRef<Group>(null)
+  const elbowR = useRef<Group>(null)
+  const itemR = useRef<Group>(null)
+  const caneL = useRef<Group>(null)
   const pom = useRef<Mesh>(null)
   const tailA = useRef<Mesh>(null)
   const tailB = useRef<Mesh>(null)
   const eyeL = useRef<Mesh>(null)
   const eyeR = useRef<Mesh>(null)
+  const browL = useRef<Mesh>(null)
+  const browR = useRef<Mesh>(null)
+  const mouth = useRef<Mesh>(null)
   const blob = useRef<Mesh>(null)
   const amp = useRef(0)
   const phase = useRef(0)
-  const wv = useRef(0)
-  const dn = useRef(0)
-  const st = useRef(0)
   const clock = useRef(0)
-  // weights for the work-pose emotes, eased like the others
-  const ex = useRef({ sip: 0, pray: 0, warm: 0, pet: 0, ring: 0, rub: 0, shiver: 0 })
+  const weights = useRef<Float32Array>(new Float32Array(N))
+  const moodW = useRef<Float32Array>(new Float32Array(6))
+  const mouthKind = useRef(0)
   const blinkAt = useRef(2.5)
   const blinkT = useRef(-1)
   const hopT = useRef(0)
   const prevEmote = useRef<CharacterProps['emote']>(null)
   const idleFor = useRef(0)
   const seed = useRef(0)
+  const lookS = useRef(0)
+  const shiver = useRef(0)
+  const hasCane = wear.includes('cane')
 
   useFrame((_, delta) => {
     if (paused) return
     if (seed.current === 0) {
       seed.current = 1 + Math.random() * 100
       blinkAt.current = 1 + Math.random() * 3
+      clock.current = Math.random() * 20
     }
     const dt = Math.min(delta, 0.05)
     clock.current += dt
-    const k = 1 - Math.exp(-8 * dt)
-    const calm = motion.reduced ? 0.3 : 1
-    wv.current += ((emote === 'wave' ? 1 : 0) - wv.current) * k
-    dn.current += ((emote === 'dance' ? 1 : 0) - dn.current) * k
-    st.current += ((emote === 'sit' ? 1 : 0) - st.current) * k
-    const x = ex.current
-    x.sip += ((emote === 'sip' ? 1 : 0) - x.sip) * k
-    x.pray += ((emote === 'pray' ? 1 : 0) - x.pray) * k
-    x.warm += ((emote === 'warm' ? 1 : 0) - x.warm) * k
-    x.pet += ((emote === 'pet' ? 1 : 0) - x.pet) * k
-    x.ring += ((emote === 'ring' ? 1 : 0) - x.ring) * k
-    if (emote !== prevEmote.current) {
-      if (emote === 'wave' && !motion.reduced) hopT.current = 0.45
-      prevEmote.current = emote
-    }
-    const ew = wv.current
-    const ed = dn.current
-    const es = st.current
-    // Ease the walk amplitude in and out so starting/stopping never snaps.
-    amp.current += ((walking ? 1 : 0) - amp.current) * (1 - Math.exp(-10 * dt))
-    const a = amp.current
-    phase.current += dt * 9 * a
-    const s = Math.sin(phase.current)
     const t = clock.current
-    const idle = 1 - a
-    const pose = Math.min(1, ew + ed + es + x.sip + x.pray + x.warm + x.pet + x.ring)
-    const free = idle * (1 - pose)
-    const g = gust(t)
+    const k = 1 - Math.exp(-8 * dt)
+    const c = motion.reduced ? 0.3 : 1
+    const W = weights.current
 
-    // idle in the cold: shiver in gusts, now and then rub hands together
+    // --- weights: one eased value per emote / held pose --------------------------------------------------------------
     idleFor.current = walking || emote ? 0 : idleFor.current + dt
     const rubWant = idleFor.current > 5 && (idleFor.current - 5) % 16 < 3 ? 1 : 0
-    x.rub += (rubWant - x.rub) * k
-    x.shiver += ((g > 0.35 && free > 0.5 ? 1 : 0) - x.shiver) * k
-    const rub = x.rub * free
-    const shv = x.shiver * free * calm
+    const ei = emote ? IDX[emote] : -1
+    const carry = item && !TWO_HANDED.includes(item) ? 1 : 0
+    let pose = 0
+    for (let i = 0; i < N; i++) {
+      let tg = i === ei ? 1 : 0
+      if (i === I_RUB) tg = rubWant
+      else if (i === I_CRATE) tg = item === 'crate' ? 1 : 0
+      else if (i === I_GUITAR) tg = item === 'guitar' ? 1 : 0
+      else if (i === I_CARRY) tg = carry
+      W[i] += (tg - W[i]) * k
+      if (IS_EMOTE[i]) pose += W[i]
+    }
+    pose = Math.min(1, pose)
+    if (emote !== prevEmote.current) {
+      if ((emote === 'wave' || emote === 'cheer') && !motion.reduced) hopT.current = 0.45
+      prevEmote.current = emote
+    }
 
-    const dz = Math.sin(t * 6)
-    const dx = Math.sin(t * 3)
-    const hp = x.pray + x.warm + rub
-    const sipPhase = Math.sin(t * 1.6) * 0.5 + 0.5
-    if (legL.current) {
-      legL.current.rotation.x = s * 0.6 * a * (1 - es) - 1.4 * es
-      legL.current.rotation.z = -0.1 * es
+    // --- pose blend ---------------------------------------------------------------------------------------------------
+    resetO()
+    for (let i = 0; i < N; i++) if (IS_EMOTE[i] && W[i] > 0.004) POSE_FN[i](t, W[i], c)
+    const rubW = W[I_RUB] * (1 - pose)
+    if (rubW > 0.004) POSES.rub(t, rubW, c)
+    const fl0 = 1 - Math.min(1, O.ownL)
+    const fr0 = 1 - Math.min(1, O.ownR)
+    // held items take whichever arm the emote leaves free
+    if (W[I_CRATE] > 0.004) {
+      const hl = W[I_CRATE] * fl0
+      const hr = W[I_CRATE] * fr0
+      armL(hl, -0.7, 0, -0.8, 0.3)
+      armR(hr, -0.7, 0, -0.8, 0.3)
+      O.lean -= 0.08 * Math.min(hl, hr)
     }
-    if (legR.current) {
-      legR.current.rotation.x = -s * 0.6 * a * (1 - es) - 1.4 * es
-      legR.current.rotation.z = 0.1 * es
+    if (W[I_GUITAR] > 0.004) {
+      armR(W[I_GUITAR] * fr0, -0.9, 0.15, -1.0, 0.5)
+      armL(W[I_GUITAR] * fl0, -1.15, -0.15, -0.9, 0.15)
     }
-    const rubJig = Math.sin(t * 16) * 0.12 * rub
-    if (armL.current) {
-      armL.current.rotation.x =
-        -s * 0.7 * a + Math.sin(t * 1.4) * 0.05 * idle * (1 - hp) + dz * 0.5 * ed - 1.5 * x.pray - 1.35 * x.warm - 1.3 * rub + rubJig + Math.sin(t * 9) * 0.04 * x.warm
-      armL.current.rotation.z = -(1.3 + dx * 0.5) * ed - 0.2 * es + 0.35 * x.pray + 0.18 * x.warm + 0.3 * rub
+    if (W[I_CARRY] > 0.004) {
+      const cw = W[I_CARRY] * (1 - Math.min(1, O.ownR))
+      armR(cw, -0.45, 0.05, -1.15, 0.15)
+      O.ownR -= cw * 0.2 // the swing of a carrying arm is only damped, not frozen
     }
-    if (armR.current) {
-      armR.current.rotation.x =
-        s * 0.7 * a * (1 - ew) - Math.sin(t * 1.4) * 0.05 * idle * (1 - ew) * (1 - hp) - dz * 0.5 * ed -
-        1.5 * x.pray - 1.35 * x.warm - 1.3 * rub - rubJig -
-        (2.3 + sipPhase * 0.15) * x.sip -
-        (0.9 + Math.sin(t * 5) * 0.25) * x.pet +
-        (Math.sin(t * 4.5) * 0.5 - 0.3) * x.ring
-      armR.current.rotation.z =
-        (2.5 + Math.sin(t * 10) * 0.35) * ew + (1.3 - dx * 0.5) * ed + 0.2 * es - 0.35 * x.pray - 0.18 * x.warm - 0.3 * rub - 0.25 * x.sip + 2.4 * x.ring
+    const fl = 1 - Math.min(1, O.ownL)
+    const fr = 1 - Math.min(1, O.ownR)
+
+    // --- walk ---------------------------------------------------------------------------------------------------------
+    amp.current += ((walking ? 1 : 0) - amp.current) * (1 - Math.exp(-10 * dt))
+    const a = amp.current
+    phase.current += dt * 9 * bd.freq * a
+    const s = Math.sin(phase.current)
+    const cs = Math.cos(phase.current)
+    const idle = 1 - a
+    const free = idle * (1 - pose)
+    const g = gust(t)
+    const calm = c
+
+    shiver.current += ((g > 0.35 && free > 0.5 ? 1 : 0) - shiver.current) * k
+    const shv = shiver.current * free * calm
+
+    const legFree = 1 - Math.min(1, O.ownLeg)
+    const hipL = s * 0.6 * bd.stride * a * legFree + O.lh
+    const hipR = -s * 0.6 * bd.stride * a * legFree + O.rh
+    const knL = a * (0.1 + 0.95 * Math.max(0, -cs)) * legFree + O.lk
+    const knR = a * (0.1 + 0.95 * Math.max(0, cs)) * legFree + O.rk
+    if (legL.current) legL.current.rotation.x = hipL
+    if (legR.current) legR.current.rotation.x = hipR
+    if (kneeL.current) kneeL.current.rotation.x = knL
+    if (kneeR.current) kneeR.current.rotation.x = knR
+    // lowest boot decides the body height, so the planted foot always touches the ground (and a crouch sinks the hips)
+    const footL = HIP_Y - THIGH * Math.cos(hipL) - SHIN * Math.cos(hipL + knL) - FOOT
+    const footR = HIP_Y - THIGH * Math.cos(hipR) - SHIN * Math.cos(hipR + knR) - FOOT
+    const sitW = W[IDX.sit]
+    const plant = -Math.min(footL, footR) * (1 - Math.min(1, sitW))
+
+    // arms
+    const swing = -s * 0.7 * a * bd.arm
+    const idleSw = Math.sin(t * 1.4) * 0.05 * idle * calm
+    const caneK = hasCane ? 0.25 : 1
+    if (armL_.current) {
+      armL_.current.rotation.set(
+        (swing * caneK + idleSw) * fl + O.lsx,
+        O.lsy,
+        -0.07 * fl + O.lsz,
+      )
     }
+    if (armR_.current) {
+      armR_.current.rotation.set((-swing - idleSw) * fr + O.rsx, O.rsy, 0.07 * fr + O.rsz)
+    }
+    const lSwing = Math.max(0, -swing) * 0.8 // arm swinging forward bends the elbow more
+    const rSwing = Math.max(0, swing) * 0.8
+    const elL = (-0.12 - lSwing * caneK) * fl + O.lex
+    const elR = (-0.12 - rSwing) * fr + O.rex
+    if (elbowL.current) elbowL.current.rotation.x = elL
+    if (elbowR.current) elbowR.current.rotation.x = elR
+    // carried things stay upright whatever the arm does
+    if (itemR.current && item && !TWO_HANDED.includes(item)) {
+      const sp = 0.5 + 0.5 * Math.sin(t * 1.6)
+      const sipTilt = W[I_SIP] * sp * 0.55
+      itemR.current.rotation.x = -((armR_.current?.rotation.x ?? 0) + elR) - sipTilt + (ITEM_TILT[item] ?? 0)
+    }
+    if (caneL.current) caneL.current.rotation.x = -((armL_.current?.rotation.x ?? 0) + elL)
+
     // hop on greeting, squash on landing
     let hop = 0
     let squash = 0
@@ -194,32 +573,73 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
       hop = Math.sin(Math.PI * pr) * 0.16
       squash = pr > 0.85 ? (pr - 0.85) / 0.15 : 0
     }
+    const kidHop = Math.abs(s) * 0.045 * bd.bounce * a
+    const lift = hop + Math.max(0, O.y) + kidHop
     if (bob.current) {
       const step = 1 - Math.abs(s)
       const land = 0.04 * a * step * step * step * step * calm + 0.06 * squash
-      bob.current.position.y = Math.abs(s) * 0.03 * a + Math.abs(dz) * 0.08 * ed - 0.28 * es + hop - land * 0.3
+      bob.current.position.y = plant + O.y + hop + kidHop - land * 0.3
+      bob.current.position.z = O.z
       bob.current.scale.set(1 + land * 0.5, 1 - land, 1 + land * 0.5)
-      bob.current.rotation.z = s * 0.025 * a + dx * 0.12 * ed + Math.sin(t * 38 + seed.current) * 0.02 * shv
-      bob.current.rotation.y = dx * 0.25 * ed
-      // lean into the walk (more into a gust), bow to pray, bend to pet
-      bob.current.rotation.x = (0.07 + 0.05 * g) * a * calm + 0.22 * x.pet + 0.12 * x.pray + 0.05 * x.sip + 0.05 * rub + Math.sin(t * 30) * 0.015 * shv
-      // contact shadow shrinks as the body lifts (walk bob, dance, hop) and spreads a little on landing / sitting
+      bob.current.rotation.z = s * 0.025 * a + O.roll + Math.sin(t * 38 + seed.current) * 0.02 * shv
+      bob.current.rotation.y = 0
       if (blob.current) {
-        const lift = Math.max(0, bob.current.position.y)
-        const sk = Math.max(0.55, 1 - lift * 2.2) * (1 + land * 1.5 + 0.12 * es)
+        const sk = Math.max(0.55, 1 - lift * 2.2) * (1 + land * 1.5 + 0.12 * sitW) * Math.max(bd.sx, bd.sz) * 1.0
         blob.current.scale.set(sk, 1, sk * 0.9)
       }
     }
+    if (upper.current) {
+      // lean into the walk (more into a gust); elders stoop; poses add their own lean and twist
+      upper.current.rotation.x = (0.07 + 0.05 * g) * a * calm + bd.stoop + O.lean + Math.sin(t * 30) * 0.015 * shv + 0.05 * rubW
+      upper.current.rotation.y = O.twist
+    }
     if (head.current) {
-      head.current.rotation.y += ((lookRef?.current ?? 0) - head.current.rotation.y) * k
-      // idle look-around and curious tilt
+      lookS.current += ((lookRef?.current ?? 0) - lookS.current) * k
       const n = seed.current
-      head.current.rotation.z = (Math.sin(t * 0.6 + n) * 0.07 + Math.sin(t * 1.3 + n * 2) * 0.03) * free * calm + Math.sin(t * 3) * 0.04 * x.pet
-      head.current.rotation.x = (Math.sin(t * 0.45 + n) * 0.04) * free * calm - 0.25 * x.pray - 0.12 * x.pet + 0.12 * x.sip * sipPhase + 0.05 * Math.sin(t * 2) * x.warm
+      head.current.rotation.y = lookS.current + O.hy
+      head.current.rotation.z = (Math.sin(t * 0.6 + n) * 0.07 + Math.sin(t * 1.3 + n * 2) * 0.03) * free * calm + O.hz
+      head.current.rotation.x = Math.sin(t * 0.45 + n) * 0.04 * free * calm + O.hx - bd.stoop * 0.55
     }
     if (torso.current) {
       const breath = Math.sin(t * 2.2) * 0.012 * idle
       torso.current.scale.set(1 + breath * 0.5, 1 + breath, 1 + breath * 0.5)
+    }
+
+    // --- face -------------------------------------------------------------------------------------------------------
+    const mw = moodW.current
+    let mOpen = 0
+    let mCurve = 0
+    let mWidth = 0
+    let mBrowY = 0
+    let mBrowRz = 0
+    let mEye = 0
+    for (let i = 0; i < 6; i++) {
+      mw[i] += ((MOODS[i] === mood ? 1 : 0) - mw[i]) * (1 - Math.exp(-6 * dt))
+      const f = FACE[MOODS[i]]
+      mOpen += mw[i] * f[0]
+      mCurve += mw[i] * f[1]
+      mWidth += mw[i] * f[2]
+      mBrowY += mw[i] * f[3]
+      mBrowRz += mw[i] * f[4]
+      mEye += mw[i] * f[5]
+    }
+    const open = Math.min(1, Math.max(mOpen, O.mouth))
+    if (mouth.current) {
+      const kind = open > 0.1 ? 1 : 0
+      if (kind !== mouthKind.current) {
+        mouthKind.current = kind
+        mouth.current.geometry = kind ? GEO.mouthOpen : GEO.mouthArc
+        mouth.current.position.z = kind ? 0.252 : 0.258
+      }
+      if (kind) mouth.current.scale.set(mWidth * (0.9 + 0.5 * open), 0.25 + open * 0.95, 0.6)
+      else mouth.current.scale.set(mWidth, Math.abs(mCurve) < 0.08 ? 0.08 : mCurve, 1)
+    }
+    if (browL.current && browR.current) {
+      const by = 0.085 + mBrowY + (open > 0.5 ? 0.012 : 0)
+      browL.current.position.y = by
+      browR.current.position.y = by
+      browL.current.rotation.z = mBrowRz
+      browR.current.rotation.z = -mBrowRz
     }
     // blink
     if (eyeL.current && eyeR.current) {
@@ -236,27 +656,34 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
           blinkAt.current = 2 + Math.random() * 4
         }
       }
-      eyeL.current.scale.y = ey
-      eyeR.current.scale.y = ey
+      const sq = Math.min(0.85, O.squint)
+      const eyeY = ey * mEye * (1 - sq)
+      const eyeX = 1 + Math.max(0, mEye - 1) * 0.4
+      eyeL.current.scale.set(eyeX, eyeY, 1)
+      eyeR.current.scale.set(eyeX, eyeY, 1)
     }
+
     // bobble and scarf tails swing with walking and wind
-    const swing = (a * 0.5 + g * 0.6 + 0.08) * calm
+    const sw = (a * 0.5 + g * 0.6 + 0.08) * calm
     if (pom.current) {
-      pom.current.position.x = Math.sin(t * 5 + seed.current) * 0.03 * swing - 0.03 * a * s
+      pom.current.position.x = Math.sin(t * 5 + seed.current) * 0.03 * sw - 0.03 * a * s
       pom.current.position.z = -0.04 * (a * 0.8 + g) * calm - Math.abs(s) * 0.02 * a
-      pom.current.position.y = 0.5 + Math.sin(t * 7) * 0.008 * swing
+      pom.current.position.y = 0.53 + Math.sin(t * 7) * 0.008 * sw
     }
     if (tailA.current) {
       tailA.current.rotation.x = -0.12 - (0.25 * a + 0.45 * g) * calm - Math.abs(s) * 0.15 * a * calm
-      tailA.current.rotation.z = Math.sin(t * 4 + 1) * 0.12 * swing
+      tailA.current.rotation.z = Math.sin(t * 4 + 1) * 0.12 * sw
     }
     if (tailB.current) {
       tailB.current.rotation.x = -0.2 - (0.3 * a + 0.5 * g) * calm - Math.abs(s) * 0.18 * a * calm
-      tailB.current.rotation.z = 0.12 + Math.sin(t * 4.6) * 0.15 * swing
+      tailB.current.rotation.z = 0.12 + Math.sin(t * 4.6) * 0.15 * sw
     }
   })
 
-  const showBeanie = hatStyle === 'beanie' || hatStyle === 'bobble'
+  const bodyMat = pencil(coat)
+  const mitt = pencil(hat)
+  const pants = pencil(P.iron)
+  const bootM = pencil(P.woodDark)
 
   return (
     // named so scene audits (playtest ground-float check) can skip animated feet
@@ -270,64 +697,94 @@ export function Character({ coat, hat, scarf, skin, hair, hatStyle, walking, sca
         raycast={noRaycast}
         userData={{ noNormalPass: true }}
       />
-      <group ref={bob}>
-        {/* torso (coat) */}
-        <mesh ref={torso} castShadow position={[0, 0.66, 0]} material={pencil(coat)} geometry={GEO.torso} />
-
-        {/* scarf wrapped at the neck, with a dangling tail */}
-        <mesh position={[0, 0.86, 0]} rotation={[Math.PI / 2, 0, 0]} material={pencil(scarf)} geometry={GEO.scarf} />
-        <mesh ref={tailA} position={[0.07, 0.66, 0.27]} rotation={[-0.12, 0, 0]} material={pencil(scarf)} geometry={GEO.tailA} />
-        <mesh ref={tailB} position={[-0.03, 0.7, 0.28]} rotation={[-0.2, 0, 0.12]} material={pencil(scarf)} geometry={GEO.tailB} />
-
-        {/* legs: hip pivots, stubby boots */}
-        <group ref={legL} position={[-0.13, 0.33, 0]}>
-          <mesh position={[0, -0.15, 0]} material={pencil(P.iron)} geometry={GEO.leg} />
-          <mesh position={[0, -0.25, 0.03]} scale={[1, 0.6, 1.3]} material={pencil(P.woodDark)} geometry={GEO.boot} />
-        </group>
-        <group ref={legR} position={[0.13, 0.33, 0]}>
-          <mesh position={[0, -0.15, 0]} material={pencil(P.iron)} geometry={GEO.leg} />
-          <mesh position={[0, -0.25, 0.03]} scale={[1, 0.6, 1.3]} material={pencil(P.woodDark)} geometry={GEO.boot} />
-        </group>
-
-        {/* arms: shoulder pivots, mitten hands */}
-        <group ref={armL} position={[-0.34, 0.9, 0]}>
-          <mesh position={[0, -0.135, 0]} material={pencil(coat)} geometry={GEO.arm} />
-          <mesh position={[0, -0.29, 0]} material={pencil(hat)} geometry={GEO.mitten} />
-        </group>
-        <group ref={armR} position={[0.34, 0.9, 0]}>
-          <mesh position={[0, -0.135, 0]} material={pencil(coat)} geometry={GEO.arm} />
-          <mesh position={[0, -0.29, 0]} material={pencil(hat)} geometry={GEO.mitten} />
-        </group>
-
-        {/* head */}
-        <group ref={head} position={[0, 1.08, 0]}>
-          <mesh castShadow material={pencil(skin)} geometry={GEO.head} />
-          <mesh position={[0, 0.01, 0]} material={pencil(hair)} geometry={GEO.hair} />
-          <mesh ref={eyeL} position={[-0.1, 0.02, 0.255]} material={pencil(P.iron)} geometry={GEO.eye} />
-          <mesh ref={eyeR} position={[0.1, 0.02, 0.255]} material={pencil(P.iron)} geometry={GEO.eye} />
-          <mesh position={[-0.16, -0.05, 0.215]} scale={[1, 0.7, 0.5]} material={pencil(P.pink)} geometry={GEO.cheek} />
-          <mesh position={[0.16, -0.05, 0.215]} scale={[1, 0.7, 0.5]} material={pencil(P.pink)} geometry={GEO.cheek} />
-
-          {/* hats */}
-          {showBeanie && (
-            <group>
-              <mesh position={[0, 0.14, 0]} material={pencil(hat)} geometry={GEO.beanieBand} />
-              <mesh position={[0, 0.16, 0]} rotation={[Math.PI / 2, 0, 0]} material={pencil(P.cream)} geometry={GEO.beanieRim} />
-              <mesh castShadow position={[0, 0.2, 0]} scale={[1, 0.85, 1]} material={pencil(hat)} geometry={GEO.beanieDome} />
+      <group scale={[bd.sx, bd.sy, bd.sz]}>
+        <group ref={bob}>
+          {/* legs: hip pivots, knees, stubby boots */}
+          <group ref={legL} position={[-0.13, HIP_Y, 0]}>
+            <mesh position={[0, -0.065, 0]} material={pants} geometry={GEO.leg} />
+            <group ref={kneeL} position={[0, -THIGH, 0]}>
+              <mesh position={[0, -0.06, 0]} scale={[0.95, 0.8, 0.95]} material={pants} geometry={GEO.leg} />
+              <mesh position={[0, -SHIN, 0.03]} scale={[1, 0.6, 1.3]} material={bootM} geometry={GEO.boot} />
             </group>
-          )}
-          {hatStyle === 'bobble' && (
-            <mesh ref={pom} position={[0, 0.5, 0]} material={pencil(P.snow)} geometry={GEO.mitten} />
-          )}
-          {hatStyle === 'santa' && (
-            <group>
-              <mesh position={[0, 0.12, 0]} material={pencil(P.snow)} geometry={GEO.santaBrim} />
-              <mesh castShadow position={[0, 0.34, 0]} rotation={[0, 0, 0.4]} material={pencil(hat)} geometry={GEO.santaCone} />
-              <mesh position={[-0.097, 0.58, 0]} material={pencil(P.snow)} geometry={GEO.santaPom} />
+          </group>
+          <group ref={legR} position={[0.13, HIP_Y, 0]}>
+            <mesh position={[0, -0.065, 0]} material={pants} geometry={GEO.leg} />
+            <group ref={kneeR} position={[0, -THIGH, 0]}>
+              <mesh position={[0, -0.06, 0]} scale={[0.95, 0.8, 0.95]} material={pants} geometry={GEO.leg} />
+              <mesh position={[0, -SHIN, 0.03]} scale={[1, 0.6, 1.3]} material={bootM} geometry={GEO.boot} />
             </group>
-          )}
+          </group>
+
+          {/* skirt / long coat hang from the hips */}
+          <group position={[0, 0.4, 0]}>
+            <group ref={upper}>
+              {/* torso (coat) */}
+              <mesh ref={torso} castShadow position={[0, 0.26, 0]} material={bodyMat} geometry={GEO.torso} />
+
+              {/* scarf wrapped at the neck, with dangling tails */}
+              <mesh position={[0, 0.46, 0]} rotation={[Math.PI / 2, 0, 0]} material={pencil(scarf)} geometry={GEO.scarf} />
+              <mesh ref={tailA} position={[0.07, 0.26, 0.27]} rotation={[-0.12, 0, 0]} material={pencil(scarf)} geometry={GEO.tailA} />
+              <mesh ref={tailB} position={[-0.03, 0.3, 0.28]} rotation={[-0.2, 0, 0.12]} material={pencil(scarf)} geometry={GEO.tailB} />
+
+              <UpperWear wear={wear} coat={coat} hat={hat} />
+
+              {/* arms: shoulder -> elbow -> mitten */}
+              <group ref={armL_} position={[-0.33, 0.5, 0]} rotation-order="YXZ">
+                <mesh position={[0, -0.105, 0]} material={bodyMat} geometry={GEO.upperArm} />
+                <group ref={elbowL} position={[0, -0.215, 0]}>
+                  <mesh position={[0, -0.1, 0]} material={bodyMat} geometry={GEO.foreArm} />
+                  <mesh position={[0, -0.225, 0]} material={mitt} geometry={GEO.mitten} />
+                  {hasCane && (
+                    <group position={[0, -0.225, 0]}>
+                      <group ref={caneL}>
+                        <Cane />
+                      </group>
+                    </group>
+                  )}
+                </group>
+              </group>
+              <group ref={armR_} position={[0.33, 0.5, 0]} rotation-order="YXZ">
+                <mesh position={[0, -0.105, 0]} material={bodyMat} geometry={GEO.upperArm} />
+                <group ref={elbowR} position={[0, -0.215, 0]}>
+                  <mesh position={[0, -0.1, 0]} material={bodyMat} geometry={GEO.foreArm} />
+                  <mesh position={[0, -0.225, 0]} material={mitt} geometry={GEO.mitten} />
+                  {item && !TWO_HANDED.includes(item) && (
+                    <group position={[0, -0.225, 0]}>
+                      <group ref={itemR}>
+                        <group position={[0, -GRIP[item], 0]}>
+                          <HeldItemModel item={item} />
+                        </group>
+                      </group>
+                    </group>
+                  )}
+                </group>
+              </group>
+
+              {item === 'crate' && (
+                <group position={CRATE_POS}>
+                  <HeldItemModel item="crate" />
+                </group>
+              )}
+              {item === 'guitar' && (
+                <group position={GUITAR_POS} rotation={[0, 0, 0.95]}>
+                  <HeldItemModel item="guitar" />
+                </group>
+              )}
+
+              {/* head */}
+              <group ref={head} position={[0, 0.7 + (bd.head - 1) * 0.08, 0]} scale={bd.head}>
+                <mesh castShadow material={pencil(skin)} geometry={GEO.head} />
+                <mesh position={[0, 0.01, 0]} material={pencil(hair)} geometry={GEO.hair} />
+                <Face eyeL={eyeL} eyeR={eyeR} browL={browL} browR={browR} mouth={mouth} />
+                <HeadWear hatStyle={hatStyle} hat={hat} hair={hair} wear={wear} pom={pom} />
+              </group>
+            </group>
+          </group>
         </group>
       </group>
-    </group>
+          </group>
   )
 }
+
+const NO_WEAR: readonly Wear[] = []
+
