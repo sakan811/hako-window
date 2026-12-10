@@ -248,7 +248,7 @@ function detectTouchDevice(): boolean {
 }
 
 function readResidentsSnapshot(): ResidentEntry[] {
-  return NPCS.map((npc) => {
+  return NPCS.filter((npc) => !sim.agents.get(npc.id)?.gone).map((npc) => {
     const agent = sim.agents.get(npc.id)
     const fallbackPt = npc.route.kind === 'idle' ? npc.route : (npc.route.points[0] ?? { x: 0, z: 0 })
     const region = regionAt(agent ? agent.x : fallbackPt.x, agent ? agent.z : fallbackPt.z)

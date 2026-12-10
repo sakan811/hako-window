@@ -1,13 +1,15 @@
 import { ACTIVITIES, occupied } from '../interact/activities'
 import { LAYOUT } from '../core/layout'
+import { useWorld } from '../core/store'
 import { phaseClock } from '../core/phase'
 import { eventSignals } from '../core/events'
 import { clearStallsClosed, setStallClosed, stallKey } from '../props/shutterState'
 import { npcPoses } from '../characters/npcPoses'
-import { beginTick, buskerPerformanceAt, dist, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, type Agent, type Stage } from './core'
+import { beginTick, buskerPerformanceAt, clearCarry, dist, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, walkStraight, type Agent, type Gen, type Stage } from './core'
 import { stepCat } from './cat'
 import { canRoam, isClosing, life, outdoors } from './life'
 import { MEETINGS, STORIES } from './people'
+import { rideQueues } from './scenes'
 import { areFriends, brazierWarm, canTalk, closingStroll, doActivity, groupPhoto, meeting, shrineBow, skateFall, skatePair, storyStep, watchShow } from './scenes'
 
 export { buskerPerformanceAt }
@@ -59,7 +61,7 @@ function onPhase(): void {
 }
 
 const isAvailableRoamer = (a: Agent) =>
-  a.free && canRoam(a) && !sim.reserved.has(a.id) && !a.closed && a.id !== 'skater' && a.id !== 'skater-elsie'
+  a.free && !a.gone && canRoam(a) && !sim.reserved.has(a.id) && !a.closed && a.id !== 'skater' && a.id !== 'skater-elsie'
 
 function pickNear(p: { x: number; z: number }, maxDist: number, maxCount: number, preferCold = false): Agent[] {
   const pool = [...sim.agents.values()]
@@ -115,7 +117,7 @@ function stepPlans(): void {
       const [a, b] = s.cast
       if (!a || !b || !a.status.startsWith('chatting')) continue
       for (const c of sim.agents.values()) {
-        if (!c.free || sim.reserved.has(c.id) || c.closed || c === a || c === b) continue
+        if (!c.free || c.gone || sim.reserved.has(c.id) || c.closed || c === a || c === b) continue
         if (dist(c, a) < 12 && (areFriends(c, a) || areFriends(c, b)) && canTalk(c, a)) {
           join(s, c)
           sim.counts.group3 = (sim.counts.group3 ?? 0) + 1
@@ -208,7 +210,7 @@ function stepClosing(): void {
     stallsToClose = [...LAYOUT.marketStalls, ...LAYOUT.yatai, LAYOUT.cocoaHut].map((s) => stallKey(s.x, s.z))
     nextCloseAt = sim.t
     for (const a of sim.agents.values()) {
-      if (a.person.sells && outdoors(a)) a.closed = true
+      if (a.person.sells && outdoors(a) && !a.gone) a.closed = true
     }
   }
   while (stallsToClose.length > 0 && sim.t >= nextCloseAt) {
@@ -220,6 +222,7 @@ function stepClosing(): void {
     const ready = [...sim.agents.values()].filter(
       (a) =>
         a.free &&
+        !a.gone &&
         !sim.reserved.has(a.id) &&
         !closingPaired.has(a.id) &&
         (canRoam(a) || (a.closed && a.tidied)) &&
@@ -239,7 +242,7 @@ function stepClosing(): void {
   }
 }
 
-const strolling = (a: Agent) => a.free && a.moving
+const strolling = (a: Agent) => a.free && !a.gone && a.moving
 /** Friends who pass each other wave without stopping. */
 function stepGreetings(): void {
   if (sim.t < nextGreet) return
@@ -248,7 +251,7 @@ function stepGreetings(): void {
   for (const a of all) {
     if (!strolling(a)) continue
     for (const b of all) {
-      if (a === b || !b.free || dist(a, b) > 3.5 || !areFriends(a, b)) continue
+      if (a === b || !b.free || b.gone || dist(a, b) > 3.5 || !areFriends(a, b)) continue
       const key = a.id < b.id ? `${a.id}|${b.id}` : `${b.id}|${a.id}`
       if (sim.t < (greeted.get(key) ?? 0)) continue
       greeted.set(key, sim.t + 45)
@@ -264,6 +267,134 @@ function stepGreetings(): void {
   }
 }
 
+
+// ---- visitors: come in through a gate, live the evening, walk out again ----
+type Gate = { id: string; x: number; z: number; rotY: number; out: { x: number; z: number } }
+type Visit = { returnAt: number; leaveAt: number; leaving: boolean }
+const visits = new Map<string, Visit>()
+let nextArrival = 4
+/** Slack before a visitor is pulled out of whatever scene they are in to go home. */
+const LEAVE_GRACE = 60
+
+const gatesOf = (): readonly Gate[] => (LAYOUT as unknown as { gates?: readonly Gate[] }).gates ?? []
+
+/** Mark someone as a visitor (data: `def.visitor`); they start outside, and come in at a staggered time. */
+export function makeVisitor(a: Agent): void {
+  if (visits.has(a.id)) return
+  visits.set(a.id, { returnAt: sim.t + (Math.random() < 0.5 ? rnd(1, 90) : rnd(90, 420)), leaveAt: Infinity, leaving: false })
+  hideVisitor(a)
+}
+
+function hideVisitor(a: Agent): void {
+  a.gone = true
+  a.free = false
+  a.moving = false
+  a.emote = null
+  a.status = ''
+  const s = a.script
+  if (s) {
+    // out of whatever they were doing; the script's own clean-up runs when it is closed
+    a.script = null
+    s.cast = s.cast.filter((c) => c !== a)
+    if (s.cast.length === 0) {
+      sim.scripts.delete(s)
+      s.gen.return()
+    }
+  }
+}
+
+function scrub(a: Agent): void {
+  sim.reserved.delete(a.id)
+  for (const q of sim.agents.values()) {
+    if (q.queue.includes(a.id)) q.queue = q.queue.filter((id) => id !== a.id)
+    for (const [slot, id] of q.audience) if (id === a.id) q.audience.delete(slot)
+  }
+  for (const st of sim.stages.values()) for (const [slot, id] of st.audience) if (id === a.id) st.audience.delete(slot)
+  for (const k of Object.keys(rideQueues) as (keyof typeof rideQueues)[]) rideQueues[k] = rideQueues[k].filter((id) => id !== a.id)
+  for (const [spot, id] of occupied) if (id === a.id) occupied.delete(spot)
+}
+
+function nearestGate(a: Agent): Gate | null {
+  let best: Gate | null = null
+  for (const g of gatesOf()) if (!best || dist(a, g) < dist(a, best)) best = g
+  return best
+}
+
+function* arriveScript(a: Agent, g: Gate): Gen {
+  a.status = 'arriving'
+  a.free = false
+  yield* walkStraight(a, g.x, g.z, 1.1)
+  // a few metres inward along the way in, then on with the evening
+  const dx = g.x - g.out.x
+  const dz = g.z - g.out.z
+  const len = Math.hypot(dx, dz) || 1
+  yield* goTo(a, g.x + (dx / len) * 3, g.z + (dz / len) * 3, 1.1, 1.5, 12)
+}
+
+function* leaveScript(a: Agent, g: Gate | null): Gen {
+  try {
+    a.free = false
+    a.emote = null
+    a.status = 'heading home'
+    clearCarry(a)
+    if (g) {
+      const got = yield* goTo(a, g.x, g.z, 1.1, 1.2, 90)
+      if (got || dist(a, g) < 4) yield* walkStraight(a, g.out.x, g.out.z, 1.1)
+    }
+  } finally {
+    scrub(a)
+    if (useWorld.getState().watching === a.id) useWorld.getState().setWatching(null)
+    if (useWorld.getState().hovered === a.id) useWorld.getState().setHovered(null)
+    const v = visits.get(a.id)
+    if (v) {
+      v.leaving = false
+      v.leaveAt = Infinity
+      v.returnAt = sim.t + rnd(120, 360)
+    }
+    sim.counts.visitorLeft = (sim.counts.visitorLeft ?? 0) + 1
+    // stepScripts clears the script and `gone` keeps life from restarting
+    a.gone = true
+    a.free = false
+    a.moving = false
+    a.status = ''
+  }
+}
+
+function stepVisitors(): void {
+  for (const a of sim.agents.values()) if (a.def.visitor && !visits.has(a.id)) makeVisitor(a)
+  const gates = gatesOf()
+  for (const [id, v] of visits) {
+    const a = sim.agents.get(id)
+    if (!a) continue
+    if (a.gone) {
+      if (gates.length === 0 || sim.t < v.returnAt || sim.t < nextArrival) continue
+      nextArrival = sim.t + rnd(3, 7)
+      const g = gates[Math.floor(Math.random() * gates.length)]!
+      const [lo, hi] = a.def.visitor?.stay ?? [240, 480]
+      v.leaveAt = sim.t + rnd(lo, hi)
+      v.leaving = false
+      a.gone = false
+      a.x = g.out.x
+      a.z = g.out.z
+      a.y = 0
+      a.yaw = Math.atan2(g.x - g.out.x, g.z - g.out.z)
+      a.faceYaw = a.yaw
+      a.follower.version = -1
+      a.stall = 0
+      for (const n of Object.keys(a.needs) as (keyof typeof a.needs)[]) a.needs[n] = rnd(0.45, 0.9)
+      run('arrive', [a], () => arriveScript(a, g))
+      sim.counts.visitorCame = (sim.counts.visitorCame ?? 0) + 1
+    } else if (!v.leaving && sim.t >= v.leaveAt) {
+      const calm = a.script?.name === 'life' || a.script?.name === 'arrive'
+      if (!calm && sim.t < v.leaveAt + LEAVE_GRACE) continue
+      if (a.script?.name === 'arrive') continue
+      v.leaving = true
+      const g = nearestGate(a)
+      run('leave', [a], () => leaveScript(a, g))
+    }
+  }
+}
+
 function step(dt: number, renderT: number): void {
   beginTick(dt, renderT)
   if (sim.phase !== lastPhase) onPhase()
@@ -271,6 +402,7 @@ function step(dt: number, renderT: number): void {
     showSeen = eventSignals.fireworks
     sim.showUntil = sim.t + 18
   }
+  stepVisitors()
   stepPlans()
   stepClosing()
   stepScripts(life)
@@ -290,6 +422,7 @@ export function tickSim(delta: number, renderT: number): void {
     left -= dt
   }
   for (const a of sim.agents.values()) {
+    if (a.gone) continue
     const pose = npcPoses.get(a.id)
     if (pose) {
       pose.x = a.x
@@ -316,7 +449,7 @@ export function simReport() {
     counts: { ...sim.counts },
     stories: Object.fromEntries(storyAt),
     people: [...sim.agents.values()].map((a) => ({
-      id: a.id, x: a.x, z: a.z, script: a.script?.name ?? null, status: a.status, emote: a.emote, held: a.held, needs: { ...a.needs },
+      id: a.id, gone: a.gone, x: a.x, z: a.z, script: a.script?.name ?? null, status: a.status, emote: a.emote, held: a.held, needs: { ...a.needs },
     })),
   }
 }

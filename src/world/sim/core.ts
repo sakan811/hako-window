@@ -43,6 +43,8 @@ export type Agent = Mover & {
   /** Height of the body (sitting on a bench). */
   y: number
   script: Script | null
+  /** Visitors only: outside the map (not drawn, not recruited, not collided with). */
+  gone: boolean
   /** May be drawn into someone else's scene right now. */
   free: boolean
   /** What to start when the current script ends (else back to `life`). */
@@ -154,6 +156,7 @@ function newAgent(def: NpcDef): Agent {
     person,
     y: 0,
     script: null,
+    gone: false,
     free: false,
     next: null,
     needs: Object.fromEntries(NEEDS.map((n) => [n, rnd(0.35, 0.85)])) as Record<Need, number>,
@@ -268,7 +271,7 @@ export function stepScripts(life: (a: Agent) => Gen): void {
     }
   }
   for (const a of sim.agents.values()) {
-    if (a.script) continue
+    if (a.script || a.gone) continue
     const next = a.next
     a.next = null
     next?.()
@@ -288,6 +291,27 @@ export function* goTo(m: Mover, x: number, z: number, speed: number, within = 0.
   const end = sim.t + maxSecs
   while (sim.t < end && !walkStep(m, x, z, speed)) yield
   return Math.hypot(m.x - x, m.z - z) < within
+}
+
+/**
+ * Walk in a straight line, ignoring colliders and the world clamp. Only for the few metres between a gate's `out` point
+ * (outside WORLD) and its threshold, where there is nothing to bump into and the nav grid does not reach.
+ */
+export function* walkStraight(m: Mover, x: number, z: number, speed: number, maxSecs = 20): Gen {
+  const end = sim.t + maxSecs
+  while (sim.t < end) {
+    const dx = x - m.x
+    const dz = z - m.z
+    const d = Math.hypot(dx, dz)
+    if (d < 0.1) break
+    const step = Math.min(d, speed * sim.dt)
+    m.x += (dx / d) * step
+    m.z += (dz / d) * step
+    m.moving = true
+    m.speed = speed
+    m.yaw = lerpAngle(m.yaw, Math.atan2(dx, dz), 1 - Math.exp(-8 * sim.dt))
+    yield
+  }
 }
 
 /** Several people walk at once; waits for the slowest. True when all arrived. */
@@ -379,7 +403,7 @@ export function walkStep(m: Mover, tx: number, tz: number, speed: number): boole
   const mine = sim.agents.get(m.id)?.script
   for (const q of sim.agents.values()) {
     // people in the same scene may stand closer, but never inside each other
-    if (q.id === m.id || q.ride) continue
+    if (q.id === m.id || q.ride || q.gone) continue
     const sep = mine && q.script === mine ? 0.55 : SEP_DIST
     const dx = m.x - q.x
     const dz = m.z - q.z
@@ -419,6 +443,7 @@ export function stepBodies(): void {
   reactSeq = sim.lastAct.seq
   const turn = 1 - Math.exp(-6 * dt)
   for (const a of sim.agents.values()) {
+    if (a.gone) continue
     for (const n of NEEDS) a.needs[n] = Math.max(0, a.needs[n] - DRAIN[n] * (a.person.drain?.[n] ?? 1) * dt)
     if (a.flash && t >= a.flash.until) a.flash = null
     if (a.carry && t >= a.carry.until && a.script?.name === 'life') clearCarry(a)
@@ -453,7 +478,7 @@ export function stepBodies(): void {
       let best: Agent | null = null
       let bestD = HEAD_DIST
       for (const q of sim.agents.values()) {
-        if (q === a) continue
+        if (q === a || q.gone) continue
         const d = dist(a, q)
         if (d < bestD) {
           bestD = d
@@ -480,7 +505,7 @@ export function stepBodies(): void {
 const ELBOW = 0.75
 /** People who ended up standing in the same place shuffle apart. */
 export function stepElbows(): void {
-  const all = [...sim.agents.values()]
+  const all = [...sim.agents.values()].filter((a) => !a.gone)
   for (const a of all) {
     // seated people, riders, and idle NPCs still at their spot stay put
     if (a.y > 0 || a.ride) continue

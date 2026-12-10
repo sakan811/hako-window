@@ -18,6 +18,7 @@ import { PostalProps } from './PhoneBox'
 import { DoubleDecker } from './DoubleDecker'
 import { Pub } from './Pub'
 import { ToriiGates } from './ToriiGate'
+import { EntranceGates } from './EntranceGate'
 import { YataiStalls } from './Yatai'
 import { ShrineQuarter } from './Shrine'
 import { KoiPond } from './KoiPond'
@@ -82,6 +83,7 @@ export function Props() {
       <DoubleDecker />
       <Pub />
       <ToriiGates />
+      <EntranceGates />
       <YataiStalls />
       <ShrineQuarter />
       <KoiPond />

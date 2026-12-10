@@ -39,11 +39,12 @@ const _billboardQ = new Quaternion()
 function onPick(id: string) {
   return {
     onClick: (e: ThreeEvent<MouseEvent>) => {
-      if (e.delta > CLICK_PX) return
+      if (e.delta > CLICK_PX || sim.agents.get(id)?.gone) return
       e.stopPropagation()
       useWorld.getState().setWatching(id)
     },
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
+      if (sim.agents.get(id)?.gone) return
       e.stopPropagation()
       useWorld.getState().setHovered(id)
       document.body.style.cursor = 'pointer'
@@ -91,6 +92,12 @@ function Person({ agent }: { agent: Agent }) {
     const w = useWorld.getState()
     if (w.photoPaused) return
     const g = root.current
+    if (g) g.visible = !agent.gone
+    if (agent.gone) {
+      if (ring.current) ring.current.visible = false
+      if (bark.current) bark.current.visible = false
+      return
+    }
     if (g) {
       if (agent.ride) {
         const pose = rideSeatPose(agent.ride.kind, agent.ride.slot)

@@ -26,6 +26,26 @@ try {
     const seen = {} // id -> { scripts, dist, stuck, last }
     const out = { bad: new Set(), overlap: {}, partners: {}, stories: {}, items: new Set(), emotes: new Set(), maxMs: 0, ms: 0, cat: 0, steps: 0, unused: 0, free: 0, n: 0, buskerHit: null, farHit: null }
     let pc = { x: h.cat.x, z: h.cat.z }
+    // visitors: use the real ones (def.visitor + LAYOUT.gates); until the data lands, make a few wanderers visitors and add two gates
+    const { rideQueues } = await import('/src/world/sim/scenes.ts')
+    const agents = [...h.sim.agents.values()]
+    let injected = false
+    if (!agents.some((a) => a.def.visitor)) {
+      injected = true
+      const pool = agents.filter((a) => a.def.route.kind === 'wander' && !a.person.sells && !a.person.plays && !a.cart && !a.person.roams && !a.id.startsWith('skater') && a.person.role !== 'kid')
+      for (const a of pool.slice(0, 6)) a.def.visitor = { stay: [50, 100] }
+    }
+    if (!(h.layout.gates ?? []).length) {
+      injected = true
+      h.layout.gates = [
+        { id: 'test-n', x: 0, z: -10, rotY: 0, out: { x: 0, z: -13 } },
+        { id: 'test-n2', x: 3, z: -10, rotY: 0, out: { x: 3, z: -13 } },
+      ]
+    }
+    for (const a of agents) if (a.def.visitor) a.def.visitor = { ...a.def.visitor, stay: [50, 100] } // shorter stays so everyone cycles within the run
+    const vis = {}
+    const visitorIds = () => [...h.sim.agents.values()].filter((a) => a.def.visitor).map((a) => a.id)
+    out.visitors = { injected, ids: [], came: 0, left: 0, insideSum: 0, samples: 0, stuck: 0, outside: 0, leaks: [], maxStayOver: 0 }
     for (let t = 0; t < total; t += 1) {
       const t0 = performance.now()
       const rep = h.ff(1)
@@ -35,7 +55,27 @@ try {
       for (const [k, v] of Object.entries(rep.stories)) out.stories[k] = Math.max(out.stories[k] ?? 0, v)
       out.cat += Math.hypot(h.cat.x - pc.x, h.cat.z - pc.z)
       pc = { x: h.cat.x, z: h.cat.z }
+      if (t === 0) out.visitors.ids = visitorIds()
+      for (const id of out.visitors.ids) {
+        const a = h.sim.agents.get(id)
+        const v = (vis[id] ??= { gone: true, same: 0, x: a.x, z: a.z, in: 0, out: 0 })
+        if (v.gone && !a.gone) { v.in++; out.visitors.came++ }
+        if (!v.gone && a.gone) { v.out++; out.visitors.left++ }
+        v.gone = a.gone
+        out.visitors.samples++
+        if (!a.gone) out.visitors.insideSum++
+        if (!a.gone && Math.hypot(a.x, a.z) > 80) out.visitors.outside++
+        const moved = Math.hypot(a.x - v.x, a.z - v.z)
+        v.same = !a.gone && (a.script?.name === 'arrive' || a.script?.name === 'leave') && moved < 0.02 ? v.same + 1 : 0
+        out.visitors.stuck = Math.max(out.visitors.stuck, v.same)
+        v.x = a.x; v.z = a.z
+        if (a.gone) {
+          const claims = [...h.occupied.values()].includes(id) || [...h.sim.agents.values()].some((q) => q.queue.includes(id) || [...q.audience.values()].includes(id)) || Object.values(rideQueues).some((q) => q.includes(id)) || h.sim.reserved.has(id) || [...h.sim.scripts].some((sc) => sc.cast.includes(a))
+          if (claims) out.visitors.leaks.push(id)
+        }
+      }
       for (const p of rep.people) {
+        if (p.gone) continue
         if (!out.buskerHit && (p.id === 'carol' || p.id === 'busker' || p.id === 'thames-busker')) {
           const q = buskerPerformanceAt(p.x, p.z)
           if (q?.active) out.buskerHit = { ...q }
@@ -55,12 +95,15 @@ try {
       }
       for (let i = 0; i < rep.people.length; i++) for (let j = i + 1; j < rep.people.length; j++) {
         const a = rep.people[i], b = rep.people[j]
+        if (a.gone || b.gone) continue
         if (Math.hypot(a.x - b.x, a.z - b.z) < 0.35) out.overlap[`${a.id}+${b.id}`] = (out.overlap[`${a.id}+${b.id}`] ?? 0) + 1
       }
     }
     const last = h.simReport()
     out.farHit = buskerPerformanceAt(39, 39)
+    out.visitors.perVisitor = Object.fromEntries(Object.entries(vis).map(([k, v]) => [k, `${v.in}/${v.out}`]))
     return {
+      visitors: out.visitors,
       counts: last.counts, stories: out.stories, bad: [...out.bad], emotes: [...out.emotes], items: [...out.items], cat: out.cat, ms: out.ms, maxMs: out.maxMs, busy: 1 - out.free / out.n,
       buskerHit: out.buskerHit, farHit: out.farHit,
       overlap: Object.entries(out.overlap).filter(([, n]) => n > 4),
@@ -100,6 +143,17 @@ try {
   check('people do not stand inside each other', r.overlap.length === 0, r.overlap.slice(0, 5).map(([k, v]) => `${k} ${v}s`).join(' '))
   check('people are busy with something 15-85 % of the time', r.busy > 0.15 && r.busy < 0.85, `${(r.busy * 100).toFixed(0)} %`)
   check('a market second costs < 60 ms on average', r.ms / secs < 60, `${(r.ms / secs).toFixed(1)} ms, worst ${r.maxMs.toFixed(0)} ms`)
+  const V = r.visitors
+  check('visitors exist', V.ids.length > 0, `${V.ids.length}${V.injected ? ' (injected for the test)' : ''}`)
+  // stays are random, so a visitor can still be inside when the run ends: everyone must arrive, most must also leave
+  const counts = Object.values(V.perVisitor).map((x) => x.split('/').map(Number))
+  const left = counts.filter(([, l]) => l >= 1).length
+  check('every visitor arrives, and most leave again', V.ids.length > 0 && counts.every(([a]) => a >= 1) && left >= counts.length * 0.7, JSON.stringify(V.perVisitor))
+  const share = V.insideSum / Math.max(1, V.samples)
+  check('about 25-75 % of visitors are inside at any time', share > 0.25 && share < 0.75, `${(share * 100).toFixed(0)} %`)
+  check('visitors are never stuck on the way in or out', V.stuck < 8, `${V.stuck}s`)
+  check('no visitor strays outside the case while inside', V.outside === 0, `${V.outside}`)
+  check('gone visitors hold no claims, queue places or scenes', V.leaks.length === 0, [...new Set(V.leaks)].join())
   check('no console errors or unreachable goals', logs.length === 0, [...new Set(logs)].slice(0, 8).join(' | '))
 } finally {
   await browser.close()

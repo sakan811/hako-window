@@ -26,6 +26,8 @@ export type NpcDef = {
   hobbies?: readonly ActivityKind[]
   /** Optional second figure standing beside an idle NPC (e.g. a couple). */
   companion?: { x: number; z: number; outfit: Outfit }
+  /** Visitors come in through a map gate, stay `stay` seconds (default [240, 480]) and leave again; gone in between. */
+  visitor?: { stay?: [number, number] }
 }
 
 // Zones: the hallway runs down the middle (|x| < 5), the London winter market is west (x < -5),
@@ -913,6 +915,314 @@ export const NPCS: readonly NpcDef[] = [
       points: [
         { x: 2.6, z: 13.4 },
         { x: 2.6, z: 14.6 },
+      ],
+    },
+  },
+  // ---------------- more residents: London west, hallway south ----------------
+  {
+    id: 'organ-grinder',
+    name: 'Barnaby',
+    lines: [
+      'Seven turns of the crank, Maud, and the whole square starts humming.',
+      'This organ was my uncle\'s. It only knows four carols, but it knows them very well.',
+      'The monkey is retired. He lives in a cupboard and sends his regards.',
+    ],
+    outfit: { coat: P.plum, hat: P.gold, scarf: P.red, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'stout', wear: ['flat-cap', 'moustache'] },
+    // beside the barrel organ cart (-12, 1.4), off its crank spot at z 2.8
+    route: { kind: 'idle', x: -10.4, z: 3.2, rotY: Math.PI / 4 },
+    idle: 'sway',
+  },
+  {
+    id: 'fir-seller',
+    name: 'Maud',
+    lines: [
+      'That little fir by the rail has been sold three times and is still here. Stubborn tree.',
+      'Barnaby, your organ has made the needles drop. Tell it to play quieter.',
+      'Every fir gets a sprig of holly. Call it a tip for the tree.',
+    ],
+    outfit: { coat: P.pine, hat: P.cream, scarf: P.carrot, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['apron', 'earmuffs'] },
+    // east of the fir lot (-36.6, 16.2), clear of the igloo and the first chalet row
+    route: { kind: 'idle', x: -33.6, z: 17.4, rotY: Math.PI / 4 },
+  },
+  {
+    id: 'carol-walker',
+    name: 'Winnie',
+    lines: [
+      'Priya, the tea from your tent tastes of cloves and a little bit of rain.',
+      'I do this lane twice every evening. It is the only place the fire pit smells of toast.',
+      'Gentle with the snowman, he is not as sturdy as he looks.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.plum, scarf: P.cream, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'bun-hair'] },
+    hobbies: ['warm', 'sit', 'wave', 'sip', 'watch'],
+    route: {
+      kind: 'wander',
+      speed: 0.7,
+      // the carol lane (z 30.5), east of the fire pit and west of the snowman
+      points: [
+        { x: -14.5, z: 30.5 },
+        { x: -20.5, z: 30.5 },
+      ],
+    },
+  },
+  {
+    id: 'hall-sweeper',
+    name: 'Cosmo',
+    lines: [
+      'Sweep, sweep, and the snow comes back. We have a very polite argument about it.',
+      'Bertie keeps the hall, I keep the walk. Between us the glass never sees a flake.',
+      'There is a lost glove on every lamp by closing time. I keep a drawer of them.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.iron, scarf: P.gold, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['flat-cap'] },
+    hobbies: ['sit', 'sip', 'admire', 'ring', 'watch'],
+    route: {
+      kind: 'wander',
+      speed: 0.8,
+      // the plaza in front of the hall, between the path lanterns at x +-3.9
+      points: [
+        { x: -1.8, z: 30.8 },
+        { x: 1.8, z: 30.6 },
+      ],
+    },
+  },
+  {
+    id: 'hall-keeper',
+    name: 'Bertie',
+    lines: [
+      'Mind the step, Cosmo. The glass hall is warm and the floor is slippery with kindness.',
+      'The sleigh has a bell that rings by itself at midnight. Do not tell the bell-ringers.',
+      'Forty lamps in here and I know each one by name. That one is Gwendolyn.',
+    ],
+    outfit: { coat: P.roof, hat: P.cream, scarf: P.redDeep, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['glasses', 'moustache'] },
+    // on the open floor of the glass hall, clear of the sleigh (-4, 36.2) and the bells' posts
+    route: { kind: 'idle', x: 0.8, z: 35.0, rotY: Math.PI / 4 },
+    idle: 'look',
+  },
+  {
+    id: 'pavilion-tea',
+    name: 'Priya',
+    lines: [
+      'Chai with a pinch of clove, Winnie, and a biscuit for the wait.',
+      'The canopy keeps the snow off the pot. Everything else is up to the pot.',
+      'Bertie sends his lamp boy for tea twice a night. I charge him in stories.',
+    ],
+    outfit: { coat: P.teal, hat: P.snow, scarf: P.tangerine, skin: P.skinTan, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['apron', 'long-hair'] },
+    // east of the west cream pavilion (-14.5, 35), beside the hall trees
+    route: { kind: 'idle', x: -10.4, z: 35.4, rotY: Math.PI / 4 },
+  },
+
+  // ---------------- visitors: they come in through a gate, wander across the strips and leave again ----------------
+  {
+    id: 'visitor-hollis',
+    name: 'Hollis',
+    lines: [
+      'Aiko, stand by the lamp. No, the other lamp. The one with the snow on its head.',
+      'Just popped in before the last bus. Twelve photos and I have not even had a cocoa.',
+      'The big tree is bigger in person. They always say that, and it is always true.',
+    ],
+    repeat: [['I will send these to my sister. She thinks London is only rain.']],
+    outfit: { coat: P.coatBlue, hat: P.goldLight, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['backpack'] },
+    visitor: { stay: [330, 520] },
+    hobbies: ['admire', 'watch', 'wave', 'post', 'sip'],
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: -21.5, z: 5.2 },
+        { x: -12.5, z: 4.5 },
+        { x: -2.6, z: 3.4 },
+        { x: 2.6, z: 13.4 },
+        { x: 2.4, z: 20.6 },
+        { x: -2.6, z: 22.0 },
+        { x: -10.8, z: 22.0 },
+        { x: -20.2, z: 21.5 },
+      ],
+    },
+  },
+  {
+    id: 'visitor-aiko',
+    name: 'Aiko',
+    lines: [
+      'Hollis, the map says the shrine is up the lane, but the map has been wrong twice.',
+      'Look at the lanterns in the snow. I want to remember this and not just photograph it.',
+      'We will leave when the clock says so. Not a minute earlier, I promise.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.teal, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    visitor: { stay: [300, 480] },
+    hobbies: ['wish', 'sip', 'watch', 'admire', 'wave'],
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: 29.8, z: 22.4 },
+        { x: 12.8, z: 22.4 },
+        { x: 2.4, z: 20.6 },
+        { x: 2.6, z: 3.4 },
+        { x: 2.6, z: -4.5 },
+        { x: 6.8, z: -4.5 },
+        { x: 14.2, z: -4.5 },
+        { x: 24.0, z: -4.5 },
+        { x: 14.2, z: -4.5 },
+        { x: 6.8, z: -4.5 },
+        { x: 2.6, z: -4.5 },
+        { x: 2.6, z: 3.4 },
+        { x: 2.4, z: 20.6 },
+        { x: 12.8, z: 22.4 },
+      ],
+    },
+  },
+  {
+    id: 'visitor-dev',
+    name: 'Dev',
+    lines: [
+      'Finished at nine. Bag full of paperwork, head full of chestnuts. Wrong order, but fine.',
+      'The night bus runs every twenty minutes. I am treating that as a suggestion.',
+      'Just popped in before the last bus. One cup of something hot, and then home.',
+    ],
+    outfit: { coat: P.iron, hat: P.snow, scarf: P.carrot, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'tall', wear: ['satchel', 'glasses'] },
+    visitor: { stay: [240, 360] },
+    hobbies: ['sip', 'sit', 'warm', 'watch'],
+    route: {
+      kind: 'wander',
+      speed: 1.2,
+      points: [
+        { x: -1.8, z: 30.6 },
+        { x: 1.8, z: 30.6 },
+        { x: 2.4, z: 20.6 },
+        { x: 12.8, z: 22.4 },
+        { x: 29.8, z: 22.4 },
+        { x: 12.8, z: 22.4 },
+        { x: 2.4, z: 20.6 },
+      ],
+    },
+  },
+  {
+    id: 'visitor-odette',
+    name: 'Odette',
+    lines: [
+      'Ben, hold my sleeve near the rink. It is full of people who think they can skate.',
+      'We came on the afternoon train. The carousel is next, I promise, and then bed.',
+      'Hot chocolate first, then the wheel. Sensible order, I say.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.pine, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'adult', wear: ['bun-hair'] },
+    visitor: { stay: [420, 600] },
+    hobbies: ['watch', 'sip', 'sit', 'warm', 'wave'],
+    route: {
+      kind: 'wander',
+      speed: 0.9,
+      points: [
+        { x: -2.6, z: 3.4 },
+        { x: -12.5, z: 4.5 },
+        { x: -21.5, z: 5.2 },
+        { x: -12.5, z: 4.5 },
+      ],
+    },
+  },
+  {
+    id: 'visitor-ben',
+    name: 'Ben',
+    lines: [
+      'Mum, the wheel is the biggest thing I have ever seen, and I have seen a bus.',
+      'Can I hold the cocoa? I will be very careful. I promise on the bobble.',
+      'Was that a reindeer? It looked at me like it knew a secret.',
+    ],
+    outfit: { coat: P.carrot, hat: P.snow, scarf: P.pine, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['earmuffs'] },
+    visitor: { stay: [420, 600] },
+    hobbies: ['pet', 'wave', 'ring', 'watch', 'sip'],
+    route: {
+      kind: 'wander',
+      speed: 1.2,
+      points: [
+        { x: -26.5, z: 4.5 },
+        { x: -21.5, z: 5.2 },
+        { x: -12.5, z: 4.5 },
+        { x: -2.6, z: 3.4 },
+        { x: 2.6, z: 3.4 },
+        { x: -2.6, z: 3.4 },
+      ],
+    },
+  },
+  {
+    id: 'visitor-fitz',
+    name: 'Fitz',
+    lines: [
+      'That hedge has not been trimmed since Michaelmas. I could weep. I shall wait till spring.',
+      'Forty years of roses and I still say hello to every bare branch.',
+      'Odette, mind the cold. It gets in the knees first and the heart afterwards.',
+    ],
+    outfit: { coat: P.woodDark, hat: P.cobble, scarf: P.goldLight, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['cane', 'flat-cap', 'beard'] },
+    visitor: { stay: [360, 540] },
+    hobbies: ['admire', 'sit', 'watch', 'wave', 'warm'],
+    route: {
+      kind: 'wander',
+      speed: 0.6,
+      points: [
+        { x: -2.6, z: 17.8 },
+        { x: -2.6, z: 22.0 },
+        { x: -10.8, z: 22.0 },
+        { x: -2.6, z: 22.0 },
+        { x: 2.4, z: 20.6 },
+      ],
+    },
+  },
+  {
+    id: 'visitor-saki',
+    name: 'Saki',
+    lines: [
+      'I have an exam at nine and I am looking at lanterns. This is a terrible plan.',
+      'Dev, the scarf is not mine, it is my mother\'s. She would be happy it is outdoors.',
+      'The tunnel hums when no one speaks. I tested it. For research.',
+    ],
+    outfit: { coat: P.indigo, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['long-hair', 'backpack'] },
+    visitor: { stay: [260, 420] },
+    hobbies: ['wish', 'sip', 'watch', 'admire', 'sit'],
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: 26.0, z: 10.5 },
+        { x: 11.0, z: 10.5 },
+        { x: 6.8, z: 7.5 },
+        { x: 2.6, z: 7.5 },
+        { x: 2.6, z: 3.4 },
+        { x: 2.6, z: -4.5 },
+        { x: 6.8, z: -4.5 },
+        { x: 14.2, z: -4.5 },
+        { x: 24.0, z: -4.5 },
+        { x: 14.2, z: -4.5 },
+        { x: 6.8, z: -4.5 },
+        { x: 2.6, z: -4.5 },
+        { x: 2.6, z: 3.4 },
+        { x: 2.6, z: 7.5 },
+        { x: 6.8, z: 7.5 },
+      ],
+    },
+  },
+  {
+    id: 'visitor-jun',
+    name: 'Jun',
+    lines: [
+      'Parcel for the chalet street, parcel for the alley. The bike is parked and I am on foot.',
+      'Fastest route in the market is the hallway. Slowest is any lane with a vendor in it.',
+      'Hollis owes me a tip for the directions. Paid in chestnuts, preferably.',
+    ],
+    outfit: { coat: P.vermilion, hat: P.iron, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['backpack', 'headphones'] },
+    visitor: { stay: [200, 320] },
+    hobbies: ['post', 'sip', 'wave', 'ring'],
+    route: {
+      kind: 'wander',
+      speed: 1.5,
+      points: [
+        { x: 1.8, z: 30.6 },
+        { x: 2.4, z: 20.6 },
+        { x: -2.6, z: 22.0 },
+        { x: -10.8, z: 22.0 },
+        { x: -20.2, z: 21.5 },
+        { x: -10.8, z: 22.0 },
+        { x: -2.6, z: 22.0 },
+        { x: 2.4, z: 20.6 },
+        { x: 12.8, z: 22.4 },
+        { x: 29.8, z: 22.4 },
+        { x: 12.8, z: 22.4 },
       ],
     },
   },

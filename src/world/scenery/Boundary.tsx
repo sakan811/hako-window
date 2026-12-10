@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import { WORLD } from '../core/store'
+import { LAYOUT } from '../core/layout'
 import { instanced, xf } from './util'
 
 const POST_H = 0.62
@@ -20,6 +21,17 @@ const SIDES: Array<{ ax: number; az: number; bx: number; bz: number }> = [
   { ax: WORLD.minX - INSET, az: WORLD.maxZ + INSET, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // south
 ]
 
+/** Half-width of the fence opening at each entrance gate (LAYOUT.gates). */
+const GATE_GAP = 1.5
+
+/** Gate centres along a side (distance from its start a), for gates standing at that side. */
+function gapsFor(s: (typeof SIDES)[number]): number[] {
+  const vertical = s.ax === s.bx
+  return LAYOUT.gates
+    .filter((g) => (vertical ? Math.abs(g.x - s.ax) < 1.5 : Math.abs(g.z - s.az) < 1.5))
+    .map((g) => (vertical ? g.z - s.az : g.x - s.ax))
+}
+
 /** Low wooden post-and-rail fence with snow along the rails, on the open sides of the walkable area. */
 export function Boundary() {
   const { posts, caps } = useMemo(() => {
@@ -32,6 +44,8 @@ export function Boundary() {
         const t = i / count
         const x = s.ax + (s.bx - s.ax) * t
         const z = s.az + (s.bz - s.az) * t
+        const d = i * (len / count)
+        if (gapsFor(s).some((c) => Math.abs(d - c) < GATE_GAP)) continue
         postMs.push(xf(x, POST_H / 2, z))
         capMs.push(xf(x, POST_H + 0.02, z))
       }
@@ -44,19 +58,29 @@ export function Boundary() {
 
   const rails = useMemo(
     () =>
-      SIDES.map((s) => {
+      SIDES.flatMap((s) => {
         const dx = s.bx - s.ax
         const dz = s.bz - s.az
         const len = Math.hypot(dx, dz)
         const yaw = Math.atan2(-dz, dx)
-        const mid = { x: (s.ax + s.bx) / 2, z: (s.az + s.bz) / 2 }
-        return {
-          x: mid.x,
-          z: mid.z,
-          yaw,
-          barGeo: new THREE.BoxGeometry(len, 0.07, 0.07),
-          snowGeo: new THREE.BoxGeometry(len, 0.04, 0.12),
+        const gaps = gapsFor(s).sort((a, b) => a - b)
+        const cuts: Array<[number, number]> = []
+        let from = 0
+        for (const c of gaps) {
+          cuts.push([from, c - GATE_GAP])
+          from = c + GATE_GAP
         }
+        cuts.push([from, len])
+        return cuts.map(([a, b]) => {
+          const m = (a + b) / 2 / len
+          return {
+            x: s.ax + dx * m,
+            z: s.az + dz * m,
+            yaw,
+            barGeo: new THREE.BoxGeometry(b - a, 0.07, 0.07),
+            snowGeo: new THREE.BoxGeometry(b - a, 0.04, 0.12),
+          }
+        })
       }),
     [],
   )

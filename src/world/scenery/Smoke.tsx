@@ -46,6 +46,7 @@ function isHearthStoked(src: Source): boolean {
     if (a && Math.hypot(a.x - src.x, a.z - src.z) < 5.5) return true
   }
   for (const a of sim.agents.values()) {
+    if (a.gone) continue
     if (!a.moving && a.emote === 'warm' && Math.hypot(a.x - src.x, a.z - src.z) < 4.5) return true
   }
   return false
