@@ -241,3 +241,16 @@ export function steerTarget(f: Follower, x: number, z: number, tx: number, tz: n
   }
   return null
 }
+
+/** True when someone can stand at (x, z). */
+export function isFree(x: number, z: number): boolean {
+  if (x < WORLD.minX || x > WORLD.maxX || z < WORLD.minZ || z > WORLD.maxZ) return false
+  ensureGrid()
+  return !blocked[rowOf(z) * COLS + colOf(x)]
+}
+
+/** True when nothing solid stands between two points. */
+export function canSee(x0: number, z0: number, x1: number, z1: number): boolean {
+  ensureGrid()
+  return lineClear(x0, z0, x1, z1)
+}

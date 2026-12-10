@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
+import { motion } from '../core/motion'
 import { Box, Cyl } from './parts'
 
 const BELL_PROFILE = [
@@ -36,7 +37,7 @@ export function Bells() {
   useFrame((state) => {
     const t = state.clock.elapsedTime
     refs.current.forEach((g, i) => {
-      if (g) g.rotation.z = Math.sin(t * 0.9 + i * 1.7) * 0.05
+      if (g) g.rotation.z = Math.sin(t * 0.9 + i * 1.7) * (motion.reduced ? 0.015 : 0.05)
     })
   })
 

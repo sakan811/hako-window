@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
@@ -71,6 +71,13 @@ export function FirePit() {
   const { outer, inner } = useMemo(
     () => ({ outer: new THREE.ConeGeometry(0.26, 0.8, 7), inner: new THREE.ConeGeometry(0.15, 0.5, 6) }),
     [],
+  )
+  useEffect(
+    () => () => {
+      outer.dispose()
+      inner.dispose()
+    },
+    [outer, inner],
   )
   useFrame(({ clock }) => {
     const g = flame.current

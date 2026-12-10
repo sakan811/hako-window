@@ -1,0 +1,425 @@
+import type { Meeting, Person, Story, Talk } from './types'
+
+/**
+ * Who everyone is to the sim: role, what they run low on, who they like, what vendors hand over. One entry per NPC id
+ * in characters/npcData.ts. Friends are mutual (people.ts is checked for that by the logic suite).
+ */
+export const PEOPLE: Readonly<Record<string, Person>> = {
+  // ---- hallway ----
+  couple: { role: 'visitor', friends: ['grandpa', 'tunnel-couple'], drain: { warmth: 0.8, company: 0.6, fun: 1.1 } },
+  grandpa: { role: 'visitor', roams: true, friends: ['couple', 'stroller-nan', 'elf', 'porter'], drain: { rest: 1.6, food: 0.8, company: 0.9 } },
+  elf: { role: 'visitor', roams: true, friends: ['grandpa', 'cocoa', 'cocoa-guest'], drain: { company: 1.4, fun: 1.2, rest: 0.7 } },
+  carol: { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['stroller-nan', 'busker'], drain: { warmth: 1.3 } },
+  porter: { role: 'worker', friends: ['grandpa', 'bus-cafe', 'hall-kid'], drain: { rest: 1.4, food: 1.2 } },
+  'hall-kid': { role: 'kid', roams: true, friends: ['market-kid', 'kid', 'sando-kid', 'porter'], drain: { fun: 2.0, food: 1.4, rest: 0.6 } },
+
+  // ---- west: London ----
+  chestnut: { role: 'vendor', sells: { item: 'bag', need: 'food', what: 'hot chestnuts' }, friends: ['mulled-cider', 'scarves'], drain: { warmth: 0.5, company: 1.2 } },
+  scarves: { role: 'vendor', sells: { item: 'bag', need: 'warmth', what: 'a knitted scarf' }, friends: ['chestnut', 'bus-cafe'], drain: { company: 1.3 } },
+  'mulled-cider': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'mulled cider' }, friends: ['chestnut', 'pub-landlord'], drain: { fun: 1.2 } },
+  'pub-landlord': { role: 'vendor', sells: { item: 'cup', need: 'fun', what: 'a pint of ale', grownUps: true }, friends: ['mulled-cider', 'pub-regular', 'bobby'], drain: { rest: 1.3 } },
+  'bus-cafe': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'hot chocolate' }, friends: ['scarves', 'cab-driver', 'porter'], drain: { rest: 1.2, company: 1.1 } },
+  'skate-hire': { role: 'vendor', sells: { item: 'bag', need: 'fun', what: 'a pair of hire skates' }, friends: ['skater', 'skater-elsie'], drain: { warmth: 1.4 } },
+  'market-kid': { role: 'kid', roams: true, friends: ['kid', 'hall-kid', 'bobby', 'cottage-traveller'], drain: { fun: 1.8, food: 1.5, rest: 0.6 } },
+  kid: { role: 'kid', roams: true, friends: ['market-kid', 'hall-kid', 'snow-kid'], drain: { fun: 2.0, warmth: 1.2, company: 1.3 } },
+  'snow-kid': { role: 'kid', friends: ['kid', 'cottage-baker', 'cottage-traveller'], drain: { fun: 1.6, warmth: 0.8 } },
+  waiting: { role: 'visitor', roams: true, friends: ['cocoa-guest', 'thames-busker', 'stroller-mia'], drain: { company: 1.8, warmth: 1.2, fun: 0.9 } },
+  busker: { role: 'performer', plays: 'strum', prop: 'guitar', friends: ['thames-busker', 'carol'], drain: { food: 1.3 } },
+  'thames-busker': { role: 'performer', plays: 'strum', prop: 'guitar', friends: ['busker', 'waiting'], drain: { warmth: 1.5 } },
+  skater: { role: 'visitor', friends: ['skater-elsie', 'skate-hire'], drain: { fun: 0.5, food: 1.4, rest: 1.2 } },
+  'skater-elsie': { role: 'visitor', friends: ['skater', 'skate-hire'], drain: { fun: 0.6, warmth: 1.3, company: 1.1 } },
+  'cab-driver': { role: 'visitor', roams: true, friends: ['bobby', 'bus-cafe', 'pub-regular'], drain: { food: 1.5, rest: 1.3, fun: 0.8 } },
+  bobby: { role: 'visitor', roams: true, friends: ['cab-driver', 'pub-landlord', 'market-kid'], drain: { warmth: 1.2, company: 0.7, rest: 0.8 } },
+  'cottage-baker': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'warm gingerbread' }, friends: ['cottage-traveller', 'snow-kid'], drain: { rest: 1.2, company: 1.5 } },
+  'cottage-traveller': { role: 'visitor', roams: true, friends: ['cottage-baker', 'snow-kid', 'market-kid'], drain: { rest: 1.5, food: 1.1 } },
+  'pub-regular': { role: 'visitor', roams: true, friends: ['pub-landlord', 'cab-driver', 'salaryman'], drain: { fun: 1.4, warmth: 0.7, company: 1.2 } },
+
+  // ---- east: Tokyo ----
+  'konbini-shopper': { role: 'visitor', roams: true, friends: ['konbini-clerk', 'cocoa-guest'], drain: { food: 1.7, fun: 1.0, company: 0.8 } },
+  miko: { role: 'staff', prop: 'broom', friends: ['sando-kid', 'oden', 'stroller-ken'], drain: { warmth: 1.3, company: 0.9 } },
+  'sando-kid': { role: 'kid', roams: true, friends: ['alley-kid', 'hall-kid', 'miko'], drain: { fun: 1.9, food: 1.3, rest: 0.7 } },
+  takoyaki: { role: 'vendor', prop: 'skewer', sells: { item: 'skewer', need: 'food', what: 'takoyaki' }, friends: ['yakitori', 'oden', 'izakaya-master', 'alley-kid'], drain: { rest: 1.3 } },
+  yakitori: { role: 'vendor', prop: 'skewer', sells: { item: 'skewer', need: 'food', what: 'yakitori' }, friends: ['takoyaki', 'oden', 'izakaya-master'], drain: { company: 1.2, fun: 1.1 } },
+  oden: { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'food', what: 'a bowl of oden' }, friends: ['miko', 'takoyaki', 'yakitori', 'tunnel-couple'], drain: { rest: 1.5 } },
+  cocoa: { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'hot cocoa' }, friends: ['cocoa-guest', 'elf', 'star-operator'], drain: { fun: 1.4, company: 1.2 } },
+  'cocoa-guest': { role: 'visitor', roams: true, friends: ['cocoa', 'elf', 'konbini-shopper', 'waiting'], drain: { warmth: 1.5, food: 1.2, company: 0.9 } },
+  'star-operator': { role: 'staff', friends: ['stroller-mia', 'cocoa'], drain: { fun: 1.5, warmth: 1.1 } },
+  'tunnel-couple': { role: 'visitor', friends: ['couple', 'oden'], drain: { warmth: 0.8, company: 0.5 } },
+  'konbini-clerk': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'a steamed bun' }, friends: ['konbini-shopper', 'salaryman'], drain: { rest: 1.4, fun: 1.3 } },
+  'izakaya-master': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'a cup of warm sake', grownUps: true }, friends: ['takoyaki', 'yakitori', 'alley-kid'], drain: { company: 1.4 } },
+  salaryman: { role: 'visitor', roams: true, friends: ['pub-regular', 'konbini-clerk', 'stroller-ken'], drain: { rest: 1.7, fun: 1.5, food: 1.1 } },
+  'alley-kid': { role: 'kid', roams: true, friends: ['sando-kid', 'izakaya-master', 'takoyaki'], drain: { fun: 1.8, food: 1.6, warmth: 1.0 } },
+
+  // ---- strollers ----
+  'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
+  'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },
+  'stroller-mia': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-ken', 'star-operator', 'waiting'], drain: { fun: 1.3, company: 1.4, warmth: 0.8 } },
+}
+
+export const TALKS: readonly Talk[] = [
+  // ---------------- friends: chat ----------------
+  { who: ['skater', 'skater-elsie'], kind: 'chat', lines: [
+    [0, 'Elsie, you are gripping my sleeve so hard it has gone out of shape.'],
+    [1, 'It is a very good sleeve. It would be rude to let go.'],
+    [0, 'Corner coming up. Knees soft, eyes forward.'],
+    [1, 'Eyes shut is more fun. Oh! That was a wobble. A tasteful wobble.'],
+    [0, 'Mince pie after this lap. Loser buys.'],
+  ] },
+  { who: ['skater', 'skate-hire'], kind: 'chat', lines: [
+    [0, 'Ingrid, the left skate is a size too kind. My toes have started a rebellion.'],
+    [1, 'That is the lucky pair. Lucky pairs are always a little generous.'],
+    [0, 'Lucky? I fell twice in them.'],
+    [1, 'And got up twice. Luck is mostly getting up, Kasper.'],
+  ] },
+  { who: ['skater-elsie', 'skate-hire'], kind: 'chat', lines: [
+    [0, 'Ingrid, the blue skates remembered me. They did a little glide on their own.'],
+    [1, 'They do that. They are lonely when nobody hires them.'],
+    [0, 'Then I shall hire them every night until spring.'],
+    [1, 'I shall put a pair aside, then. Two coins and a smile, as always.'],
+  ] },
+  { who: ['cab-driver', 'bobby'], kind: 'chat', lines: [
+    [0, 'Alf, a lad asked me for Hogwarts earlier. I said it was off my route.'],
+    [1, 'Ha! Mine wanted the Queen. I told him she was out, and left it there.'],
+    [0, 'Cuppa later? The heater is giving up again.'],
+    [1, 'Only if you whack the dashboard first. For luck.'],
+    [0, 'It is always for luck, Alf.'],
+  ] },
+  { who: ['cottage-baker', 'cottage-traveller'], kind: 'chat', lines: [
+    [0, 'Tove, there is a gingerbread man missing and a very smug cat.'],
+    [1, 'I saw nothing. I was busy with ribbon.'],
+    [0, 'You have a crumb on your sleeve, dear.'],
+    [1, 'That is not a crumb, that is evidence of a very good evening.'],
+    [0, 'Take two for the road, and wrap them better than the last.'],
+  ] },
+  { who: ['chestnut', 'mulled-cider'], kind: 'chat', lines: [
+    [0, 'Hugo, my chestnuts smell of your cinnamon again. Half my customers sneeze.'],
+    [1, 'Half of mine come for the chestnut smell. We are partners, Greta.'],
+    [0, 'Partners who do not share a cut.'],
+    [1, 'Swap you a cider for a bag of chestnuts. Fair?'],
+    [0, 'Fair. And I get the big mug.'],
+  ] },
+  { who: ['couple', 'tunnel-couple'], kind: 'chat', lines: [
+    [0, 'Forty winters, and Hal still reads the map upside down.'],
+    [1, 'Daichi does that with the trains. We have a very scenic marriage.'],
+    [0, 'Ours began under a tree, you know. A plain, dull tree.'],
+    [1, 'Ours under a tunnel of lights. Dull would have been cheaper.'],
+    [0, 'Cheaper is not better. Happy winter, dear.'],
+  ] },
+  { who: ['stroller-nan', 'stroller-ken'], kind: 'chat', lines: [
+    [0, 'Ken, you have sighed four times since the bells. I counted.'],
+    [1, 'It is a contented sigh, Nan. A very specific kind.'],
+    [0, 'Then sigh by the cocoa hut. It sounds better with steam.'],
+    [1, 'Fine. Only if you carry the lantern.'],
+  ] },
+  { who: ['stroller-nan', 'stroller-mia'], kind: 'chat', lines: [
+    [0, 'Mia, is that a microphone in your pocket or are you pleased to see me?'],
+    [1, 'Microphone, Nan. I have you ringing the hall bells on tape. Twice.'],
+    [0, 'Twice, for luck. Play it back later; I want to hear how smug I sound.'],
+    [1, 'Very. I shall name the track Nan Is Right.'],
+  ] },
+  { who: ['konbini-shopper', 'konbini-clerk'], kind: 'chat', lines: [
+    [0, 'Sota, I read your whole magazine rack again. I feel a little guilty.'],
+    [1, 'I know. You always put them back in the wrong order.'],
+    [0, 'Perhaps I am improving the order.'],
+    [1, 'Perhaps you are. There is a warm bun in the steamer for the effort.'],
+  ] },
+  { who: ['cocoa', 'cocoa-guest'], kind: 'chat', lines: [
+    [0, 'Aoi, that is your third cup. The marshmallows are getting nervous.'],
+    [1, 'Then they should have been less delicious, Bram.'],
+    [0, 'A fair point. Fourth is half price, if you tell no one.'],
+    [1, 'My lips are sealed. With cocoa.'],
+  ] },
+  { who: ['cocoa', 'elf'], kind: 'chat', lines: [
+    [0, 'Pip, a lady said you sent her for the extra marshmallow.'],
+    [1, 'I send everyone. It is good for business and better for morale.'],
+    [0, 'Someone has to pay for the marshmallows, you know.'],
+    [1, 'Then I shall send them twice as fast. Efficient, see?'],
+  ] },
+  { who: ['elf', 'cocoa-guest'], kind: 'chat', lines: [
+    [0, 'Aoi, a family asked for the sleigh. I told them it is for looking only.'],
+    [1, 'You tell everyone that. You told me that when I wanted to sit on it.'],
+    [0, 'And you sat on it.'],
+    [1, 'Only for a moment. It was a very nice moment, Pip.'],
+  ] },
+  { who: ['takoyaki', 'yakitori'], kind: 'chat', lines: [
+    [0, 'Kenji, your smoke is in my takoyaki again. It tastes of tare.'],
+    [1, 'Then it tastes better, Takumi. You are welcome.'],
+    [0, 'I shall bill you for the flavour.'],
+    [1, 'Pay me in a tray of the little octopus balls. Hot, please.'],
+  ] },
+  { who: ['oden', 'miko'], kind: 'chat', lines: [
+    [0, 'Sakura, the daikon is ready. Take a bowl before the wishes get too heavy.'],
+    [1, 'Grandmother says wishes weigh nothing. Hunger weighs a great deal.'],
+    [0, 'Your grandmother is a wise woman. And a fussy eater.'],
+    [1, 'She says the egg is the best part. She will never admit it.'],
+  ] },
+  { who: ['sando-kid', 'alley-kid'], kind: 'chat', lines: [
+    [0, 'Hana, I can do a taiko beat on the lantern pole. Listen. Dum, dum, dum.'],
+    [1, 'That is a very quiet taiko, Yuki. Mine goes ba-DUM.'],
+    [0, 'Then let us do it together at the torii. Shopkeepers will not mind.'],
+    [1, 'They will mind a bit. But they will also smile.'],
+  ] },
+  { who: ['market-kid', 'kid'], kind: 'chat', lines: [
+    [0, 'Pim, I counted ninety-three flags. One was upside down.'],
+    [1, 'Which one? I want to turn it round and be a hero.'],
+    [0, 'The one by the tall lamp. Third from the left, no, right.'],
+    [1, 'Race you. Winner gets the first candy cane.'],
+  ] },
+  { who: ['market-kid', 'hall-kid'], kind: 'chat', lines: [
+    [0, 'Poppy, I have a theory. The big tree is where all the snow goes.'],
+    [1, 'Wim, that is a good theory. I have another: the hedge is hiding a dragon.'],
+    [0, 'A very small dragon. Probably shy.'],
+    [1, 'Let us bring it a biscuit later. A ginger one.'],
+  ] },
+  { who: ['grandpa', 'stroller-nan'], kind: 'chat', lines: [
+    [0, 'Nan, Brenda has told the others that you are all right. High praise.'],
+    [1, 'That is the nicest thing a pigeon has ever said about me, Olaf.'],
+    [0, 'Sit a moment. The crumbs are free and the bench is warm.'],
+    [1, 'Only a moment. The bells will not ring themselves.'],
+  ] },
+  { who: ['pub-landlord', 'pub-regular'], kind: 'chat', lines: [
+    [0, 'Stan, that is your fourth story about the stool. I know how it ends.'],
+    [1, 'It ends with me keeping the stool, Reg. It always has.'],
+    [0, 'It ends with me lending the stool, you mean.'],
+    [1, 'Same difference. Another pint for the fire?'],
+    [0, 'On the house. Just promise me a shorter story.'],
+  ] },
+  { who: ['salaryman', 'pub-regular'], kind: 'chat', lines: [
+    [0, 'In London do you also sit and watch the snow, or is that only Tokyo?'],
+    [1, 'Only if there is a pint nearby, young man. Snow is better with a fire.'],
+    [0, 'In Tokyo it is cocoa from a machine. Reliable, at least.'],
+    [1, 'Reliable is underrated. I have been reliable for forty years.'],
+  ] },
+  { who: ['busker', 'thames-busker'], kind: 'chat', lines: [
+    [0, 'Otis, the second verse of Hark the Herald. Do you know it?'],
+    [1, 'I know the first verse of it three times over. That counts, surely.'],
+    [0, 'Then we shall sing it three times. The lane will thank us.'],
+    [1, 'Or ask us to stop. Either way, the lane will remember.'],
+  ] },
+  { who: ['carol', 'busker'], kind: 'chat', lines: [
+    [0, 'Benny, your guitar is a quarter-tone flat, dear. It sounds charming.'],
+    [1, 'Agnes, it is meant to be flat. It is a rustic tuning.'],
+    [0, 'Of course it is. Take the alto line, you are good at hiding.'],
+    [1, 'Hiding is my best talent. Lead on, Agnes.'],
+  ] },
+  { who: ['waiting', 'thames-busker'], kind: 'chat', lines: [
+    [0, 'Otis, if my friends come while you play, please do not stop. I will look busy.'],
+    [1, 'Sofie, I will play a loud, dramatic chord so they know you waited.'],
+    [0, 'Make it a sad one. They deserve a guilty conscience.'],
+    [1, 'Minor key, slow tempo. It is what the river likes best.'],
+  ] },
+  { who: ['cab-driver', 'pub-regular'], kind: 'chat', lines: [
+    [0, 'Stan, the fare I took tonight tipped me in toffees. Seven toffees.'],
+    [1, 'Seven! That is a fortune, Dennis. Share one with the landlord.'],
+    [0, 'Never. The landlord has pies, I have toffees. We trade.'],
+    [1, 'Then trade me one, and I shall tell you where I hid the good stool.'],
+  ] },
+  { who: ['scarves', 'bus-cafe'], kind: 'chat', lines: [
+    [0, 'Doreen, I knitted a hat in the shape of your old bus. Two small windows.'],
+    [1, 'Mireille, I shall wear it behind the counter. Customers will think I have lost my mind.'],
+    [0, 'They will think you have gained a very nice hat.'],
+    [1, 'Then it is settled. Pass the knitting, I will warm it on the kettle.'],
+  ] },
+  { who: ['izakaya-master', 'alley-kid'], kind: 'chat', lines: [
+    [0, 'Hana, do not drum on my counter. The sake cups are nervous.'],
+    [1, 'I drum very softly, Masaru. Like snow on a lantern.'],
+    [0, 'Then drum on the lantern. It will thank you with a flicker.'],
+    [1, 'I will, and I will bring you a sugar plum for the wife.'],
+  ] },
+  { who: ['porter', 'hall-kid'], kind: 'chat', lines: [
+    [0, 'Mind the wheels, Poppy. This cart has right of way and a very squeaky temper.'],
+    [1, 'Tam, may I ride on the crates? Only to the lamp.'],
+    [0, 'Only if the crates agree. They are very strict about passengers.'],
+    [1, 'I shall ask them nicely and bribe them with a biscuit.'],
+  ] },
+  { who: ['stroller-ken', 'salaryman'], kind: 'chat', lines: [
+    [0, 'Shinji, is that a report in your bag or a very large rice cracker?'],
+    [1, 'Both, Ken. I am marking one with the other.'],
+    [0, 'Tonight the cracker wins. The report can wait.'],
+    [1, 'The report has been waiting since Tuesday. It is very patient.'],
+  ] },
+  { who: ['star-operator', 'stroller-mia'], kind: 'chat', lines: [
+    [0, 'Mia, the Star Flyer makes a lovely creak at the top. Want it on tape?'],
+    [1, 'Ren, you have just made my night. The creak and the screams, please.'],
+    [0, 'The screams are free. I only charge for the creak.'],
+    [1, 'Deal. I will pay you in one very good pigeon sound.'],
+  ] },
+
+  // ---------------- generic chats ----------------
+  { who: null, roles: ['visitor', 'visitor'], kind: 'chat', lines: [
+    [0, 'I always forget how warm a crowd makes a cold night.'],
+    [1, 'Everyone is a little stove, if you stand close enough.'],
+    [0, 'Then I shall stand a little closer to the chestnuts.'],
+  ] },
+  { who: null, roles: ['visitor', 'visitor'], kind: 'chat', lines: [
+    [0, 'Did you see the lights come on? All at once, like a held breath.'],
+    [1, 'I did. I think I clapped. In my mittens, so nobody noticed.'],
+    [0, 'I noticed. It was a lovely, muffled clap.'],
+  ] },
+  { who: null, roles: ['visitor', 'visitor'], kind: 'chat', lines: [
+    [0, 'Good evening for a very slow walk.'],
+    [1, 'The slowest. I have decided to be late for everything.'],
+    [0, 'Then we are agreed. Cocoa first, plans second.'],
+  ] },
+  { who: null, roles: ['kid', 'kid'], kind: 'chat', lines: [
+    [0, 'Snowball. Two seconds. Three. Duck!'],
+    [1, 'Missed! My coat is armoured. It has a bobble.'],
+    [0, 'Armoured bobbles do not exist. Let us test it.'],
+  ] },
+  { who: null, roles: ['kid', 'kid'], kind: 'chat', lines: [
+    [0, 'I found a puddle that is frozen all the way down.'],
+    [1, 'Frozen puddles are the best. They crack like glass biscuits.'],
+    [0, 'Stamp on it first, then ask afterwards.'],
+    [1, 'Stamp, crunch, giggle. That is the law.'],
+  ] },
+  { who: null, roles: ['visitor', 'kid'], kind: 'chat', lines: [
+    [0, 'That is a fine bobble hat. Does it keep your ears warm?'],
+    [1, 'Mostly. Mum says it makes me look like a gumdrop.'],
+    [0, 'A very respectable gumdrop. Mind the ice, now.'],
+  ] },
+  { who: null, roles: ['any', 'any'], kind: 'chat', lines: [
+    [0, 'Funny how the snow makes everything sound a bit softer.'],
+    [1, 'Even the arguments. I heard two pigeons sort one out politely.'],
+    [0, 'London manners. Even the birds queue.'],
+  ] },
+  { who: null, roles: ['any', 'any'], kind: 'chat', lines: [
+    [0, 'Smell that? Roast sugar and woodsmoke.'],
+    [1, 'It is the smell of someone else cooking. My favourite kind.'],
+    [0, 'Then let us follow our noses.'],
+  ] },
+
+  // ---------------- buying: customer 0, vendor 1 ----------------
+  { who: ['*', 'chestnut'], kind: 'buy', lines: [
+    [0, 'A bag of chestnuts, please. The big bag.'],
+    [1, 'Careful, they are scalding. Two for a smile, one for a pocket.'],
+    [0, 'Smile delivered. Pocket warmed.'],
+  ] },
+  { who: ['*', 'scarves'], kind: 'buy', lines: [
+    [0, 'That blue one, please. It looks like it was knitted for the evening.'],
+    [1, 'Wrap it twice. The wind is sharp by the river.'],
+  ] },
+  { who: ['*', 'mulled-cider'], kind: 'buy', lines: [
+    [0, 'One mulled cider, extra cinnamon. I like to sneeze a little.'],
+    [1, 'Careful with the mug. Scalding, spiced and worth the queue.'],
+    [0, 'It is a perfect little fireplace in a cup.'],
+  ] },
+  { who: ['*', 'pub-landlord'], kind: 'buy', lines: [
+    [0, 'A pint, landlord, and a seat near the fire if there is one.'],
+    [1, 'Pint coming. The hearth stool is yours. Mind Stan, he talks.'],
+  ] },
+  { who: ['*', 'bus-cafe'], kind: 'buy', lines: [
+    [0, 'Hot chocolate, please, and a marshmallow that bounces.'],
+    [1, 'Mind the step up. The marshmallows are on the house tonight.'],
+  ] },
+  { who: ['*', 'skate-hire'], kind: 'buy', lines: [
+    [0, 'A pair of skates, please. Sizes are a guess, I hear.'],
+    [1, 'Wiggle your toes. If they are happy, off you go. Two coins.'],
+    [0, 'Lucky pair, I hope.'],
+  ] },
+  { who: ['*', 'takoyaki'], kind: 'buy', lines: [
+    [0, 'Six takoyaki, please. And the bonito on top, like little ghosts.'],
+    [1, 'Let them cool. Everyone nods, and everyone burns their tongue.'],
+    [0, 'I shall be the exception. Probably.'],
+  ] },
+  { who: ['*', 'yakitori'], kind: 'buy', lines: [
+    [0, 'Two skewers, one salt, one sauce.'],
+    [1, 'Salt first, sauce after. That is how Grandfather did it.'],
+  ] },
+  { who: ['*', 'oden'], kind: 'buy', lines: [
+    [0, 'Oden, please. Egg, daikon, and whatever the pot is proudest of.'],
+    [1, 'The daikon drinks the broth like a sponge. Warm hands, warm heart.'],
+  ] },
+  { who: ['*', 'cocoa'], kind: 'buy', lines: [
+    [0, 'Cocoa, extra thick, and the secret marshmallows.'],
+    [1, 'Top secret. Do not tell the vending machine.'],
+    [0, 'My lips are sealed. With chocolate.'],
+  ] },
+  { who: ['*', 'konbini-clerk'], kind: 'buy', lines: [
+    [0, 'One steamed bun and a hot can of tea, please.'],
+    [1, 'Fresh from the warmer. Mind the steam on the way out.'],
+  ] },
+  { who: ['*', 'izakaya-master'], kind: 'buy', lines: [
+    [0, 'Warm sake and a little edamame, if the counter has space.'],
+    [1, 'One seat left. Sake warm enough to fog the windows.'],
+    [0, 'Perfect weather for foggy windows.'],
+  ] },
+  { who: ['*', 'cottage-baker'], kind: 'buy', lines: [
+    [0, 'A gingerbread man, please. The one with the sweetest buttons.'],
+    [1, 'Still warm. Mind the cat, she has opinions.'],
+  ] },
+  { who: null, roles: ['any', 'vendor'], kind: 'buy', lines: [
+    [0, 'One of those, please. Whatever is hottest.'],
+    [1, 'Coming right up. Mind your fingers, it is only just ready.'],
+    [0, 'Perfect for a night like this.'],
+  ] },
+  { who: null, roles: ['any', 'vendor'], kind: 'buy', lines: [
+    [0, 'What is the best thing you have tonight?'],
+    [1, 'Whatever is still steaming. Take two, you look cold.'],
+  ] },
+
+  // ---------------- meetings ----------------
+  { who: ['salaryman', 'pub-regular'], kind: 'meet', lines: [
+    [0, 'Evening. You are the man from the pub, yes? I have heard about the stool.'],
+    [1, 'And you are the cocoa man from the machines. Sit, sit. The bench is warm.'],
+    [0, 'Two worlds, one bench. I will take it.'],
+  ] },
+  { who: ['bobby', 'cab-driver'], kind: 'meet', lines: [
+    [0, 'Dennis, off the clock, are we?'],
+    [1, 'The heater is on strike, Alf. A stroll is the only warmth left.'],
+    [0, 'Walk with me. We shall keep the tower in sight.'],
+  ] },
+  { who: ['stroller-ken', 'stroller-nan'], kind: 'meet', lines: [
+    [0, 'Nan! There you are. Lap number four?'],
+    [1, 'Lap number five, Ken. You have been sighing in the wrong places.'],
+    [0, 'Then lead me to the right ones.'],
+  ] },
+  { who: ['stroller-mia', 'market-kid'], kind: 'meet', lines: [
+    [0, 'Wim, say something into my recorder. The more embarrassing the better.'],
+    [1, 'I counted ninety-three flags. One was upside down.'],
+    [0, 'Perfect. That one goes straight into my collection.'],
+  ] },
+  { who: ['waiting', 'stroller-mia'], kind: 'meet', lines: [
+    [0, 'Excuse me, you have not seen a tall person in a green scarf?'],
+    [1, 'Not yet. But I have recorded half the market, so I know where it echoes.'],
+    [0, 'Then I shall walk with you and be late in good company.'],
+  ] },
+]
+
+/** People who walk to a spot in a phase and talk. Spots are open hallway floor, away from idle people and performers. */
+export const MEETINGS: readonly Meeting[] = [
+  { id: 'bench-chat', who: ['salaryman', 'pub-regular'], phase: 0, x: -2.6, z: 17.8 },
+  { id: 'statue-walk', who: ['stroller-ken', 'stroller-nan'], phase: 0, x: 2.6, z: 3.4 },
+  { id: 'patrol-pair', who: ['bobby', 'cab-driver'], phase: 1, x: 2.4, z: 20.6 },
+  { id: 'recorder-chat', who: ['stroller-mia', 'market-kid'], phase: 1, x: -2.6, z: 22.0 },
+  { id: 'lost-friends', who: ['waiting', 'stroller-mia'], phase: 2, x: -2.8, z: -5.8 },
+]
+
+export const STORIES: readonly Story[] = [
+  {
+    id: 'lost-mitten',
+    item: 'mitten',
+    steps: [
+      { phase: 0, kind: 'drop', actor: 'market-kid', x: 19.2, z: 5.2, line: 'Oh no, my mitten has gone for a walk by itself.' },
+      { phase: 1, kind: 'pickup', actor: 'bobby', x: 19.2, z: 5.2, line: 'A small red mitten. Somebody will be missing this one.' },
+      { phase: 2, kind: 'give', actor: 'bobby', to: 'market-kid', x: -2.4, z: 19.5, line: 'Is this yours, young man? Found it by the pond.', reply: 'My mitten! Thank you, constable. It was getting lonely.' },
+    ],
+  },
+  {
+    id: 'london-letter',
+    item: 'letter',
+    steps: [
+      { phase: 0, kind: 'drop', actor: 'waiting', x: 2.4, z: 20.6, line: 'My letter to Tokyo. I will leave it here for luck.' },
+      { phase: 1, kind: 'pickup', actor: 'stroller-mia', x: 2.4, z: 20.6, line: 'A letter, stamped with a snowflake. It looks like it is going far.' },
+      { phase: 2, kind: 'give', actor: 'stroller-mia', to: 'cocoa-guest', x: 2.6, z: 3.4, line: 'This came all the way from London. It has your name on it.', reply: 'From Sofie! She always writes in purple ink. Thank you.' },
+    ],
+  },
+  {
+    id: 'cottage-parcel',
+    item: 'gift',
+    steps: [
+      { phase: 0, kind: 'drop', actor: 'cottage-traveller', x: -2.6, z: 22.0, line: 'One parcel, wrapped. I will let the lane find it.' },
+      { phase: 1, kind: 'pickup', actor: 'konbini-shopper', x: -2.6, z: 22.0, line: 'A little gift, with a ribbon. This cannot be for me. Can it?' },
+      { phase: 2, kind: 'give', actor: 'konbini-shopper', to: 'sando-kid', x: 2.8, z: -5.2, line: 'A parcel from the London cottage, with a ribbon. I think it is yours.', reply: 'A present! For me? Oh, I will not tell Mama.' },
+    ],
+  },
+]

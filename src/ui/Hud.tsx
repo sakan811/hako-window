@@ -3,7 +3,8 @@ import { blip, voicePitch } from '../audio/ambience'
 import { useWorld } from '../world/core/store'
 import { regionAt } from '../world/core/regions'
 import { AUTO_MAX_DPR, RESOLUTION_STEPS, useSettings } from '../world/core/settings'
-import { findNpc } from '../world/characters/npcData'
+import { findNpc, type NpcDef } from '../world/characters/npcData'
+import { moodOf, sim } from '../world/sim/core'
 import './Hud.css'
 
 const TYPE_MS = 24
@@ -218,10 +219,35 @@ export function Hud() {
         </div>
       )}
 
-      {watched && <Caption key={watched.id} speaker={watched.name} lines={captionLines(watched)} />}
+      {watched && <Overheard key={watched.id} npc={watched} />}
     </div>
   )
 }
+
+const SIM_POLL_MS = 150
+
+/** What the followed person is up to, and either the conversation they are in or their own small talk. */
+function Overheard({ npc }: { npc: NpcDef }) {
+  const [now, setNow] = useState<{ status: string; mood: string; line: { speaker: string; text: string; seq: number } | null }>({ status: '', mood: 'calm', line: null })
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const a = sim.agents.get(npc.id)
+      if (!a) return
+      const mood = moodOf(a)
+      setNow((p) => (p.status === a.status && p.mood === mood && p.line?.seq === a.convo?.seq ? p : { status: a.status, mood, line: a.convo }))
+    }, SIM_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [npc.id])
+  // where their own small talk has got to, kept while a live conversation takes the caption over
+  const [ownAt, setOwnAt] = useState(0)
+  const note = `${MOOD_WORD[now.mood] ?? ''}${now.status}`
+  return now.line ? (
+    <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} once />
+  ) : (
+    <Caption key="own" speaker={npc.name} lines={captionLines(npc)} note={note} start={ownAt} onIndex={setOwnAt} />
+  )
+}
+const MOOD_WORD: Record<string, string> = { happy: 'cheerful, ', laugh: 'laughing, ', sad: 'a bit lonely, ', surprised: 'wide-eyed, ', sleepy: 'sleepy, ' }
 
 /** Everything a person says, in order: their first lines, then each further conversation. */
 function captionLines(def: { lines: readonly string[]; repeat?: readonly (readonly string[])[] }): readonly string[] {
@@ -229,14 +255,19 @@ function captionLines(def: { lines: readonly string[]; repeat?: readonly (readon
 }
 
 /** Overheard speech of the followed person: types out each line, holds it, then moves on (looping). Click skips ahead. */
-function Caption({ speaker, lines }: { speaker: string; lines: readonly string[] }) {
-  const [index, setIndex] = useState(0)
+function Caption({ speaker, lines, note, once = false, start = 0, onIndex }: { speaker: string; lines: readonly string[]; note?: string; once?: boolean; start?: number; onIndex?: (i: number) => void }) {
+  const [index, setIndex] = useState(start)
+  useEffect(() => {
+    onIndex?.(index)
+  }, [onIndex, index])
   const [shown, setShown] = useState(0)
   const text = lines[index % lines.length] ?? ''
   const done = shown >= text.length
 
   useEffect(() => {
     if (done) {
+      // a line of a live conversation stays up until the next one
+      if (once) return
       const id = window.setTimeout(() => {
         setIndex((i) => i + 1)
         setShown(0)
@@ -247,10 +278,11 @@ function Caption({ speaker, lines }: { speaker: string; lines: readonly string[]
     if (shown > 0 && text[shown - 1] !== ' ') blip(voicePitch(speaker))
     const id = window.setTimeout(() => setShown((n) => n + 1), TYPE_MS)
     return () => window.clearTimeout(id)
-  }, [shown, done, speaker, text])
+  }, [shown, done, once, speaker, text])
 
   const onClick = () => {
     if (done) {
+      if (once) return
       setIndex((i) => i + 1)
       setShown(0)
     } else setShown(text.length)
@@ -265,6 +297,7 @@ function Caption({ speaker, lines }: { speaker: string; lines: readonly string[]
         <span className="hud-ghost">{text.slice(shown)}</span>
       </span>
       <span className="hud-next">
+        {note && <span className="hud-note">{note}</span>}
         <kbd>Esc</kbd> or click the ground to stop following
       </span>
     </button>

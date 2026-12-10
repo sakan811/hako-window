@@ -305,3 +305,9 @@ kbd {
     animation: none;
   }
 }
+
+/* what the followed person is up to, at the left of the caption's last row */
+.hud-note {
+  float: left;
+  font-style: italic;
+}
