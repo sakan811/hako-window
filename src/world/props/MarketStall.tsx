@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -47,38 +46,33 @@ const CUPS: V3[] = [
   [0.6, 1.045, 0.6],
 ]
 
+// Shared across all MarketStall instances (avoids 12 duplicate ExtrudeGeometry + TubeGeometry buffers).
+const GABLE_GEO = (() => {
+  const s = new THREE.Shape()
+  s.moveTo(-1.5, 0)
+  s.lineTo(1.5, 0)
+  s.lineTo(0, RIDGE_Y - EAVE_Y)
+  s.closePath()
+  return new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false })
+})()
+const GARLAND_CURVE = new THREE.CatmullRomCurve3([
+  new THREE.Vector3(-1.4, 1.98, 1.1),
+  new THREE.Vector3(-0.7, 1.82, 1.14),
+  new THREE.Vector3(0, 1.76, 1.15),
+  new THREE.Vector3(0.7, 1.82, 1.14),
+  new THREE.Vector3(1.4, 1.98, 1.1),
+])
+const GARLAND_GEO = new THREE.TubeGeometry(GARLAND_CURVE, 24, 0.06, 6, false)
+const GARLAND_BERRIES: V3[] = Array.from({ length: 7 }, (_, i) => {
+  const p = GARLAND_CURVE.getPoint((i + 1) / 8)
+  return [p.x, p.y - 0.02, p.z + 0.05] as V3
+})
+
 export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallProps) {
   const kind: Kind = KINDS[((variant % KINDS.length) + KINDS.length) % KINDS.length]
-
-  const gableGeo = useMemo(() => {
-    const s = new THREE.Shape()
-    s.moveTo(-1.5, 0)
-    s.lineTo(1.5, 0)
-    s.lineTo(0, RIDGE_Y - EAVE_Y)
-    s.closePath()
-    return new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: false })
-  }, [])
-
-  const garland = useMemo(
-    () =>
-      new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-1.4, 1.98, 1.1),
-        new THREE.Vector3(-0.7, 1.82, 1.14),
-        new THREE.Vector3(0, 1.76, 1.15),
-        new THREE.Vector3(0.7, 1.82, 1.14),
-        new THREE.Vector3(1.4, 1.98, 1.1),
-      ]),
-    [],
-  )
-  const garlandGeo = useMemo(() => new THREE.TubeGeometry(garland, 24, 0.06, 6, false), [garland])
-  const berries = useMemo(
-    () =>
-      Array.from({ length: 7 }, (_, i) => {
-        const p = garland.getPoint((i + 1) / 8)
-        return [p.x, p.y - 0.02, p.z + 0.05] as V3
-      }),
-    [garland],
-  )
+  const gableGeo = GABLE_GEO
+  const garlandGeo = GARLAND_GEO
+  const berries = GARLAND_BERRIES
 
   const colliders = [-0.8, 0, 0.8].map((lx) => localToWorld(x, z, rotY, lx, 0))
 

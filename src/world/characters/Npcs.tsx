@@ -1,7 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { Billboard } from '@react-three/drei'
-import { CylinderGeometry, MeshBasicMaterial, RingGeometry, SphereGeometry } from 'three'
+import { CylinderGeometry, MeshBasicMaterial, PlaneGeometry, Quaternion, RingGeometry, SphereGeometry } from 'three'
 import type { Group, Mesh } from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
@@ -14,7 +13,7 @@ import { moodOf, sim, type Agent } from '../sim/core'
 import { cat } from '../sim/cat'
 import { tickSim } from '../sim/director'
 import type { Emote, HeldItem, Mood } from '../sim/types'
-import { setGlyph, useBubbleMaterial } from './Bubble'
+import { bubbleMaterial } from './Bubble'
 import { CatModel, type CatPose } from './CatModel'
 import { Character } from './Character'
 import { HeldItemModel } from './HeldItem'
@@ -34,6 +33,8 @@ const HIT_MAT = new MeshBasicMaterial({ visible: false })
 const RING_GEO = new RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2)
 const RING_MAT = glow(P.goldLight, 1.2)
 const BALL_GEO = new SphereGeometry(0.11, 8, 6)
+const BUBBLE_GEO = new PlaneGeometry(0.4, 0.4)
+const _billboardQ = new Quaternion()
 
 function onPick(id: string) {
   return {
@@ -78,16 +79,15 @@ function Person({ agent }: { agent: Agent }) {
   const { def } = agent
   const root = useRef<Group>(null)
   const ring = useRef<Group>(null)
-  const bark = useRef<Group>(null)
-  const barkMat = useBubbleMaterial()
-  const glyph = useRef('')
+  const bark = useRef<Mesh>(null)
+  const glyph = useRef('♪')
   const photo = useWorld((s) => s.photo)
   const [look, setLook] = useState<Look>({ walking: false, emote: null, held: agent.held, mood: 'calm', companion: null })
   const shown = useRef(look)
   const cart = useRef({ load: agent.cart?.load ?? 0, speed: 0 })
   const pick = useMemo(() => onPick(def.id), [def.id])
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
     const w = useWorld.getState()
     if (w.photo) return
     const g = root.current
@@ -119,9 +119,17 @@ function Person({ agent }: { agent: Agent }) {
     if (bark.current) {
       const near = (w.focus.x - agent.x) ** 2 + (w.focus.z - agent.z) ** 2 < BARK_DIST * BARK_DIST
       bark.current.visible = !watched && near && sim.t < agent.bark.until
-      if (bark.current.visible && glyph.current !== agent.bark.glyph) {
-        glyph.current = agent.bark.glyph
-        setGlyph(barkMat, agent.bark.glyph)
+      if (bark.current.visible) {
+        if (g) {
+          _billboardQ.copy(g.quaternion).invert().multiply(camera.quaternion)
+          bark.current.quaternion.copy(_billboardQ)
+        } else {
+          bark.current.quaternion.copy(camera.quaternion)
+        }
+        if (glyph.current !== agent.bark.glyph) {
+          glyph.current = agent.bark.glyph
+          bark.current.material = bubbleMaterial(agent.bark.glyph)
+        }
       }
     }
   })
@@ -137,11 +145,7 @@ function Person({ agent }: { agent: Agent }) {
         <group ref={ring} visible={false}>
           <mesh geometry={RING_GEO} material={RING_MAT} position={[0, 0.075, 0]} />
         </group>
-        <Billboard ref={bark} position={[0, 1.85, 0]} visible={false}>
-          <mesh material={barkMat}>
-            <planeGeometry args={[0.4, 0.4]} />
-          </mesh>
-        </Billboard>
+        <mesh ref={bark} geometry={BUBBLE_GEO} material={bubbleMaterial('♪')} position={[0, 1.85, 0]} visible={false} />
         {agent.cart && (
           <group name="animated" position={[0, 0, 0.9]}>
             <CrateCart anim={cart} />

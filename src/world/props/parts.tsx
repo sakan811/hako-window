@@ -94,13 +94,23 @@ export function Cyl({ r, h, pos, rot, color, seg = 12, lit, receive = false, kin
   )
 }
 
+const sphereCache = new Map<number, THREE.SphereGeometry>()
+function sphereGeo(radius: number): THREE.SphereGeometry {
+  let g = sphereCache.get(radius)
+  if (!g) {
+    g = new THREE.SphereGeometry(radius, 8, 6)
+    sphereCache.set(radius, g)
+  }
+  return g
+}
+
 /**
  * Many small identical spheres (bulbs, berries, plush bodies) as one instancedMesh.
  * `points` and `material` should be stable references (module constants or memoized).
  */
 export function Dots({ points, material, radius = 0.05 }: { points: V3[]; material: THREE.Material; radius?: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
-  const geo = useDisposable(() => new THREE.SphereGeometry(radius, 8, 6), [radius])
+  const geo = sphereGeo(radius)
   useLayoutEffect(() => {
     const mesh = ref.current
     if (!mesh) return
@@ -226,6 +236,7 @@ export function StallShutter({
 
   useFrame((_, dt) => {
     const target = getStallClosed(stallKey) ? 1 : 0
+    if (progress.current === target) return
     const next = progress.current + (target - progress.current) * Math.min(1, dt * 4)
     progress.current = Math.abs(next - target) < 0.002 ? target : next
     const sy = 0.05 + progress.current * 0.95

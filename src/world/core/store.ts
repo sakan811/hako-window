@@ -62,61 +62,92 @@ export const useWorld = create<WorldState>((set) => ({
   setMuted: (m) => set({ muted: m }),
 }))
 
+// Coarse spatial hash grid (4 m cells) for O(1) static collider lookup in resolveMovement.
+const GRID_CELL = 4
 let cachedFor: Record<string, Collider> | null = null
-let cachedList: Collider[] = []
+let cachedGrid = new Map<number, Collider[]>()
 
-/** Collider list rebuilt only when the store's collider map changes (not per call). */
-function colliderList(): Collider[] {
+const cellKey = (cx: number, cz: number) => ((cx + 512) << 10) | (cz + 512)
+
+/** Spatial grid rebuilt only when the store's collider map changes (not per call). */
+function colliderGrid(): Map<number, Collider[]> {
   const { colliders } = useWorld.getState()
   if (colliders !== cachedFor) {
     cachedFor = colliders
-    cachedList = Object.values(colliders)
+    const grid = new Map<number, Collider[]>()
+    for (const c of Object.values(colliders)) {
+      // pad by 0.6 m (covers max agent radius) so every nearby query only inspects the single cell of (x, z)
+      const pad = c.r + 0.6
+      const x0 = Math.floor((c.x - pad) / GRID_CELL)
+      const x1 = Math.floor((c.x + pad) / GRID_CELL)
+      const z0 = Math.floor((c.z - pad) / GRID_CELL)
+      const z1 = Math.floor((c.z + pad) / GRID_CELL)
+      for (let gx = x0; gx <= x1; gx++) {
+        for (let gz = z0; gz <= z1; gz++) {
+          const k = cellKey(gx, gz)
+          let bucket = grid.get(k)
+          if (!bucket) {
+            bucket = []
+            grid.set(k, bucket)
+          }
+          bucket.push(c)
+        }
+      }
+    }
+    cachedGrid = grid
   }
-  return cachedList
+  return cachedGrid
 }
 
 /** Push a point out of every collider and clamp to world bounds. Repeats so a push never ends inside a neighbour. */
 export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number; z: number } {
-  const list = colliderList()
+  const grid = colliderGrid()
   // Overlapping circles (shop fronts, rail chains) can push a point back and forth, so allow several passes.
   for (let pass = 0; pass < 8; pass++) {
     let moved = false
-    for (const c of list) {
-      const dx = x - c.x
-      const dz = z - c.z
-      const min = c.r + selfR
-      const d2 = dx * dx + dz * dz
-      if (d2 < min * min) {
-        if (d2 > 1e-6) {
-          const d = Math.sqrt(d2)
-          x = c.x + (dx / d) * min
-          z = c.z + (dz / d) * min
-        } else {
-          x = c.x + min // dead centre: pick a fixed direction
-        }
-        moved = true
-      }
-    }
-    // Clamp inside the loop. If the clamp drags the point back into a collider that sits against a world edge
-    // (a lamp on the riverbank), slide along the edge instead of ghosting through it.
-    const cl = clampToWorld(x, z)
-    const hitX = cl.x !== x
-    const hitZ = cl.z !== z
-    x = cl.x
-    z = cl.z
-    if (hitX || hitZ) {
-      for (const c of list) {
-        const min = c.r + selfR
+    const bucket = grid.get(cellKey(Math.floor(x / GRID_CELL), Math.floor(z / GRID_CELL)))
+    if (bucket) {
+      for (let i = 0; i < bucket.length; i++) {
+        const c = bucket[i]!
         const dx = x - c.x
         const dz = z - c.z
-        if (dx * dx + dz * dz >= min * min) continue
-        if (hitZ && Math.abs(dz) < min) x = c.x + (dx >= 0 ? 1 : -1) * Math.sqrt(min * min - dz * dz)
-        else if (hitX && Math.abs(dx) < min) z = c.z + (dz >= 0 ? 1 : -1) * Math.sqrt(min * min - dx * dx)
-        moved = true
+        const min = c.r + selfR
+        const d2 = dx * dx + dz * dz
+        if (d2 < min * min) {
+          if (d2 > 1e-6) {
+            const d = Math.sqrt(d2)
+            x = c.x + (dx / d) * min
+            z = c.z + (dz / d) * min
+          } else {
+            x = c.x + min // dead centre: pick a fixed direction
+          }
+          moved = true
+        }
       }
-      const again = clampToWorld(x, z)
-      x = again.x
-      z = again.z
+    }
+    // Clamp inside the loop without per-pass object allocations.
+    const cx = Math.max(WORLD.minX, Math.min(WORLD.maxX, x))
+    const cz = Math.max(WORLD.minZ, Math.min(WORLD.maxZ, z))
+    const hitX = cx !== x
+    const hitZ = cz !== z
+    x = cx
+    z = cz
+    if (hitX || hitZ) {
+      const clampBucket = grid.get(cellKey(Math.floor(x / GRID_CELL), Math.floor(z / GRID_CELL)))
+      if (clampBucket) {
+        for (let i = 0; i < clampBucket.length; i++) {
+          const c = clampBucket[i]!
+          const min = c.r + selfR
+          const dx = x - c.x
+          const dz = z - c.z
+          if (dx * dx + dz * dz >= min * min) continue
+          if (hitZ && Math.abs(dz) < min) x = c.x + (dx >= 0 ? 1 : -1) * Math.sqrt(min * min - dz * dz)
+          else if (hitX && Math.abs(dx) < min) z = c.z + (dz >= 0 ? 1 : -1) * Math.sqrt(min * min - dx * dx)
+          moved = true
+        }
+      }
+      x = Math.max(WORLD.minX, Math.min(WORLD.maxX, x))
+      z = Math.max(WORLD.minZ, Math.min(WORLD.maxZ, z))
     }
     if (!moved) break
   }
