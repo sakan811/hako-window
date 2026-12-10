@@ -55,6 +55,8 @@ const STOPS = {
   'konbini-inside-orbit': [33, 31.5, INSIDE, Q], 'xmas-cottage-inside': [-32.9, 32.6, INSIDE], 'xmas-cottage-inside-orbit': [-32.9, 32.6, INSIDE, -Q],
   'warming-hut-inside': [-12.0, 13.6, INSIDE], 'warming-hut-inside-orbit': [-12.0, 13.6, INSIDE, Q],
   'izakaya-inside': [20.3, 17.8, INSIDE], 'izakaya-inside-orbit': [20.3, 17.8, INSIDE, -Q],
+  'tea-pavilion-inside': [27.1, 38.0, INSIDE], 'tea-pavilion-inside-orbit': [27.1, 38.0, INSIDE, Q],
+  'double-decker-inside': [-15, -7.2, INSIDE], 'double-decker-inside-orbit': [-15, -7.2, INSIDE, Math.PI],
   // hidden vignettes (props/Vignettes.tsx), zoomed in and orbited to face each scene's front (yaw = front angle - PI/4)
   'vignette-fox': [38.4, 17.55, 90, Math.PI * 0.75 + 0.35], 'vignette-snowman-kit': [-37.5, 9.5, 90, -Q],
   'vignette-tanuki': [37.4, -10.1, 90, Math.PI * 0.75], 'vignette-lost-letter': [-7.95, 12.55, 90, -Math.PI],
@@ -665,7 +667,7 @@ try {
       if (convo) return `in conversation: ${convo.speaker}`
       expect(name === subject.name, `caption speaker "${name}" != "${subject.name}"`)
       await page.waitForFunction(() => (document.querySelector('.hud-caption .hud-text')?.textContent ?? '').length > 3, null, { timeout: 30000 })
-      const want = await page.evaluate((id) => { const n = window.__hako.npcs.find((n) => n.id === id); return [...n.lines, ...(n.repeat ?? []).flat()] }, subject.id)
+      const want = await page.evaluate((id) => { const n = window.__hako.npcs.find((n) => n.id === id); return [...n.lines, ...Object.values(n.phaseLines ?? {}).flat(), ...(n.repeat ?? []).flat()] }, subject.id)
       const shown = await page.$eval('.hud-caption .hud-text', (e) => e.textContent)
       expect(want.includes(shown), `caption text is not one of ${subject.id}'s lines: "${shown.slice(0, 60)}"`)
     })
@@ -701,7 +703,7 @@ try {
     // ---- cut-away buildings ----
     // Opaque, effectively visible meshes reaching wall height (top above 2.3 m, so curbs and furniture do not count) inside
     // a building's footprint, split by whether they sit on the camera's side of the building (from camYaw) or the far side.
-    const tallParts = ({ x, z, hw, hd, rotY }) => page.evaluate(({ x, z, hw, hd, rotY }) => {
+    const tallParts = ({ x, z, hw, hd, rotY, minY = 2.3 }) => page.evaluate(({ x, z, hw, hd, rotY, minY }) => {
       const scene = window.__hako.debug.scene
       scene.updateMatrixWorld(true)
       const yaw = window.__hako.store.getState().camYaw
@@ -717,7 +719,7 @@ try {
         if (!m || m.transparent || m.visible === false) return
         o.geometry.computeBoundingBox()
         const bb = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld)
-        if (bb.max.y < 2.3 || bb.max.y - bb.min.y > 30) return
+        if (bb.max.y < minY || bb.max.y - bb.min.y > 30) return
         const dx = (bb.min.x + bb.max.x) / 2 - x, dz = (bb.min.z + bb.max.z) / 2 - z
         // world offset -> building-local (inverse of a rotY rotation)
         const lx = dx * cr - dz * sr, lz = dx * sr + dz * cr
@@ -725,7 +727,7 @@ try {
         if (dx * cdx + dz * cdz > 0.6 * Math.min(hw, hd)) { near++; if (ex.length < 3) ex.push(`(${(x + dx).toFixed(1)},${(z + dz).toFixed(1)}) y ${bb.min.y.toFixed(1)}..${bb.max.y.toFixed(1)}`) } else far++
       })
       return { near, far, ex }
-    }, { x, z, hw, hd, rotY })
+    }, { x, z, hw, hd, rotY, minY })
     const buildings = await page.evaluate(() => {
       const L = window.__hako.layout
       return [
@@ -734,6 +736,8 @@ try {
         { id: 'xmas-cottage', x: L.christmasHouse.x, z: L.christmasHouse.z, hw: L.christmasHouse.width / 2, hd: L.christmasHouse.depth / 2, rotY: 0 },
         { id: 'warming-hut', x: L.warmingHut.x, z: L.warmingHut.z, hw: 2.4, hd: 2.0, rotY: L.warmingHut.rotY },
         { id: 'flagship-izakaya', x: L.flagshipIzakaya.x, z: L.flagshipIzakaya.z, hw: 3.8, hd: 2.2, rotY: L.flagshipIzakaya.rotY },
+        { id: 'tea-pavilion', x: L.teaPavilion.x, z: L.teaPavilion.z, hw: 2.5, hd: 2.5, rotY: L.teaPavilion.rotY },
+        { id: 'double-decker', x: L.doubleDecker.x, z: L.doubleDecker.z, hw: 4.5, hd: 1.25, rotY: L.doubleDecker.rotY, minY: 3.25 },
       ]
     })
     for (const b of buildings) {

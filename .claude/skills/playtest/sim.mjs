@@ -20,10 +20,11 @@ try {
   await boot(page, url, 3)
   await waitFrames(page, 2)
   await pauseRendering(page, true)
-  const r = await page.evaluate((total) => {
+  const r = await page.evaluate(async (total) => {
     const h = window.__hako
+    const { buskerPerformanceAt } = await import('/src/world/sim/director.ts')
     const seen = {} // id -> { scripts, dist, stuck, last }
-    const out = { bad: new Set(), overlap: {}, partners: {}, stories: {}, items: new Set(), emotes: new Set(), maxMs: 0, ms: 0, cat: 0, steps: 0, unused: 0, free: 0, n: 0 }
+    const out = { bad: new Set(), overlap: {}, partners: {}, stories: {}, items: new Set(), emotes: new Set(), maxMs: 0, ms: 0, cat: 0, steps: 0, unused: 0, free: 0, n: 0, buskerHit: null, farHit: null }
     let pc = { x: h.cat.x, z: h.cat.z }
     for (let t = 0; t < total; t += 1) {
       const t0 = performance.now()
@@ -35,6 +36,10 @@ try {
       out.cat += Math.hypot(h.cat.x - pc.x, h.cat.z - pc.z)
       pc = { x: h.cat.x, z: h.cat.z }
       for (const p of rep.people) {
+        if (!out.buskerHit && (p.id === 'carol' || p.id === 'busker' || p.id === 'thames-busker')) {
+          const q = buskerPerformanceAt(p.x, p.z)
+          if (q?.active) out.buskerHit = { ...q }
+        }
         const s = (seen[p.id] ??= { scripts: new Set(), dist: 0, same: 0, worst: 0, last: p })
         out.n++
         if (p.script === 'life') out.free++
@@ -54,8 +59,10 @@ try {
       }
     }
     const last = h.simReport()
+    out.farHit = buskerPerformanceAt(39, 39)
     return {
       counts: last.counts, stories: out.stories, bad: [...out.bad], emotes: [...out.emotes], items: [...out.items], cat: out.cat, ms: out.ms, maxMs: out.maxMs, busy: 1 - out.free / out.n,
+      buskerHit: out.buskerHit, farHit: out.farHit,
       overlap: Object.entries(out.overlap).filter(([, n]) => n > 4),
       people: Object.entries(seen).map(([id, s]) => ({ id, scripts: [...s.scripts], dist: Math.round(s.dist), worst: s.worst, script: s.last.script, status: s.last.status, needs: s.last.needs })),
       occupied: [...h.occupied], roles: Object.fromEntries([...h.sim.agents.values()].map((a) => [a.id, { role: a.person.role, roams: !!a.person.roams, queue: a.queue.length }])),
@@ -73,6 +80,17 @@ try {
   check('skaters pair up or tumble on the ice', n('skatePair') + n('skateFall') >= 1, `${n('skatePair')} + ${n('skateFall')}`)
   check('people ride the rides', n('ride') >= 1, `${n('ride')}`)
   check('friends join groups of three', n('group3') >= 1, `${n('group3')}`)
+  check('friends take a group photo by the big tree', n('groupPhoto') >= 1, `${n('groupPhoto')}`)
+  check('walkers duck under awnings during heavy snow', n('shelterSnow') >= 1, `${n('shelterSnow')}`)
+  check('people gather at the brazier cart to warm hands', n('brazierWarm') >= 1, `${n('brazierWarm')}`)
+  check('visitors queue and bow at the shrine', n('shrineBow') >= 1, `${n('shrineBow')}`)
+  check('audiences toss coins to performers', n('coinToss') >= 2, `${n('coinToss')}`)
+  check('regulars cross strips between London and Tokyo', n('crossStrip') >= 1, `${n('crossStrip')}`)
+  check('friends pair up for closing-time strolls', n('closingStroll') >= 1, `${n('closingStroll')}`)
+  check('outdoor vendors tidy their counters at closing', n('tidyStall') >= 2, `${n('tidyStall')}`)
+  const missingItems = ['cup', 'snack', 'omikuji', 'lantern'].filter((k) => !r.items.includes(k))
+  check('NPCs hold cups, snacks, omikuji and lanterns', missingItems.length === 0, missingItems.length ? `missing: ${missingItems.join()}` : r.items.join(','))
+  check('buskerPerformanceAt queries active performers and returns null far away', r.buskerHit?.active === true && r.buskerHit.weight > 0.5 && r.farHit === null, JSON.stringify({ buskerHit: r.buskerHit, farHit: r.farHit }))
   check('every story finishes', Object.keys(r.stories).length >= 3 && Object.values(r.stories).every((v) => v >= 3), JSON.stringify(r.stories))
   check('no NaN positions or needs', r.bad.length === 0, r.bad.slice(0, 5).join())
   const idle = r.people.filter((p) => r.roles[p.id].roams && p.scripts.length < 2)
