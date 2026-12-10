@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
+import { day } from '../core/daycycle'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
 
@@ -37,6 +38,7 @@ function makePoolTexture(): THREE.CanvasTexture {
  */
 export function LightPools() {
   const meshRef = useRef<THREE.InstancedMesh>(null)
+  const lastLamp = useRef(-1)
 
   const { pools, baseColors, geometry, texture } = useMemo(() => {
     const list: PoolDef[] = []
@@ -107,14 +109,17 @@ export function LightPools() {
 
   useFrame(({ clock }) => {
     const mesh = meshRef.current
-    if (!mesh || motion.reduced) return
+    if (!mesh) return
     const t = clock.elapsedTime
+    const lamp = day.lamp
+    if (motion.reduced && Math.abs(lamp - lastLamp.current) < 0.005) return
+    lastLamp.current = lamp
     for (let i = 0; i < pools.length; i++) {
       const p = pools[i]
       const b = baseColors[i]
       if (!p || !b) continue
-      const flicker = 0.92 + 0.08 * Math.sin(t * 2.4 + p.phase) * Math.cos(t * 1.1 + p.phase * 1.7)
-      col.copy(b).multiplyScalar(flicker)
+      const flicker = motion.reduced ? 1 : 0.97 + 0.03 * Math.sin(t * 0.8 + p.phase)
+      col.copy(b).multiplyScalar(flicker * lamp)
       mesh.setColorAt(i, col)
     }
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true

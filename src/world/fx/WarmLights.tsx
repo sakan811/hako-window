@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { Color } from 'three'
 import { LAYOUT } from '../core/layout'
+import { day } from '../core/daycycle'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { quality } from '../core/quality'
@@ -28,6 +29,8 @@ interface WarmSource {
   phase: number
   /** optional matching interior id from core/view.ts; boosted when zoomed into that cutaway */
   interiorId?: string
+  /** open flames keep burning by day; lamps and lanterns follow the day / night cycle */
+  fire: boolean
 }
 
 function buildSources(): WarmSource[] {
@@ -41,6 +44,7 @@ function buildSources(): WarmSource[] {
       col: new Color(color).multiplyScalar(strength),
       phase: (x * 0.73 + z * 1.19) % 6.283,
       interiorId,
+      fire: color === P.ember,
     })
   }
   // Victorian lamp heads (scenery/Lamps.tsx LANTERN_Y 2.95)
@@ -133,10 +137,11 @@ export function WarmLights() {
       if (!s || !p || !c) continue
       const d = dist[i] ?? 0
       const fade = d <= fadeFrom ? 1 : Math.max(0, 1 - (d - fadeFrom) / (edge - fadeFrom + 1e-3))
-      const flicker = motion.reduced ? 1 : 0.94 + 0.06 * Math.sin(t * 2.4 + s.phase) * Math.cos(t * 1.1 + s.phase * 1.7)
+      const flicker = motion.reduced ? 1 : 0.98 + 0.02 * Math.sin(t * 0.8 + s.phase)
       const boost = active && s.interiorId === active.id ? active.weight : 0
       p.set(s.x, s.y, s.z, s.r * (1 + 0.35 * boost))
-      c.copy(s.col).multiplyScalar(fade * flicker * (1 + 0.45 * boost))
+      const gain = s.fire ? 0.35 + 0.65 * day.lamp : day.lamp
+      c.copy(s.col).multiplyScalar(fade * flicker * gain * (1 + 0.45 * boost))
     }
     pencilSurface.uPmLightN.value = n
   })

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
+import { day } from '../core/daycycle'
 import { motion } from '../core/motion'
 import { PARTICLE_SHARE, quality } from '../core/quality'
 import { insideCase } from '../scenery/displayCaseShared'
@@ -28,9 +29,10 @@ const starVert = /* glsl */ `
   uniform float uTime;
   uniform float uPx;
   uniform float uCalm;
+  uniform float uShow;
   varying float vTw;
   void main() {
-    vTw = 0.55 + 0.45 * sin(uTime * (0.6 + aPhase * 0.5) + aPhase * 40.0) * uCalm + 0.45 * (1.0 - uCalm);
+    vTw = (0.8 + 0.2 * sin(uTime * (0.25 + aPhase * 0.25) + aPhase * 40.0) * uCalm + 0.2 * (1.0 - uCalm)) * uShow;
     gl_PointSize = aSize * uPx * (0.8 + 0.4 * vTw);
     gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
   }
@@ -83,6 +85,8 @@ function haloTex() {
 export function Sky() {
   const root = useRef<THREE.Group>(null)
   const shoot = useRef<THREE.Mesh>(null)
+  const moon = useRef<THREE.Mesh>(null)
+  const halo = useRef<THREE.Mesh>(null)
   const dpr = useThree((s) => s.gl.getPixelRatio())
   const st = useRef({ next: 8, age: -1, x: 0, y: 0, dx: 0, dy: 0 })
 
@@ -110,7 +114,7 @@ export function Sky() {
     () =>
       insideCase(
         new THREE.ShaderMaterial({
-          uniforms: { uTime: { value: 0 }, uPx: { value: dpr }, uCalm: { value: 1 } },
+          uniforms: { uTime: { value: 0 }, uPx: { value: dpr }, uCalm: { value: 1 }, uShow: { value: 1 } },
           vertexShader: starVert,
           fragmentShader: starFrag,
           transparent: true,
@@ -146,7 +150,7 @@ export function Sky() {
       ),
     [tex],
   )
-  const moonMat = useMemo(() => insideCase(new THREE.MeshBasicMaterial({ color: new THREE.Color(P.cream).multiplyScalar(1.3), fog: false, toneMapped: false })), [])
+  const moonMat = useMemo(() => insideCase(new THREE.MeshBasicMaterial({ color: new THREE.Color(P.cream).multiplyScalar(1.3), transparent: true, fog: false, toneMapped: false })), [])
   const shootMat = useMemo(
     () => insideCase(new THREE.MeshBasicMaterial({ color: new THREE.Color(P.goldLight).multiplyScalar(1.8), transparent: true, depthWrite: false, fog: false, toneMapped: false })),
     [],
@@ -175,8 +179,20 @@ export function Sky() {
     if (sm) {
       sm.uniforms.uTime!.value = t
       sm.uniforms.uCalm!.value = motion.reduced ? 0 : 1
+      sm.uniforms.uShow!.value = day.stars
     }
-    if (am) am.uniforms.uTime!.value = motion.reduced ? 0 : t
+    if (am) {
+      am.uniforms.uTime!.value = motion.reduced ? 0 : t
+      am.uniforms.uAmp!.value = 0.13 * day.stars
+    }
+    if (moon.current) {
+      moon.current.visible = day.stars > 0.01
+      ;(moon.current.material as THREE.MeshBasicMaterial).opacity = day.stars
+    }
+    if (halo.current) {
+      halo.current.visible = day.stars > 0.01
+      ;(halo.current.material as THREE.MeshBasicMaterial).opacity = 0.35 * day.stars
+    }
     const nStars = Math.floor(N_STARS * (PARTICLE_SHARE[quality.level] ?? 1))
     if (starGeo.drawRange.count !== nStars) starGeo.setDrawRange(0, nStars)
     // shooting star: one every ~25-60 s, a quick streak that fades
@@ -185,7 +201,7 @@ export function Sky() {
     if (!sh) return
     if (s.age < 0) {
       sh.visible = false
-      if (!motion.reduced && quality.level > 0 && t > s.next) {
+      if (!motion.reduced && quality.level > 0 && day.stars > 0.8 && t > s.next) {
         s.age = 0
         s.x = -40 + Math.random() * 60
         s.y = 8 + Math.random() * 22
@@ -218,10 +234,10 @@ export function Sky() {
         <planeGeometry args={[190, 46]} />
         <primitive object={auroraMat} ref={auroraRef} attach="material" />
       </mesh>
-      <mesh position={[-30, 18, DEPTH + 0.5]} frustumCulled={false} material={haloMat}>
+      <mesh ref={halo} position={[-30, 18, DEPTH + 0.5]} frustumCulled={false} material={haloMat}>
         <planeGeometry args={[24, 24]} />
       </mesh>
-      <mesh position={[-30, 18, DEPTH + 1]} frustumCulled={false} material={moonMat}>
+      <mesh ref={moon} position={[-30, 18, DEPTH + 1]} frustumCulled={false} material={moonMat}>
         <circleGeometry args={[1.8, 24]} />
       </mesh>
       <mesh ref={shoot} visible={false} frustumCulled={false} material={shootMat}>

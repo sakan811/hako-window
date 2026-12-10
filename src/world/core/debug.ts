@@ -9,6 +9,7 @@ import { sim } from '../sim/core'
 import { cat } from '../sim/cat'
 import { fastForward, simReport } from '../sim/director'
 import { BEATS, fireBeat, type BeatId } from './events'
+import { dayClock, dayPosition } from './daycycle'
 import { marketPhase, marketTime, phaseClock, PHASE_SECONDS } from './phase'
 
 /** A camera move requested by a script; CameraRig applies it on its next frame (instantly, no easing) and clears it. */
@@ -81,6 +82,12 @@ if (import.meta.env.DEV) {
       pinPhase: (phase: number | null, secs = 10) => {
         phaseClock.pin = phase === null ? null : phase * PHASE_SECONDS + secs
       },
+      /** Freeze the day / night cycle at u (0..1: 0 evening, 0.5 deep night, 0.76 sunrise, 0.84 day, 0.93 golden hour); null releases. */
+      pinDay: (u: number | null) => {
+        dayClock.pin = u
+      },
+      /** Position in the day / night cycle (0..1). */
+      dayAt: () => dayPosition(debug.clockT),
       /** Market phase and seconds into it. */
       phase: () => ({ phase: marketPhase(debug.clockT), secs: marketTime(debug.clockT) % PHASE_SECONDS }),
       /** Current camera focus, zoom, yaw and pitch, plus the followed NPC. */

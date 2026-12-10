@@ -237,7 +237,7 @@ function Fireplace() {
     const pulse = 0.85 + 0.15 * Math.sin(t * 5.3) + 0.06 * Math.sin(t * 12.1)
     emberMat.color.copy(baseEmberCol).multiplyScalar(2.4 * pulse)
     if (hearthPoolRef.current) {
-      ;(hearthPoolRef.current.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.05 * Math.sin(t * 5.8)
+      ;(hearthPoolRef.current.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.02 * Math.sin(t * 1.3)
     }
     if (emberBedRef.current) emberBedRef.current.scale.y = 0.92 + 0.16 * pulse
   })
