@@ -208,6 +208,35 @@ export const TALKS: readonly Talk[] = [
     [0, 'Make it a sad one. They deserve a guilty conscience.'],
     [1, 'Minor key, slow tempo. It is what the river likes best.'],
   ] },
+  // ---------------- familiar talks (unlocked after 2+ chats) ----------------
+  { who: ['skater', 'skater-elsie'], kind: 'chat', minTalks: 2, lines: [
+    [0, 'Same time tomorrow, Elsie? My ankles have almost forgiven me.'],
+    [1, 'Only if you let me pick the music, Kasper. And no racing the corners.'],
+    [0, 'Deal. Though you are already faster than me on the turn.'],
+  ] },
+  { who: ['cab-driver', 'bobby'], kind: 'chat', minTalks: 2, lines: [
+    [0, 'Still out on your beat, Alf? Your nose is redder than the pillar box.'],
+    [1, 'Keeping the peace, Arthur. Mostly keeping an eye on your kettle.'],
+    [0, 'Kettle is always on for you, old friend.'],
+  ] },
+  { who: ['grandpa', 'stroller-nan'], kind: 'chat', minTalks: 2, lines: [
+    [0, 'Back again, Nan? We are becoming fixtures of the market.'],
+    [1, 'The best kind of fixture, Olaf. Warm coats and good company.'],
+    [0, 'I would not trade this bench for the whole city.'],
+  ] },
+  { who: ['stroller-nan', 'stroller-ken'], kind: 'chat', minTalks: 2, lines: [
+    [0, 'Kenji, we have walked this lane three times and still found something new.'],
+    [1, 'That is the trick of a good market, Nan. It changes while you look away.'],
+  ] },
+  { who: null, roles: ['visitor', 'visitor'], kind: 'chat', minTalks: 2, lines: [
+    [0, 'Fancy bumping into you again! Making a proper evening of it?'],
+    [1, 'Couldn’t tear myself away. The lights look even warmer now.'],
+    [0, 'See you by the hall before closing, no doubt.'],
+  ] },
+  { who: null, roles: ['kid', 'kid'], kind: 'chat', minTalks: 2, lines: [
+    [0, 'Hey! We are practically best friends by now.'],
+    [1, 'Obviously! Same team if another snowball fight starts.'],
+  ] },
   { who: ['cab-driver', 'pub-regular'], kind: 'chat', lines: [
     [0, 'Stan, the fare I took tonight tipped me in toffees. Seven toffees.'],
     [1, 'Seven! That is a fortune, Dennis. Share one with the landlord.'],

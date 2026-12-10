@@ -2,8 +2,9 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
+import { Box, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
 import type { V3 } from './parts'
+import { stallKey } from './shutterState'
 
 interface MarketStallProps {
   x: number
@@ -141,6 +142,7 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
 
       {/* front beam, pine garland with berries, hanging sign */}
       <Box size={[3.1, 0.12, 0.14]} pos={[0, 2.04, 1.0]} color={P.woodDark} />
+      <StallShutter stallKey={stallKey(x, z)} width={2.74} height={1.0} topY={1.98} z={0.88} />
       <mesh geometry={garlandGeo} material={pencil(P.pine, { kind: 'foliage' })} castShadow />
       <Dots points={berries} material={pencil(P.red)} radius={0.045} />
       <Box size={[0.66, 0.34, 0.03]} pos={[-0.9, 1.5, 1.0]} color={P.woodDark} />

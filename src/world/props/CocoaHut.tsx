@@ -4,8 +4,9 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
+import { Box, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
 import type { V3 } from './parts'
+import { stallKey } from './shutterState'
 
 // Hut-local frame: hexagon of corner radius R, one flat edge (the counter) facing +Z.
 const R = 1.3
@@ -32,7 +33,7 @@ const EAVE_BULBS: V3[] = Array.from({ length: 6 }, (_, k) => {
   })
 }).flat()
 
-const POT: V3 = [-0.35, 0.96, APOTHEM - 0.2]
+const POT: V3 = [-0.35, 0.96, APOTHEM - 0.32]
 const POT_H = 0.34
 const MUGS: Array<{ pos: V3; color: string }> = [
   { pos: [0.15, 1.02, APOTHEM - 0.12], color: P.cream },
@@ -92,6 +93,7 @@ export function CocoaHut() {
       {/* counter */}
       <Box size={[R, 0.9, 0.1]} pos={[0, 0.45, APOTHEM]} color={P.wood} />
       <Box size={[R + 0.2, 0.07, 0.42]} pos={[0, 0.93, APOTHEM - 0.08]} color={P.woodDark} receive />
+      <StallShutter stallKey={stallKey(x, z)} width={1.18} height={1.115} topY={2.08} z={APOTHEM} depth={0.05} />
 
       {/* red hexagonal roof with a snow cap and a gold finial */}
       <mesh geometry={roofGeo} material={pencil(P.red)} position={[0, WALL_H + ROOF_H / 2, 0]} castShadow />

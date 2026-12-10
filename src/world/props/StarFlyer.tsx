@@ -5,8 +5,10 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { motion } from '../core/motion'
+import { useWorld } from '../core/store'
 import { Box, Collide, Cyl, Dots, ringPoints } from './parts'
 import type { V3 } from './parts'
+import { rideClock } from './rideState'
 
 const SEATS = 10
 const STRIPES = 12
@@ -53,8 +55,13 @@ export function StarFlyer() {
   const rimGeo = useMemo(() => new THREE.TorusGeometry(RIM_R, 0.07, 6, 40), [])
   const bulbs = useMemo(() => mastBulbs(crownY), [crownY])
 
-  useFrame((_, dt) => {
-    if (crownRef.current) crownRef.current.rotation.y += Math.min(dt, 0.05) * SPIN * (motion.reduced ? 0.3 : 1)
+  useFrame(({ clock }, dt) => {
+    if (useWorld.getState().photo) return
+    if (crownRef.current) {
+      crownRef.current.rotation.y += Math.min(dt, 0.05) * SPIN * (motion.reduced ? 0.3 : 1)
+      rideClock.flyer = crownRef.current.rotation.y
+    }
+    rideClock.elapsed = clock.elapsedTime
   })
 
   return (
@@ -106,6 +113,7 @@ function Seat({ index, color }: { index: number; color: string }) {
   const seat = useRef<THREE.Group>(null)
 
   useFrame(({ clock }) => {
+    if (useWorld.getState().photo) return
     const tilt = TILT + (motion.reduced ? 0.015 : 0.05) * Math.sin(clock.elapsedTime * 1.6 + index * 0.7)
     pivot.current?.rotation.set(0, -a, tilt, 'YZX')
     seat.current?.rotation.set(0, 0, -tilt)

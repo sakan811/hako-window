@@ -17,3 +17,15 @@ export function marketTime(t: number): number {
 export function marketPhase(t: number): number {
   return Math.floor(marketTime(t) / PHASE_SECONDS) % PHASE_COUNT
 }
+
+/** Continuous position in the 3-phase evening cycle: current phase (0..2), next phase, and 0..1 progress within it. */
+export function phaseCycle(t: number): { phase: number; next: number; frac: number } {
+  const raw = (marketTime(t) / PHASE_SECONDS) % PHASE_COUNT
+  const pos = raw < 0 ? raw + PHASE_COUNT : raw
+  const phase = Math.floor(pos) % PHASE_COUNT
+  return {
+    phase,
+    next: (phase + 1) % PHASE_COUNT,
+    frac: pos - Math.floor(pos),
+  }
+}

@@ -4,9 +4,11 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { motion } from '../core/motion'
 import { useWorld } from '../core/store'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
+import { rideClock } from './rideState'
 
 const RIM_R = 4.6
 const HUB_Y = 5.9
@@ -88,7 +90,8 @@ export function FerrisWheel() {
   useEffect(() => () => rimGeo.dispose(), [rimGeo])
   const legLen = Math.hypot(2.2, HUB_Y)
 
-  useFrame(({ camera, size }, dt) => {
+  useFrame(({ camera, size, clock }, dt) => {
+    if (useWorld.getState().photo) return
     // Fade when the camera focus is behind the wheel plane and inside its projected disc.
     const p = useWorld.getState().focus
     // depth test at figure height: comparing against the raised hub would bias it by the hub's height
@@ -109,7 +112,9 @@ export function FerrisWheel() {
     opacity.current = Math.abs(next - target) < 0.005 ? target : next
     if (opacity.current !== prev) setOpacity(fadeMats.current, opacity.current)
 
-    angle.current += dt * SPEED
+    angle.current += Math.min(dt, 0.05) * SPEED * (motion.reduced ? 0.35 : 1)
+    rideClock.wheel = angle.current
+    rideClock.elapsed = clock.elapsedTime
     if (wheelRef.current) wheelRef.current.rotation.z = angle.current
     // Counter-rotate each gondola so it always hangs upright.
     for (const g of gondolaRefs.current) {
@@ -213,10 +218,18 @@ function Gondola({ color }: { color: string }) {
   // Origin is the hanger pivot on the rim; the parent group counter-rotates so this stays upright.
   return (
     <>
-      <Box size={[0.03, 0.22, 0.03]} pos={[0, -0.11, 0]} color={P.iron} />
-      <Box size={[0.6, 0.46, 0.5]} pos={[0, -0.45, 0]} color={color} />
-      <Box size={[0.68, 0.08, 0.58]} pos={[0, -0.2, 0]} color={P.redDeep} />
-      <Box size={[0.36, 0.2, 0.02]} pos={[0, -0.45, 0.27]} color={P.warmLight} lit={1.4} />
+      <Box size={[0.04, 0.24, 0.04]} pos={[0, 0.12, 0]} color={P.iron} />
+      <Box size={[0.64, 0.44, 0.56]} pos={[0, -0.82, 0]} color={color} />
+      {[
+        [-0.28, -0.24],
+        [0.28, -0.24],
+        [-0.28, 0.24],
+        [0.28, 0.24],
+      ].map(([px, pz], i) => (
+        <Box key={i} size={[0.04, 0.8, 0.04]} pos={[px, -0.2, pz]} color={P.iron} />
+      ))}
+      <Box size={[0.72, 0.08, 0.64]} pos={[0, 0.24, 0]} color={P.redDeep} />
+      <Box size={[0.36, 0.2, 0.02]} pos={[0, -0.82, 0.29]} color={P.warmLight} lit={1.4} />
     </>
   )
 }

@@ -15,6 +15,7 @@ export type Emote =
   | 'wave' | 'dance' | 'sit' | 'sip' | 'pray' | 'warm' | 'pet' | 'ring'
   | 'talk' | 'listen' | 'laugh' | 'clap' | 'cheer' | 'throw' | 'give' | 'take' | 'eat' | 'sing' | 'strum'
   | 'bow' | 'hug' | 'lookup' | 'cook' | 'sweep' | 'push' | 'crouch' | 'point'
+  | 'glide' | 'fall' | 'skateL' | 'skateR'
 
 /** Silhouette: kids are smaller with a bigger head, elders stoop, stout people are wider. */
 export type Build = 'adult' | 'kid' | 'elder' | 'stout' | 'tall'
@@ -53,6 +54,8 @@ export type Talk = {
   who: readonly [string, string] | null
   roles?: readonly [Role | 'any', Role | 'any']
   kind: 'chat' | 'buy' | 'meet'
+  /** Minimum prior talks between the pair before this conversation unlocks. */
+  minTalks?: number
   lines: readonly (readonly [0 | 1, string])[]
 }
 
