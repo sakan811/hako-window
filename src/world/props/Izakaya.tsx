@@ -9,7 +9,7 @@ type Shop = (typeof LAYOUT.izakayas)[number]
 
 // Wall, noren and sign colours, picked by variant % 4.
 const WALLS = [P.wood, P.cream, P.woodDark, P.stone] as const
-const NORENS = [P.indigo, P.vermilion, P.plum, P.coatGreen] as const
+const NORENS = [P.indigo, P.clay, P.plum, P.coatGreen] as const
 const SIGNS = [P.gold, P.teal, P.pink, P.bamboo] as const
 
 // Izakaya-local frame: front wall at z = +1.8, floor at y = 0, ~3.8 m wide (x) x 3.6 m deep (z).
@@ -75,8 +75,8 @@ function Izakaya({ x, z, rotY, variant }: Shop) {
       <Cyl r={0.025} h={2.6} pos={[0, 2.28, 1.92]} rot={[0, 0, Math.PI / 2]} color={P.woodDark} seg={5} />
       {[-0.85, 0, 0.85].map((nx) => (
         <group key={nx}>
-          <Box size={[0.78, 0.7, 0.03]} pos={[nx, 1.95, 1.92]} color={noren} />
-          <Box size={[0.14, 0.14, 0.035]} pos={[nx, 1.95, 1.94]} color={P.cream} />
+          <Box size={[0.78, 0.7, 0.03]} pos={[nx, 1.95, 1.92]} color={noren} kind="paper" />
+          <Box size={[0.14, 0.14, 0.035]} pos={[nx, 1.95, 1.94]} color={P.beige} kind="paper" />
         </group>
       ))}
 

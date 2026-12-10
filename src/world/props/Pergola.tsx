@@ -21,7 +21,7 @@ export function Pergola() {
   const { x, z, spanZ } = LAYOUT.pergola
   const postZ = spanZ / 2 - 0.1 // post centres sit at z ± postZ
   const lanternGeo = useMemo(() => new THREE.SphereGeometry(LANTERN_R, 14, 10), [])
-  const lanternMat = useMemo(() => glow(P.vermilion, 2.2), [])
+  const lanternMat = useMemo(() => glow(P.tangerine, 2.2), [])
 
   // Fairy bulbs: one sagging string along the street-side face of the lower beam.
   const bulbs = useMemo<V3[]>(() => {

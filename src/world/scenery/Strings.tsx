@@ -14,10 +14,10 @@ const SAG = 0.5
 
 // A three-sided prism, point down: reads as a pennant from every angle.
 const FLAG_GEO = new THREE.ConeGeometry(0.17, 0.38, 3).rotateX(Math.PI).scale(1, 1, 0.35)
-const BUNTING_COLORS = [P.red, P.snow, P.roofBlue]
+const BUNTING_COLORS = [P.tangerine, P.beige, P.clay]
 const FLAG_SPACING = 0.42
 
-/** Red, white and blue pennant strings for the British half. Ends come from LAYOUT.bunting. */
+/** Pastel Comfort pennant strings for the British half. Ends come from LAYOUT.bunting. */
 export function Bunting() {
   useWindUniforms()
   const { wires, flags, flagMat } = useMemo(() => {
@@ -30,7 +30,7 @@ export function Bunting() {
       for (let i = 1; i < n; i++) {
         const p = wirePoint(a, b, i / n, SAG)
         ms.push(xf(p.x, p.y - 0.18, p.z, { ry: Math.atan2(b.x - a.x, b.z - a.z) + Math.PI / 2 }))
-        cols.push(BUNTING_COLORS[i % BUNTING_COLORS.length] ?? P.red)
+        cols.push(BUNTING_COLORS[i % BUNTING_COLORS.length] ?? P.tangerine)
       }
     }
     const flagMat = withWindSway(pencil(P.white, { kind: 'paper' }), { heightScale: -0.38, freq: 3.2, amp: 1.4 })
@@ -59,7 +59,7 @@ const LANTERN_GEO = new THREE.SphereGeometry(0.2, 10, 8).scale(1, 1.25, 1)
 const CAP_GEO = new THREE.CylinderGeometry(0.1, 0.1, 0.05, 8)
 const POLE_GEO = new THREE.CylinderGeometry(0.08, 0.11, 1, 8)
 
-/** Wooden poles carrying strings of red and white paper lanterns over the yatai aisle (LAYOUT.lanternRuns). */
+/** Wooden poles carrying strings of tangerine and beige paper lanterns over the yatai aisle (LAYOUT.lanternRuns). */
 export function LanternRuns() {
   useWindUniforms()
   const { wires, lanternsRed, lanternsWhite, caps, poles, mats } = useMemo(() => {
@@ -79,8 +79,8 @@ export function LanternRuns() {
         capMs.push(xf(p.x, p.y - 0.1, p.z))
       }
     }
-    const redMat = withWindSway(glow(P.red, 2.4), { heightScale: -0.5, freq: 2.5, amp: 0.9 })
-    const whiteMat = withWindSway(glow(P.cream, 2.0), { heightScale: -0.5, freq: 2.5, amp: 0.9 })
+    const redMat = withWindSway(glow(P.tangerine, 2.4), { heightScale: -0.5, freq: 2.5, amp: 0.9 })
+    const whiteMat = withWindSway(glow(P.beige, 2.0), { heightScale: -0.5, freq: 2.5, amp: 0.9 })
     return {
       wires,
       lanternsRed: instanced(LANTERN_GEO, redMat, redMs),

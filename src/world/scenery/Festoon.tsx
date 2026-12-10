@@ -16,7 +16,7 @@ const HANG_Y = 2.62
 const SAG = 0.55
 const BULB_SPACING = 0.45
 
-/** Strings of warm and red festoon bulbs looping between lamp posts. */
+/** Strings of warm and tangerine festoon bulbs looping between lamp posts. */
 export function Festoon() {
   useWindUniforms()
   const { wires, warmMesh, redMesh, mats } = useMemo(() => {
@@ -34,7 +34,7 @@ export function Festoon() {
     }
     const sway = { heightScale: -0.6, freq: 2.8, amp: 0.7 }
     const warmMat = withWindSway(glow(P.warmLight, 2.4), sway)
-    const redMat = withWindSway(glow(P.red, 2.6), sway)
+    const redMat = withWindSway(glow(P.tangerine, 2.6), sway)
     const mk = (pts: V3[], mat: THREE.Material) => instanced(BULB_GEO, mat, pts.map((p) => xf(p[0], p[1], p[2])))
     return { wires, warmMesh: mk(warm, warmMat), redMesh: mk(red, redMat), mats: [warmMat, redMat] }
   }, [])

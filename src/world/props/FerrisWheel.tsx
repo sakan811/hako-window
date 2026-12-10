@@ -23,7 +23,7 @@ const FEET: [number, number][] = [
   [-2.2, 0.9],
   [2.2, 0.9],
 ]
-const GONDOLA_COLORS = [P.red, P.teal, P.gold, P.purple, P.coatMustard]
+const GONDOLA_COLORS = [P.tangerine, P.teal, P.gold, P.purple, P.coatMustard]
 // See-through fade: the wheel stands between the camera and the pub, so it thins out while the camera focus is behind it.
 const FADE_OPACITY = 0.2
 const FADE_RATE = 4 // per second
@@ -157,7 +157,7 @@ export function FerrisWheel() {
               <Box size={[0.1, RIM_R, 0.1]} pos={[0, RIM_R / 2, 0]} color={P.cream} />
             </group>
           ))}
-          <Cyl r={0.4} h={0.5} pos={[0, 0, 0]} rot={[Math.PI / 2, 0, 0]} color={P.red} />
+          <Cyl r={0.4} h={0.5} pos={[0, 0, 0]} rot={[Math.PI / 2, 0, 0]} color={P.clay} />
           <Dots points={WHEEL_BULBS} material={glow(P.coolLight, 3)} radius={0.07} />
 
           {Array.from({ length: GONDOLAS }, (_, i) => {
@@ -170,7 +170,7 @@ export function FerrisWheel() {
                   gondolaRefs.current[i] = el
                 }}
               >
-                <Gondola color={GONDOLA_COLORS[i % GONDOLA_COLORS.length] ?? P.red} />
+                <Gondola color={GONDOLA_COLORS[i % GONDOLA_COLORS.length] ?? P.tangerine} />
               </group>
             )
           })}
@@ -180,7 +180,7 @@ export function FerrisWheel() {
       {/* ticket booth beside the base */}
       <group position={[-3.6, 0, 1.2]}>
         <Box size={[1.2, 1.5, 1.0]} pos={[0, 0.75, 0]} color={P.cream} receive />
-        <Box size={[1.4, 0.12, 1.2]} pos={[0, 1.56, 0]} color={P.redDeep} />
+        <Box size={[1.4, 0.12, 1.2]} pos={[0, 1.56, 0]} color={P.clayDeep} />
         <Box size={[0.6, 0.45, 0.02]} pos={[0, 0.95, 0.51]} color={P.warmLight} lit={1.6} />
         <Box size={[1.0, 0.08, 0.3]} pos={[0, 0.7, 0.65]} color={P.wood} />
       </group>
@@ -228,7 +228,7 @@ function Gondola({ color }: { color: string }) {
       ].map(([px, pz], i) => (
         <Box key={i} size={[0.04, 0.8, 0.04]} pos={[px, -0.2, pz]} color={P.iron} />
       ))}
-      <Box size={[0.72, 0.08, 0.64]} pos={[0, 0.24, 0]} color={P.redDeep} />
+      <Box size={[0.72, 0.08, 0.64]} pos={[0, 0.24, 0]} color={P.clayDeep} />
       <Box size={[0.36, 0.2, 0.02]} pos={[0, -0.82, 0.29]} color={P.warmLight} lit={1.4} />
     </>
   )

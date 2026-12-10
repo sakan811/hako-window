@@ -105,7 +105,7 @@ function Reindeer({ pos: [x, z], rotY, coat, nose = false }: ReindeerProps) {
         {ANTLERS.map((a, i) => (
           <Box key={i} size={a.size} pos={a.pos} rot={a.rot} color={P.woodDark} />
         ))}
-        {nose && <Box size={[0.1, 0.1, 0.1]} pos={[0, 0.98, 0.72]} color={P.red} lit={2.5} />}
+        {nose && <Box size={[0.1, 0.1, 0.1]} pos={[0, 0.98, 0.72]} color={P.tangerine} lit={2.5} />}
       </Sway>
     </group>
   )
@@ -128,7 +128,7 @@ function FirTree({ x, z }: { x: number; z: number }) {
       {tiers.map((t, i) => (
         <mesh key={i} geometry={cones[i]} material={pencil(t.mat)} position={[0, t.y, 0]} castShadow />
       ))}
-      <Dots points={RED_BAUBLES} material={glow(P.red, 2.5)} radius={0.05} />
+      <Dots points={RED_BAUBLES} material={glow(P.tangerine, 2.5)} radius={0.05} />
       <Dots points={GOLD_BAUBLES} material={glow(P.gold, 2.5)} radius={0.05} />
     </group>
   )

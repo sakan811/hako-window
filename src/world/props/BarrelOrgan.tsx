@@ -38,7 +38,7 @@ function Wheel({ x }: { x: number }) {
   )
 }
 
-/** A Victorian barrel organ on two spoked wheels: red cabinet, cream front with gold pipes, iron crank, plum canopy and a lamp. */
+/** A Victorian barrel organ on two spoked wheels: clay cabinet, beige front with gold pipes, iron crank, tangerine/beige canopy and a lamp. */
 export function BarrelOrgan() {
   const { x, z, rotY } = LAYOUT.barrelOrgan
   const crank = useRef<THREE.Group>(null)
@@ -55,11 +55,11 @@ export function BarrelOrgan() {
       <Wheel x={WHEEL_X} />
 
       {/* cabinet with a moulded lid */}
-      <Box size={[1.2, 0.8, 0.7]} pos={[0, 0.95, 0]} color={P.redDeep} receive />
+      <Box size={[1.2, 0.8, 0.7]} pos={[0, 0.95, 0]} color={P.clayDeep} receive />
       <Box size={[1.28, 0.06, 0.78]} pos={[0, 1.38, 0]} color={P.woodDark} />
       <Box size={[1.28, 0.05, 0.78]} pos={[0, 0.58, 0]} color={P.woodDark} />
-      {/* cream front panel with gold pipes */}
-      <Box size={[0.96, 0.62, 0.02]} pos={[0, 0.96, 0.36]} color={P.cream} />
+      {/* beige front panel with gold pipes */}
+      <Box size={[0.96, 0.62, 0.02]} pos={[0, 0.96, 0.36]} color={P.beige} />
       {PIPES.map(([px, h]) => (
         <Cyl key={px} r={0.035} h={h} pos={[px, 0.72 + h / 2, 0.39]} color={P.gold} seg={8} />
       ))}
@@ -78,7 +78,7 @@ export function BarrelOrgan() {
         <Cyl r={0.022} h={0.14} pos={[0.19, 0.22, 0]} rot={[0, 0, Math.PI / 2]} color={P.woodDark} seg={6} />
       </group>
 
-      {/* plum paper canopy on two back poles */}
+      {/* striped tangerine/beige paper canopy on two back poles */}
       {[-0.55, 0.55].map((px) => (
         <Cyl key={px} r={0.025} h={0.84} pos={[px, 1.83, -0.3]} color={P.woodDark} seg={6} />
       ))}
@@ -88,7 +88,7 @@ export function BarrelOrgan() {
           size={[CANOPY_W, 0.03, 1.0]}
           pos={[-0.75 + CANOPY_W * (i + 0.5), 2.18, 0.05]}
           rot={[0.22, 0, 0]}
-          color={i % 2 === 0 ? P.plum : P.cream}
+          color={i % 2 === 0 ? P.tangerine : P.beige}
           kind="paper"
         />
       ))}

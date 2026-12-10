@@ -65,20 +65,20 @@ export function Omikuji() {
       <Box size={[2.5, 0.04, SLOPE - 0.12]} pos={[0, ROOF_Y + 0.05, -RUN / 2 + 0.02]} rot={[-PITCH, 0, 0]} color={P.snow} />
       <Box size={[2.64, 0.08, 0.08]} pos={[0, POST_H + 0.06 + RISE + 0.02, 0]} color={P.woodDark} />
 
-      {/* hexagonal vermilion draw box with gold bands on a little stand */}
+      {/* hexagonal clay draw box with gold bands on a little stand */}
       <group position={[BOX.x, 0, BOX.z]}>
         <Box size={[0.46, 0.56, 0.36]} pos={[0, 0.28, 0]} color={P.wood} />
-        <Cyl r={0.15} h={0.36} pos={[0, 0.74, 0]} color={P.vermilion} seg={6} />
+        <Cyl r={0.15} h={0.36} pos={[0, 0.74, 0]} color={P.clay} seg={6} />
         <Cyl r={0.158} h={0.03} pos={[0, 0.62, 0]} color={P.gold} seg={6} />
         <Cyl r={0.158} h={0.03} pos={[0, 0.86, 0]} color={P.gold} seg={6} />
         <Cyl r={0.012} h={0.12} pos={[0, 0.97, 0]} color={P.wood} seg={4} />
       </group>
 
-      {/* vermilion paper lantern under the roof's front corner */}
+      {/* tangerine paper lantern under the roof's front corner */}
       <Sway pivot={[POST_X + 0.1, 1.98, 0.3]} rx={0.06} rz={0.05} gustRx={0.1} phase={2.2}>
         <Cyl r={0.006} h={0.12} pos={[POST_X + 0.1, 1.92, 0.3]} color={P.iron} seg={4} />
         <Cyl r={0.1} h={0.03} pos={[POST_X + 0.1, 1.845, 0.3]} color={P.iron} seg={10} />
-        <Cyl r={0.12} h={0.22} pos={[POST_X + 0.1, 1.72, 0.3]} color={P.vermilion} lit={2.2} seg={10} />
+        <Cyl r={0.12} h={0.22} pos={[POST_X + 0.1, 1.72, 0.3]} color={P.tangerine} lit={2.2} seg={10} />
         <Cyl r={0.1} h={0.03} pos={[POST_X + 0.1, 1.595, 0.3]} color={P.iron} seg={10} />
       </Sway>
 

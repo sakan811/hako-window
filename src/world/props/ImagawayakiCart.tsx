@@ -38,7 +38,7 @@ export function ImagawayakiCart() {
       <Box size={[2.56, 0.06, 1.96]} pos={[0, 1.23, 0]} color={P.stone} />
       <Box size={[1.3, 0.04, 0.5]} pos={[-0.3, 1.26, 0.6]} color={P.iron} />
       {/* ember strip under the griddle lip, on the counter front */}
-      <Box size={[1.3, 0.05, 0.03]} pos={[-0.3, 1.15, 0.955]} color={P.carrot} lit={2.5} />
+      <Box size={[1.3, 0.05, 0.03]} pos={[-0.3, 1.15, 0.955]} color={P.tangerine} lit={2.5} />
 
       {/* stack of round cakes */}
       {CAKE_YS.map((y) => (
@@ -63,17 +63,18 @@ export function ImagawayakiCart() {
           size={[STRIPE_W, 0.03, 2.3]}
           pos={[-1.25 + STRIPE_W * (i + 0.5), 2.05, 0]}
           rot={[0.12, 0, 0]}
-          color={i % 2 === 0 ? P.indigo : P.cream}
+          color={i % 2 === 0 ? P.indigo : P.beige}
+          kind="paper"
         />
       ))}
 
       {/* hanging paper lantern */}
       <Cyl r={0.008} h={0.14} pos={[-0.9, 1.78, 1.1]} color={P.iron} seg={4} />
-      <Cyl r={0.14} h={0.24} pos={[-0.9, 1.6, 1.1]} color={P.vermilion} seg={12} lit={2.5} />
+      <Cyl r={0.14} h={0.24} pos={[-0.9, 1.6, 1.1]} color={P.tangerine} seg={12} lit={2.3} />
 
       {/* nobori flag on the back-right corner */}
       <Cyl r={0.025} h={1.8} pos={[1.2, 2.1, -0.95]} color={P.woodDark} seg={8} />
-      <Box size={[0.5, 0.34, 0.02]} pos={[1.48, 2.7, -0.95]} color={P.vermilion} />
+      <Box size={[0.5, 0.34, 0.02]} pos={[1.48, 2.7, -0.95]} color={P.clay} kind="paper" />
 
       {/* steam over the griddle */}
       <Dots points={STEAM} material={steamMat} radius={0.07} />

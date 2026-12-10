@@ -32,7 +32,7 @@ export interface SnowmanFigureProps {
 }
 
 /** One three-ball snowman with carrot nose, scarf, optional hat and twig arms, facing +x+z. */
-export function SnowmanFigure({ x, z, s = 1, scarf = P.red, hat = 'top', r }: SnowmanFigureProps) {
+export function SnowmanFigure({ x, z, s = 1, scarf = P.tangerine, hat = 'top', r }: SnowmanFigureProps) {
   return (
     <>
       <group position={[x, 0, z]} rotation={[0, Math.PI / 4, 0]} scale={s}>
@@ -54,9 +54,9 @@ export function SnowmanFigure({ x, z, s = 1, scarf = P.red, hat = 'top', r }: Sn
         )}
         {hat === 'bobble' && (
           <>
-            <Cyl r={0.3} h={0.16} pos={[0, 1.9, 0]} color={P.red} seg={14} />
+            <Cyl r={0.3} h={0.16} pos={[0, 1.9, 0]} color={P.clay} seg={14} />
             <Sway pivot={[0, 2.0, 0]} rx={0.02} rz={0.02} gustRx={0.3} gustRz={0.3} speed={2.4} phase={x + 1}>
-              <Dots points={POMPOM} material={pencil(P.cream)} radius={0.09} />
+              <Dots points={POMPOM} material={pencil(P.beige)} radius={0.09} />
             </Sway>
           </>
         )}

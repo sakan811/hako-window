@@ -36,13 +36,13 @@ const EAVE_BULBS: V3[] = Array.from({ length: 6 }, (_, k) => {
 const POT: V3 = [-0.35, 0.96, APOTHEM - 0.32]
 const POT_H = 0.34
 const MUGS: Array<{ pos: V3; color: string }> = [
-  { pos: [0.15, 1.02, APOTHEM - 0.12], color: P.cream },
-  { pos: [0.35, 1.02, APOTHEM - 0.22], color: P.red },
-  { pos: [0.52, 1.02, APOTHEM - 0.1], color: P.cream },
+  { pos: [0.15, 1.02, APOTHEM - 0.12], color: P.beige },
+  { pos: [0.35, 1.02, APOTHEM - 0.22], color: P.tangerine },
+  { pos: [0.52, 1.02, APOTHEM - 0.1], color: P.beige },
 ]
 const PUFFS = 4
 
-/** Hexagonal hot-cocoa kiosk with a red roof, eave bulbs and a steaming pot. */
+/** Hexagonal hot-cocoa kiosk with a clay roof, eave bulbs and a steaming pot. */
 export function CocoaHut() {
   const { x, z, rotY } = LAYOUT.cocoaHut
   const roofGeo = useMemo(() => new THREE.ConeGeometry(ROOF_R, ROOF_H, 6, 1, false, Math.PI / 6), [])
@@ -95,8 +95,8 @@ export function CocoaHut() {
       <Box size={[R + 0.2, 0.07, 0.42]} pos={[0, 0.93, APOTHEM - 0.08]} color={P.woodDark} receive />
       <StallShutter stallKey={stallKey(x, z)} width={1.18} height={1.115} topY={2.08} z={APOTHEM} depth={0.05} />
 
-      {/* red hexagonal roof with a snow cap and a gold finial */}
-      <mesh geometry={roofGeo} material={pencil(P.red)} position={[0, WALL_H + ROOF_H / 2, 0]} castShadow />
+      {/* clay hexagonal roof with a snow cap and a gold finial */}
+      <mesh geometry={roofGeo} material={pencil(P.clay)} position={[0, WALL_H + ROOF_H / 2, 0]} castShadow />
       <mesh
         geometry={snowGeo}
         material={pencil(P.snow, { kind: 'snow' })}
@@ -170,7 +170,7 @@ export function StandingTables() {
           ))}
           <Cyl r={0.46} h={0.06} pos={[0, 0.98, 0]} color={P.wood} seg={14} receive />
           <Box size={[0.7, 0.04, 0.7]} pos={[0, 1.02, 0]} rot={[0, 0.4, 0]} color={P.snow} />
-          <Cyl r={0.06} h={0.12} pos={[0.15, 1.1, 0.1]} color={i % 2 ? P.red : P.cream} seg={8} />
+          <Cyl r={0.06} h={0.12} pos={[0.15, 1.1, 0.1]} color={i % 2 ? P.tangerine : P.beige} seg={8} />
           <Collide x={x} z={z} r={0.45} />
         </group>
       ))}

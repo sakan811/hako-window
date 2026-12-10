@@ -40,7 +40,7 @@ export function SnowmanFamily() {
   const { x, z } = LAYOUT.snowmanFamily
   return (
     <>
-      <SnowmanFigure x={x - 1.0} z={z} s={0.87} scarf={P.red} hat="top" r={0.5} />
+      <SnowmanFigure x={x - 1.0} z={z} s={0.87} scarf={P.tangerine} hat="top" r={0.5} />
       <SnowmanFigure x={x} z={z} s={0.72} scarf={P.indigo} hat="none" r={0.5} />
       <SnowmanFigure x={x + 0.95} z={z} s={0.42} scarf={P.gold} hat="bobble" r={0.35} />
       <SnowDog x={x - 0.3} z={z + 1.0} />

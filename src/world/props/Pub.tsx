@@ -87,7 +87,7 @@ export function Pub() {
       <Dots points={EAVE_BULBS} material={glow(P.warmLight, 2.4)} radius={0.05} />
 
       {/* chimney with a snow cap */}
-      <Box size={[0.8, 2.0, 0.8]} pos={[-2.4, RIDGE + 0.2, -0.3]} color={P.redDeep} />
+      <Box size={[0.8, 2.0, 0.8]} pos={[-2.4, RIDGE + 0.2, -0.3]} color={P.clayDeep} />
       <Box size={[1.0, 0.14, 1.0]} pos={[-2.4, RIDGE + 1.25, -0.3]} color={P.stoneShade} />
       <Box size={[0.9, 0.07, 0.9]} pos={[-2.4, RIDGE + 1.35, -0.3]} color={P.snow} />
     </>
@@ -107,12 +107,12 @@ export function Pub() {
         floor={P.floorWood}
         windows={{ front: [-2.6, 2.6], left: [-1.5, 1.5] }}
         door="swing"
-        doorColor={P.redDeep}
+        doorColor={P.clay}
         roof={upper}
         interior={<PubInterior x={x} z={z} rotY={rotY} />}
       >
         {/* holly wreath over the door and a hanging pub sign on an iron bracket at the right corner */}
-        <Dots points={HOLLY_BERRIES} material={pencil(P.red)} radius={0.06} />
+        <Dots points={HOLLY_BERRIES} material={pencil(P.tangerine)} radius={0.06} />
         <Cyl r={0.34} h={0.05} pos={[0, 2.6, D / 2 + 0.2]} rot={[Math.PI / 2, 0, 0]} color={P.pine} seg={14} />
         <Box size={[0.07, 0.07, 1.0]} pos={[W / 2 - 0.5, 2.75, D / 2 + 0.55]} color={P.iron} />
         <Sway pivot={[W / 2 - 0.5, 2.7, D / 2 + 0.55]} rx={0.04} gustRx={0.16} speed={1.3} phase={1}>

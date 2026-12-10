@@ -39,7 +39,7 @@ const CANDY_TEAL: V3[] = [
 const EAVE_BULBS: V3[] = [1, -1].flatMap((s) =>
   Array.from({ length: 9 }, (_, i) => [s * 1.78, 1.92, -1 + i * 0.25] as V3),
 )
-const SCARF_COLORS = [P.red, P.teal, P.coatMustard, P.pink, P.coatGreen]
+const SCARF_COLORS = [P.tangerine, P.teal, P.coatMustard, P.pink, P.coatGreen]
 const CUPS: V3[] = [
   [0.6, 1.045, 0.3],
   [0.85, 1.045, 0.45],
@@ -138,13 +138,13 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
       <Box size={[3.1, 0.12, 0.14]} pos={[0, 2.04, 1.0]} color={P.woodDark} />
       <StallShutter stallKey={stallKey(x, z)} width={2.74} height={1.0} topY={1.98} z={0.88} />
       <mesh geometry={garlandGeo} material={pencil(P.pine, { kind: 'foliage' })} castShadow />
-      <Dots points={berries} material={pencil(P.red)} radius={0.045} />
+      <Dots points={berries} material={pencil(P.tangerine)} radius={0.045} />
       <Box size={[0.66, 0.34, 0.03]} pos={[-0.9, 1.5, 1.0]} color={P.woodDark} />
       <Box size={[0.6, 0.28, 0.04]} pos={[-0.9, 1.5, 1.03]} color={P.cream} />
       <Box size={[0.015, 0.3, 0.015]} pos={[-1.0, 1.8, 1.02]} color={P.woodDark} />
       <Box size={[0.015, 0.3, 0.015]} pos={[-0.8, 1.8, 1.02]} color={P.woodDark} />
 
-      {/* fair stalls: striped red/cream awning over the opening */}
+      {/* fair stalls: striped tangerine/beige awning over the opening */}
       {fair &&
         Array.from({ length: STRIPES }, (_, i) => (
           <Box
@@ -152,7 +152,7 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
             size={[0.5, 0.05, 1.1]}
             pos={[i * 0.5 - 1.25, 1.73, 1.495]}
             rot={[Math.atan(0.52 / 0.93), 0, 0]}
-            color={i % 2 === 0 ? P.red : P.cream}
+            color={i % 2 === 0 ? P.tangerine : P.beige}
             kind="paper"
           />
         ))}
@@ -173,8 +173,8 @@ function Goods({ kind }: { kind: Kind }) {
           <Box size={[0.3, 0.16, 0.26]} pos={[-0.92, 1.24, 0.45]} color={P.gold} />
           <Box size={[0.36, 0.2, 0.3]} pos={[-0.2, 1.08, 0.5]} color={P.purple} />
           <Box size={[0.3, 0.18, 0.28]} pos={[0.5, 1.07, 0.42]} color={P.cream} />
-          <Dots points={PLUSH_BODIES} material={pencil(P.red)} radius={0.13} />
-          <Dots points={PLUSH_HEADS} material={pencil(P.cream)} radius={0.075} />
+          <Dots points={PLUSH_BODIES} material={pencil(P.clay)} radius={0.13} />
+          <Dots points={PLUSH_HEADS} material={pencil(P.beige)} radius={0.075} />
         </>
       )
     case 'scarves':
@@ -184,8 +184,8 @@ function Goods({ kind }: { kind: Kind }) {
           {SCARF_COLORS.map((c, i) => (
             <Box key={i} size={[0.16, 0.75, 0.03]} pos={[-1.1 + i * 0.45, 1.36, 0.42]} color={c} />
           ))}
-          <Box size={[0.4, 0.16, 0.4]} pos={[1.1, 1.06, 0.5]} color={P.red} />
-          <Box size={[0.34, 0.14, 0.36]} pos={[1.1, 1.22, 0.5]} color={P.cream} />
+          <Box size={[0.4, 0.16, 0.4]} pos={[1.1, 1.06, 0.5]} color={P.clay} />
+          <Box size={[0.34, 0.14, 0.36]} pos={[1.1, 1.22, 0.5]} color={P.beige} />
         </>
       )
     case 'sweets':
@@ -207,7 +207,7 @@ function Goods({ kind }: { kind: Kind }) {
           {CUPS.map((p, i) => (
             <Cyl key={i} r={0.08} h={0.13} pos={[p[0], p[1], p[2]]} color={P.cream} seg={8} />
           ))}
-          <Cyl r={0.19} h={0.02} pos={[0.2, 1.29, 0.45]} color={P.redDeep} lit={0.8} />
+          <Cyl r={0.19} h={0.02} pos={[0.2, 1.29, 0.45]} color={P.clayDeep} lit={0.8} />
         </>
       )
   }

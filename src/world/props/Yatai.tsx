@@ -22,7 +22,7 @@ const ODEN: V3[] = [
 const NOREN_X = [-1.05, -0.35, 0.35, 1.05]
 const NOREN_COLORS = [P.indigo, P.indigo, P.indigo, P.indigo]
 
-/** Street-food stall: wooden cart under a snowy roof, indigo noren curtain, red lanterns and a banner. */
+/** Street-food stall: wooden cart under a snowy roof, indigo noren curtain, tangerine lanterns and a banner. */
 function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind: Kind }) {
   const colliders = [-0.8, 0, 0.8].map((lx) => localToWorld(x, z, rotY, lx, 0))
   return (
@@ -45,7 +45,7 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       {NOREN_X.map((nx, i) => (
         <Sway key={nx} pivot={[nx, 2.26, 1.12]} rx={0.05} gustRx={0.3} speed={1.7} phase={i * 0.8}>
           <Box size={[0.66, 0.56, 0.03]} pos={[nx, 1.98, 1.12]} color={NOREN_COLORS[i] ?? P.indigo} kind="paper" />
-          <Box size={[0.16, 0.16, 0.035]} pos={[nx, 2.0, 1.14]} color={P.cream} kind="paper" />
+          <Box size={[0.16, 0.16, 0.035]} pos={[nx, 2.0, 1.14]} color={P.beige} kind="paper" />
         </Sway>
       ))}
 
@@ -65,8 +65,8 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
         <Chochin pos={[1.2, 1.85, 1.12]} />
       </Sway>
       <Cyl r={0.025} h={2.6} pos={[1.55, 1.4, 1.0]} color={P.woodDark} seg={5} />
-      <Box size={[0.04, 1.5, 0.36]} pos={[1.55, 1.85, 1.2]} color={kind === 'oden' || kind === 'yakitori' ? P.red : P.indigo} />
-      <Box size={[0.05, 0.9, 0.2]} pos={[1.55, 1.9, 1.2]} color={P.cream} />
+      <Box size={[0.04, 1.5, 0.36]} pos={[1.55, 1.85, 1.2]} color={kind === 'oden' || kind === 'yakitori' ? P.clay : P.indigo} kind="paper" />
+      <Box size={[0.05, 0.9, 0.2]} pos={[1.55, 1.9, 1.2]} color={P.beige} kind="paper" />
 
       {colliders.map(([cx, cz], i) => (
         <Collide key={i} x={cx} z={cz} r={0.85} />
@@ -99,7 +99,7 @@ function Goods({ kind }: { kind: Kind }) {
       return (
         <>
           <Box size={[1.6, 0.2, 0.38]} pos={[-0.1, 1.1, 0.5]} color={P.iron} />
-          <Box size={[1.4, 0.03, 0.26]} pos={[-0.1, 1.215, 0.5]} color={P.red} lit={2} />
+          <Box size={[1.4, 0.03, 0.26]} pos={[-0.1, 1.215, 0.5]} color={P.tangerine} lit={2.2} />
           <Dots points={SKEWERS} material={pencil(P.cocoa)} radius={0.07} />
           <Box size={[0.4, 0.3, 0.3]} pos={[1.0, 1.17, 0.5]} color={P.woodDark} />
         </>
