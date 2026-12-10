@@ -64,8 +64,12 @@ src/world/props/            shared: glass market hall, sleigh, bells, benches, s
                             ChristmasHouse is the older bespoke version with the same cut-away)
                             extras: ema wall, bandstand, reindeer pen, signboards, imagawayaki cart, warming hut, path lanterns, pergola, snowman family
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
-src/world/characters/       Character (chibi mesh + walk anim), Npcs (+ npcData.ts with names, overheard lines, outfits, routes,
-                            schedules, hobbies; click a person to follow them), CameraRig (the free camera: pan, orbit, tilt, zoom,
+src/world/sim/              the people simulation, headless (no React, no three): core.ts (agents, needs, walking, generator scripts),
+                            life.ts (what someone does on their own: `choose()` scores every errand by need, distance and luck), scenes.ts (things
+                            people do together: chat, buy, audience, invite, snowballs, tag, meetings, story steps), director.ts (ticks it all, starts
+                            meetings and stories), cat.ts (the market cat), people.ts (data: roles, friends, talks, meetings, stories), types.ts
+src/world/characters/       Character (chibi mesh + anim; CharacterParts, HeldItem), CatModel, Npcs (draws sim agents, no behaviour), npcData.ts (names,
+                            overheard lines, outfits, routes, schedules, hobbies; click a person to follow them), CameraRig (the free camera: pan, orbit, tilt, zoom,
                             follow the watched NPC; writes useWorld.getState().focus every frame)
 src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (Bloom, then a
                             custom PencilEffect: wobbly Sobel outlines, paper grain, pencil
@@ -124,6 +128,14 @@ src/ui/Hud.tsx              DOM overlay: region title card + controls hint, soun
 - **Walls near the camera** (+x / +z sides) must stay low, or they hide what's behind them.
 - **Pencil shader tuning:** uniforms `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx` (screen space); surface tooth and the warm/cool ramp live in `pencilSurface` in `core/materials.ts` (world space, sticks to meshes). Don't raise both streak layers at once or they double up. The night scene is mostly dark, so keep hatching thresholds low or it covers everything like a net.
 
+## People simulation (`src/world/sim/`)
+- **The sim decides, characters/ draws.** `tickSim` runs once per frame (from `Npcs.tsx`); `Person` components only read their `Agent`. Never put behaviour in a component, or React / three imports in `sim/`.
+- **Behaviour is generator scripts.** `yield` waits one tick, `yield* wait(s)`, `yield* goTo(a, x, z, speed)`. A `Script` owns its `cast`; `run(name, cast, make)` takes people from their `life` script and `join` / `leave` change the cast. Put releases (claims, queue places) in `finally`: a script that is cut short still runs it. Only recruit people with `a.free`. Never `run()` a scene from inside a cast member's own script: set `a.next` and return.
+- **Needs** (warmth, food, fun, company, rest; 0..1) drain over time, and errands fill them. They only steer what people choose; never show them as scores or bars.
+- **Adding a scene:** write the generator in `scenes.ts`, offer it in `choose()` (life.ts) or start it in `director.ts`, and add a check to `.claude/skills/playtest/sim.mjs`.
+- **Colliders:** people who can leave their spot (`roams`, wanderers, scheduled) have none, so the nav grid is not rebuilt as they move; `stepElbows` keeps them apart.
+- **Testing:** `node .claude/skills/playtest/sim.mjs [--verbose]` fast-forwards two evenings without drawing and checks what people did. In the console: `__hako.ff(secs)`, `__hako.simReport()`.
+
 ## Maps
 - **Now:** one map (Winter Market, with its London / hallway / Tokyo strips). `LAYOUT`, `WORLD` bounds, `scenery/`, `props/`, `npcData.ts`, the lighting mood and the HUD title all belong to it.
 - **Later:** each map gets its own folder named by its Romaji id (e.g. `src/maps/fuyu-no-ichi/`) holding its layout, bounds, scenery, props, NPCs and mood (lighting, fog, palette accents). Shared code (`core/` materials, store, colliders, view, `characters/Character`, CameraRig, `fx/PencilEffects`, the HUD) stays map-agnostic.
@@ -137,7 +149,7 @@ Walk-in buildings: Xmas cottage (bespoke), Pub and Konbini (via `props/Enterable
 - Add an `-inside` `STOPS` entry in `playtest.mjs` for each interior (zoom 90, plus an orbited one) and add the building to the `cutaway:` tests.
 
 ## Adding an NPC
-Add an entry to `src/world/characters/npcData.ts` (name, outfit, `lines` and optional `repeat` conversations, optional `schedule` per phase, optional `hobbies` for wanderers, either a fixed spot or waypoints). Lines are **overheard**: when the visitor clicks the NPC, the camera follows them and the HUD caption types their lines out in a loop, so write them as small talk to a companion or neighbour, never addressed to the visitor; there are no questions or choices. NPCs glance at neighbours, show glyph bubbles, chat more when others are near, and walk off to activities on their own. Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
+Add an entry to `src/world/characters/npcData.ts` (name, outfit, `lines` and optional `repeat` conversations, optional `schedule` per phase, optional `hobbies` for wanderers, either a fixed spot or waypoints). Lines are **overheard**: when the visitor clicks the NPC, the camera follows them and the HUD caption types their lines out in a loop, so write them as small talk to a companion or neighbour, never addressed to the visitor; there are no questions or choices. Every NPC also needs a `PEOPLE` entry in `src/world/sim/people.ts` (role, friends, needs; what a vendor sells), and friends deserve a `Talk` of their own there. NPCs then chat, shop, watch buskers, play and walk off to activities by themselves. Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
 
 ## Verifying visually
 There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. Use `node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png [--eval "__hako.look(x, z, zoom, yaw)"] [--frames 16]` to frame a spot (zoom 90 near a walk-in building shows it cut away), or `--eval "__hako.selectNpc('id')"` to follow an NPC with their caption. Waits are counted in rendered frames; take several views in one boot with `--batch "a.png=expr ;; b.png=expr"`. Both scripts pin the render scale to 1x (`--dpr`) and share `.claude/skills/playtest/harness.mjs`. It runs the cached Playwright chromium with `--use-gl=angle --use-angle=gl-egl` and starts `pnpm dev` if needed. Then open the PNG.

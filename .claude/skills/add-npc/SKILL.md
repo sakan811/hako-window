@@ -50,3 +50,7 @@ Run the `check` skill and `node .claude/skills/playtest/playtest.mjs --logic --n
 every spot, leg and schedule for clearance and nav reachability). Then follow the NPC in a screenshot:
 `node .claude/skills/screenshot/shot.mjs --out <scratchpad>/npc.png --eval "__hako.selectNpc('baker')" --frames 24`
 and confirm the caption shows the right name and the first line.
+
+## The people simulation
+
+Every NPC also needs an entry in `PEOPLE` in `src/world/sim/people.ts`: `role`, `friends` (mutual, 2-4), and optionally `drain`, `roams` (leaves an idle spot to do things), `sells` (vendors), `plays` (performers) and `prop`. Write at least one `Talk` between them and a friend. Then run `node .claude/skills/playtest/sim.mjs`.
