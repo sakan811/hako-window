@@ -59,16 +59,16 @@ float pcCoc(float vz) {
   return smoothstep(uFocusRange, uFocusRange * 2.6, abs(vz - uFocusZ));
 }
 
-// Depth-of-field blur for the tilt-shift miniature look: two rings of 8 taps, each tap weighted by its own blur
-// amount so a sharp, in-focus figure does not smear a halo into the blurred ground behind it.
+// Depth-of-field blur for the tilt-shift miniature look: two staggered rings of 4 taps (8 total), each tap weighted
+// by its own blur amount so a sharp, in-focus figure does not smear a halo into the blurred ground behind it.
 vec3 pcFocusBlur(vec3 base, vec2 uv, float coc, float px) {
   float r = coc * uTilt * 4.5 * px;
   if (r < 0.4) return base;
   vec3 sum = base;
   float wsum = 1.0;
-  for (int k = 0; k < 16; k++) {
-    float ring = k < 8 ? 1.0 : 0.5;
-    float a = float(k) * 0.785398 + (k < 8 ? 0.0 : 0.3927);
+  for (int k = 0; k < 8; k++) {
+    float ring = k < 4 ? 1.0 : 0.5;
+    float a = float(k) * 1.570796 + (k < 4 ? 0.0 : 0.785398);
     vec2 tuv = uv + vec2(cos(a), sin(a)) * texelSize * r * ring;
     float w = 0.15 + 0.85 * pcCoc(pcViewZ(tuv));
     sum += texture2D(inputBuffer, tuv).rgb * w;
@@ -164,38 +164,40 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float streak = pcNoise(vec2(r0.x / (spacing * 14.0), r0.y / (spacing * 0.9)));
   col *= mix(1.0, 0.82 + 0.3 * streak, fg * 0.25);
 
-  // Sparse hatching only in the deepest shadows. Slightly broken, thin strokes.
+  // Sparse hatching only in the deepest shadows. Skip contour gradient taps on lit/sky pixels.
   float dark1 = 1.0 - smoothstep(0.03, 0.16, L);
-  float dark2 = 1.0 - smoothstep(0.01, 0.07, L);
+  if (dark1 > 0.001 && fg > 0.5 && uHatch > 0.001) {
+    float dark2 = 1.0 - smoothstep(0.01, 0.07, L);
+    vec2 wd = d * 5.0;
+    vec2 g2 = vec2(
+      pcLum(texture2D(inputBuffer, c + vec2(wd.x, 0.0)).rgb) - pcLum(texture2D(inputBuffer, c - vec2(wd.x, 0.0)).rgb),
+      pcLum(texture2D(inputBuffer, c + vec2(0.0, wd.y)).rgb) - pcLum(texture2D(inputBuffer, c - vec2(0.0, wd.y)).rgb)
+    );
+    float gm = length(g2);
+    vec2 t0 = vec2(0.8192, 0.5736);
+    vec2 tang = gm > 1e-4 ? vec2(-g2.y, g2.x) / gm : t0;
+    tang *= sign(dot(tang, t0) + 1e-5);
+    vec2 sd = normalize(mix(t0, tang, smoothstep(0.03, 0.2, gm) * 0.8));
+    vec2 rd = vec2(dot(frag, sd), dot(frag, vec2(-sd.y, sd.x)));
 
-  // Stroke direction: where a wider-scale luminance gradient exists (near lit edges) the strokes follow the
-  // contour, like a hand shading along a form; elsewhere they keep the default angle.
-  vec2 wd = d * 5.0;
-  vec2 g2 = vec2(
-    pcLum(texture2D(inputBuffer, c + vec2(wd.x, 0.0)).rgb) - pcLum(texture2D(inputBuffer, c - vec2(wd.x, 0.0)).rgb),
-    pcLum(texture2D(inputBuffer, c + vec2(0.0, wd.y)).rgb) - pcLum(texture2D(inputBuffer, c - vec2(0.0, wd.y)).rgb)
-  );
-  float gm = length(g2);
-  vec2 t0 = vec2(0.8192, 0.5736);
-  vec2 tang = gm > 1e-4 ? vec2(-g2.y, g2.x) / gm : t0;
-  tang *= sign(dot(tang, t0) + 1e-5);
-  vec2 sd = normalize(mix(t0, tang, smoothstep(0.03, 0.2, gm) * 0.8));
-  vec2 rd = vec2(dot(frag, sd), dot(frag, vec2(-sd.y, sd.x)));
+    float across1 = rd.y / spacing;
+    float line1 = 1.0 - smoothstep(0.06, 0.16, abs(fract(across1) - 0.5));
+    float dash1 = smoothstep(0.35, 0.65, pcNoise(vec2(rd.x / (spacing * 7.0), floor(across1) * 3.17)));
+    float h1 = line1 * dash1 * dark1;
 
-  float across1 = rd.y / spacing;
-  float line1 = 1.0 - smoothstep(0.06, 0.16, abs(fract(across1) - 0.5));
-  float dash1 = smoothstep(0.35, 0.65, pcNoise(vec2(rd.x / (spacing * 7.0), floor(across1) * 3.17)));
-  float h1 = line1 * dash1 * dark1;
+    float h2 = 0.0;
+    if (dark2 > 0.001) {
+      vec2 r2 = vec2(0.766 * frag.x - 0.6428 * frag.y, 0.6428 * frag.x + 0.766 * frag.y);
+      float across2 = r2.y / (spacing * 1.15);
+      float line2 = 1.0 - smoothstep(0.06, 0.16, abs(fract(across2) - 0.5));
+      float dash2 = smoothstep(0.4, 0.7, pcNoise(vec2(r2.x / (spacing * 6.0), floor(across2) * 5.41)));
+      h2 = line2 * dash2 * dark2;
+    }
 
-  vec2 r2 = vec2(0.766 * frag.x - 0.6428 * frag.y, 0.6428 * frag.x + 0.766 * frag.y);
-  float across2 = r2.y / (spacing * 1.15);
-  float line2 = 1.0 - smoothstep(0.06, 0.16, abs(fract(across2) - 0.5));
-  float dash2 = smoothstep(0.4, 0.7, pcNoise(vec2(r2.x / (spacing * 6.0), floor(across2) * 5.41)));
-  float h2 = line2 * dash2 * dark2;
-
-  float hatch = clamp(max(h1, h2 * 0.8) * fg * uHatch, 0.0, 1.0);
-  vec3 graphite = vec3(0.16, 0.18, 0.28);
-  col = mix(col, graphite, hatch * 0.45);
+    float hatch = clamp(max(h1, h2 * 0.8) * uHatch, 0.0, 1.0);
+    vec3 graphite = vec3(0.16, 0.18, 0.28);
+    col = mix(col, graphite, hatch * 0.45);
+  }
 
   // Ink outlines in dark brown-graphite.
   vec3 ink = vec3(0.23, 0.18, 0.165);

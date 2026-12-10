@@ -91,23 +91,23 @@ function glareTexture() {
 /** Museum label on the front of the plinth. */
 function labelTexture() {
   const c = document.createElement('canvas')
-  c.width = 2048
-  c.height = 512
+  c.width = 1024
+  c.height = 256
   const ctx = c.getContext('2d')
   if (ctx) {
     ctx.fillStyle = P.beige
-    ctx.fillRect(0, 0, 2048, 512)
+    ctx.fillRect(0, 0, 1024, 256)
     ctx.strokeStyle = P.woodDark
-    ctx.lineWidth = 8
-    ctx.strokeRect(28, 28, 1992, 456)
+    ctx.lineWidth = 4
+    ctx.strokeRect(14, 14, 996, 228)
     ctx.fillStyle = P.woodDark
     ctx.textAlign = 'center'
-    ctx.font = '600 128px serif'
-    ctx.fillText('冬の市  Fuyu no Ichi', 1024, 200)
-    ctx.font = 'italic 68px serif'
-    ctx.fillText('A winter market by the river: London and Tokyo', 1024, 316)
-    ctx.font = '52px serif'
-    ctx.fillText('Hakoniwa collection  ·  scale 1 : 100  ·  coloured pencil on card', 1024, 420)
+    ctx.font = '600 64px serif'
+    ctx.fillText('冬の市  Fuyu no Ichi', 512, 100)
+    ctx.font = 'italic 34px serif'
+    ctx.fillText('A winter market by the river: London and Tokyo', 512, 158)
+    ctx.font = '26px serif'
+    ctx.fillText('Hakoniwa collection  ·  scale 1 : 100  ·  coloured pencil on card', 512, 210)
   }
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace

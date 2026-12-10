@@ -185,7 +185,6 @@ function Stocking({ p, c }: { p: V3; c: string }) {
 // ---------- big pieces ----------
 
 function Fireplace() {
-  const lightRef = useRef<THREE.PointLight>(null)
   const flames = useRef<(THREE.Mesh | null)[]>([])
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
@@ -194,7 +193,6 @@ function Fireplace() {
       const k = 1 + 0.22 * Math.sin(t * 9 + i * 2.1) + 0.12 * Math.sin(t * 17 + i * 4.3)
       m.scale.set(m.userData.sx * (1 - (k - 1) * 0.4), m.userData.sy * k, m.userData.sx * (1 - (k - 1) * 0.4))
     })
-    if (lightRef.current) lightRef.current.intensity = 5 + Math.sin(t * 7.3) * 0.5 + Math.sin(t * 12.1) * 0.35
   })
   const flameDefs: { p: V3; sx: number; sy: number; c: string }[] = [
     { p: [2.5, 0.42, -3.5], sx: 0.2, sy: 0.55, c: P.ember },
@@ -240,7 +238,6 @@ function Fireplace() {
           scale={[f.sx, f.sy, f.sx]}
         />
       ))}
-      <pointLight ref={lightRef} position={[2.5, 0.8, -2.9]} color={P.warmLight} intensity={5} distance={7} decay={2} />
       {/* chimney breast */}
       <Box size={[1.5, 0.87, 0.5]} pos={[2.5, 1.765, -3.6]} color={P.stone} />
       <Box size={[1.56, 0.06, 0.54]} pos={[2.5, 2.17, -3.6]} color={P.stoneShade} />

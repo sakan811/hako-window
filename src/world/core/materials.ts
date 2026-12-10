@@ -57,7 +57,7 @@ function tint(hex: string): THREE.Color {
  * - contact: darkening of walls where they meet the ground; dust: pale lift on raised upward faces
  */
 /** Fake warm point-light slots in the pencil surface pass (fx/WarmLights.tsx fills them with the nearest sources). */
-export const PM_LIGHTS = 32
+export const PM_LIGHTS = 20
 
 export const pencilSurface = {
   uPmTooth: { value: 0.34 },
@@ -146,9 +146,10 @@ vec3 pmWarmLights(vec3 p, vec3 n) {
     if (i >= uPmLightN) break;
     vec4 L = uPmLightPos[i];
     vec3 d = L.xyz - p;
-    float dist = length(d);
+    float d2 = dot(d, d);
+    if (d2 >= L.w * L.w) continue;
+    float dist = sqrt(d2);
     float f = 1.0 - dist / L.w;
-    if (f <= 0.0) continue;
     float wrap = clamp((dot(n, d / max(dist, 1e-3)) + 0.35) / 1.35, 0.0, 1.0);
     sum += uPmLightCol[i] * (f * f * wrap);
   }

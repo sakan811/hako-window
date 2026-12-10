@@ -74,25 +74,34 @@ function buildSources(): WarmSource[] {
 
 const SOURCES = buildSources()
 /** Light slots used per quality level (PerformanceMonitor in App sets quality.level). */
-const SLOTS_BY_QUALITY = [12, 20, PM_LIGHTS] as const
+const SLOTS_BY_QUALITY = [8, 14, PM_LIGHTS] as const
 // scratch, reused every frame
 const dist = new Float32Array(SOURCES.length)
 const order = SOURCES.map((_, i) => i)
 const byDist = (a: number, b: number) => (dist[a] ?? 0) - (dist[b] ?? 0)
+let lastFx = NaN
+let lastFz = NaN
 
 /** Feeds the nearest warm sources to the pencil surface pass each frame. Renders nothing. */
 export function WarmLights() {
   useFrame(({ clock }) => {
     const f = useWorld.getState().focus
-    for (let i = 0; i < SOURCES.length; i++) {
-      const s = SOURCES[i]
-      if (!s) continue
-      const dx = s.x - f.x
-      const dz = s.z - f.z
-      // rank by the near edge of the light's reach, so big sources win over small ones at the same distance
-      dist[i] = Math.sqrt(dx * dx + dz * dz) - s.r
+    // only recompute distances and re-sort when the focus has moved meaningfully
+    const dxF = f.x - lastFx
+    const dzF = f.z - lastFz
+    if (Number.isNaN(lastFx) || dxF * dxF + dzF * dzF > 0.0625) {
+      lastFx = f.x
+      lastFz = f.z
+      for (let i = 0; i < SOURCES.length; i++) {
+        const s = SOURCES[i]
+        if (!s) continue
+        const dx = s.x - f.x
+        const dz = s.z - f.z
+        // rank by the near edge of the light's reach, so big sources win over small ones at the same distance
+        dist[i] = Math.sqrt(dx * dx + dz * dz) - s.r
+      }
+      order.sort(byDist)
     }
-    order.sort(byDist)
     const n = Math.min(SLOTS_BY_QUALITY[quality.level] ?? PM_LIGHTS, SOURCES.length)
     // fade the farthest picks out instead of popping them when the focus moves
     const edge = dist[order[n - 1] ?? 0] ?? 0
