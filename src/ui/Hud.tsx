@@ -3,6 +3,7 @@ import { blip, voicePitch } from '../audio/ambience'
 import { debug } from '../world/core/debug'
 import { LAYOUT } from '../world/core/layout'
 import { P } from '../world/core/palette'
+import { dayPosition } from '../world/core/daycycle'
 import { marketPhase } from '../world/core/phase'
 import { regionAt, type Region } from '../world/core/regions'
 import {
@@ -364,9 +365,30 @@ function useIsTouch(): boolean {
   return isTouch
 }
 
+/** Name of the time of day on the map's one day / night clock (core/daycycle.ts). */
+function dayLabel(u: number): string {
+  if (u < 0.17) return 'Early Dusk'
+  if (u < 0.5) return 'Warm Night'
+  if (u < 0.68) return 'Late Night'
+  if (u < 0.76) return 'First Light'
+  if (u < 0.9) return 'Daytime'
+  if (u < 0.97) return 'Golden Hour'
+  return 'Sunset'
+}
+
+function useDayLabel(): string {
+  const [label, setLabel] = useState(() => dayLabel(dayPosition(debug.clockT)))
+  useEffect(() => {
+    const timer = window.setInterval(() => setLabel(dayLabel(dayPosition(debug.clockT))), PHASE_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [])
+  return label
+}
+
 /** Quiet inline phase mark (early dusk / warm night / late market). */
 function PhaseEmblem({ phase }: { phase: EveningPhase }) {
   const meta = PHASE_META[phase]
+  const label = useDayLabel()
   return (
     <span className="hud-phase" title={meta.title}>
       <svg
@@ -402,7 +424,7 @@ function PhaseEmblem({ phase }: { phase: EveningPhase }) {
           </>
         )}
       </svg>
-      <span>{meta.label}</span>
+      <span>{label}</span>
     </span>
   )
 }
