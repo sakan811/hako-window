@@ -126,6 +126,14 @@ function build(): Activity[] {
   const [kpx, kpz] = localToWorld(kb.x, kb.z, kb.rotY, -2.15, 1.5)
   add({ id: 'konbini-oden', kind: 'sip', x: kcx, z: kcz, tx: kpx, tz: kpz, label: 'buy a hot oden', secs: 6, sound: chord([783.99, 987.77]), fx: { kind: 'steam', x: kpx, y: 1.5, z: kpz } })
 
+  const tp = LAYOUT.teaPavilion
+  const [tbx, tbz] = localToWorld(tp.x, tp.z, tp.rotY, -0.15, -0.85)
+  const [tbfx, tbfz] = localToWorld(tp.x, tp.z, tp.rotY, -1.15, -1.25)
+  add({ id: 'tea-brazier', kind: 'warm', x: tbx, z: tbz, tx: tbfx, tz: tbfz, label: 'warm hands by the tea brazier', secs: 9, sound: tone([196, 261.63]), fx: { kind: 'ember', x: tbfx, y: 0.75, z: tbfz } })
+  const [tsx, tsz] = localToWorld(tp.x, tp.z, tp.rotY, -0.22, 0.48)
+  const [tstx, tstz] = localToWorld(tp.x, tp.z, tp.rotY, 0.95, 0.45)
+  add({ id: 'tea-sip', kind: 'sip', x: tsx, z: tsz, tx: tstx, tz: tstz, label: 'sip matcha in the tea pavilion', secs: 8, sound: chord([392.0, 493.88, 587.33]), fx: { kind: 'steam', x: tstx, y: 0.75, z: tstz } })
+
   const tree = LAYOUT.bigTree
   add({ id: 'big-tree', kind: 'admire', x: tree.x, z: tree.z + 2.7, tx: tree.x, tz: tree.z, label: 'admire the grand tree', secs: 7, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: tree.x, y: 1.8, z: tree.z } })
 

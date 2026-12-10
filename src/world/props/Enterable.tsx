@@ -303,7 +303,7 @@ export function Enterable({
       }
     }
     if (interiorRef.current) {
-      interiorRef.current.visible = fade.current > 0.01 || doorOpen.current > 0.05
+      interiorRef.current.visible = fade.current > 0.01
     }
   })
 
@@ -445,12 +445,19 @@ export function Enterable({
 
 /** Registers furniture colliders given in a building's local frame as [lx, lz, r]. */
 export function LocalColliders({ x, z, rotY, list }: { x: number; z: number; rotY: number; list: readonly (readonly [number, number, number])[] }) {
+  const world = useMemo(
+    () =>
+      list.map(([lx, lz, r]) => {
+        const [wx, wz] = localToWorld(x, z, rotY, lx, lz)
+        return [wx, wz, r] as const
+      }),
+    [x, z, rotY, list],
+  )
   return (
     <>
-      {list.map(([lx, lz, r], i) => {
-        const [wx, wz] = localToWorld(x, z, rotY, lx, lz)
-        return <Collide key={i} x={wx} z={wz} r={r} />
-      })}
+      {world.map(([wx, wz, r], i) => (
+        <Collide key={i} x={wx} z={wz} r={r} />
+      ))}
     </>
   )
 }
