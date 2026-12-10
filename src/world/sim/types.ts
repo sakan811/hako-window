@@ -6,6 +6,10 @@
 /** Things a person can carry in the right hand (two-handed: crate, guitar). Drawn by characters/HeldItem.tsx. */
 export type HeldItem =
   | 'cup' | 'skewer' | 'bun' | 'bag' | 'letter' | 'mitten' | 'gift' | 'snowball' | 'crate' | 'guitar' | 'broom' | 'ladle' | 'songbook'
+  | 'snack' | 'omikuji' | 'lantern'
+
+/** Alias for HeldItem. */
+export type HeldKind = HeldItem
 
 /** Facial expression. */
 export type Mood = 'calm' | 'happy' | 'laugh' | 'sad' | 'surprised' | 'sleepy'
@@ -46,6 +50,8 @@ export type Person = {
   plays?: 'sing' | 'strum'
   /** What they hold while idle at their spot (vendor's ladle, busker's guitar...). */
   prop?: HeldItem
+  /** Optional cross-strip destination ids (activities or vendors) this local occasionally visits. */
+  crossStrip?: readonly string[]
 }
 
 /** An overheard exchange between two people. `0` is the first speaker, `1` the second. Small talk, never to the visitor. */

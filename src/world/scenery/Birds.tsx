@@ -29,7 +29,34 @@ interface BirdState {
   breastColor: string
 }
 
+interface SparrowState {
+  x: number
+  z: number
+  startX: number
+  startZ: number
+  targetX: number
+  targetZ: number
+  yaw: number
+  mode: 'peck' | 'hop' | 'flutter'
+  t: number
+  dur: number
+  arc: number
+  seed: number
+}
+
 const BIRD_COUNT = 10
+const SPARROW_COUNT = 4
+// Clear patch on the +z side of the chestnut cart, well away from cart colliders (r 0.45) and buyer spot (+x end)
+const SPARROW_HOME_X = LAYOUT.chestnutCart.x - 0.15
+const SPARROW_HOME_Z = LAYOUT.chestnutCart.z + 1.05
+const SPARROW_CRUMBS: ReadonlyArray<[number, number]> = [
+  [-0.22, -0.1],
+  [0.14, 0.08],
+  [-0.04, 0.2],
+  [0.26, -0.14],
+  [-0.3, 0.16],
+  [0.04, -0.2],
+]
 
 // Grandpa feeds the pigeons: while he stands at his scheduled idle spot, a ground perch appears at his feet (crumbs in
 // front of him), a few birds land and peck there, and they scatter when someone walks close. Read from his NpcDef and
@@ -100,6 +127,30 @@ export function Birds() {
     })
   }, [regular])
 
+  const sparrowStates = useMemo<SparrowState[]>(() => {
+    const r = rng(709)
+    return Array.from({ length: SPARROW_COUNT }, (_, i) => {
+      const a = (i / SPARROW_COUNT) * Math.PI * 2 + 0.4
+      const rad = 0.24 + (i % 2) * 0.14
+      const sx = SPARROW_HOME_X + Math.cos(a) * rad
+      const sz = SPARROW_HOME_Z + Math.sin(a) * rad
+      return {
+        x: sx,
+        z: sz,
+        startX: sx,
+        startZ: sz,
+        targetX: sx,
+        targetZ: sz,
+        yaw: Math.atan2(SPARROW_HOME_X - sx, SPARROW_HOME_Z - sz),
+        mode: 'peck',
+        t: r() * 1.4,
+        dur: 1.8 + r() * 1.8,
+        arc: 0.06,
+        seed: r() * 6.28,
+      }
+    })
+  }, [])
+
   const geos = useMemo(() => {
     const body = new THREE.SphereGeometry(0.11, 7, 5)
     body.scale(0.85, 0.9, 1.35)
@@ -110,7 +161,38 @@ export function Birds() {
     wing.translate(0.08, 0, 0)
     const tail = new THREE.BoxGeometry(0.06, 0.02, 0.12)
     const crumb = new THREE.SphereGeometry(0.045, 6, 4)
-    return { body, head, beak, wing, tail, crumb }
+    // tiny handmade winter sparrow geometries (feet touch y = 0)
+    const sparrowBody = new THREE.SphereGeometry(0.085, 8, 6)
+    sparrowBody.scale(0.9, 0.85, 1.25)
+    const sparrowBelly = new THREE.SphereGeometry(0.072, 7, 5)
+    sparrowBelly.scale(0.88, 0.72, 1.05)
+    const sparrowHead = new THREE.SphereGeometry(0.058, 8, 6)
+    const sparrowCap = new THREE.SphereGeometry(0.052, 7, 5)
+    sparrowCap.scale(0.95, 0.6, 1.05)
+    const sparrowBeak = new THREE.ConeGeometry(0.018, 0.05, 4)
+    sparrowBeak.rotateX(Math.PI / 2)
+    const sparrowWing = new THREE.BoxGeometry(0.12, 0.018, 0.085)
+    sparrowWing.translate(0.06, 0, 0)
+    const sparrowTail = new THREE.BoxGeometry(0.045, 0.016, 0.1)
+    const sparrowFoot = new THREE.BoxGeometry(0.014, 0.045, 0.03)
+    const nutCrumb = new THREE.SphereGeometry(0.028, 5, 4)
+    return {
+      body,
+      head,
+      beak,
+      wing,
+      tail,
+      crumb,
+      sparrowBody,
+      sparrowBelly,
+      sparrowHead,
+      sparrowCap,
+      sparrowBeak,
+      sparrowWing,
+      sparrowTail,
+      sparrowFoot,
+      nutCrumb,
+    }
   }, [])
 
   useEffect(
@@ -121,6 +203,15 @@ export function Birds() {
       geos.wing.dispose()
       geos.tail.dispose()
       geos.crumb.dispose()
+      geos.sparrowBody.dispose()
+      geos.sparrowBelly.dispose()
+      geos.sparrowHead.dispose()
+      geos.sparrowCap.dispose()
+      geos.sparrowBeak.dispose()
+      geos.sparrowWing.dispose()
+      geos.sparrowTail.dispose()
+      geos.sparrowFoot.dispose()
+      geos.nutCrumb.dispose()
     },
     [geos],
   )
@@ -129,6 +220,10 @@ export function Birds() {
   const wingLRefs = useRef<Array<THREE.Mesh | null>>([])
   const wingRRefs = useRef<Array<THREE.Mesh | null>>([])
   const statesRef = useRef(states)
+  const sparrowRefs = useRef<Array<THREE.Group | null>>([])
+  const sparrowWingLRefs = useRef<Array<THREE.Mesh | null>>([])
+  const sparrowWingRRefs = useRef<Array<THREE.Mesh | null>>([])
+  const sparrowStatesRef = useRef(sparrowStates)
   const crumbRef = useRef<THREE.Group>(null)
   const feed = useRef({ active: false, scatterUntil: 0, nextCheck: 0 })
   // each bird's offset round the crumbs, so they do not stand in one spot
@@ -240,6 +335,63 @@ export function Birds() {
         }
       }
     }
+
+    // ---- winter sparrows hopping, pecking crumbs and fluttering near the chestnut cart ----
+    const sparrows = sparrowStatesRef.current
+    for (let i = 0; i < sparrows.length; i++) {
+      const sp = sparrows[i]
+      const grp = sparrowRefs.current[i]
+      if (!sp || !grp) continue
+      sp.t += dt * calm
+      const wl = sparrowWingLRefs.current[i]
+      const wr = sparrowWingRRefs.current[i]
+
+      if (sp.mode === 'peck') {
+        if (sp.t >= sp.dur) {
+          // pick next crumb offset inside the safe patch (radius <= 0.42 m)
+          const hash = Math.sin(now * 9.7 + i * 5.3 + sp.seed) * 0.5 + 0.5
+          const angle = hash * Math.PI * 2
+          const rad = 0.12 + ((hash * 7.3) % 1) * 0.3
+          sp.startX = sp.x
+          sp.startZ = sp.z
+          sp.targetX = SPARROW_HOME_X + Math.cos(angle) * rad
+          sp.targetZ = SPARROW_HOME_Z + Math.sin(angle) * rad
+          sp.yaw = Math.atan2(sp.targetX - sp.startX, sp.targetZ - sp.startZ)
+          const doFlutter = !motion.reduced && ((hash * 11.1) % 1) < 0.28
+          sp.mode = doFlutter ? 'flutter' : 'hop'
+          sp.t = 0
+          sp.dur = doFlutter ? 0.65 + (i % 2) * 0.15 : 0.38 + (i % 2) * 0.08
+          sp.arc = doFlutter ? 0.18 + (i % 3) * 0.04 : 0.055
+        } else {
+          const peckWave = Math.sin(now * 6.2 * calm + sp.seed)
+          const peck = peckWave > 0.35 ? ((peckWave - 0.35) / 0.65) * 0.55 : 0
+          const lookSide = Math.sin(now * 1.4 * calm + sp.seed) * 0.25
+          grp.position.set(sp.x, 0, sp.z)
+          grp.rotation.set(peck, sp.yaw + lookSide, 0)
+          if (wl) wl.rotation.z = -0.12
+          if (wr) wr.rotation.z = 0.12
+        }
+      } else {
+        const u = Math.min(1, sp.t / sp.dur)
+        sp.x = sp.startX + (sp.targetX - sp.startX) * u
+        sp.z = sp.startZ + (sp.targetZ - sp.startZ) * u
+        const y = sp.mode === 'flutter' ? Math.sin(u * Math.PI) * sp.arc : Math.abs(Math.sin(u * Math.PI * 2)) * sp.arc
+        grp.position.set(sp.x, y, sp.z)
+        grp.rotation.set(sp.mode === 'flutter' ? -Math.cos(u * Math.PI) * 0.25 : 0.12, sp.yaw, 0)
+        const flap = sp.mode === 'flutter' ? Math.sin(now * 28 + i * 2.1) * 0.78 * calm : Math.sin(u * Math.PI * 2) * 0.22 * calm
+        if (wl) wl.rotation.z = flap
+        if (wr) wr.rotation.z = -flap
+        if (u >= 1) {
+          sp.x = sp.targetX
+          sp.z = sp.targetZ
+          sp.mode = 'peck'
+          sp.t = 0
+          sp.dur = 1.6 + ((Math.sin(now * 5.1 + i * 3.7) * 0.5 + 0.5) * 2.2)
+          grp.position.set(sp.x, 0, sp.z)
+          grp.rotation.set(0, sp.yaw, 0)
+        }
+      }
+    }
   })
 
   return (
@@ -284,6 +436,48 @@ export function Birds() {
           </group>
         )
       })}
+      {/* roasted-chestnut crumbs and winter sparrows near the chestnut cart */}
+      <group position={[SPARROW_HOME_X, 0, SPARROW_HOME_Z]}>
+        {SPARROW_CRUMBS.map(([cx, cz], k) => (
+          <mesh key={k} geometry={geos.nutCrumb} material={pencil(k % 2 === 0 ? P.beige : P.clay)} position={[cx, 0.025, cz]} />
+        ))}
+      </group>
+      {sparrowStates.map((sp, i) => (
+        <group
+          key={`sparrow-${i}`}
+          ref={(el) => {
+            sparrowRefs.current[i] = el
+          }}
+          position={[sp.x, 0, sp.z]}
+          rotation={[0, sp.yaw, 0]}
+        >
+          <mesh geometry={geos.sparrowFoot} material={pencil(P.woodDark)} position={[0.028, 0.0225, 0.01]} />
+          <mesh geometry={geos.sparrowFoot} material={pencil(P.woodDark)} position={[-0.028, 0.0225, 0.01]} />
+          <mesh geometry={geos.sparrowBody} material={pencil(P.clay)} position={[0, 0.085, 0]} castShadow />
+          <mesh geometry={geos.sparrowBelly} material={pencil(P.beige)} position={[0, 0.068, 0.015]} />
+          <mesh geometry={geos.sparrowHead} material={pencil(P.clay)} position={[0, 0.145, 0.065]} castShadow />
+          <mesh geometry={geos.sparrowCap} material={pencil(P.woodDark)} position={[0, 0.175, 0.055]} />
+          <mesh geometry={geos.sparrowBeak} material={pencil(P.tangerine)} position={[0, 0.14, 0.13]} />
+          <mesh geometry={geos.sparrowTail} material={pencil(P.woodDark)} position={[0, 0.095, -0.12]} rotation={[0.35, 0, 0]} />
+          <mesh
+            ref={(el) => {
+              sparrowWingLRefs.current[i] = el
+            }}
+            geometry={geos.sparrowWing}
+            material={pencil(P.woodDark)}
+            position={[0.048, 0.105, 0]}
+          />
+          <mesh
+            ref={(el) => {
+              sparrowWingRRefs.current[i] = el
+            }}
+            geometry={geos.sparrowWing}
+            material={pencil(P.woodDark)}
+            position={[-0.048, 0.105, 0]}
+            scale={[-1, 1, 1]}
+          />
+        </group>
+      ))}
     </group>
   )
 }

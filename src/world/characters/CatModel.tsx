@@ -6,7 +6,7 @@ import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import { motion } from '../core/motion'
 
-export type CatPose = 'walk' | 'run' | 'sit' | 'curl' | 'groom' | 'beg' | 'stretch'
+export type CatPose = 'walk' | 'run' | 'sit' | 'curl' | 'groom' | 'beg' | 'stretch' | 'watch' | 'petted'
 
 const GEO = {
   body: new CapsuleGeometry(0.14, 0.26, 6, 12).rotateX(Math.PI / 2),
@@ -58,10 +58,14 @@ const POSES: Record<CatPose, number[]> = {
   sit: [0.16, -0.6, 1, 1, 1, 0.55, 0.5, 0.05, 0.3, 0.1, 0.17, -0.12, 0, 0, -1.35, -1.35, 1, 0.15, 0.05, -0.2, 1.5, 1.1, 0, 0],
   curl: [0.14, 0, 1.4, 0.9, 0.85, 0.5, 0.36, 0, 0.1, 0.1, 0.1, -0.1, 0, 0, 0, 0, 0.01, 0.18, 0.06, 0, 1.57, 1.35, 0, 0.55],
   groom: [0.16, -0.6, 1, 1, 1, 0.95, 0.5, 0.03, 0.3, 0.1, 0.17, -0.12, -2.05, 0, -1.35, -1.35, 1, 0.15, 0.05, -0.2, 1.5, 1.1, 0, 0.25],
-  beg: [0.16, -0.85, 1, 1, 1, 0.45, 0.5, 0.05, 0.3, 0.02, 0.17, -0.12, -2.4, -0.3, -1.35, -1.35, 1, 0.15, 0.05, -0.2, 1.5, 1.1, 0, 0],
+  beg: [0.16, -0.88, 1, 1, 1, 0.42, 0.5, 0.06, 0.3, 0.02, 0.17, -0.12, -2.45, -0.35, -1.35, -1.35, 1, 0.15, 0.05, -0.2, 1.5, 1.1, 0, 0],
   stretch: [0.4, 0.4, 1, 1, 1, -0.1, 0.5, 0.0, 0.15, 0.3, 0.3, -0.16, -1.25, -1.25, 0, 0, 1, 0, 0.44, -0.25, -1.0, 0.2, 0, 0],
+  watch: [0.16, -0.52, 1, 1, 1, 0.62, 0.52, 0.04, 0.3, 0.12, 0.17, -0.12, -0.1, -0.1, -1.35, -1.35, 1, 0.12, 0.08, -0.22, 1.35, 0.85, 0, 0],
+  petted: [0.36, 0.22, 1.04, 1.06, 0.96, -0.18, 0.5, 0.08, 0.22, 0.24, 0.32, -0.16, -0.65, -0.65, 0.1, 0.1, 1, 0, 0.44, -0.22, -0.2, 0.15, 0, 0],
 }
 const TGT = POSES
+const LEG_FX = [0.1, -0.1, 0.11, -0.11] as const
+const _legAng = [0, 0, 0, 0]
 
 /**
  * Chunky marmalade market cat in a clay scarf with a little bell. ~0.7 m long, ~0.45 m tall sitting, on y = 0, facing +Z.
@@ -113,10 +117,11 @@ export function CatModel({ anim }: { anim: { current: { pose: CatPose; speed: nu
     const s = Math.sin(phase.current)
     const s2 = Math.sin(phase.current * 2)
     const curl = c[16] < 0.5
-    const breathe = Math.sin(t * (curl ? 1.4 : 2.4)) * (curl ? 0.05 : 0.018) * calm
+    const purr = a.pose === 'petted' ? Math.sin(t * 6.5) * 0.025 * calm : 0
+    const breathe = Math.sin(t * (curl ? 1.4 : 2.4)) * (curl ? 0.05 : 0.018) * calm + purr
 
     g.position.set(0, c[0] + Math.abs(s2) * 0.03 * gait * (a.pose === 'run' ? 1.5 : 1), -0.2)
-    g.rotation.x = c[1] + s2 * 0.05 * gait
+    g.rotation.x = c[1] + s2 * 0.05 * gait + (a.pose === 'petted' ? Math.sin(t * 2.4) * 0.05 * calm : 0)
     const bm = bodyMesh.current
     if (bm) bm.scale.set(c[2] * (1 + breathe * 0.5), c[3] * (1 + breathe), c[4])
 
@@ -124,26 +129,34 @@ export function CatModel({ anim }: { anim: { current: { pose: CatPose; speed: nu
     if (h) {
       h.position.set(0, c[7], c[6])
       const groomBob = a.pose === 'groom' ? Math.sin(t * 7) * 0.12 * calm : 0
-      h.rotation.set(c[5] + groomBob + Math.sin(phase.current * 2) * 0.05 * gait, c[23] + (a.pose === 'beg' ? Math.sin(t * 1.3) * 0.15 * calm : 0), 0)
+      const petNod = a.pose === 'petted' ? Math.sin(t * 3.2) * 0.08 * calm : 0
+      const watchYaw = a.pose === 'watch' ? (Math.sin(t * 1.1) * 0.32 + Math.sin(t * 2.6) * 0.1) * calm : 0
+      const begYaw = a.pose === 'beg' ? Math.sin(t * 1.5) * 0.18 * calm : 0
+      const begTilt = a.pose === 'beg' ? Math.sin(t * 1.5) * 0.12 * calm : a.pose === 'petted' ? Math.sin(t * 2.1) * 0.14 * calm : 0
+      h.rotation.set(c[5] + groomBob + petNod + Math.sin(phase.current * 2) * 0.05 * gait, c[23] + watchYaw + begYaw, begTilt)
     }
 
     const L = legs.current
-    const wag = a.pose === 'beg' ? Math.sin(t * 5) * 0.2 * calm : 0
+    const wag = a.pose === 'beg' ? Math.sin(t * 5) * 0.22 * calm : 0
     const swing = 0.65 * gait
     const lift = a.pose === 'groom' ? Math.sin(t * 7) * 0.18 * calm : 0
-    const ang = [c[12] + s * swing + wag + lift, c[13] - s * swing, c[14] - s * swing, c[15] + s * swing]
-    const fx = [0.1, -0.1, 0.11, -0.11]
+    _legAng[0] = c[12] + s * swing + wag + lift
+    _legAng[1] = c[13] - s * swing
+    _legAng[2] = c[14] - s * swing
+    _legAng[3] = c[15] + s * swing
     for (let i = 0; i < 4; i++) {
       const l = L[i]
       if (!l) continue
       const front = i < 2
-      l.position.set(fx[i], front ? c[8] : c[10], front ? c[9] : c[11])
-      l.rotation.x = ang[i]
+      l.position.set(LEG_FX[i] ?? 0, front ? c[8] : c[10], front ? c[9] : c[11])
+      l.rotation.x = _legAng[i] ?? 0
       l.scale.setScalar(Math.max(0.001, c[16]))
     }
 
     const T = tail.current
-    const sway = Math.sin(t * 1.6) * 0.3 * calm + Math.sin(phase.current) * 0.15 * gait
+    const tailFreq = a.pose === 'petted' ? 5.2 : a.pose === 'watch' ? 3.2 : 1.6
+    const tailAmp = a.pose === 'petted' ? 0.45 : a.pose === 'watch' ? 0.5 : 0.3
+    const sway = Math.sin(t * tailFreq) * tailAmp * calm + Math.sin(phase.current) * 0.15 * gait
     const tg0 = T[0]
     if (tg0) {
       tg0.position.set(c[17], c[18], c[19])
@@ -152,7 +165,7 @@ export function CatModel({ anim }: { anim: { current: { pose: CatPose; speed: nu
     const t1 = T[1]
     if (t1) t1.rotation.set(0.3 * (1 - c[21] * 0.4), 0, c[21] * 0.55 + sway * 0.7)
     const t2 = T[2]
-    if (t2) t2.rotation.set(0.35, 0, c[21] * 0.5 + Math.sin(t * 1.6 - 0.8) * 0.4 * calm)
+    if (t2) t2.rotation.set(0.35, 0, c[21] * 0.5 + Math.sin(t * tailFreq - 0.8) * (tailAmp + 0.1) * calm)
 
     // ear flick and blink
     if (!motion.reduced) {
@@ -180,6 +193,7 @@ export function CatModel({ anim }: { anim: { current: { pose: CatPose; speed: nu
       if (blinkT.current > 0.16) blinkT.current = -1
     }
     if (a.pose === 'curl') open = 0.1
+    else if (a.pose === 'petted') open = 0.18
     for (const e of eyes.current) if (e) e.scale.y = open
     if (blob.current) blob.current.scale.set(c[2] * 0.9, 1, a.pose === 'curl' ? 0.9 : 1.5)
   })
