@@ -2,6 +2,7 @@ import { Canvas, useThree } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import { Suspense, useEffect, useState } from 'react'
 import { P } from './world/core/palette'
+import { ACTIVE_MAP } from './world/core/mapConfig'
 import { quality } from './world/core/quality'
 import { AUTO_MAX_DPR, useSettings } from './world/core/settings'
 import { Scenery } from './world/scenery'
@@ -38,6 +39,10 @@ export default function App() {
   // a fixed render scale from the settings panel wins over the adaptive one
   const dpr = resolution === 'auto' ? autoDpr : resolution
   const [msaa, setMsaa] = useState(2)
+  // sync browser tab title with the active diorama
+  useEffect(() => {
+    document.title = `${ACTIVE_MAP.displayName} · Hakoniwa 箱庭`
+  }, [])
   // stop rendering while the tab is hidden (the clock then resumes without a catch-up burst)
   const [hidden, setHidden] = useState(() => document.hidden)
   useEffect(() => {
