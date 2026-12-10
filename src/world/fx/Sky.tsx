@@ -155,17 +155,18 @@ export function Sky() {
     () => insideCase(new THREE.MeshBasicMaterial({ color: new THREE.Color(P.goldLight).multiplyScalar(1.8), transparent: true, depthWrite: false, fog: false, toneMapped: false })),
     [],
   )
+  // starMat is rebuilt when the render scale changes: dispose only that one then, not the materials still on screen
+  useEffect(() => () => starMat.dispose(), [starMat])
   useEffect(
     () => () => {
       starGeo.dispose()
-      starMat.dispose()
       auroraMat.dispose()
       tex.dispose()
       haloMat.dispose()
       moonMat.dispose()
       shootMat.dispose()
     },
-    [starGeo, starMat, auroraMat, tex, haloMat, moonMat, shootMat],
+    [starGeo, auroraMat, tex, haloMat, moonMat, shootMat],
   )
 
   useFrame(({ camera, clock }, dt) => {

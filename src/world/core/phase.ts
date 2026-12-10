@@ -6,17 +6,24 @@ export const PHASE_COUNT = 3
 export const phaseClock = { offset: 0, pin: null as number | null }
 
 let lastT = 0
-/** Market time: the render clock's elapsed seconds plus the dev offset (or the dev pin, which freezes it). */
-export function marketTime(t: number): number {
-  // R3F restarts its clock when the tab has been hidden (App pauses the frameloop): carry the evening on from where it was
+/**
+ * Call exactly once per frame with the render clock (fx/EventFx). R3F restarts its clock when the tab has been hidden
+ * (App pauses the frameloop): carry the evening on from where it was. Only this function may move the offset: other code
+ * reads marketTime / gust / weatherAt with its own local times (characters keep private clocks), and letting those
+ * "rewind" the clock made the whole market and day run away.
+ */
+export function syncMarketClock(t: number): void {
   if (t < lastT - 1) phaseClock.offset += lastT - t
   lastT = t
+}
+
+/** Market time: the render clock's elapsed seconds plus the dev offset (or the dev pin, which freezes it). Pure. */
+export function marketTime(t: number): number {
   return phaseClock.pin ?? t + phaseClock.offset
 }
 
 /** The render clock carried on across hidden tabs, ignoring the dev pin: what the day / night clock runs on. */
 export function rawMarketTime(t: number): number {
-  marketTime(t)
   return t + phaseClock.offset
 }
 

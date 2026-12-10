@@ -58,12 +58,6 @@ type EveningPhase = 0 | 1 | 2
 type PamphletTab = 'strips' | 'interiors' | 'residents'
 type StripKind = Region['strip']
 
-const PHASE_META: Record<EveningPhase, { label: string; title: string }> = {
-  0: { label: 'Early Dusk', title: 'Early evening — lamps warming up' },
-  1: { label: 'Warm Night', title: 'Mid-evening — snow & sky lanterns' },
-  2: { label: 'Late Market', title: 'Late evening — bells & fireworks' },
-}
-
 const PARTICLE_DENSITY_OPTIONS: ReadonlyArray<{ value: ParticleDensity; label: string }> = [
   { value: 'low', label: 'Low' },
   { value: 'medium', label: 'Medium' },
@@ -372,11 +366,6 @@ function useIsTouch(): boolean {
   return isTouch
 }
 
-/** Name of the time of day on the map's one day / night clock (core/daycycle.ts). */
-function dayLabel(u: number): string {
-  return DAY_PHASES[dayPhaseAt(u)]!
-}
-
 /** Index of the day phase now, polled slowly (the day clock is mutated per frame, never subscribed to). */
 function useDayPhaseIndex(): number {
   const [i, setI] = useState(() => dayPhaseAt(dayPosition(debug.clockT)))
@@ -387,21 +376,21 @@ function useDayPhaseIndex(): number {
   return i
 }
 
-function useDayLabel(): string {
-  const [label, setLabel] = useState(() => dayLabel(dayPosition(debug.clockT)))
-  useEffect(() => {
-    const timer = window.setInterval(() => setLabel(dayLabel(dayPosition(debug.clockT))), PHASE_POLL_MS)
-    return () => window.clearInterval(timer)
-  }, [])
-  return label
-}
+const DAY_PHASE_TITLES: readonly string[] = [
+  'Evening: lamps warming up',
+  'Night: snow and sky lanterns',
+  'Pre-dawn: the blue hour',
+  'Sunrise: lamps fading',
+  'Day: market in daylight',
+  'Golden hour: long warm light',
+]
 
-/** Quiet inline phase mark (early dusk / warm night / late market). */
-function PhaseEmblem({ phase }: { phase: EveningPhase }) {
-  const meta = PHASE_META[phase]
-  const label = useDayLabel()
+/** Quiet inline mark of the time of day; icon, name and tooltip all follow the 10-minute day clock. */
+function PhaseEmblem() {
+  const i = useDayPhaseIndex()
+  const label = DAY_PHASES[i]!
   return (
-    <span className="hud-phase" title={meta.title}>
+    <span className="hud-phase" title={DAY_PHASE_TITLES[i]}>
       <svg
         className="hud-phase-icon"
         width="13"
@@ -414,24 +403,28 @@ function PhaseEmblem({ phase }: { phase: EveningPhase }) {
         strokeLinejoin="round"
         aria-hidden="true"
       >
-        {phase === 0 && (
+        {(i === 0 || i === 2) && (
           <>
             <path d="M10.8 3.2a4.8 4.8 0 1 0 2 8.1 4.1 4.1 0 0 1-2-8.1Z" />
             <path d="M2.5 13.2h11" />
           </>
         )}
-        {phase === 1 && (
-          <>
-            <path d="M8 1.8v1.6" />
-            <rect x="4.5" y="3.5" width="7" height="8" rx="3.2" />
-            <path d="M5 6.2h6M5 8.8h6M8 11.5v2.2" />
-          </>
-        )}
-        {phase === 2 && (
+        {i === 1 && (
           <>
             <path d="M8 2.2l1.2 3.3 3.3 1.2-3.3 1.2L8 11.2 6.8 7.9 3.5 6.7l3.3-1.2L8 2.2Z" />
             <circle cx="12.8" cy="12" r="0.8" fill="currentColor" stroke="none" />
             <circle cx="3.4" cy="11.5" r="0.7" fill="currentColor" stroke="none" />
+          </>
+        )}
+        {i === 3 && (
+          <>
+            <path d="M3 12.5h10M5 12.5a3 3 0 0 1 6 0M8 4.5v1.8M3.6 7.2l1.2 1M12.4 7.2l-1.2 1" />
+          </>
+        )}
+        {(i === 4 || i === 5) && (
+          <>
+            <circle cx="8" cy="8" r="2.6" />
+            <path d="M8 1.8v1.6M8 12.6v1.6M1.8 8h1.6M12.6 8h1.6M3.6 3.6l1.1 1.1M11.3 11.3l1.1 1.1M3.6 12.4l1.1-1.1M11.3 4.7l1.1-1.1" />
           </>
         )}
       </svg>
@@ -1167,7 +1160,7 @@ export function Hud() {
             <div className="hud-title-copy">
               <div className="hud-title-meta">
                 <span className="hud-region-sub">Winter Market · {region.strip}</span>
-                <PhaseEmblem phase={phase} />
+                <PhaseEmblem />
               </div>
               <h1 key={region.id}>{region.name}</h1>
             </div>

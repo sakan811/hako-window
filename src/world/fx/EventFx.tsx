@@ -5,6 +5,7 @@ import { P } from '../core/palette'
 import { glow } from '../core/materials'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
+import { syncMarketClock } from '../core/phase'
 import { eventSignals, tickEvents } from '../core/events'
 import { chime } from '../../audio/ambience'
 import { debug } from '../core/debug'
@@ -67,6 +68,7 @@ export function EventFx() {
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     debug.clockT = t
+    syncMarketClock(t)
     tickEvents(t)
 
     // ---- lamp light wave: each lamp swells and fades as the wave front (from the river, z -11) passes it ----
