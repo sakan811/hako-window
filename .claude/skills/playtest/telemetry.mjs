@@ -45,7 +45,6 @@ try {
 
   // ---- day sweep ----
   const day = await page.evaluate(async () => {
-    const h = window.__hako
     const dc = await import('/src/world/core/daycycle.ts')
     const N = 3600 // one step = 6 day seconds
     const keys = ['hemiI', 'ambientI', 'keyI', 'fillI', 'lamp', 'stars', 'night']

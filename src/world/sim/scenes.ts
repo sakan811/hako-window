@@ -922,8 +922,8 @@ export function* ride(a: Agent, kind: RideKind): Gen {
         place = now
         const tx = base.x + base.dx * place * 0.9
         const tz = base.z + base.dz * place * 0.9
-        const ok = yield* goTo(a, tx, tz, pace(a), 1.2)
-        if (!ok && place === 0) return
+        const ok = yield* goTo(a, tx, tz, pace(a), 1.2, 25)
+        if ((!ok && place === 0) || sim.t > giveUp + 30) return
         face(a, RIDE_CENTER[kind])
         a.status = `queueing for ${RIDE_LABEL[kind]}`
         continue

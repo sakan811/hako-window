@@ -43,7 +43,9 @@ A night-time riverside Christmas market split into three side-by-side strips:
 | `Home` | Reset the camera |
 | Click a person | Follow them and overhear what they say |
 | `Esc` / click the ground / pan | Stop following |
-| `P` (`Enter` / `Space` to save, `Esc` to leave) | Photo Mode |
+| `1`–`6` | Glide to a postcard vantage point |
+| `[` / `]` | Follow the previous / next person |
+| `P` | Photo Mode (`Enter` saves a PNG, `Space` pauses / resumes, `Esc` leaves) |
 | `M` | Mute / unmute audio |
 | `H` | Hide / show the title card |
 | Touch: one-finger drag · pinch · two-finger twist | Pan · zoom · orbit |
@@ -69,7 +71,7 @@ Other scripts:
 - **Zustand** for world state
 - **React 19**, **TypeScript**, **Vite 8**
 
-See [CLAUDE.md](./CLAUDE.md) for the full architecture and map conventions.
+See [CLAUDE.md](./CLAUDE.md) for the full architecture and map conventions. Release notes are on the [GitHub Releases](../../releases) page.
 
 ## License
 
