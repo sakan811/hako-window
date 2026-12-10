@@ -3,6 +3,9 @@ import { create } from 'zustand'
 /** Render scale: 'auto' lets App's PerformanceMonitor pick, a number fixes device pixels per CSS pixel. */
 export type Resolution = 'auto' | number
 
+export type ParticleDensity = 'low' | 'medium' | 'high'
+export type CaptionSize = 'normal' | 'large'
+
 export const RESOLUTION_STEPS: readonly number[] = [1, 1.5, 2, 2.5, 3]
 
 /** Highest scale 'auto' may reach: respects the screen's own pixel ratio, capped at 2 to keep VRAM and GPU load low. */
@@ -13,33 +16,95 @@ const KEY = 'hakoniwa.settings.v1'
 interface Persisted {
   volume: number
   resolution: Resolution
+  ambienceVolume: number
+  musicVolume: number
+  cameraInertia: boolean
+  particleDensity: ParticleDensity
+  captionSize: CaptionSize
+  highContrastCaptions: boolean
 }
 
+const DEFAULTS: Persisted = {
+  volume: 0.8,
+  resolution: 'auto',
+  ambienceVolume: 1,
+  musicVolume: 1,
+  cameraInertia: true,
+  particleDensity: 'high',
+  captionSize: 'normal',
+  highContrastCaptions: false,
+}
+
+const validUnit = (v: unknown, fallback: number): number =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1 ? v : fallback
+
+const clampUnit = (v: number): number => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0))
+
 function load(): Persisted {
-  const fallback: Persisted = { volume: 0.8, resolution: 'auto' }
   try {
     const raw = localStorage.getItem(KEY)
-    if (!raw) return fallback
+    if (!raw) return { ...DEFAULTS }
     const p = JSON.parse(raw) as Partial<Persisted>
-    const volume = typeof p.volume === 'number' && p.volume >= 0 && p.volume <= 1 ? p.volume : fallback.volume
-    const resolution = p.resolution === 'auto' || (typeof p.resolution === 'number' && RESOLUTION_STEPS.includes(p.resolution)) ? p.resolution : fallback.resolution
-    return { volume, resolution }
+    return {
+      volume: validUnit(p.volume, DEFAULTS.volume),
+      resolution:
+        p.resolution === 'auto' || (typeof p.resolution === 'number' && RESOLUTION_STEPS.includes(p.resolution))
+          ? p.resolution
+          : DEFAULTS.resolution,
+      ambienceVolume: validUnit(p.ambienceVolume, DEFAULTS.ambienceVolume),
+      musicVolume: validUnit(p.musicVolume, DEFAULTS.musicVolume),
+      cameraInertia: typeof p.cameraInertia === 'boolean' ? p.cameraInertia : DEFAULTS.cameraInertia,
+      particleDensity:
+        p.particleDensity === 'low' || p.particleDensity === 'medium' || p.particleDensity === 'high'
+          ? p.particleDensity
+          : DEFAULTS.particleDensity,
+      captionSize: p.captionSize === 'normal' || p.captionSize === 'large' ? p.captionSize : DEFAULTS.captionSize,
+      highContrastCaptions:
+        typeof p.highContrastCaptions === 'boolean' ? p.highContrastCaptions : DEFAULTS.highContrastCaptions,
+    }
   } catch {
-    return fallback
+    return { ...DEFAULTS }
   }
 }
 
-interface SettingsState extends Persisted {
+export interface SettingsState extends Persisted {
   setVolume: (v: number) => void
   setResolution: (r: Resolution) => void
+  setAmbienceVolume: (v: number) => void
+  setMusicVolume: (v: number) => void
+  setCameraInertia: (v: boolean) => void
+  setParticleDensity: (d: ParticleDensity) => void
+  setCaptionSize: (s: CaptionSize) => void
+  setHighContrastCaptions: (v: boolean) => void
 }
 
 /** Visitor settings, kept in localStorage. Read in components with a selector; elsewhere with getState(). */
 export const useSettings = create<SettingsState>((set, get) => {
   const save = () => {
     try {
-      const { volume, resolution } = get()
-      localStorage.setItem(KEY, JSON.stringify({ volume, resolution }))
+      const {
+        volume,
+        resolution,
+        ambienceVolume,
+        musicVolume,
+        cameraInertia,
+        particleDensity,
+        captionSize,
+        highContrastCaptions,
+      } = get()
+      localStorage.setItem(
+        KEY,
+        JSON.stringify({
+          volume,
+          resolution,
+          ambienceVolume,
+          musicVolume,
+          cameraInertia,
+          particleDensity,
+          captionSize,
+          highContrastCaptions,
+        }),
+      )
     } catch {
       /* private mode or storage full: settings just last for this visit */
     }
@@ -47,11 +112,35 @@ export const useSettings = create<SettingsState>((set, get) => {
   return {
     ...load(),
     setVolume: (v) => {
-      set({ volume: Math.max(0, Math.min(1, v)) })
+      set({ volume: clampUnit(v) })
       save()
     },
     setResolution: (r) => {
       set({ resolution: r })
+      save()
+    },
+    setAmbienceVolume: (v) => {
+      set({ ambienceVolume: clampUnit(v) })
+      save()
+    },
+    setMusicVolume: (v) => {
+      set({ musicVolume: clampUnit(v) })
+      save()
+    },
+    setCameraInertia: (v) => {
+      set({ cameraInertia: v })
+      save()
+    },
+    setParticleDensity: (d) => {
+      set({ particleDensity: d })
+      save()
+    },
+    setCaptionSize: (s) => {
+      set({ captionSize: s })
+      save()
+    },
+    setHighContrastCaptions: (v) => {
+      set({ highContrastCaptions: v })
       save()
     },
   }

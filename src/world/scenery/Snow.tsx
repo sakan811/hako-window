@@ -4,8 +4,8 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { motion } from '../core/motion'
-import { PARTICLE_SHARE, quality } from '../core/quality'
-import { gust } from '../core/wind'
+import { particleShare } from '../core/quality'
+import { gust, weatherAt } from '../core/wind'
 import { rng } from './util'
 
 const COUNT = 1500
@@ -56,8 +56,9 @@ export function Snow() {
     geometry.setAttribute('aDrift', new THREE.BufferAttribute(drift, 3))
     const uniforms = {
       uTime: { value: 0 },
+      uFall: { value: 0 }, // accumulated vertical fall distance so speed changes stay smooth
       uWind: { value: 0 }, // accumulated wind drift in metres
-      uSway: { value: 1 }, // 1 + 2 * gust: gusts widen the sway
+      uSway: { value: 1 }, // phase wind + 2 * gust: gusts widen the sway
       uCalm: { value: 1 }, // 1, or lower with reduced motion
     }
     const material = new THREE.PointsMaterial({
@@ -76,13 +77,12 @@ export function Snow() {
           '#include <common>',
           `#include <common>
 attribute vec3 aDrift;
-uniform float uTime, uWind, uSway, uCalm;`,
+uniform float uTime, uFall, uWind, uSway, uCalm;`,
         )
         .replace(
           '#include <begin_vertex>',
           `vec3 transformed = position;
-float fall = aDrift.x * uCalm;
-transformed.y = mod(position.y - fall * uTime, ${TOP.toFixed(1)});
+transformed.y = mod(position.y - aDrift.x * uFall, ${TOP.toFixed(1)});
 float sway = -cos(uTime * 0.6 + aDrift.y) / 0.6 * aDrift.z * 0.5 * uSway * uCalm;
 transformed.x = mod(position.x + sway + uWind + ${HALF_X.toFixed(1)}, ${(2 * HALF_X).toFixed(1)}) - ${HALF_X.toFixed(1)};`,
         )
@@ -104,12 +104,16 @@ transformed.x = mod(position.x + sway + uWind + ${HALF_X.toFixed(1)}, ${(2 * HAL
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime
     const g = gust(t)
+    const w = weatherAt(t)
     const dt = Math.min(delta, 0.05)
+    const calm = motion.reduced ? 0.5 : 1
     u.current.uTime.value = t
-    u.current.uWind.value += g * 2.5 * dt
-    u.current.uSway.value = 1 + 2 * g
-    u.current.uCalm.value = motion.reduced ? 0.5 : 1
-    const n = Math.floor(COUNT * (PARTICLE_SHARE[quality.level] ?? 1))
+    u.current.uFall.value += (0.75 + w.snowRate * 0.35) * calm * dt
+    u.current.uWind.value += g * (2.0 + w.windScale * 0.8) * dt
+    u.current.uSway.value = 0.85 + w.windScale * 0.25 + 2 * g
+    u.current.uCalm.value = calm
+    const density = Math.min(1, Math.max(0.2, w.snowRate / 1.35))
+    const n = Math.floor(COUNT * particleShare() * density)
     if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })
 
@@ -179,10 +183,11 @@ transformed.y = position.y + cos(ang) * 0.5 + 0.3;`,
   useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime
     const g = gust(t)
+    const w = weatherAt(t)
     u.current.uTime.value = t
     u.current.uTravel.value += (2 + g * 14) * Math.min(delta, 0.05)
-    // only visible while the swell is strong
-    const share = PARTICLE_SHARE[quality.level] ?? 1
+    // only visible while the swell is strong, scaled by current snowfall rate
+    const share = particleShare() * Math.min(1, Math.max(0.25, w.snowRate / 1.2))
     const n = g > 0.25 ? Math.floor(GUST_COUNT * share * Math.min(1, (g - 0.25) * 3)) : 0
     if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })

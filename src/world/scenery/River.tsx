@@ -168,6 +168,32 @@ export function River() {
     return instanced(new THREE.CylinderGeometry(0.035, 0.035, 0.8, 5), pencil(P.iron), ms)
   }, [embZ])
 
+  const bollards = useMemo(() => {
+    const bz = embZ - 0.24 // water-side edge of the stone coping (coping spans embZ ± 0.36, top at y = 0.64)
+    const baseMs: THREE.Matrix4[] = []
+    const postMs: THREE.Matrix4[] = []
+    const capMs: THREE.Matrix4[] = []
+    const hornMs: THREE.Matrix4[] = []
+    const ropeMs: THREE.Matrix4[] = []
+    const snowMs: THREE.Matrix4[] = []
+    for (const bx of LAYOUT.river.bollards) {
+      baseMs.push(xf(bx, 0.67, bz))
+      postMs.push(xf(bx, 0.84, bz))
+      capMs.push(xf(bx, 1.02, bz))
+      hornMs.push(xf(bx, 0.94, bz, { rz: Math.PI / 2 }))
+      ropeMs.push(xf(bx, 0.76, bz))
+      snowMs.push(xf(bx, 1.065, bz))
+    }
+    return [
+      instanced(new THREE.CylinderGeometry(0.11, 0.125, 0.06, 8), pencil(P.clayDeep), baseMs),
+      instanced(new THREE.CylinderGeometry(0.075, 0.085, 0.3, 8), pencil(P.iron), postMs),
+      instanced(new THREE.CylinderGeometry(0.105, 0.095, 0.06, 8), pencil(P.iron), capMs),
+      instanced(new THREE.CylinderGeometry(0.022, 0.022, 0.28, 6), pencil(P.clayDeep), hornMs),
+      instanced(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 8), pencil(P.kraft), ropeMs),
+      instanced(new THREE.CylinderGeometry(0.085, 0.105, 0.035, 8), pencil(P.snow, { kind: 'snow' }), snowMs),
+    ]
+  }, [embZ])
+
   const railGeo = useMemo(() => new THREE.BoxGeometry(SPAN, 0.05, 0.05), [])
   const wallGeo = useMemo(() => new THREE.BoxGeometry(SPAN, 1.4, 0.5), [])
   const slopeGeo = useMemo(() => new THREE.PlaneGeometry(SPAN, 1.67, 1, 1), [])
@@ -210,8 +236,166 @@ export function River() {
         receiveShadow
       />
       <primitive object={railing} />
+      {bollards.map((mesh, i) => (
+        <primitive key={i} object={mesh} />
+      ))}
       <mesh geometry={railGeo} material={pencil(P.iron)} position={[0, 1.3, embZ]} />
       <mesh geometry={railGeo} material={pencil(P.iron)} position={[0, 1.0, embZ]} />
+      <LanternBarge />
+    </group>
+  )
+}
+
+/**
+ * Slow-drifting miniature lantern barge gliding along a stadium loop inside the display case:
+ * eastbound along the south channel, turning smoothly under the bridge deck at +turnX,
+ * westbound along the north channel, and returning under the bridge deck at -turnX.
+ */
+function LanternBarge() {
+  const boatRef = useRef<THREE.Group>(null)
+  const wakeRefs = useRef<(THREE.Mesh | null)[]>([])
+
+  const geos = useMemo(
+    () => ({
+      hull: new THREE.BoxGeometry(2.0, 0.28, 0.82),
+      bow: new THREE.CylinderGeometry(0.41, 0.34, 0.28, 6),
+      deck: new THREE.BoxGeometry(1.9, 0.04, 0.72),
+      gunwaleL: new THREE.BoxGeometry(2.05, 0.06, 0.06),
+      cabin: new THREE.BoxGeometry(0.95, 0.3, 0.62),
+      cabinRoof: new THREE.BoxGeometry(1.04, 0.06, 0.7),
+      cabinSnow: new THREE.BoxGeometry(0.92, 0.035, 0.58),
+      winSide: new THREE.BoxGeometry(0.24, 0.14, 0.04),
+      pole: new THREE.CylinderGeometry(0.018, 0.02, 0.48, 6),
+      arm: new THREE.BoxGeometry(0.18, 0.022, 0.022),
+      lantern: new THREE.CylinderGeometry(0.085, 0.075, 0.17, 8),
+      lanternCap: new THREE.CylinderGeometry(0.065, 0.08, 0.03, 8),
+      wake: new THREE.RingGeometry(0.28, 0.38, 18).rotateX(-Math.PI / 2),
+    }),
+    [],
+  )
+
+  const wakeMats = useMemo(
+    () =>
+      [0, 1, 2].map(
+        () =>
+          new THREE.MeshBasicMaterial({
+            color: P.waterLight,
+            transparent: true,
+            opacity: 0.35,
+            depthWrite: false,
+          }),
+      ),
+    [],
+  )
+  const wakeMatsRef = useRef(wakeMats)
+
+  useEffect(
+    () => () => {
+      for (const g of Object.values(geos)) g.dispose()
+      for (const m of wakeMats) m.dispose()
+    },
+    [geos, wakeMats],
+  )
+
+  useFrame(({ clock }) => {
+    const boat = boatRef.current
+    if (!boat) return
+    const { southZ, northZ, turnX, speed } = LAYOUT.river.barge
+    const midZ = (southZ + northZ) / 2
+    const radius = Math.abs(southZ - northZ) / 2
+    const straight = turnX * 2
+    const arc = Math.PI * radius
+    const perimeter = 2 * straight + 2 * arc
+
+    const calm = motion.reduced ? 0.25 : 1
+    const t = clock.elapsedTime
+    // Start near the centre of the south channel so the barge is visible right away
+    const dist = (((t * speed * calm + straight * 0.45) % perimeter) + perimeter) % perimeter
+
+    let x = 0
+    let z: number = southZ
+    let heading = 0 // 0 = +x
+
+    if (dist < straight) {
+      // Eastbound along south channel
+      x = -turnX + dist
+      z = southZ
+      heading = 0
+    } else if (dist < straight + arc) {
+      // East U-turn under bridge deck (south -> north)
+      const a = ((dist - straight) / arc) * Math.PI
+      x = turnX + Math.sin(a) * radius
+      z = midZ + Math.cos(a) * radius
+      heading = a
+    } else if (dist < 2 * straight + arc) {
+      // Westbound along north channel
+      x = turnX - (dist - straight - arc)
+      z = northZ
+      heading = Math.PI
+    } else {
+      // West U-turn under bridge deck (north -> south)
+      const a = ((dist - 2 * straight - arc) / arc) * Math.PI
+      x = -turnX - Math.sin(a) * radius
+      z = midZ - Math.cos(a) * radius
+      heading = Math.PI + a
+    }
+
+    const bob = Math.sin(t * 1.4) * 0.018 * calm
+    boat.position.set(x, WATER_Y + 0.08 + bob, z)
+    boat.rotation.set(Math.sin(t * 1.1) * 0.025 * calm, heading, Math.cos(t * 0.9) * 0.015 * calm)
+
+    // Trailing wake rings behind the stern (-x in boat local space), staggered in Y to avoid z-fighting
+    for (let i = 0; i < 3; i++) {
+      const wm = wakeRefs.current[i]
+      const mat = wakeMatsRef.current[i]
+      if (!wm || !mat) continue
+      const phase = (t * 0.55 * calm + i / 3) % 1
+      const sc = 0.75 + phase * 1.65
+      wm.position.set(-1.35 - phase * 1.35, -0.045 + i * 0.013, 0)
+      wm.scale.set(sc * 1.3, 1, sc * 0.85)
+      mat.opacity = Math.sin(phase * Math.PI) * 0.36
+    }
+  })
+
+  return (
+    <group ref={boatRef} position={[0, WATER_Y + 0.08, LAYOUT.river.barge.southZ]}>
+      {/* timber hull + rounded bow & stern */}
+      <mesh geometry={geos.hull} material={pencil(P.clay)} position={[0, 0.04, 0]} castShadow receiveShadow />
+      <mesh geometry={geos.bow} material={pencil(P.clay)} position={[1.0, 0.04, 0]} scale={[1.1, 1, 1]} castShadow />
+      <mesh geometry={geos.bow} material={pencil(P.clay)} position={[-1.0, 0.04, 0]} scale={[0.9, 1, 1]} castShadow />
+      <mesh geometry={geos.deck} material={pencil(P.wood)} position={[0, 0.19, 0]} receiveShadow />
+      <mesh geometry={geos.gunwaleL} material={pencil(P.woodDark)} position={[0, 0.21, 0.39]} />
+      <mesh geometry={geos.gunwaleL} material={pencil(P.woodDark)} position={[0, 0.21, -0.39]} />
+
+      {/* low timber cabin with snow-dusted roof and warm glowing windows */}
+      <mesh geometry={geos.cabin} material={pencil(P.wood)} position={[-0.22, 0.35, 0]} castShadow />
+      <mesh geometry={geos.cabinRoof} material={pencil(P.clayDeep)} position={[-0.22, 0.52, 0]} castShadow />
+      <mesh geometry={geos.cabinSnow} material={pencil(P.snow, { kind: 'snow' })} position={[-0.22, 0.565, 0]} />
+      {[-0.45, 0.0].map((wx) =>
+        [-0.31, 0.31].map((wz) => (
+          <mesh key={`${wx}_${wz}`} geometry={geos.winSide} material={glow(P.warmLight, 1.7)} position={[wx, 0.36, wz]} />
+        )),
+      )}
+
+      {/* bow lantern post with warm glowing paper/brass lantern (max y <= 0.68 above WATER_Y -> clears bridge deck) */}
+      <mesh geometry={geos.pole} material={pencil(P.iron)} position={[0.95, 0.42, 0]} castShadow />
+      <mesh geometry={geos.arm} material={pencil(P.iron)} position={[1.04, 0.65, 0]} />
+      <mesh geometry={geos.lantern} material={glow(P.tangerine, 2.4)} position={[1.11, 0.54, 0]} />
+      <mesh geometry={geos.lanternCap} material={pencil(P.iron)} position={[1.11, 0.63, 0]} />
+      <mesh geometry={geos.lanternCap} material={pencil(P.iron)} position={[1.11, 0.45, 0]} />
+
+      {/* subtle trailing wake rings */}
+      {[0, 1, 2].map((i) => (
+        <mesh
+          key={i}
+          ref={(el) => {
+            wakeRefs.current[i] = el
+          }}
+          geometry={geos.wake}
+          material={wakeMats[i]}
+          position={[-1.5 - i * 0.4, -0.045 + i * 0.013, 0]}
+        />
+      ))}
     </group>
   )
 }

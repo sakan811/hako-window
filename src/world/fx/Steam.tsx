@@ -6,6 +6,7 @@ import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { PARTICLE_SHARE, quality } from '../core/quality'
 import { gust } from '../core/wind'
+import { localToWorld } from '../props/parts'
 import { rng } from '../scenery/util'
 
 const PARTICLES_PER_EMITTER = 10
@@ -32,6 +33,15 @@ function makeSteamTexture(): THREE.CanvasTexture {
  */
 export function Steam() {
   const { geometry, material, texture, uniforms, totalCount } = useMemo(() => {
+    const ay = LAYOUT.ashiyu
+    const kb = LAYOUT.konbini
+    const [kpx, kpz] = localToWorld(kb.x, kb.z, kb.rotY, -2.15, 1.5)
+    const bc = LAYOUT.brazierCart
+    const [bpx, bpz] = localToWorld(bc.x, bc.z, bc.rotY, 0.62, 0.2)
+    const cn = LAYOUT.chestnutCart
+    const [cdx, cdz] = localToWorld(cn.x, cn.z, cn.rotY, 0.45, 0)
+    const iz = LAYOUT.flagshipIzakaya
+    const [igx, igz] = localToWorld(iz.x, iz.z, iz.rotY, -1.75, -0.85)
     const emitters: Array<[number, number, number, number]> = [
       [LAYOUT.cocoaHut.x, 3.05, LAYOUT.cocoaHut.z, 1.2],
       [LAYOUT.warmingHut.x + 0.8, 2.5, LAYOUT.warmingHut.z - 0.5, 1.1],
@@ -39,7 +49,15 @@ export function Steam() {
       [LAYOUT.christmasHouse.x + 2.5, 5.4, LAYOUT.christmasHouse.z - 1.5, 1.5],
       [LAYOUT.imagawayakiCart.x, 1.45, LAYOUT.imagawayakiCart.z, 0.9],
       [LAYOUT.doubleDecker.x - 0.4, 2.0, LAYOUT.doubleDecker.z + 1.4, 0.9],
-      ...LAYOUT.yatai.map((y): [number, number, number, number] => [y.x, 1.35, y.z, 0.85]),
+      [kpx, 1.25, kpz, 0.85], // konbini oden pot
+      [bpx, 1.45, bpz, 0.85], // mulled wine pot
+      [cdx, 1.35, cdz, 0.85], // chestnut roaster
+      [igx, 1.3, igz, 0.9], // flagship izakaya grill
+      ...([-0.7, 0, 0.7] as const).map((lx): [number, number, number, number] => {
+        const [ax, az] = localToWorld(ay.x, ay.z, ay.rotY, lx, 0)
+        return [ax, 0.48, az, 0.95]
+      }),
+      ...LAYOUT.yatai.map((y): [number, number, number, number] => [y.x, 1.35, y.z, y.kind === 'oden' ? 1.05 : 0.85]),
     ]
 
     const totalCount = emitters.length * PARTICLES_PER_EMITTER
@@ -93,14 +111,15 @@ varying float vSteamAlpha;`,
           '#include <begin_vertex>',
           `vec3 transformed = position;
 float age = fract(uTime * 0.26 * aSeed.y + aSeed.x);
+float pulse = 0.76 + 0.30 * sin(uTime * 0.85 + position.x * 0.7 + position.z * 0.5);
 transformed.y += age * 2.1 * aSeed.z;
 transformed.x += sin(age * 6.283 + aSeed.x * 12.0) * 0.14 * age + uWind * age;
 transformed.z += cos(age * 5.0 + aSeed.x * 9.0) * 0.10 * age;
-vSteamAlpha = sin(age * 3.14159) * 0.34;`,
+vSteamAlpha = sin(age * 3.14159) * 0.34 * pulse;`,
         )
         .replace(
           'gl_PointSize = size;',
-          'gl_PointSize = size * (0.55 + fract(uTime * 0.26 * aSeed.y + aSeed.x) * 1.15) * aSeed.z;',
+          'gl_PointSize = size * (0.55 + fract(uTime * 0.26 * aSeed.y + aSeed.x) * 1.15) * aSeed.z * (0.88 + 0.16 * sin(uTime * 0.85 + position.x * 0.7 + position.z * 0.5));',
         )
       shader.fragmentShader = shader.fragmentShader
         .replace(

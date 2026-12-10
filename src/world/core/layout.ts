@@ -64,7 +64,15 @@ const diorama = {
 
 export const LAYOUT = {
   diorama,
-  river: { z: -16.5, width: 8, length: diorama.maxX - diorama.minX },
+  river: {
+    z: -16.5,
+    width: 8,
+    length: diorama.maxX - diorama.minX,
+    /** snow-dusted mooring bollards along the water-side edge of the stone coping */
+    bollards: [-36, -24, -12, -4, 4, 12, 24, 36] as const,
+    /** slow lantern barge stadium loop inside the display case (south channel -> under bridge -> north channel) */
+    barge: { southZ: -14.0, northZ: -19.0, turnX: 44, speed: 0.75 },
+  },
   embankmentZ: -12,
   bridge: { z: -16.5, towerXs: [-8, 8] as const },
 
@@ -221,6 +229,8 @@ export const LAYOUT = {
     { x: 24.5, z: 32, rotY: 0 },
   ],
   konbini: { x: 33.0, z: 31.5, rotY: 0 },
+  /** cut-away Tokyo tea pavilion (chashitsu) south-west of the konbini apron, 5 x 5 m; sliding shoji door faces +x (rotY PI/2) */
+  teaPavilion: { x: 27.1, z: 38.0, rotY: Math.PI / 2 },
   // hexagonal kiosk with barrel tables (sells amazake and cocoa)
   cocoaHut: { x: 14.5, z: 2.5, rotY: Math.PI / 4 },
   standingTables: [
@@ -331,6 +341,18 @@ export const LAYOUT = {
     lostLetter: { x: -7.95, z: 12.55, rotY: -Math.PI * 0.75 },
     /** mice having a tea party under the east hallway bench at z 13.8 (index into hallwayBenches; it faces -x, so its back hides them from the default view) */
     teaParty: { bench: 4 },
+    /** a snowy winter owl perched on the north (-z) stone ledge of the west bridge pier, hidden from the default view */
+    winterOwl: { x: -8.0, y: 0.8, z: -17.86, rotY: Math.PI },
+    /** steaming teacups on a tiny back windowsill of the (-19.5, 19.2) chalet, facing north */
+    windowTeacups: { x: -19.5, y: 1.15, z: 18.2, rotY: Math.PI },
+    /** a tiny secret snowman tucked behind the far-west north chalet (-30, 19.2), facing north */
+    secretSnowman: { x: -30.2, z: 17.65, rotY: Math.PI },
+    /** a pair of wooden geta sandals and a small floor lantern tucked behind the west-back edge of the shrine */
+    shrineGeta: { x: 34.4, z: -9.65, rotY: Math.PI - 0.25 },
+    /** cosy cat bowls and a folded umbrella tucked behind the east-most Row A izakaya (30.8, 17.8) */
+    alleyCatCorner: { x: 31.3, z: 15.65, rotY: Math.PI },
+    /** stacked river pebbles and a message-in-a-bottle on the north ledge of the east bridge pier, under the arch */
+    riverBottle: { x: 7.8, y: 0.8, z: -17.86, rotY: Math.PI + 0.2 },
   },
 
   // ---- shared ----

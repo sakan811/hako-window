@@ -3,7 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
-import { PARTICLE_SHARE, quality } from '../core/quality'
+import { particleShare } from '../core/quality'
 import { useWorld } from '../core/store'
 import { rng } from './util'
 
@@ -19,7 +19,8 @@ export function Fireflies() {
     const seeds = new Float32Array(count * 3)
     spots.forEach((s, si) => {
       for (let j = 0; j < PER_SPOT; j++) {
-        const i = si * PER_SPOT + j
+        // Interleave spots so low particleShare() keeps fireflies over both the pond and every bamboo grove
+        const i = j * spots.length + si
         const a = r() * Math.PI * 2
         const rad = 0.8 + r() * 2.2
         anchors[i * 3] = s.x + Math.cos(a) * rad
@@ -60,7 +61,7 @@ export function Fireflies() {
     const col = geometry.getAttribute('color') as THREE.BufferAttribute
     const { x: px, z: pz } = useWorld.getState().focus
     const n = anchors.length / 3
-    const drawn = Math.floor(n * (PARTICLE_SHARE[quality.level] ?? 1))
+    const drawn = Math.floor(n * particleShare())
     for (let i = 0; i < drawn; i++) {
       const ph = seeds[i * 3] as number
       const sp = seeds[i * 3 + 1] as number
