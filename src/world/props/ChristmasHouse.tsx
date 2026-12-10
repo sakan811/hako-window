@@ -9,7 +9,7 @@ import type { PencilKind } from '../core/materials'
 import { useWorld } from '../core/store'
 import { isCutaway, setCutawayShadow } from '../core/view'
 import { npcPoses } from '../characters/npcPoses'
-import { Box, Collide, Dots, facesCamera } from './parts'
+import { Box, boxGeo, Collide, Dots, facesCamera } from './parts'
 import type { V3 } from './parts'
 import { ChristmasHouseInterior } from './ChristmasHouseInterior'
 
@@ -43,8 +43,8 @@ function Window({ x, y = 1.75 }: { x: number; y?: number }) {
       <Box size={[1.05, 0.95, T + 0.14]} pos={[0, 0, 0]} color={P.warmLight} lit={1.7} />
       <Box size={[0.07, 0.95, T + 0.18]} pos={[0, 0, 0]} color={P.woodDark} />
       <Box size={[1.05, 0.07, T + 0.18]} pos={[0, 0, 0]} color={P.woodDark} />
-      <Box size={[0.28, 1.2, 0.06]} pos={[-0.78, 0, T / 2 + 0.03]} color={P.red} />
-      <Box size={[0.28, 1.2, 0.06]} pos={[0.78, 0, T / 2 + 0.03]} color={P.red} />
+      <Box size={[0.28, 1.2, 0.06]} pos={[-0.78, 0, T / 2 + 0.03]} color={P.clay} />
+      <Box size={[0.28, 1.2, 0.06]} pos={[0.78, 0, T / 2 + 0.03]} color={P.clay} />
       <Box size={[1.5, 0.1, 0.34]} pos={[0, -0.65, T / 2 + 0.1]} color={P.snow} />
     </group>
   )
@@ -130,6 +130,7 @@ function WallRun({
 }
 
 const WREATH_GEO = new THREE.TorusGeometry(0.3, 0.09, 8, 20)
+const SMOKE_GEO = new THREE.SphereGeometry(0.28, 8, 6)
 const WREATH_BERRIES: V3[] = Array.from({ length: 8 }, (_, i) => {
   const a = (i / 8) * Math.PI * 2 + 0.3
   return [Math.cos(a) * 0.3, Math.sin(a) * 0.3, 0.09] as V3
@@ -155,7 +156,7 @@ function fadeMaterials() {
     snow: fadeToon(P.snow, 'snow'),
     gable: fadeToon(P.cream),
     warm: fadeGlow(P.warmLight, 2.6),
-    red: fadeGlow(P.red, 2.2),
+    red: fadeGlow(P.tangerine, 2.2),
   }
   return _fade
 }
@@ -339,7 +340,7 @@ export function ChristmasHouse() {
     }
 
     if (interiorRef.current) {
-      interiorRef.current.visible = fade.current > 0.01 || doorOpen.current > 0.05
+      interiorRef.current.visible = fade.current > 0.01
     }
 
     // chimney smoke: puffs rise, drift and shrink away
@@ -377,10 +378,9 @@ export function ChristmasHouse() {
               ref={(m) => {
                 smokeRef.current[i] = m
               }}
+              geometry={SMOKE_GEO}
               material={pencil(P.snow)}
-            >
-              <sphereGeometry args={[0.28, 8, 6]} />
-            </mesh>
+            />
           ))}
         </group>
 
@@ -407,9 +407,9 @@ export function ChristmasHouse() {
                     {/* wreath above the door opening */}
                     <group position={[0, DOOR_H + 0.38 - LOW_WALL, T / 2 + 0.12]}>
                       <mesh geometry={WREATH_GEO} material={pencil(P.pine, { kind: 'foliage' })} castShadow />
-                      <Dots points={WREATH_BERRIES} material={pencil(P.red)} radius={0.05} />
-                      <Box size={[0.22, 0.12, 0.05]} pos={[-0.1, -0.3, 0.1]} rot={[0, 0, 0.5]} color={P.red} />
-                      <Box size={[0.22, 0.12, 0.05]} pos={[0.1, -0.3, 0.1]} rot={[0, 0, -0.5]} color={P.red} />
+                      <Dots points={WREATH_BERRIES} material={pencil(P.tangerine)} radius={0.05} />
+                      <Box size={[0.22, 0.12, 0.05]} pos={[-0.1, -0.3, 0.1]} rot={[0, 0, 0.5]} color={P.tangerine} kind="paper" />
+                      <Box size={[0.22, 0.12, 0.05]} pos={[0.1, -0.3, 0.1]} rot={[0, 0, -0.5]} color={P.tangerine} kind="paper" />
                     </group>
                     {/* porch lamp */}
                     <group position={[doorWidth / 2 + 0.6, 1.9 - LOW_WALL, T / 2]}>
@@ -464,19 +464,17 @@ export function ChristmasHouse() {
               <mesh
                 position={[0, (EAVE_Y + RIDGE_Y) / 2, (s * (halfD + OVERHANG)) / 2]}
                 rotation={[s * slope, 0, 0]}
+                geometry={boxGeo([slabW, 0.22, run])}
                 material={mats.roof}
                 castShadow
-              >
-                <boxGeometry args={[slabW, 0.22, run]} />
-              </mesh>
+              />
               <mesh
                 position={[0, (EAVE_Y + RIDGE_Y) / 2 + 0.16 * Math.cos(slope), (s * (halfD + OVERHANG)) / 2 + s * 0.16 * Math.sin(slope)]}
                 rotation={[s * slope, 0, 0]}
+                geometry={boxGeo([slabW + 0.1, 0.14, run + 0.1])}
                 material={mats.snow}
                 castShadow
-              >
-                <boxGeometry args={[slabW + 0.1, 0.14, run + 0.1]} />
-              </mesh>
+              />
               <mesh
                 geometry={gableGeo}
                 material={mats.gable}
@@ -486,9 +484,7 @@ export function ChristmasHouse() {
               />
             </group>
           ))}
-          <mesh position={[0, RIDGE_Y + 0.2, 0]} material={mats.snow} castShadow>
-            <boxGeometry args={[slabW + 0.1, 0.25, 0.7]} />
-          </mesh>
+          <mesh position={[0, RIDGE_Y + 0.2, 0]} geometry={boxGeo([slabW + 0.1, 0.25, 0.7])} material={mats.snow} castShadow />
           <Dots points={lights.warm} material={mats.warm} radius={0.06} />
           <Dots points={lights.red} material={mats.red} radius={0.06} />
         </group>

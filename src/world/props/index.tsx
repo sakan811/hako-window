@@ -28,6 +28,7 @@ import { Kaminarimon } from './Kaminarimon'
 import { Izakayas } from './Izakaya'
 import { VendingMachines } from './VendingMachines'
 import { Konbini } from './Konbini'
+import { TeaPavilion } from './TeaPavilion'
 import { IlluminationTunnel } from './IlluminationTunnel'
 import { EmaWall } from './EmaWall'
 import { Bandstand } from './Bandstand'
@@ -91,6 +92,7 @@ export function Props() {
       <Izakayas />
       <VendingMachines />
       <Konbini />
+      <TeaPavilion />
       <IlluminationTunnel />
       <EmaWall />
       <Bandstand />

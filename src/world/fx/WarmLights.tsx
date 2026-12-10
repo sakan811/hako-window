@@ -5,6 +5,7 @@ import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { quality } from '../core/quality'
 import { useWorld } from '../core/store'
+import { activeInteriorAt } from '../core/view'
 import { PM_LIGHTS, pencilSurface } from '../core/materials'
 
 /**
@@ -25,12 +26,22 @@ interface WarmSource {
   /** colour pre-multiplied by strength */
   col: Color
   phase: number
+  /** optional matching interior id from core/view.ts; boosted when zoomed into that cutaway */
+  interiorId?: string
 }
 
 function buildSources(): WarmSource[] {
   const list: WarmSource[] = []
-  const add = (x: number, y: number, z: number, r: number, color: string, strength: number) => {
-    list.push({ x, y, z, r, col: new Color(color).multiplyScalar(strength), phase: (x * 0.73 + z * 1.19) % 6.283 })
+  const add = (x: number, y: number, z: number, r: number, color: string, strength: number, interiorId?: string) => {
+    list.push({
+      x,
+      y,
+      z,
+      r,
+      col: new Color(color).multiplyScalar(strength),
+      phase: (x * 0.73 + z * 1.19) % 6.283,
+      interiorId,
+    })
   }
   // Victorian lamp heads (scenery/Lamps.tsx LANTERN_Y 2.95)
   for (const l of LAYOUT.riversideLamps) add(l.x, 2.95, l.z, 5.2, P.warmLight, 1)
@@ -58,12 +69,16 @@ function buildSources(): WarmSource[] {
   for (let i = 0; i < 3; i++) add(tun.x0 + ((i + 0.5) / 3) * (tun.x1 - tun.x0), 2.6, tun.z, 4.6, P.goldLight, 0.7)
   add(LAYOUT.cocoaHut.x + 1.0, 1.9, LAYOUT.cocoaHut.z + 1.0, 3.6, P.warmLight, 0.9)
   add(LAYOUT.shrine.x, 2.2, LAYOUT.shrine.z + 2.4, 4.2, P.warmLight, 0.8)
-  add(LAYOUT.warmingHut.x, 1.8, LAYOUT.warmingHut.z, 3.8, P.ember, 0.85)
+  add(LAYOUT.warmingHut.x, 1.8, LAYOUT.warmingHut.z, 3.8, P.ember, 0.85, 'warmingHut')
   // walk-in interiors: a pendant-height source in the room (walls facing away from it get no wash)
-  add(LAYOUT.pub.x, 2.1, LAYOUT.pub.z, 4.8, P.warmLight, 0.85)
-  add(LAYOUT.konbini.x, 2.3, LAYOUT.konbini.z, 4.6, P.coolLight, 0.75)
-  add(LAYOUT.christmasHouse.x, 2.0, LAYOUT.christmasHouse.z, 5.2, P.warmLight, 0.8)
-  add(LAYOUT.flagshipIzakaya.x, 2.0, LAYOUT.flagshipIzakaya.z, 4.6, P.tangerine, 0.9)
+  add(LAYOUT.pub.x, 2.1, LAYOUT.pub.z, 4.8, P.warmLight, 0.85, 'pub')
+  add(LAYOUT.konbini.x, 2.3, LAYOUT.konbini.z, 4.6, P.coolLight, 0.75, 'konbini')
+  add(LAYOUT.christmasHouse.x, 2.0, LAYOUT.christmasHouse.z, 5.2, P.warmLight, 0.8, 'christmasHouse')
+  add(LAYOUT.flagshipIzakaya.x, 2.0, LAYOUT.flagshipIzakaya.z, 4.6, P.tangerine, 0.9, 'flagshipIzakaya')
+  add(LAYOUT.doubleDecker.x, 2.2, LAYOUT.doubleDecker.z, 4.4, P.warmLight, 0.85, 'doubleDecker')
+  add(LAYOUT.marketHall.x, 3.0, LAYOUT.marketHall.z, 7.2, P.warmLight, 0.75, 'marketHall')
+  const teaPavilion = (LAYOUT as { teaPavilion?: { x: number; z: number } }).teaPavilion
+  if (teaPavilion) add(teaPavilion.x, 2.0, teaPavilion.z, 4.4, P.warmLight, 0.85, 'teaPavilion')
   // open fires and braziers: low and ember-coloured
   add(LAYOUT.firePit.x, 0.7, LAYOUT.firePit.z, 4.0, P.ember, 1.0)
   add(LAYOUT.brazierCart.x, 1.2, LAYOUT.brazierCart.z + 0.6, 3.0, P.ember, 0.9)
@@ -84,8 +99,9 @@ let lastFz = NaN
 
 /** Feeds the nearest warm sources to the pencil surface pass each frame. Renders nothing. */
 export function WarmLights() {
-  useFrame(({ clock }) => {
+  useFrame(({ camera, clock }) => {
     const f = useWorld.getState().focus
+    const active = activeInteriorAt(f.x, f.z, camera.zoom)
     // only recompute distances and re-sort when the focus has moved meaningfully
     const dxF = f.x - lastFx
     const dzF = f.z - lastFz
@@ -118,8 +134,9 @@ export function WarmLights() {
       const d = dist[i] ?? 0
       const fade = d <= fadeFrom ? 1 : Math.max(0, 1 - (d - fadeFrom) / (edge - fadeFrom + 1e-3))
       const flicker = motion.reduced ? 1 : 0.94 + 0.06 * Math.sin(t * 2.4 + s.phase) * Math.cos(t * 1.1 + s.phase * 1.7)
-      p.set(s.x, s.y, s.z, s.r)
-      c.copy(s.col).multiplyScalar(fade * flicker)
+      const boost = active && s.interiorId === active.id ? active.weight : 0
+      p.set(s.x, s.y, s.z, s.r * (1 + 0.35 * boost))
+      c.copy(s.col).multiplyScalar(fade * flicker * (1 + 0.45 * boost))
     }
     pencilSurface.uPmLightN.value = n
   })

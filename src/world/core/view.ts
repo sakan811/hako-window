@@ -1,10 +1,84 @@
 import type { Object3D } from 'three'
+import { LAYOUT } from './layout'
 import { useWorld } from './store'
 
 /** Camera zoom past which buildings near the focus open up: camera-side walls and the roof drop away. */
 export const CUTAWAY_ZOOM = 55
 /** Only buildings whose centre lies within this many metres of the camera focus open up. */
 export const CUTAWAY_RANGE = 12
+
+export type InteriorKind = 'hearth' | 'tavern' | 'shop' | 'hall'
+
+export interface ActiveInterior {
+  id: string
+  kind: InteriorKind
+  /** 0..1 smooth blend weight as zoom passes CUTAWAY_ZOOM and focus approaches the interior. */
+  weight: number
+}
+
+interface InteriorDef {
+  id: string
+  kind: InteriorKind
+  x: number
+  z: number
+  range: number
+}
+
+const maybeTeaPavilion = (LAYOUT as { teaPavilion?: { x: number; z: number } }).teaPavilion
+
+const INTERIORS: readonly InteriorDef[] = [
+  { id: 'pub', kind: 'tavern', x: LAYOUT.pub.x, z: LAYOUT.pub.z, range: CUTAWAY_RANGE },
+  { id: 'konbini', kind: 'shop', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, range: CUTAWAY_RANGE },
+  { id: 'christmasHouse', kind: 'hearth', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z, range: CUTAWAY_RANGE },
+  { id: 'warmingHut', kind: 'hearth', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, range: CUTAWAY_RANGE },
+  { id: 'flagshipIzakaya', kind: 'tavern', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z, range: CUTAWAY_RANGE },
+  { id: 'doubleDecker', kind: 'tavern', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, range: CUTAWAY_RANGE },
+  { id: 'marketHall', kind: 'hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, range: CUTAWAY_RANGE + 2 },
+  ...(maybeTeaPavilion
+    ? [{ id: 'teaPavilion', kind: 'hearth' as const, x: maybeTeaPavilion.x, z: maybeTeaPavilion.z, range: CUTAWAY_RANGE }]
+    : []),
+]
+
+/** Zoom span above CUTAWAY_ZOOM over which interior lighting and audio ramp to full weight. */
+const INTERIOR_ZOOM_RAMP = 20
+
+// Reused return object so per-frame callers allocate nothing.
+const activeScratch: ActiveInterior = { id: '', kind: 'hearth', weight: 0 }
+
+/**
+ * Returns the dominant active interior at world point (x, z) and camera `zoom`, or `null` when
+ * outside or zoomed out. `weight` smoothly ramps 0..1 as zoom passes CUTAWAY_ZOOM and focus nears the room.
+ * Note: reuses a scratch object across calls; read its fields immediately.
+ */
+export function activeInteriorAt(x: number, z: number, zoom: number): ActiveInterior | null {
+  const rawZ = (zoom - CUTAWAY_ZOOM) / INTERIOR_ZOOM_RAMP
+  if (rawZ <= 0) return null
+  const zoomW = rawZ >= 1 ? 1 : rawZ * rawZ * (3 - 2 * rawZ)
+
+  let best: InteriorDef | null = null
+  let bestW = 0
+  for (let i = 0; i < INTERIORS.length; i++) {
+    const def = INTERIORS[i]!
+    const dx = x - def.x
+    const dz = z - def.z
+    const d2 = dx * dx + dz * dz
+    if (d2 >= def.range * def.range) continue
+    const d = Math.sqrt(d2)
+    const inner = def.range * 0.35
+    const rawD = (def.range - d) / (def.range - inner)
+    const distW = rawD >= 1 ? 1 : rawD * rawD * (3 - 2 * rawD)
+    const w = zoomW * distW
+    if (w > bestW) {
+      bestW = w
+      best = def
+    }
+  }
+  if (!best || bestW <= 0) return null
+  activeScratch.id = best.id
+  activeScratch.kind = best.kind
+  activeScratch.weight = bestW
+  return activeScratch
+}
 
 /** True when a building centred at (x, z) should show its interior at this camera zoom. */
 export function isCutaway(x: number, z: number, zoom: number): boolean {

@@ -3,7 +3,8 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Box, Collide, Cyl, Dots, starGeometry } from './parts'
+import { motion } from '../core/motion'
+import { Box, Collide, Cyl, Dots, starGeometry, useDisposable } from './parts'
 import type { V3 } from './parts'
 
 // Local frame: origin = house centre, floor y = 0, +z is the door side (camera side), +x east.
@@ -11,7 +12,28 @@ import type { V3 } from './parts'
 
 const sphereGeo = new THREE.SphereGeometry(1, 10, 8)
 const coneGeo = new THREE.ConeGeometry(1, 1, 10)
+const poolGeo = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
 const WALL_X = 4.78 // wall-hugging things (garlands, wreath) sit this far from the centre
+
+let _poolTex: THREE.CanvasTexture | null = null
+function poolTexture(): THREE.CanvasTexture | null {
+  if (_poolTex || typeof document === 'undefined') return _poolTex
+  const c = document.createElement('canvas')
+  c.width = 64
+  c.height = 64
+  const ctx = c.getContext('2d')
+  if (ctx) {
+    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
+    g.addColorStop(0, 'rgba(255,255,255,1)')
+    g.addColorStop(0.45, 'rgba(255,255,255,0.42)')
+    g.addColorStop(0.8, 'rgba(255,255,255,0.08)')
+    g.addColorStop(1, 'rgba(255,255,255,0)')
+    ctx.fillStyle = g
+    ctx.fillRect(0, 0, 64, 64)
+  }
+  _poolTex = new THREE.CanvasTexture(c)
+  return _poolTex
+}
 
 // ---------- helpers ----------
 
@@ -186,13 +208,38 @@ function Stocking({ p, c }: { p: V3; c: string }) {
 
 function Fireplace() {
   const flames = useRef<(THREE.Mesh | null)[]>([])
+  const emberBedRef = useRef<THREE.Mesh>(null)
+  const hearthPoolRef = useRef<THREE.Mesh>(null)
+  const emberMat = useDisposable(() => glow(P.ember, 2.4).clone(), [])
+  const hearthPoolMat = useDisposable(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: poolTexture(),
+        color: P.tangerine,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [],
+  )
+  const baseEmberCol = useMemo(() => new THREE.Color(P.ember), [])
+
   useFrame(({ clock }) => {
+    if (motion.reduced) return
     const t = clock.elapsedTime
     flames.current.forEach((m, i) => {
       if (!m) return
       const k = 1 + 0.22 * Math.sin(t * 9 + i * 2.1) + 0.12 * Math.sin(t * 17 + i * 4.3)
       m.scale.set(m.userData.sx * (1 - (k - 1) * 0.4), m.userData.sy * k, m.userData.sx * (1 - (k - 1) * 0.4))
     })
+    const pulse = 0.85 + 0.15 * Math.sin(t * 5.3) + 0.06 * Math.sin(t * 12.1)
+    emberMat.color.copy(baseEmberCol).multiplyScalar(2.4 * pulse)
+    if (hearthPoolRef.current) {
+      ;(hearthPoolRef.current.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.05 * Math.sin(t * 5.8)
+    }
+    if (emberBedRef.current) emberBedRef.current.scale.y = 0.92 + 0.16 * pulse
   })
   const flameDefs: { p: V3; sx: number; sy: number; c: string }[] = [
     { p: [2.5, 0.42, -3.5], sx: 0.2, sy: 0.55, c: P.ember },
@@ -202,6 +249,8 @@ function Fireplace() {
   ]
   return (
     <group>
+      {/* soft warm floor glow pool in front of the hearth */}
+      <mesh ref={hearthPoolRef} name="animated" geometry={poolGeo} material={hearthPoolMat} position={[2.5, 0.115, -2.3]} scale={[1.9, 1, 1.9]} renderOrder={1} />
       {/* hearth slab and pillars */}
       <Box size={[2.5, 0.1, 0.9]} pos={[2.5, 0.05, -3.35]} color={P.stoneShade} receive />
       <Box size={[0.4, 1.2, 0.6]} pos={[1.7, 0.7, -3.5]} color={P.stone} />
@@ -216,9 +265,14 @@ function Fireplace() {
       ))}
       <Box size={[0.03, 0.4, 0.62]} pos={[1.7, 0.6, -3.5]} color={P.stoneShade} />
       <Box size={[0.03, 0.4, 0.62]} pos={[3.3, 0.9, -3.5]} color={P.stoneShade} />
-      {/* firebox back and glowing embers */}
+      {/* firebox back and flickering glowing embers */}
       <Box size={[1.2, 0.9, 0.08]} pos={[2.5, 0.55, -3.76]} color={P.nightDeep} />
-      <Box size={[1.1, 0.06, 0.45]} pos={[2.5, 0.12, -3.52]} color={P.ember} lit={2.2} />
+      <mesh ref={emberBedRef} name="animated" position={[2.5, 0.12, -3.52]} material={emberMat}>
+        <boxGeometry args={[1.1, 0.06, 0.45]} />
+      </mesh>
+      {[2.18, 2.52, 2.82].map((cx, i) => (
+        <mesh key={cx} name="animated" position={[cx, 0.16, -3.44 + (i % 2) * 0.06]} material={emberMat} scale={[0.075, 0.045, 0.065]} geometry={sphereGeo} />
+      ))}
       <Cyl r={0.06} h={0.95} pos={[2.5, 0.16, -3.62]} rot={[0, 0, Math.PI / 2]} color={P.woodDark} />
       <Cyl r={0.055} h={0.8} pos={[2.5, 0.19, -3.42]} rot={[0.1, 0.5, Math.PI / 2]} color={P.cocoa} />
       {flameDefs.map((f, i) => (
@@ -560,12 +614,59 @@ function HangingStars() {
   )
 }
 
+function CoatRack() {
+  return (
+    <group position={[-WALL_X, 0, 1.45]} rotation={[0, Math.PI / 2, 0]}>
+      <Box size={[0.92, 0.12, 0.05]} pos={[0, 1.56, 0]} color={P.woodDark} />
+      {[-0.3, 0, 0.3].map((px) => (
+        <Cyl key={px} r={0.022} h={0.09} pos={[px, 1.56, 0.06]} rot={[Math.PI / 2, 0, 0]} color={P.gold} seg={6} />
+      ))}
+      <group position={[-0.3, 1.5, 0.08]}>
+        <Box size={[0.24, 0.54, 0.09]} pos={[0, -0.29, 0]} color={P.clay} />
+        <Box size={[0.16, 0.09, 0.1]} pos={[0, -0.04, 0.01]} color={P.clayDeep} />
+      </group>
+      <group position={[0, 1.5, 0.08]}>
+        <Box size={[0.11, 0.44, 0.05]} pos={[-0.03, -0.22, 0]} rot={[0, 0, 0.06]} color={P.tangerine} />
+        <Box size={[0.1, 0.34, 0.05]} pos={[0.04, -0.18, 0.02]} rot={[0, 0, -0.08]} color={P.tangerine} />
+      </group>
+      <group position={[0.3, 1.5, 0.08]}>
+        <Box size={[0.23, 0.5, 0.09]} pos={[0, -0.27, 0]} color={P.sageMist} />
+        <Box size={[0.15, 0.09, 0.1]} pos={[0, -0.04, 0.01]} color={P.beige} />
+      </group>
+    </group>
+  )
+}
+
+function InteriorLightPools() {
+  const warmPoolMat = useDisposable(
+    () =>
+      new THREE.MeshBasicMaterial({
+        map: poolTexture(),
+        color: P.warmLight,
+        transparent: true,
+        opacity: 0.2,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        toneMapped: false,
+      }),
+    [],
+  )
+  return (
+    <group>
+      {/* soft warm pools under the hanging stars (above living rug top 0.14) and side-table lamp */}
+      <mesh name="animated" geometry={poolGeo} material={warmPoolMat} position={[0.3, 0.155, -0.2]} scale={[3.0, 1, 3.0]} renderOrder={1} />
+      <mesh name="animated" geometry={poolGeo} material={warmPoolMat} position={[3.65, 0.088, -1.1]} scale={[1.6, 1, 1.6]} renderOrder={1} />
+    </group>
+  )
+}
+
 // ---------- the interior ----------
 
 export function ChristmasHouseInterior({ x, z }: { x: number; z: number; width: number; depth: number }) {
   return (
     <group position={[x, 0, z]}>
       <Rugs />
+      <InteriorLightPools />
       <Fireplace />
       <ChristmasTree />
       <Present p={[-3.0, 0.06, -2.3]} s={[0.42, 0.3, 0.42]} c={P.coatBlue} r={P.goldLight} rot={0.3} />
@@ -581,6 +682,7 @@ export function ChristmasHouseInterior({ x, z }: { x: number; z: number; width: 
       <CatBed />
       <Garlands />
       <Wreath />
+      <CoatRack />
       <HangingStars />
       {COLLIDERS.map(([lx, lz, r], i) => (
         <Collide key={i} x={x + lx} z={z + lz} r={r} />
