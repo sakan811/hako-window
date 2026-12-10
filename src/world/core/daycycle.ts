@@ -1,18 +1,17 @@
 import * as THREE from 'three'
 import { P } from './palette'
-import { marketTime } from './phase'
+import { create } from 'zustand'
+import { rawMarketTime } from './phase'
 
 /**
- * The one clock of light for the whole map. A full day lasts DAY_SECONDS of market time (two evening loops):
- * it opens on the early evening, runs through night to a blue pre-dawn, sunrise, a short pale day and a golden
- * afternoon, and then slides back into evening. There is exactly one time of day for the whole case: nothing
+ * The one clock of light for the whole map. A full day is six phases of ten real minutes each (DAY_SECONDS):
+ * evening, night, pre-dawn, sunrise, day and golden hour, and then back into evening. The visitor can jump to a
+ * phase or lock the day on one (settings panel). There is exactly one time of day for the whole case: nothing
  * that reads it depends on where the camera looks or which building it is zoomed into.
  *
  * `tickDay(t)` runs once per frame (from fx/Lighting.tsx) and fills the shared `day` state; everything else
  * (lamps, glow pools, sky, stars, case backdrop) only reads `day`.
  */
-export const DAY_SECONDS = 540
-
 interface Key {
   /** 0..1 position in the day */
   u: number
@@ -43,8 +42,11 @@ const SUN_LOW_E = v(34, 14, 18)
 const SUN_HIGH = v(18, 44, 10)
 const SUN_LOW_W = v(-30, 13, 22)
 
-// Night keys keep the original three-phase evening moods, so the default look is unchanged.
-const KEYS: readonly Key[] = [
+/**
+ * One look per phase of the day; `u` is the phase index. Each look holds for most of its phase and eases into the
+ * next one over the rest (see KEYS below). Evening opens the day, so it wraps round from Golden Hour.
+ */
+const LOOKS: readonly Key[] = [
   {
     u: 0,
     fog: c(P.night),
@@ -64,25 +66,7 @@ const KEYS: readonly Key[] = [
     stars: 1,
   },
   {
-    u: 0.17,
-    fog: c(P.nightDeep),
-    skyLow: c(P.night),
-    skyHigh: c(P.nightDeep),
-    hemiSky: c(P.dusk),
-    hemiGround: c(P.clayDeep),
-    hemiI: 0.95,
-    ambient: c(P.night),
-    ambientI: 0.25,
-    key: c(P.coolLight),
-    keyI: 1.2,
-    keyPos: MOON,
-    fill: c(P.warmLight),
-    fillI: 0.35,
-    lamp: 1,
-    stars: 1,
-  },
-  {
-    u: 0.5,
+    u: 1,
     fog: c(P.nightDeep),
     skyLow: c(P.nightDeep),
     skyHigh: c(P.nightDeep),
@@ -101,7 +85,7 @@ const KEYS: readonly Key[] = [
   },
   // blue hour before sunrise: the moon sets, lamps are still on
   {
-    u: 0.68,
+    u: 2,
     fog: c(P.night),
     skyLow: c(P.dusk),
     skyHigh: c(P.night),
@@ -120,7 +104,7 @@ const KEYS: readonly Key[] = [
   },
   // sunrise: peach horizon, low sun, lamps fading
   {
-    u: 0.76,
+    u: 3,
     fog: c(P.dusk),
     skyLow: c(P.dawn),
     skyHigh: c(P.dusk),
@@ -139,7 +123,7 @@ const KEYS: readonly Key[] = [
   },
   // day
   {
-    u: 0.84,
+    u: 4,
     fog: c(P.sageMist),
     skyLow: c(P.daySky),
     skyHigh: c(P.dayHigh),
@@ -158,7 +142,7 @@ const KEYS: readonly Key[] = [
   },
   // golden afternoon
   {
-    u: 0.93,
+    u: 5,
     fog: c(P.sageMist),
     skyLow: c(P.beige),
     skyHigh: c(P.dayHigh),
@@ -175,26 +159,26 @@ const KEYS: readonly Key[] = [
     lamp: 0.1,
     stars: 0,
   },
-  // sunset into the opening evening: lamps come on
-  {
-    u: 0.98,
-    fog: c(P.dusk),
-    skyLow: c(P.tangerine),
-    skyHigh: c(P.dusk),
-    hemiSky: c(P.dawn),
-    hemiGround: c(P.clayLight),
-    hemiI: 1.1,
-    ambient: c(P.dusk),
-    ambientI: 0.28,
-    key: c(P.tangerine),
-    keyI: 0.9,
-    keyPos: v(-30, 12, 20),
-    fill: c(P.warmLight),
-    fillI: 0.3,
-    lamp: 0.8,
-    stars: 0.15,
-  },
 ]
+
+/** The day's phases, in order. Each lasts PHASE_LENGTH seconds of day time. */
+export const DAY_PHASES = ['Evening', 'Night', 'Pre-dawn', 'Sunrise', 'Day', 'Golden Hour'] as const
+export const DAY_PHASE_COUNT = DAY_PHASES.length
+/** Real seconds one phase of the day lasts: 10 minutes. */
+export const DAY_PHASE_SECONDS = 600
+/** A whole day: six phases of ten minutes. */
+export const DAY_SECONDS = DAY_PHASE_SECONDS * DAY_PHASE_COUNT
+/** Share of a phase spent holding its look; the rest is the slow ease into the next phase. */
+const HOLD = 0.6
+
+/** Look at each phase's hold start and end, so the light sits still for HOLD of the phase and drifts for the rest. */
+const KEYS: readonly Key[] = LOOKS.flatMap((look, i) => {
+  const lead = (1 - HOLD) / 2
+  return [
+    { ...look, u: (i + lead) / DAY_PHASE_COUNT },
+    { ...look, u: (i + lead + HOLD) / DAY_PHASE_COUNT },
+  ]
+})
 
 export interface DayState {
   /** 0..1 position in the day (0 = early evening) */
@@ -248,20 +232,65 @@ const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 export const glowLevel = { value: 1 }
 const GLOW_DAY_FLOOR = 0.1
 
-/** Dev-only: `u` of the clock, or null to follow market time. */
-export const dayClock = { pin: null as number | null }
+/**
+ * The day's own clock. It runs on market time, so it follows the same hidden-tab catch-up, but is independent of
+ * the 90 s evening phases that drive schedules and beats. `offset` shifts it (jump to a phase); `pin` freezes it
+ * at a position (the visitor's lock, or the dev `pinDay`); null follows time.
+ */
+export const dayClock = { offset: 0, pin: null as number | null }
+
+interface DayControl {
+  /** The phase the visitor has locked the day to, or null while the day runs on its own. */
+  locked: number | null
+}
+/** What the visitor chose in the settings panel; the HUD subscribes, nothing else needs to. */
+export const useDayControl = create<DayControl>(() => ({ locked: null }))
 
 /** Position in the day (0..1) at render-clock time t. */
 export function dayPosition(t: number): number {
   if (dayClock.pin !== null) return dayClock.pin
-  const raw = (marketTime(t) / DAY_SECONDS) % 1
+  const raw = ((rawMarketTime(t) + dayClock.offset) / DAY_SECONDS) % 1
   return raw < 0 ? raw + 1 : raw
+}
+
+/** Phase index (0..DAY_PHASE_COUNT-1) of day position u. */
+export function dayPhaseAt(u: number): number {
+  return Math.min(DAY_PHASE_COUNT - 1, Math.floor(u * DAY_PHASE_COUNT))
+}
+
+/** Where the light sits still in phase i: the middle of its hold. */
+const phaseCentre = (i: number) => (i + 0.5) / DAY_PHASE_COUNT
+
+/** Jump to the middle of phase i. If the day is locked it stays locked there; otherwise it carries on from there. */
+export function selectDayPhase(i: number, t: number): void {
+  const phase = ((Math.round(i) % DAY_PHASE_COUNT) + DAY_PHASE_COUNT) % DAY_PHASE_COUNT
+  const { locked } = useDayControl.getState()
+  if (locked !== null) {
+    dayClock.pin = phaseCentre(phase)
+    useDayControl.setState({ locked: phase })
+  }
+  dayClock.offset += (phaseCentre(phase) - dayPosition(t)) * DAY_SECONDS
+  if (locked === null) dayClock.pin = null
+}
+
+/** Freeze the day on the phase it is in now, or let it run again from there. */
+export function setDayLocked(locked: boolean, t: number): void {
+  if (locked) {
+    const phase = dayPhaseAt(dayPosition(t))
+    dayClock.pin = phaseCentre(phase)
+    useDayControl.setState({ locked: phase })
+  } else {
+    // resume from the frozen spot instead of snapping back to where the clock would have been
+    if (dayClock.pin !== null) dayClock.offset += (dayClock.pin - ((rawMarketTime(t) + dayClock.offset) / DAY_SECONDS) % 1) * DAY_SECONDS
+    dayClock.pin = null
+    useDayControl.setState({ locked: null })
+  }
 }
 
 /** Fills `day` for render-clock time t. Call exactly once per frame. */
 export function tickDay(t: number): DayState {
-  const u = dayPosition(t)
-  // find the segment; the last key wraps round to the first
+  let u = dayPosition(t)
+  // find the segment; before the first look and after the last, the day wraps round
   let i = KEYS.length - 1
   for (let k = 0; k < KEYS.length - 1; k++) {
     if (u < KEYS[k + 1]!.u) {
@@ -269,10 +298,16 @@ export function tickDay(t: number): DayState {
       break
     }
   }
+  if (u < KEYS[0]!.u) {
+    i = KEYS.length - 1
+    u += 1
+  }
   const a = KEYS[i]!
   const b = KEYS[(i + 1) % KEYS.length]!
-  const bu = i === KEYS.length - 1 ? 1 : b.u
-  const k = ease(THREE.MathUtils.clamp((u - a.u) / (bu - a.u), 0, 1))
+  const au = a.u
+  const bu = i === KEYS.length - 1 ? b.u + 1 : b.u
+  const k = ease(THREE.MathUtils.clamp((u - au) / (bu - au), 0, 1))
+  u %= 1
 
   day.u = u
   day.fog.copy(a.fog).lerp(b.fog, k)

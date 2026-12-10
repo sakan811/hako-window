@@ -14,6 +14,12 @@ export function marketTime(t: number): number {
   return phaseClock.pin ?? t + phaseClock.offset
 }
 
+/** The render clock carried on across hidden tabs, ignoring the dev pin: what the day / night clock runs on. */
+export function rawMarketTime(t: number): number {
+  marketTime(t)
+  return t + phaseClock.offset
+}
+
 export function marketPhase(t: number): number {
   return Math.floor(marketTime(t) / PHASE_SECONDS) % PHASE_COUNT
 }
