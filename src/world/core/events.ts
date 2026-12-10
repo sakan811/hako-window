@@ -1,6 +1,7 @@
 import { chime, softTone } from '../../audio/ambience'
 import { spawn } from '../interact/bursts'
 import { LAYOUT } from './layout'
+import { day } from './daycycle'
 import { marketTime, PHASE_COUNT, PHASE_SECONDS } from './phase'
 import { useWorld } from './store'
 
@@ -157,7 +158,10 @@ export function tickEvents(t: number): void {
   const prev = last
   last = now
   if (prev === null || now - prev > 3 || now <= prev) return
+  // fireworks and sky lanterns only make sense in the dark: the day clock (core/daycycle.ts) decides
+  const dark = day.lamp >= 0.5
   for (const b of BEATS) {
+    if (!dark && (b.id === 'fireworks' || b.id === 'lantern-release')) continue
     if (b.phase === 'every') {
       if (crossed(prev, now, PHASE_SECONDS, b.at)) fireBeat(b.id, t, Math.floor(now / PHASE_SECONDS) % PHASE_COUNT)
     } else if (crossed(prev, now, CYCLE, b.phase * PHASE_SECONDS + b.at)) {
