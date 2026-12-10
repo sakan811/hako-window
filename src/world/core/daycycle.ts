@@ -261,7 +261,10 @@ export function dayPhaseAt(u: number): number {
 /** Where the light sits still in phase i: the middle of its hold. */
 const phaseCentre = (i: number) => (i + 0.5) / DAY_PHASE_COUNT
 
-/** Jump to the middle of phase i. If the day is locked it stays locked there; otherwise it carries on from there. */
+/** Where a phase's look is fully settled (the start of its hold). Jumping a running day here leaves most of the phase to watch. */
+const phaseSettled = (i: number) => (i + (1 - HOLD) / 2) / DAY_PHASE_COUNT
+
+/** Jump to phase i. If the day is locked it stays locked at the middle of the phase; otherwise it carries on from where its look settles. */
 export function selectDayPhase(i: number, t: number): void {
   const phase = ((Math.round(i) % DAY_PHASE_COUNT) + DAY_PHASE_COUNT) % DAY_PHASE_COUNT
   const { locked } = useDayControl.getState()
@@ -269,7 +272,7 @@ export function selectDayPhase(i: number, t: number): void {
     dayClock.pin = phaseCentre(phase)
     useDayControl.setState({ locked: phase })
   }
-  dayClock.offset += (phaseCentre(phase) - dayPosition(t)) * DAY_SECONDS
+  dayClock.offset += ((locked === null ? phaseSettled(phase) : phaseCentre(phase)) - dayPosition(t)) * DAY_SECONDS
   if (locked === null) dayClock.pin = null
 }
 

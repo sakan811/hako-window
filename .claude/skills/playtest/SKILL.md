@@ -68,3 +68,5 @@ See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hun
 ## People simulation
 
 `node .claude/skills/playtest/sim.mjs [--secs 540] [--verbose]` fast-forwards the market without drawing and checks what people did (conversations, purchases, audiences, games, meetings, stories, nobody frozen or overlapping, no unreachable goals). Run it after changing anything in `src/world/sim/`, NPC data, activities or colliders.
+
+`node .claude/skills/playtest/telemetry.mjs [--secs 540]` measures bugs that happen over time as numbers (no video needed): the day clock rate against the render clock, per-step jumps in every light value over a sweep of the whole day, agent teleports / NaN / leaving the case each simulated second, and a scene census (objects, materials, lights). Run it after touching the clocks (`core/phase.ts`, `core/daycycle.ts`), the sim, or lighting. Only `syncMarketClock` (called once per frame from EventFx) may move the market clock; never call it with a local time.
