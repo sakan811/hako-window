@@ -27,7 +27,7 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 ## Stack
 - pnpm (package manager; don't use npm or commit a package-lock.json), Vite 8, React 19, TypeScript 7 (strict, `verbatimModuleSyntax`: use `import type` for types)
 - `@react-three/fiber` 9 as the framework, `@react-three/drei` 10 for helpers, `three` 0.187
-- `@react-three/postprocessing` / `postprocessing` 6 for bloom and the custom pencil shader
+- `@react-three/postprocessing` 3 / `postprocessing` 6 for bloom and the custom pencil shader
 - `zustand` 5 for world state (camera focus and yaw, colliders, the followed NPC, photo / mute)
 
 ## Commands
@@ -110,7 +110,7 @@ src/world/interact/         activities.ts: ACTIVITIES, the one table of things p
                             BurstEffects.tsx draws the bursts. Add new things to do there.
 src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
                             Keys: WASD / arrows pan, Q/R orbit, Z/X snap-orbit, PgUp/PgDn tilt, wheel zoom, Home reset, Esc stop following,
-                            P photo, M mute, H hide the title card. Touch: drag pans, pinch zooms, twist orbits (all in CameraRig)
+                            1-6 postcard vantage points, [ / ] follow the previous / next person, P photo (Enter saves, Space pauses, Esc leaves), M mute, H hide the title card. Touch: drag pans, pinch zooms, twist orbits (all in CameraRig)
 src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
                             of the followed NPC's overheard lines
 ```
@@ -166,7 +166,7 @@ There is no GPU in the headless environment (≈1–2 fps), so movement in scree
   - The main Sonnet thread verifies every subagent finding before acting on it.
   - Set `model:` in each agent's frontmatter (`.claude/agents/*.md`); override per call with the Agent tool's `model` only to `haiku` or `sonnet`.
 - **Agents:** use them to keep logs and lookups out of the main context.
-  - Haiku: `checker` (runs the checks, returns failures as `path:line`), `screenshotter`, `auditor` (read-only pre-publish audit; run before pushing), `scout` ("where is X", "is (x, z) free?"), `bug-hunter`, `placement-auditor`, `layout-auditor`, `npc-auditor`.
-  - Sonnet: `npc-writer` (adds or edits NPCs in `npcData.ts`), `map-researcher` (web research and proposals), `map-builder` (adds props and layout entries), `bug-fixer` (fixes reported bugs), `visual-polisher` (palette and lighting changes).
+  - Haiku: `checker` (runs the checks, returns failures as `path:line`), `screenshotter`, `auditor` (read-only pre-publish audit; run before pushing), `docs-auditor` (checks docs against the code), `scout` ("where is X", "is (x, z) free?"), `bug-hunter`, `placement-auditor`, `layout-auditor`, `npc-auditor`.
+  - Sonnet: `npc-writer` (adds or edits NPCs in `npcData.ts`), `map-researcher` (web research and proposals), `map-builder` (adds props and layout entries), `bug-fixer` (fixes reported bugs), `visual-polisher` (palette and lighting changes), `docs-writer` (updates README, docs/ and CHANGELOG.md to match the code).
   - Haiku: `palette-auditor` (finds colours that are not in `P` or clash with the Pastel Comfort doc), `perf-auditor` (instancing, per-frame allocations, light and draw-call counts).
 - When you change a convention above, update the matching skill too.

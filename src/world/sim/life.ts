@@ -82,7 +82,7 @@ function choose(a: Agent): Idea | null {
   }
 
   for (const b of sim.agents.values()) {
-    if (b === a) continue
+    if (b === a || b.gone) continue
     const d = dist(a, b)
     const isCross = canCross && cross!.includes(b.id)
     if (d > (isCross ? 85 : RANGE)) continue
@@ -136,7 +136,7 @@ function nearestFree(a: Agent, range: number, ok: (b: Agent) => boolean): Agent 
   let best: Agent | null = null
   let bestD = range
   for (const b of sim.agents.values()) {
-    if (b === a || !b.free) continue
+    if (b === a || !b.free || b.gone) continue
     const d = dist(a, b)
     if (d < bestD && ok(b)) {
       bestD = d
@@ -336,7 +336,7 @@ function* deliver(a: Agent): Gen {
       yield
       continue
     }
-    const stops = [...sim.agents.values()].filter((v) => v.person.sells && outdoors(v) && v.id !== lastStop)
+    const stops = [...sim.agents.values()].filter((v) => !v.gone && v.person.sells && outdoors(v) && v.id !== lastStop)
     // mostly the next stall along, sometimes one across the market
     stops.sort((p, q) => dist(a, p) - dist(a, q))
     const v = stops[Math.floor(Math.random() ** 2 * stops.length)]

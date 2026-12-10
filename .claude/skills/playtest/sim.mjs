@@ -67,7 +67,7 @@ try {
         if (!a.gone && Math.hypot(a.x, a.z) > 80) out.visitors.outside++
         const moved = Math.hypot(a.x - v.x, a.z - v.z)
         v.same = !a.gone && (a.script?.name === 'arrive' || a.script?.name === 'leave') && moved < 0.02 ? v.same + 1 : 0
-        out.visitors.stuck = Math.max(out.visitors.stuck, v.same)
+        if (v.same > out.visitors.stuck) { out.visitors.stuck = v.same; out.visitors.stuckWho = `${id} ${a.script?.name} at (${a.x.toFixed(1)},${a.z.toFixed(1)}) t=${t}` }
         v.x = a.x; v.z = a.z
         if (a.gone) {
           const claims = [...h.occupied.values()].includes(id) || [...h.sim.agents.values()].some((q) => q.queue.includes(id) || [...q.audience.values()].includes(id)) || Object.values(rideQueues).some((q) => q.includes(id)) || h.sim.reserved.has(id) || [...h.sim.scripts].some((sc) => sc.cast.includes(a))
@@ -151,7 +151,7 @@ try {
   check('every visitor arrives, and most leave again', V.ids.length > 0 && counts.every(([a]) => a >= 1) && left >= counts.length * 0.7, JSON.stringify(V.perVisitor))
   const share = V.insideSum / Math.max(1, V.samples)
   check('about 25-75 % of visitors are inside at any time', share > 0.25 && share < 0.75, `${(share * 100).toFixed(0)} %`)
-  check('visitors are never stuck on the way in or out', V.stuck < 8, `${V.stuck}s`)
+  check('visitors are never stuck on the way in or out', V.stuck < 8, `${V.stuck}s ${V.stuckWho ?? ''}`)
   check('no visitor strays outside the case while inside', V.outside === 0, `${V.outside}`)
   check('gone visitors hold no claims, queue places or scenes', V.leaks.length === 0, [...new Set(V.leaks)].join())
   check('no console errors or unreachable goals', logs.length === 0, [...new Set(logs)].slice(0, 8).join(' | '))

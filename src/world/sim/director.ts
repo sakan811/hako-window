@@ -171,10 +171,10 @@ function stepPlans(): void {
     const targetId = stageFlip++ % 2 === 0 ? 'barrel-organ' : 'bandstand'
     const spot = ACTIVITIES.find((s) => s.id === targetId)
     if (spot && !occupied.has(spot.id)) {
-      const player = pickNear(spot, 28, 1)[0]
-      if (player) {
+      const performer = pickNear(spot, 28, 1)[0]
+      if (performer) {
         nextStage = sim.t + rnd(38, 52)
-        run('activity', [player], () => doActivity(player, spot))
+        run('activity', [performer], () => doActivity(performer, spot))
       } else {
         nextStage = sim.t + 4
       }
@@ -184,7 +184,7 @@ function stepPlans(): void {
     nextCrowd = sim.t + 6.0
     const targets: (Agent | Stage)[] = []
     for (const a of sim.agents.values()) {
-      if (a.person.plays && (a.emote === 'sing' || a.emote === 'strum') && a.audience.size < 2) targets.push(a)
+      if (!a.gone && a.person.plays && (a.emote === 'sing' || a.emote === 'strum') && a.audience.size < 2) targets.push(a)
     }
     for (const st of sim.stages.values()) {
       if (st.audience.size < 3) targets.push(st)
@@ -338,7 +338,7 @@ function* leaveScript(a: Agent, g: Gate | null): Gen {
     a.status = 'heading home'
     clearCarry(a)
     if (g) {
-      const got = yield* goTo(a, g.x, g.z, 1.1, 1.2, 90)
+      const got = yield* goTo(a, g.x, g.z, 1.1, 1.2, 40)
       if (got || dist(a, g) < 4) yield* walkStraight(a, g.out.x, g.out.z, 1.1)
     }
   } finally {
