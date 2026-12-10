@@ -1,12 +1,14 @@
 import { newFollower, steerTarget, type Follower } from '../core/nav'
 import { resolveMovement, useWorld } from '../core/store'
 import { marketPhase } from '../core/phase'
+import { rideSeatPose } from '../props/rideState'
 import { NPCS, type NpcDef, type NpcRoute, type Point } from '../characters/npcData'
 import { lerpAngle } from '../characters/angle'
 import { BARK_GLYPHS } from '../characters/Bubble'
 import { spawn } from '../interact/bursts'
 import { PEOPLE } from './people'
 import { NEEDS, type Emote, type HeldItem, type Mood, type Need, type Person } from './types'
+import type { RideKind } from '../props/rideState'
 
 /**
  * The people simulation, headless: no React, no three.js. `director.ts` ticks it once per frame and `characters/Npcs.tsx`
@@ -61,6 +63,10 @@ export type Agent = Mover & {
   cart: { load: number; speed: number } | null
   /** For NPCs with a companion: what the companion is doing. */
   companionEmote: Emote | null
+  /** Active ride seat when aboard carousel / wheel / flyer. */
+  ride: { kind: RideKind; slot: number } | null
+  /** Vendors: true when stall has closed for the night. */
+  closed: boolean
 }
 
 export type Ball = { x0: number; z0: number; x1: number; z1: number; at: number; secs: number }
@@ -70,6 +76,8 @@ export const sim = {
   t: 0,
   dt: 0,
   phase: 0,
+  /** Sim time when the current phase started. */
+  phaseStart: 0,
   agents: new Map<string, Agent>(),
   scripts: new Set<Script>(),
   /** Snowballs in flight. */
@@ -145,6 +153,8 @@ function newAgent(def: NpcDef): Agent {
     audience: new Map(),
     cart: person.role === 'worker' ? { load: 4, speed: 0 } : null,
     companionEmote: null,
+    ride: null,
+    closed: false,
   }
 }
 for (const def of NPCS) sim.agents.set(def.id, newAgent(def))
@@ -192,6 +202,7 @@ function settle(a: Agent): void {
   a.emote = null
   a.companionEmote = null
   a.convo = null
+  a.ride = null
   a.held = a.person.prop ?? null
   a.faceYaw = a.yaw
 }
@@ -325,14 +336,15 @@ export function walkStep(m: Mover, tx: number, tz: number, speed: number): boole
   let vz = (ez / d) * step
   const mine = sim.agents.get(m.id)?.script
   for (const q of sim.agents.values()) {
-    // people in the same scene may stand close
-    if (q.id === m.id || (mine && q.script === mine)) continue
+    // people in the same scene may stand closer, but never inside each other
+    if (q.id === m.id || q.ride) continue
+    const sep = mine && q.script === mine ? 0.55 : SEP_DIST
     const dx = m.x - q.x
     const dz = m.z - q.z
     const d2 = dx * dx + dz * dz
-    if (d2 < SEP_DIST * SEP_DIST && d2 > 1e-6) {
+    if (d2 < sep * sep && d2 > 1e-6) {
       const qd = Math.sqrt(d2)
-      const k = (1 - qd / SEP_DIST) * speed * dt * 0.8
+      const k = (1 - qd / sep) * speed * dt * 0.8
       vx += (dx / qd) * k
       vz += (dz / qd) * k
     }
@@ -367,9 +379,17 @@ export function stepBodies(): void {
   for (const a of sim.agents.values()) {
     for (const n of NEEDS) a.needs[n] = Math.max(0, a.needs[n] - DRAIN[n] * (a.person.drain?.[n] ?? 1) * dt)
     if (a.flash && t >= a.flash.until) a.flash = null
+    if (a.ride) {
+      const pose = rideSeatPose(a.ride.kind, a.ride.slot)
+      a.x = pose.x
+      a.y = pose.y
+      a.z = pose.z
+      a.yaw = pose.yaw
+      a.faceYaw = pose.yaw
+    }
     if (a.cart) a.cart.speed = a.moving ? a.speed : 0
     if (a.moving) a.faceYaw = a.yaw
-    else {
+    else if (!a.ride) {
       const sway = a.def.idle === 'sway' && !a.emote ? Math.sin(t * 1.3 + a.def.id.length) * 0.18 : 0
       a.yaw = lerpAngle(a.yaw, a.faceYaw + sway, turn)
     }
@@ -418,10 +438,11 @@ const ELBOW = 0.75
 export function stepElbows(): void {
   const all = [...sim.agents.values()]
   for (const a of all) {
-    // seated people and those who never leave their spot stay put
-    if (a.y > 0 || (a.def.route.kind === 'idle' && !a.person.roams)) continue
+    // seated people, riders, and idle NPCs still at their spot stay put
+    if (a.y > 0 || a.ride) continue
+    if (a.def.route.kind === 'idle' && !a.person.roams && dist(a, a.def.route) <= 0.5) continue
     for (const b of all) {
-      if (a === b) continue
+      if (a === b || b.ride) continue
       const dx = a.x - b.x
       const dz = a.z - b.z
       const d = Math.hypot(dx, dz)

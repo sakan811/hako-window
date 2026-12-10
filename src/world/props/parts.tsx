@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { DependencyList } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { glow, pencil, type PencilKind } from '../core/materials'
 import { P } from '../core/palette'
 import { useCollider } from '../core/useCollider'
+import { getStallClosed } from './shutterState'
 
 export type V3 = [number, number, number]
 
@@ -199,4 +201,50 @@ export function wireGeometry(
 ): THREE.TubeGeometry {
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => wirePoint(a, b, i / 8, sag, defaultY)))
   return new THREE.TubeGeometry(curve, 32, 0.012, 4, false)
+}
+
+/** Wooden counter shutter that eases between tucked under the top beam (open) and covering the opening (closed). */
+export function StallShutter({
+  stallKey,
+  width,
+  height,
+  topY,
+  z,
+  depth = 0.06,
+  color = P.woodDark,
+}: {
+  stallKey: string
+  width: number
+  height: number
+  topY: number
+  z: number
+  depth?: number
+  color?: string
+}) {
+  const ref = useRef<THREE.Mesh>(null)
+  const progress = useRef(0)
+
+  useFrame((_, dt) => {
+    const target = getStallClosed(stallKey) ? 1 : 0
+    const next = progress.current + (target - progress.current) * Math.min(1, dt * 4)
+    progress.current = Math.abs(next - target) < 0.002 ? target : next
+    const sy = 0.05 + progress.current * 0.95
+    if (ref.current) {
+      ref.current.scale.y = sy
+      ref.current.position.set(0, topY - sy * height * 0.5, z)
+    }
+  })
+
+  const initSy = 0.05
+  return (
+    <mesh
+      ref={ref}
+      geometry={boxGeo([width, height, depth])}
+      material={pencil(color)}
+      position={[0, topY - initSy * height * 0.5, z]}
+      scale={[1, initSy, 1]}
+      castShadow
+      receiveShadow
+    />
+  )
 }

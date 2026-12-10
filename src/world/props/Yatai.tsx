@@ -2,8 +2,9 @@ import { Sway } from './Motion'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
-import { Box, Chochin, Collide, Cyl, Dots, localToWorld } from './parts'
+import { Box, Chochin, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
 import type { V3 } from './parts'
+import { stallKey } from './shutterState'
 
 type Kind = (typeof LAYOUT.yatai)[number]['kind']
 
@@ -52,6 +53,7 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       <Box size={[2.6, 0.08, 0.7]} pos={[0, 0.98, 0.6]} color={P.wood} />
       <Box size={[2.5, 0.84, 0.08]} pos={[0, 0.5, 0.92]} color={P.wood} receive />
       <Box size={[2.52, 0.03, 0.02]} pos={[0, 0.3, 0.97]} color={P.woodDark} />
+      <StallShutter stallKey={stallKey(x, z)} width={2.42} height={1.19} topY={2.21} z={1.0} />
 
       <Goods kind={kind} />
 

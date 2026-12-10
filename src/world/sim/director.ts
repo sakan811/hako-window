@@ -1,11 +1,13 @@
+import { LAYOUT } from '../core/layout'
 import { phaseClock } from '../core/phase'
 import { eventSignals } from '../core/events'
+import { clearStallsClosed, setStallClosed, stallKey } from '../props/shutterState'
 import { npcPoses } from '../characters/npcPoses'
-import { beginTick, dist, run, sim, stepBodies, stepElbows, stepScripts, type Agent } from './core'
+import { beginTick, dist, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, type Agent } from './core'
 import { stepCat } from './cat'
-import { life } from './life'
+import { isClosing, life, outdoors } from './life'
 import { MEETINGS, STORIES } from './people'
-import { areFriends, meeting, storyStep } from './scenes'
+import { areFriends, canTalk, meeting, skateFall, skatePair, storyStep } from './scenes'
 
 /** Runs the market: ticks everyone, and starts the things that need two people at a set time (meetings, stories). */
 
@@ -18,10 +20,22 @@ const storyAt = new Map<string, number>()
 let lastPhase = -1
 let showSeen = 0
 let nextGreet = 0
+let nextSkate = 18
+let nextGroup = 5
+let closingStarted = false
+let nextCloseAt = 0
+let stallsToClose: string[] = []
 const greeted = new Map<string, number>()
 
 function onPhase(): void {
   metIn.clear()
+  sim.phaseStart = sim.t
+  if (sim.phase !== 2) {
+    clearStallsClosed()
+    closingStarted = false
+    stallsToClose = []
+    for (const a of sim.agents.values()) a.closed = false
+  }
   if (sim.phase < lastPhase) {
     // finished stories start over; one that is still going carries on into the next evening
     for (const st of STORIES) if ((storyAt.get(st.id) ?? 0) >= st.steps.length) storyAt.delete(st.id)
@@ -38,7 +52,7 @@ function stepPlans(): void {
     const b = sim.agents.get(m.who[1])
     if (!a?.free || !b?.free) continue
     metIn.add(m.id)
-    run('meeting', [a, b], () => meeting(a, b, m.x, m.z))
+    run('meeting', [a, b], (s) => meeting(s, a, b, m.x, m.z))
   }
   for (const st of STORIES) {
     const i = storyAt.get(st.id) ?? 0
@@ -55,6 +69,48 @@ function stepPlans(): void {
         if ((storyAt.get(st.id) ?? 0) === i) storyAt.set(st.id, i + 1)
       }),
     )
+  }
+  if (!isClosing() && sim.t >= nextSkate) {
+    sim.reserved.add('skater').add('skater-elsie')
+    const kasper = sim.agents.get('skater')
+    const elsie = sim.agents.get('skater-elsie')
+    if (kasper?.free && elsie?.free) {
+      nextSkate = sim.t + rnd(32, 48)
+      if (Math.random() < 0.5) run('skatePair', [kasper, elsie], () => skatePair(kasper, elsie))
+      else run('skateFall', [kasper, elsie], () => skateFall(kasper, elsie))
+    }
+  }
+  if (sim.t >= nextGroup) {
+    nextGroup = sim.t + 1.0
+    for (const s of sim.scripts) {
+      if (s.name !== 'chat' || s.cast.length !== 2) continue
+      const [a, b] = s.cast
+      if (!a || !b || !a.status.startsWith('chatting')) continue
+      for (const c of sim.agents.values()) {
+        if (!c.free || sim.reserved.has(c.id) || c.closed || c === a || c === b) continue
+        if (dist(c, a) < 8 && (areFriends(c, a) || areFriends(c, b)) && canTalk(c, a)) {
+          join(s, c)
+          sim.counts.group3 = (sim.counts.group3 ?? 0) + 1
+          break
+        }
+      }
+    }
+  }
+}
+
+function stepClosing(): void {
+  if (!isClosing()) return
+  if (!closingStarted) {
+    closingStarted = true
+    stallsToClose = [...LAYOUT.marketStalls, ...LAYOUT.yatai, LAYOUT.cocoaHut].map((s) => stallKey(s.x, s.z))
+    nextCloseAt = sim.t
+    for (const a of sim.agents.values()) {
+      if (a.person.sells && outdoors(a)) a.closed = true
+    }
+  }
+  while (stallsToClose.length > 0 && sim.t >= nextCloseAt) {
+    setStallClosed(stallsToClose.shift()!, true)
+    nextCloseAt = sim.t + 0.6
   }
 }
 
@@ -90,6 +146,7 @@ function step(dt: number, renderT: number): void {
     showSeen = eventSignals.fireworks
     sim.showUntil = sim.t + 18
   }
+  stepClosing()
   stepPlans()
   stepScripts(life)
   stepGreetings()

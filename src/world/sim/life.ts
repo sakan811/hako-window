@@ -2,7 +2,7 @@ import { ACTIVITIES, occupied, type ActivityKind } from '../interact/activities'
 import { LAYOUT } from '../core/layout'
 import { cat, petCat } from './cat'
 import { activeRoute, dist, fill, goTo, puff, rnd, run, say, sim, wait, type Agent, type Gen } from './core'
-import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, invite, pace, QUEUE_MAX, SEATS, snowballFight, tag, watchShow } from './scenes'
+import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, hallSpotFor, invite, onRink, pace, QUEUE_MAX, ride, RIDE_CENTER, rideQueues, SEATS, snowballFight, strollTogether, tag, talkCount, watchShow } from './scenes'
 import type { Need } from './types'
 
 /**
@@ -25,8 +25,11 @@ const isKid = (a: Agent) => a.person.role === 'kid'
 /** `ok` is asked again at the moment of starting: someone else may have taken the person or the spot in the same tick. */
 type Idea = { score: number; start: () => void; ok: () => boolean }
 
+export const isClosing = () => sim.phase === 2 && sim.t - sim.phaseStart >= 50
+
 /** The best thing to do right now, or null when nothing is worth it. */
 function choose(a: Agent): Idea | null {
+  if (isClosing()) return null
   let best: Idea | null = null
   const offer = (value: number, d: number, start: () => void, ok: () => boolean = () => true) => {
     const score = (value * rnd(0.5, 1.5)) / (1 + d / 22)
@@ -41,7 +44,7 @@ function choose(a: Agent): Idea | null {
     offer(gain(a, FILLS[spot.kind]), d, () => {
       // better with a friend, if one is about
       const pal = nearestFree(a, 22, (b) => areFriends(a, b) && canRoam(b) && !sim.reserved.has(b.id))
-      if (pal) run('invite', [a, pal], () => invite(a, pal, spot))
+      if (pal) run('invite', [a, pal], (s) => invite(s, a, pal, spot))
       else run('activity', [a], () => doActivity(a, spot))
     }, () => !occupied.has(spot.id))
   }
@@ -51,7 +54,7 @@ function choose(a: Agent): Idea | null {
     const d = dist(a, b)
     if (d > RANGE) continue
     const { sells, plays } = b.person
-    if (sells && !(sells.grownUps && isKid(a)) && b.queue.length < QUEUE_MAX) {
+    if (sells && !b.closed && !(sells.grownUps && isKid(a)) && b.queue.length < QUEUE_MAX && (b.def.route.kind !== 'idle' || dist(b, b.def.route) < 1.5)) {
       offer(0.6 * urge(a, sells.need), d, () => run('buy', [a], (s) => buy(s, a, b)))
     }
     if (plays && b.audience.size < SEATS) {
@@ -64,8 +67,19 @@ function choose(a: Agent): Idea | null {
     }
     if (b.free && !sim.reserved.has(b.id) && d < 16 && canTalk(a, b)) {
       const pals = areFriends(a, b)
-      if (pals || d < 8) offer((pals ? 1.2 : 0.55) * urge(a, 'company'), d, () => run('chat', [a, b], () => chat(a, b)), () => b.free)
+      const n = talkCount(a, b)
+      if (pals || d < 8) offer(((pals ? 1.2 : 0.55) + Math.min(0.8, n * 0.25)) * urge(a, 'company'), d, () => run('chat', [a, b], (s) => chat(s, a, b)), () => b.free)
+      if (pals && canRoam(b) && n >= 1 && d < 24) {
+        offer((1.0 + Math.min(0.6, n * 0.2)) * urge(a, 'company'), d, () => run('strollTogether', [a, b], () => strollTogether(a, b)), () => b.free)
+      }
     }
+  }
+
+  for (const kind of ['carousel', 'wheel', 'flyer'] as const) {
+    if (rideQueues[kind].length >= 4) continue
+    const d = dist(a, RIDE_CENTER[kind])
+    if (d > RANGE) continue
+    offer(1.1 * urge(a, 'fun'), d, () => run('ride', [a], () => ride(a, kind)), () => rideQueues[kind].length < 4)
   }
 
   if (cat.still && !occupied.has('cat') && (isKid(a) || hobbies.includes('pet'))) {
@@ -95,6 +109,7 @@ function* linger(a: Agent, secs: number): Generator<void, boolean> {
   const phase = sim.phase
   while (sim.t < end) {
     if (phase !== sim.phase) return true
+    if (isClosing() && (a.closed || (canRoam(a) && outdoors(a))) && dist(a, LAYOUT.marketHall) > 6.5) return false
     if (react(a)) return false
     yield
   }
@@ -128,6 +143,23 @@ export function* life(a: Agent): Gen {
   if (a.person.plays) return yield* perform(a)
   if (a.cart) return yield* deliver(a)
   for (;;) {
+    if (isClosing() && !sim.reserved.has(a.id) && (a.closed || (canRoam(a) && outdoors(a)))) {
+      const spot = hallSpotFor(a)
+      if (dist(a, spot) > 1.0) {
+        a.free = false
+        a.emote = null
+        a.status = 'heading to the hall for closing time'
+        yield* goTo(a, spot.x, spot.z, pace(a))
+      }
+      a.faceYaw = Math.atan2(-a.x, LAYOUT.marketHall.z - a.z)
+      a.status = 'sheltering in the market hall'
+      a.free = true
+      while (isClosing()) {
+        if (react(a)) return
+        yield
+      }
+      continue
+    }
     const route = activeRoute(a.def)
     a.emote = null
     if (route.kind === 'wander') {
@@ -139,15 +171,18 @@ export function* life(a: Agent): Gen {
       const walk = goTo(a, pt.x, pt.z, pace(a))
       const phase = sim.phase
       for (;;) {
+        a.emote = (a.id === 'skater' || a.id === 'skater-elsie') && onRink(a) ? 'glide' : null
         if (walk.next().done) break
         if (phase !== sim.phase) return
+        if (isClosing() && !sim.reserved.has(a.id) && canRoam(a) && outdoors(a)) return
         if (react(a)) return
         yield
       }
+      a.emote = null
       a.pointIdx = (a.pointIdx + 1) % route.points.length
       if (!(yield* linger(a, rnd(1, 3)))) return
     } else {
-      const mobile = canRoam(a) || a.def.schedule
+      const mobile = canRoam(a) || a.def.schedule || !!a.person.sells
       if (mobile && dist(a, route) > 0.3) {
         a.status = 'heading back'
         a.free = canRoam(a)
@@ -163,6 +198,7 @@ export function* life(a: Agent): Gen {
       } else if (a.def.companion && Math.random() < 0.6) {
         if (!(yield* murmur(a, a.def.companion))) return
       } else if (!(yield* linger(a, rnd(2, 6)))) return
+      if (a.closed) return
     }
   }
 }

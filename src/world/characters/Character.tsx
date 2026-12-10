@@ -126,6 +126,21 @@ function both(w: number, pitch: number, out: number, elbow: number, yawIn = 0) {
 }
 const talkMouth = (t: number) => Math.max(0, Math.sin(t * 12) * Math.sin(t * 7.3 + 1) * 0.9 + 0.15)
 
+function glidePose(t: number, w: number, c: number, hold?: 'L' | 'R') {
+  const gl = Math.sin(t * 2.2)
+  O.ownLeg += w
+  O.lh += w * gl * 0.45 * c
+  O.rh -= w * gl * 0.45 * c
+  O.lk += w * (0.2 + Math.max(0, -gl) * 0.4 * c)
+  O.rk += w * (0.2 + Math.max(0, gl) * 0.4 * c)
+  O.lean += w * 0.14
+  O.roll += w * gl * 0.08 * c
+  if (hold === 'L') armL(w, -0.55, 0.45, -0.25, 0.1)
+  else armL(w, 0.15 + gl * 0.12 * c, 0.75, -0.25)
+  if (hold === 'R') armR(w, -0.55, 0.45, -0.25, 0.1)
+  else armR(w, 0.15 - gl * 0.12 * c, 0.75, -0.25)
+}
+
 type PoseFn = (t: number, w: number, c: number) => void
 type Slot = Emote | 'rub' | 'crate' | 'guitar' | 'carry'
 
@@ -354,6 +369,23 @@ const POSES: Record<Slot, PoseFn> = {
     armL(w, 0.3, 0.55, -1.3)
     O.lean += w * 0.06
   },
+  glide: (t, w, c) => glidePose(t, w, c),
+  skateL: (t, w, c) => glidePose(t, w, c, 'L'),
+  skateR: (t, w, c) => glidePose(t, w, c, 'R'),
+  fall: (_t, w) => {
+    O.y -= w * 0.28
+    O.ownLeg += w
+    O.lh -= w * 1.35
+    O.rh -= w * 1.15
+    O.lk += w * 0.2
+    O.rk += w * 0.55
+    O.lean -= w * 0.28
+    O.roll += w * 0.14
+    O.hx += w * 0.15
+    armL(w, 0.35, 0.65, -0.2)
+    armR(w, 0.45, 0.75, -0.25)
+    O.mouth += w * 0.65
+  },
   // held-item poses (weights are scaled by the free arm by the caller; they set arms only)
   crate: (_t, w) => {
     both(w, -0.7, 0, -0.8, 0.3)
@@ -533,8 +565,8 @@ export function Character({
     // lowest boot decides the body height, so the planted foot always touches the ground (and a crouch sinks the hips)
     const footL = HIP_Y - THIGH * Math.cos(hipL) - SHIN * Math.cos(hipL + knL) - FOOT
     const footR = HIP_Y - THIGH * Math.cos(hipR) - SHIN * Math.cos(hipR + knR) - FOOT
-    const sitW = W[IDX.sit]
-    const plant = -Math.min(footL, footR) * (1 - Math.min(1, sitW))
+    const sitW = Math.min(1, W[IDX.sit] + W[IDX.fall])
+    const plant = -Math.min(footL, footR) * (1 - sitW)
 
     // arms
     const swing = -s * 0.7 * a * bd.arm

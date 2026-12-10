@@ -9,6 +9,7 @@ import { glow, pencil } from '../core/materials'
 import { useWorld } from '../core/store'
 import { useCollider } from '../core/useCollider'
 import { CrateCart } from '../props/CrateCart'
+import { rideSeatPose } from '../props/rideState'
 import { moodOf, sim, type Agent } from '../sim/core'
 import { cat } from '../sim/cat'
 import { tickSim } from '../sim/director'
@@ -91,16 +92,22 @@ function Person({ agent }: { agent: Agent }) {
     if (w.photo) return
     const g = root.current
     if (g) {
-      const rink = LAYOUT.iceRink
-      const onIce = Math.abs(agent.x - rink.x) < rink.width / 2 && Math.abs(agent.z - rink.z) < rink.depth / 2
-      g.position.set(agent.x, agent.y || (onIce ? 0.1 : 0), agent.z)
-      g.rotation.y = agent.yaw
+      if (agent.ride) {
+        const pose = rideSeatPose(agent.ride.kind, agent.ride.slot)
+        g.position.set(pose.x, pose.y, pose.z)
+        g.rotation.y = pose.yaw
+      } else {
+        const rink = LAYOUT.iceRink
+        const onIce = Math.abs(agent.x - rink.x) < rink.width / 2 && Math.abs(agent.z - rink.z) < rink.depth / 2
+        g.position.set(agent.x, agent.y || (onIce ? 0.1 : 0), agent.z)
+        g.rotation.y = agent.yaw
+      }
     }
     if (agent.cart) {
       cart.current.load = agent.cart.load
       cart.current.speed = agent.cart.speed
     }
-    const emote = agent.flash?.emote ?? agent.emote
+    const emote = agent.ride ? (agent.emote ?? 'sit') : (agent.flash?.emote ?? agent.emote)
     const mood = moodOf(agent)
     const s = shown.current
     if (s.walking !== agent.moving || s.emote !== emote || s.held !== agent.held || s.mood !== mood || s.companion !== agent.companionEmote) {
@@ -119,8 +126,8 @@ function Person({ agent }: { agent: Agent }) {
     }
   })
 
-  // people who may leave their spot have no collider: walkers steer round them, and the nav grid stays put
-  const fixed = def.route.kind === 'idle' && !def.schedule && !agent.person.roams
+  // people who may leave their spot (including vendors at closing time) have no collider: walkers steer round them, and the nav grid stays put
+  const fixed = def.route.kind === 'idle' && !def.schedule && !agent.person.roams && !agent.person.sells
   return (
     <>
       <group ref={root} position={[agent.x, 0, agent.z]}>

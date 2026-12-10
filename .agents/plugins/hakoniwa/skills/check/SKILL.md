@@ -5,13 +5,14 @@ description: Run the repo's typecheck, lint and production build and summarise t
 
 # Check the project
 
-Run these from the repo root, in order, and stop at the first step that fails:
+Run this from the repo root, in one call. It stops at the first step that fails:
 
 ```bash
-pnpm exec tsc -b --noEmit   # typecheck (strict, verbatimModuleSyntax)
-pnpm lint                   # oxlint
-pnpm build                  # tsc -b + vite build
+pnpm lint && pnpm build     # oxlint, then tsc -b (typecheck, strict, verbatimModuleSyntax) + vite build
 ```
+
+Each step takes a second or two (TS 7, incremental `tsc -b`). `pnpm build` already typechecks, so don't also run
+`pnpm exec tsc -b --noEmit` before it; use that alone only when you want a typecheck without a build.
 
 Always use pnpm. Never use npm or npx, and never create a `package-lock.json`.
 
