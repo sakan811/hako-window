@@ -205,12 +205,14 @@ export const LAYOUT = {
     [{ x: 15.0, z: -6.2, y: 3.7 }, { x: 22.0, z: -2.8, y: 3.7 }],
     [{ x: 22.0, z: -2.8, y: 3.7 }, { x: 29.5, z: -6.2, y: 3.7 }],
   ],
-  // izakaya alley (Omoide-yokocho style): two rows of small shopfronts facing the aisle at z = 22.
+  // izakaya alley (Omoide-yokocho style): two rows of small shopfronts facing the aisle at z = 22,
+  // with a walk-in flagship izakaya spanning the middle of Row A (replacing x 18.2 and 22.4).
   // Single-storey with a signboard, ~3.8 m wide x 3.6 m deep, front at local +z. Row A faces +z, row B faces -z.
-  izakayas: [14, 18.2, 22.4, 26.6, 30.8].flatMap((x, i) => [
-    { x, z: 17.8, rotY: 0, variant: i },
-    { x, z: 26.2, rotY: Math.PI, variant: i + 2 },
-  ]),
+  flagshipIzakaya: { x: 20.3, z: 17.8, rotY: 0 },
+  izakayas: [
+    ...[14, 26.6, 30.8].map((x, i) => ({ x, z: 17.8, rotY: 0, variant: i })),
+    ...[14, 18.2, 22.4, 26.6, 30.8].map((x, i) => ({ x, z: 26.2, rotY: Math.PI, variant: i + 2 })),
+  ],
   // roofed tunnel of glowing arches (winter illumination): walk through along x at z = 10.5
   illuminationTunnel: { x0: 9, x1: 27, z: 10.5, width: 5, height: 3.6 },
   // vending machine banks (3 machines side by side, front faces local +z) and a convenience store
@@ -249,8 +251,8 @@ export const LAYOUT = {
   ]),
   /** imagawayaki cart, south-east plaza; counter faces +x onto its spur (x 22) between the crate stall and the vending machines */
   imagawayakiCart: { x: 20.6, z: 33.6, rotY: Math.PI / 2 },
-  /** rink warming hut, 2.4 x 2 m, front faces +z */
-  warmingHut: { x: -12.0, z: 14.0, rotY: 0 },
+  /** rink warming lodge (enterable), 4.8 x 4.0 m, front faces +z */
+  warmingHut: { x: -12.0, z: 13.6, rotY: 0 },
   /** glowing lantern posts that lead the way to the star flyer, plus a pair inside the hallway at the south-plaza kerb gaps (|x| 3.9, clear of the gaps and the axis) */
   pathLanterns: [
     { x: 28.0, z: 11.1 },

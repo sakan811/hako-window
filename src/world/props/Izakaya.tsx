@@ -2,6 +2,8 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { Box, Chochin, Collide, Cyl, localToWorld } from './parts'
 import type { V3 } from './parts'
+import { Enterable } from './Enterable'
+import { IzakayaInterior } from './IzakayaInterior'
 
 type Shop = (typeof LAYOUT.izakayas)[number]
 
@@ -106,10 +108,58 @@ function Izakaya({ x, z, rotY, variant }: Shop) {
   )
 }
 
-/** Izakaya row from LAYOUT.izakayas. */
+/** Walk-in flagship izakaya in the middle of Row A: parting indigo noren, hinoki counter, yakitori grill and sake shelves. */
+function FlagshipIzakaya() {
+  const { x, z, rotY } = LAYOUT.flagshipIzakaya
+  const W = 7.6
+  const D = 4.4
+  const WALL_H = 2.8
+  const roof = (
+    <>
+      {/* pitched tiled roof with snow */}
+      <Box size={[W - 0.1, 0.55, D - 0.1]} pos={[0, WALL_H + 0.28, 0]} color={P.wood} />
+      <Box size={[W + 0.5, 0.14, D * 0.62]} pos={[0, WALL_H + 0.34, D * 0.28]} rot={[PITCH, 0, 0]} color={P.roof} />
+      <Box size={[W + 0.5, 0.14, D * 0.62]} pos={[0, WALL_H + 0.34, -D * 0.28]} rot={[-PITCH, 0, 0]} color={P.roof} />
+      <Box size={[W + 0.35, 0.08, D * 0.58]} pos={[0, WALL_H + 0.45, D * 0.29]} rot={[PITCH, 0, 0]} color={P.snow} />
+      <Box size={[W + 0.35, 0.08, D * 0.58]} pos={[0, WALL_H + 0.45, -D * 0.29]} rot={[-PITCH, 0, 0]} color={P.snow} />
+      <Box size={[W + 0.4, 0.14, 0.12]} pos={[0, WALL_H - 0.04, D / 2 + 0.32]} color={P.woodDark} />
+      {/* warm glowing roof signboard */}
+      <Box size={[2.2, 0.55, 0.1]} pos={[0, WALL_H + 0.62, D / 2 + 0.1]} color={P.woodDark} />
+      <Box size={[2.0, 0.4, 0.12]} pos={[0, WALL_H + 0.62, D / 2 + 0.12]} color={P.gold} lit={1.8} />
+      {/* paper lanterns flanking the doorway + vertical signboard (in roof so they lift away cleanly when cut away) */}
+      <Chochin pos={[-1.45, 2.3, D / 2 + 0.32]} />
+      <Chochin pos={[1.45, 2.3, D / 2 + 0.32]} />
+      <Box size={[0.06, 1.2, 0.46]} pos={[W / 2 + 0.02, 2.0, D / 2 + 0.25]} color={P.tangerine} lit={1.9} />
+      <Box size={[0.03, 0.9, 0.08]} pos={[W / 2 + 0.06, 2.0, D / 2 + 0.25]} color={P.iron} />
+    </>
+  )
+  return (
+    <Enterable
+      x={x}
+      z={z}
+      rotY={rotY}
+      W={W}
+      D={D}
+      wallH={WALL_H}
+      doorW={2.0}
+      wall={P.wood}
+      trim={P.woodDark}
+      plinth={P.stoneShade}
+      floor={P.floorWood}
+      windows={{ front: [-2.4, 2.4] }}
+      door="noren"
+      doorColor={P.indigo}
+      roof={roof}
+      interior={<IzakayaInterior x={x} z={z} rotY={rotY} />}
+    />
+  )
+}
+
+/** Izakaya row from LAYOUT.izakayas plus the walk-in flagship izakaya. */
 export function Izakayas() {
   return (
     <>
+      <FlagshipIzakaya />
       {LAYOUT.izakayas.map((shop, i) => (
         <Izakaya key={i} {...shop} />
       ))}

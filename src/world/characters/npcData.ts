@@ -528,7 +528,8 @@ export const NPCS: readonly NpcDef[] = [
       'The alley is prettiest once the lanterns are lit. My wife says so too.',
     ],
     outfit: { coat: P.woodDark, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'adult', wear: ['hachimaki', 'happi'] },
-    route: { kind: 'idle', x: 18.2, z: 21.5, rotY: Math.PI / 4 },
+    // inside the flagship izakaya (centre 20.3, 17.8), local (1.9, 0.45) on open floor
+    route: { kind: 'idle', x: 22.2, z: 18.25, rotY: 0 },
   },
   {
     id: 'salaryman',
