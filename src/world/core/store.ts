@@ -4,6 +4,97 @@ import { LAYOUT } from './layout'
 /** Circle collider on the XZ ground plane. */
 export type Collider = { id: string; x: number; z: number; r: number }
 
+/** Smooth camera glide destination consumed by CameraRig. */
+export type GlideTarget = { x: number; z: number; zoom?: number; yaw?: number; pitch?: number }
+
+/** Curated postcard viewpoint shown in the HUD and triggered by number keys 1-6. */
+export type Postcard = GlideTarget & { id: string; label: string; subtitle: string }
+
+/** Brief poetic notification emitted when an evening clock beat fires, with a location to jump to. */
+export type EventWhisper = { id: string; text: string; x: number; z: number; zoom: number; expiresAt: number }
+
+const PITCH_ISO = Math.atan2(20, 20 * Math.SQRT2)
+const CASE_CX = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
+const CASE_CZ = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
+
+function avgPoint(pts: readonly { x: number; z: number }[]): { x: number; z: number } {
+  let sx = 0
+  let sz = 0
+  for (let i = 0; i < pts.length; i++) {
+    sx += pts[i]!.x
+    sz += pts[i]!.z
+  }
+  const n = Math.max(1, pts.length)
+  return { x: sx / n, z: sz / n }
+}
+
+const CHALET_CENTER = avgPoint(LAYOUT.marketStalls)
+const YATAI_MAX_X = LAYOUT.yatai.reduce<number>((m, s) => Math.max(m, s.x), LAYOUT.kaminarimon.x)
+
+/** Six curated postcard vantage points derived from LAYOUT. */
+export const POSTCARDS: readonly Postcard[] = [
+  {
+    id: 'whole-case',
+    label: 'Whole Case',
+    subtitle: 'The Diorama',
+    x: CASE_CX,
+    z: CASE_CZ,
+    zoom: 10,
+    yaw: 0,
+    pitch: PITCH_ISO,
+  },
+  {
+    id: 'london-chalets',
+    label: 'London Chalets',
+    subtitle: 'West Strip',
+    x: CHALET_CENTER.x,
+    z: CHALET_CENTER.z,
+    zoom: 44,
+    yaw: 0,
+    pitch: PITCH_ISO,
+  },
+  {
+    id: 'nakamise-lane',
+    label: 'Nakamise Lane',
+    subtitle: 'Tokyo Strip',
+    x: (LAYOUT.kaminarimon.x + YATAI_MAX_X) / 2,
+    z: LAYOUT.kaminarimon.z,
+    zoom: 44,
+    yaw: 0,
+    pitch: PITCH_ISO,
+  },
+  {
+    id: 'shrine-pond',
+    label: 'Shrine & Koi Pond',
+    subtitle: 'Tokyo Strip',
+    x: (LAYOUT.shrine.x + LAYOUT.pond.x) / 2,
+    z: (LAYOUT.shrine.z + LAYOUT.pond.z) / 2,
+    zoom: 38,
+    yaw: 0,
+    pitch: PITCH_ISO,
+  },
+  {
+    id: 'pub-interior',
+    label: 'Pub Interior',
+    subtitle: 'West Strip',
+    x: LAYOUT.pub.x,
+    z: LAYOUT.pub.z,
+    zoom: 85,
+    yaw: 0,
+    pitch: PITCH_ISO,
+  },
+  {
+    id: 'market-hall',
+    label: 'Market Hall',
+    subtitle: 'Centre',
+    x: LAYOUT.marketHall.x,
+    z: LAYOUT.marketHall.z,
+    zoom: 72,
+    yaw: 0,
+    pitch: PITCH_ISO,
+  },
+] as const
+
 type WorldState = {
   /**
    * The ground point the camera looks at. CameraRig mutates this object in place every frame (it is never
@@ -26,9 +117,27 @@ type WorldState = {
   hovered: string | null
   setHovered: (id: string | null) => void
 
-  /** Photo mode: HUD hidden, NPCs frozen, camera still free. Toggled with P. */
+  /** Smooth camera glide target; cleared on arrival or on any manual camera input. */
+  glideTarget: GlideTarget | null
+  glideTo: (target: GlideTarget) => void
+  clearGlide: () => void
+
+  /** Photo mode: HUD hidden, camera free, moment pauseable. Toggled with P. */
   photo: boolean
   setPhoto: (p: boolean) => void
+  /** Whether simulation & props pause (defaults to true when entering photo mode, toggleable with Space). */
+  photoPaused: boolean
+  setPhotoPaused: (paused: boolean) => void
+  /** Miniature tilt-shift blur multiplier (0..2, default 1). */
+  photoTiltShift: number
+  setPhotoTiltShift: (v: number) => void
+  /** Warm-paper postcard border + HAKONIWA stamp toggle. */
+  photoPostcardFrame: boolean
+  setPhotoPostcardFrame: (framed: boolean) => void
+
+  /** Quiet timed-beat whisper shown briefly in the HUD with a camera jump link. */
+  eventWhisper: EventWhisper | null
+  setEventWhisper: (w: EventWhisper | null) => void
 
   /** Sound is muted (toggled with M or the HUD button). */
   muted: boolean
@@ -51,12 +160,26 @@ export const useWorld = create<WorldState>((set) => ({
     }),
 
   watching: null,
-  setWatching: (id) => set((s) => (s.watching === id ? s : { watching: id })),
+  setWatching: (id) =>
+    set((s) => (s.watching === id && (!id || s.glideTarget === null) ? s : { watching: id, glideTarget: id ? null : s.glideTarget })),
   hovered: null,
   setHovered: (id) => set((s) => (s.hovered === id ? s : { hovered: id })),
 
+  glideTarget: null,
+  glideTo: (target) => set({ glideTarget: target, watching: null }),
+  clearGlide: () => set((s) => (s.glideTarget === null ? s : { glideTarget: null })),
+
   photo: false,
-  setPhoto: (p) => set({ photo: p }),
+  setPhoto: (p) => set({ photo: p, photoPaused: p }),
+  photoPaused: false,
+  setPhotoPaused: (paused) => set({ photoPaused: paused }),
+  photoTiltShift: 1,
+  setPhotoTiltShift: (v) => set({ photoTiltShift: Math.max(0, Math.min(2, Number.isFinite(v) ? v : 1)) }),
+  photoPostcardFrame: false,
+  setPhotoPostcardFrame: (framed) => set({ photoPostcardFrame: framed }),
+
+  eventWhisper: null,
+  setEventWhisper: (w) => set({ eventWhisper: w }),
 
   muted: false,
   setMuted: (m) => set({ muted: m }),
