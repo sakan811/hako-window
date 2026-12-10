@@ -107,7 +107,7 @@ export function WarmingHutInterior({ x, z, rotY }: { x: number; z: number; rotY:
     emberMat.color.copy(baseEmberCol).multiplyScalar(2.8 * f2)
     flameMat.color.copy(baseFlameCol).multiplyScalar(3.2 * f1)
     if (stovePoolRef.current) {
-      ;(stovePoolRef.current.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.05 * Math.sin(t * 5.6)
+      ;(stovePoolRef.current.material as THREE.MeshBasicMaterial).opacity = 0.25 + 0.02 * Math.sin(t * 1.3)
     }
     if (flameRef.current) flameRef.current.scale.set(0.95 + 0.08 * f1, 0.88 + 0.24 * f1, 1)
   })

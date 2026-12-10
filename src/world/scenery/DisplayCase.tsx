@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
+import { day } from '../core/daycycle'
 import { LAYOUT } from '../core/layout'
 import { ACTIVE_MAP } from '../core/mapConfig'
 import { pencil } from '../core/materials'
@@ -372,6 +373,8 @@ export function DisplayCase() {
   )
 
   useFrame(({ camera }) => {
+    res.backdropMat.uniforms.uLow!.value.copy(day.skyLow)
+    res.backdropMat.uniforms.uHigh!.value.copy(day.skyHigh)
     const a = alpha.current
     // camera-side panes only appear once zoomed out far enough to see the whole case
     const out = THREE.MathUtils.smoothstep(CASE_ZOOM_SHOW - camera.zoom, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)

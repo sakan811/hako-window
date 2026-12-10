@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import { glowLevel } from './daycycle'
 import { P } from './palette'
 
 // Shared stepped gradient for a hand-shaded, colored-pencil toon look.
@@ -272,11 +273,22 @@ export function pencil(
 }
 
 /** Unlit glowing material for bulbs, lanterns, windows. Picked up by bloom. */
+/** Patches an unlit material so its colour follows the day / night cycle's lamp level (shared uniform uGlowLevel). */
+export function applyGlowLevel(shader: THREE.WebGLProgramParametersWithUniforms): void {
+  shader.uniforms.uGlowLevel = glowLevel
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uGlowLevel;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= uGlowLevel;')
+}
+
 export function glow(color: string, intensity = 2.5): THREE.MeshBasicMaterial {
   const key = `glow|${color}|${intensity}`
   let m = cache.get(key) as THREE.MeshBasicMaterial | undefined
   if (!m) {
     m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(intensity), toneMapped: false })
+    m.userData.glowLevel = true
+    m.onBeforeCompile = applyGlowLevel
+    m.customProgramCacheKey = () => 'glowLevel'
     cache.set(key, m)
   }
   return m

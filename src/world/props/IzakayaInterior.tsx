@@ -118,7 +118,7 @@ export function IzakayaInterior({ x, z, rotY }: { x: number; z: number; rotY: nu
     emberMat.color.copy(baseEmberCol).multiplyScalar(2.8 * pulseE)
     flameMat.color.copy(baseFlameCol).multiplyScalar(3.0 * pulseF)
     if (grillPoolRef.current) {
-      ;(grillPoolRef.current.material as THREE.MeshBasicMaterial).opacity = 0.23 + 0.04 * Math.sin(t * 5.2)
+      ;(grillPoolRef.current.material as THREE.MeshBasicMaterial).opacity = 0.23 + 0.02 * Math.sin(t * 1.3)
     }
     if (emberRef.current) emberRef.current.scale.y = 0.92 + 0.16 * pulseE
     if (flameRef.current) flameRef.current.scale.set(0.95 + 0.08 * pulseF, 0.88 + 0.28 * pulseF, 0.95 + 0.08 * pulseF)

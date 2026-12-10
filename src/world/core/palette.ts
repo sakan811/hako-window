@@ -71,6 +71,10 @@ export const P = {
   // the dim gallery room round the display case (darker than nightDeep, so the case reads as its own night)
   gallery: '#1f2824',
   galleryFloor: '#3a2e26',
+  // daytime sky of the day / night cycle (core/daycycle.ts): a pale tea-green blue, a high airy blue-green and a peach dawn glow
+  daySky: '#c6dfd2',
+  dayHigh: '#9cc4c2',
+  dawn: '#e9b99c',
   // pure white base for instancedMesh materials that multiply by instanceColor
   white: '#ffffff',
 } as const
