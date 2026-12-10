@@ -64,3 +64,7 @@ See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hun
 - Needs `window.__hako.debug.scene` (set by `SceneProbe` in `App.tsx`, dev only).
 - Add a rule here whenever a bug class is fixed, so it cannot come back: "be wild in the goal, boring in the check".
 - Run long suites in the background without a short timeout. A killed browser reports every remaining test as FAIL.
+
+## People simulation
+
+`node .claude/skills/playtest/sim.mjs [--secs 540] [--verbose]` fast-forwards the market without drawing and checks what people did (conversations, purchases, audiences, games, meetings, stories, nobody frozen or overlapping, no unreachable goals). Run it after changing anything in `src/world/sim/`, NPC data, activities or colliders.

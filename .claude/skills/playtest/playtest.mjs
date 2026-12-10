@@ -312,7 +312,8 @@ try {
       scene.traverse((o) => {
         // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
         if (!o.isMesh || !o.geometry) return
-        for (let n = o; n; n = n.parent) if (!n.visible) return
+        // and people, the cat and the porter's cart, which move about
+        for (let n = o; n; n = n.parent) if (!n.visible || n.name === 'character' || n.name === 'animated') return
         const m = Array.isArray(o.material) ? o.material[0] : o.material
         if (!m || m.transparent || m.depthWrite === false) return
         o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere?.()
@@ -449,7 +450,7 @@ try {
       scene.traverse((o) => {
         // skip anything not drawn: hidden itself or under a hidden group (the follow ring, cut-away walls)
         if (!o.isMesh || !o.geometry) return
-        for (let n = o; n; n = n.parent) if (!n.visible) return
+        for (let n = o; n; n = n.parent) if (!n.visible || n.name === 'character' || n.name === 'animated') return
         const m = Array.isArray(o.material) ? o.material[0] : o.material
         if (m && (m.transparent || m.depthWrite === false)) return
         o.geometry.computeBoundingBox()
@@ -656,7 +657,10 @@ try {
       return `${subject.id} within ${r.d.toFixed(2)} m`
     })
     await test('watch: HUD caption shows the watched person and their lines', async () => {
+      // in a live conversation the caption shows whoever is speaking, with that line (sim agent `convo`)
       const name = await page.waitForSelector('.hud-caption .hud-name', { timeout: 20000 }).then((e) => e.textContent())
+      const convo = await page.evaluate((id) => window.__hako.sim.agents.get(id)?.convo ?? null, subject.id)
+      if (convo) return `in conversation: ${convo.speaker}`
       expect(name === subject.name, `caption speaker "${name}" != "${subject.name}"`)
       await page.waitForFunction(() => (document.querySelector('.hud-caption .hud-text')?.textContent ?? '').length > 3, null, { timeout: 30000 })
       const want = await page.evaluate((id) => { const n = window.__hako.npcs.find((n) => n.id === id); return [...n.lines, ...(n.repeat ?? []).flat()] }, subject.id)
