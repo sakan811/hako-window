@@ -1,10 +1,10 @@
-import { canSee, isFree } from '../core/nav'
+import { canSee, findPath, isFree } from '../core/nav'
 import { LAYOUT } from '../core/layout'
 import { occupied, type Activity, type ActivityKind } from '../interact/activities'
 import { spawn } from '../interact/bursts'
 import type { Point } from '../characters/npcData'
 import { RIDE_SLOTS, rideSeatPose, type RideKind } from '../props/rideState'
-import { audible, dist, feel, fill, goAll, goTo, join, leave, notice, puff, rnd, say, sim, wait, walkStep, yawTo, type Agent, type Gen, type Script } from './core'
+import { audible, clearCarry, dist, feel, fill, giveCarry, goAll, goTo, join, leave, notice, puff, rnd, say, sim, wait, walkStep, yawTo, type Agent, type Gen, type PerformanceKind, type Script, type Stage } from './core'
 import { TALKS } from './people'
 import type { Emote, Need, Story, StoryStep, Talk } from './types'
 
@@ -13,7 +13,7 @@ const DOING: Partial<Record<ActivityKind, Emote>> = {
   wave: 'wave', play: 'dance', sip: 'sip', wish: 'pray', warm: 'warm', pet: 'pet', ring: 'ring', admire: 'lookup', post: 'point',
 }
 export const FILLS: Record<ActivityKind, Partial<Record<Need, number>>> = {
-  sit: { rest: 0.7 }, sip: { food: 0.5, warmth: 0.3 }, warm: { warmth: 0.7 }, wish: { fun: 0.3 }, watch: { fun: 0.4 }, admire: { fun: 0.35 },
+  sit: { rest: 0.7 }, sip: { food: 0.5, warmth: 0.3 }, warm: { warmth: 0.7 }, wish: { fun: 0.55, warmth: 0.1 }, watch: { fun: 0.4 }, admire: { fun: 0.35 },
   play: { fun: 0.6 }, wave: { fun: 0.3 }, pet: { fun: 0.4, company: 0.2 }, ring: { fun: 0.4 }, post: { company: 0.2, fun: 0.2 },
 }
 
@@ -28,11 +28,25 @@ function face(a: Agent, p: Point): void {
 
 // ---------------- doing things alone ----------------
 
+const SNACK_ACTIVITIES = new Set(['imagawayaki', 'chestnuts', 'gingerbread', 'yakitori'])
+const CUP_ACTIVITIES = new Set(['cocoa', 'pub-pint', 'tea-sip', 'vending-0', 'vending-1', 'table-0', 'table-1', 'mulled-wine', 'izakaya-sake', 'konbini-oden'])
+
+function grantActivityProp(a: Agent, spot: Activity): void {
+  if (spot.id === 'omikuji') giveCarry(a, 'omikuji', rnd(22, 36))
+  else if (SNACK_ACTIVITIES.has(spot.id)) giveCarry(a, 'snack', rnd(20, 34))
+  else if (CUP_ACTIVITIES.has(spot.id)) giveCarry(a, 'cup', rnd(22, 38))
+}
+
 export function* doActivity(a: Agent, spot: Activity): Gen {
+  if (spot.id === 'barrel-organ' || spot.id === 'bandstand') {
+    yield* performAtStage(a, spot)
+    return
+  }
   occupied.set(spot.id, a.id)
   try {
     a.status = `off to ${spot.label}`
-    if (!(yield* goTo(a, spot.x, spot.z, pace(a)))) return
+    const far = dist(a, spot) > 36
+    if (!(yield* goTo(a, spot.x, spot.z, far ? Math.max(1.05, pace(a)) : pace(a), 0.7, far ? 105 : 65))) return
     yield* enjoy(a, spot)
   } finally {
     stopEnjoying(a, spot)
@@ -52,7 +66,54 @@ function* enjoy(a: Agent, spot: Activity): Gen {
   notice(a)
   yield* wait(spot.secs * rnd(0.8, 1.3))
   for (const [n, v] of Object.entries(FILLS[spot.kind])) fill(a, n as Need, v)
+  grantActivityProp(a, spot)
   feel(a, 'happy')
+}
+
+/** Play at the barrel organ or bandstand, opening a live stage so passers-by gather in a semi-circle. */
+export function* performAtStage(a: Agent, spot: Activity): Gen {
+  occupied.set(spot.id, a.id)
+  clearCarry(a)
+  const kind: PerformanceKind = spot.id === 'barrel-organ' ? 'organ' : 'carol'
+  const stageYaw = spot.id === 'barrel-organ' ? 0 : Math.PI / 4
+  try {
+    a.status = `off to ${spot.label}`
+    const far = dist(a, spot) > 36
+    if (!(yield* goTo(a, spot.x, spot.z, far ? Math.max(1.05, pace(a)) : pace(a), 0.7, far ? 105 : 65))) return
+    const stage: Stage = {
+      id: spot.id,
+      kind,
+      x: spot.x,
+      z: spot.z,
+      yaw: stageYaw,
+      performer: a,
+      audience: new Map(),
+      phraseSeq: 0,
+    }
+    sim.stages.set(spot.id, stage)
+    a.status = spot.id === 'barrel-organ' ? 'cranking the barrel organ' : 'playing at the bandstand'
+    notice(a)
+    for (let phrase = 0; phrase < 2; phrase++) {
+      face(a, { x: spot.tx, z: spot.tz })
+      a.emote = spot.id === 'barrel-organ' ? 'cook' : 'strum'
+      if (phrase === 0) spot.perform(audible(a))
+      const phraseEnd = sim.t + rnd(8, 11)
+      while (sim.t < phraseEnd) {
+        puff({ x: spot.tx, z: spot.tz }, 'note', 1 + Math.min(2, stage.audience.size), 1.9)
+        yield* wait(2.4)
+      }
+      stage.phraseSeq++
+      a.faceYaw = stageYaw
+      a.emote = 'bow'
+      yield* wait(2.0)
+    }
+    fill(a, 'fun', 0.7)
+    fill(a, 'company', 0.3)
+    feel(a, 'happy', 8)
+  } finally {
+    sim.stages.delete(spot.id)
+    stopEnjoying(a, spot)
+  }
 }
 
 function stopEnjoying(a: Agent, spot: Activity): void {
@@ -227,7 +288,7 @@ function* approach(a: Agent, b: Agent): Generator<void, boolean> {
         break
       }
     }
-    const walk = goTo(a, goal.x, goal.z, pace(a) * 1.1, 1)
+    const walk = goTo(a, goal.x, goal.z, pace(a) * 1.1, 1, 45)
     let hailed = false
     for (;;) {
       const r = walk.next()
@@ -257,7 +318,7 @@ export function* chat(s: Script, a: Agent, b: Agent, kind: 'chat' | 'meet' = 'ch
       const p = s.cast[i]!, q = s.cast[j]!
       const key = pairKey(p, q)
       const n = (talked.get(key)?.n ?? 0) + 1
-      talked.set(key, { until: sim.t + rnd(70, 120), n })
+      talked.set(key, { until: sim.t + rnd(45, 85), n })
     }
   }
   for (const p of s.cast) {
@@ -284,7 +345,8 @@ export function* invite(s: Script, a: Agent, b: Agent, spot: Activity): Gen {
     a.convo = b.convo = null
     a.status = `off to ${spot.label} with ${name(b)}`
     b.status = `tagging along with ${name(a)}`
-    const walk = goTo(a, spot.x, spot.z, 0.9)
+    const walk = goTo(a, spot.x, spot.z, 1.0)
+    const walkEnd = sim.t + 45
     let aim: Point = b
     let aimAt = 0
     for (;;) {
@@ -292,17 +354,32 @@ export function* invite(s: Script, a: Agent, b: Agent, spot: Activity): Gen {
       // `b` heads for the spot at `a`'s shoulder, updated now and then (a new goal means a new path)
       if (sim.t > aimAt) {
         aimAt = sim.t + 0.6
-        const side = { x: a.x - Math.cos(a.yaw) * 0.85, z: a.z + Math.sin(a.yaw) * 0.85 }
-        aim = isFree(side.x, side.z) ? side : { x: a.x - Math.sin(a.yaw) * 0.95, z: a.z - Math.cos(a.yaw) * 0.95 }
+        if (dist(b, a) > 2.8) aim = { x: a.x, z: a.z }
+        else {
+          const side = { x: a.x - Math.cos(a.yaw) * 0.85, z: a.z + Math.sin(a.yaw) * 0.85 }
+          aim = isFree(side.x, side.z) ? side : { x: a.x, z: a.z }
+        }
       }
-      if (dist(b, aim) > 0.25 && (dist(b, a) > 0.75 || dist(aim, a) > dist(b, a))) walkStep(b, aim.x, aim.z, dist(b, aim) > 1.6 ? 1.3 : 0.95)
+      if (dist(b, aim) > 0.25 && dist(b, a) > 0.8) {
+        if (walkStep(b, aim.x, aim.z, dist(b, aim) > 1.6 ? 1.35 : 1.05)) b.follower.version = -1
+      }
       if (r.done) {
         if (!r.value) return
         break
       }
+      if (sim.t > walkEnd) return
       yield
     }
-    yield* goTo(b, spot.x + (a.x - spot.tx) * 0.1 + 0.95, spot.z, 1, 2)
+    const faceAng = yawTo(spot, { x: spot.tx, z: spot.tz })
+    let sideSpot: Point | null = null
+    for (const off of [Math.PI / 2, -Math.PI / 2, Math.PI * 0.75, -Math.PI * 0.75, Math.PI, 0.8, -0.8]) {
+      const p = { x: spot.x + Math.sin(faceAng + off) * 0.95, z: spot.z + Math.cos(faceAng + off) * 0.95 }
+      if (isFree(p.x, p.z)) {
+        sideSpot = p
+        break
+      }
+    }
+    if (sideSpot) yield* goTo(b, sideSpot.x, sideSpot.z, 1, 1.5)
     face(b, { x: spot.tx, z: spot.tz })
     b.status = `keeping ${name(a)} company`
     b.emote = DOING[spot.kind] ?? null
@@ -354,7 +431,8 @@ export function* buy(s: Script, a: Agent, v: Agent): Gen {
       const now = v.queue.indexOf(a.id)
       if (now !== place) {
         place = now
-        const ok = yield* goTo(a, c.x + c.dx * place * 1.1, c.z + c.dz * place * 1.1, pace(a), 1.2)
+        const far = dist(a, v) > 36
+        const ok = yield* goTo(a, c.x + c.dx * place * 1.1, c.z + c.dz * place * 1.1, far ? Math.max(1.05, pace(a)) : pace(a), 1.2, far ? 105 : 65)
         if (!ok && place === 0) return
         face(a, v)
         a.status = place ? `queueing for ${sells.what}` : `ordering ${sells.what}`
@@ -405,6 +483,9 @@ export function* buy(s: Script, a: Agent, v: Agent): Gen {
     }
     fill(a, sells.need, 0.75)
     fill(a, 'company', 0.15)
+    if (sells.item === 'cup') giveCarry(a, 'cup', rnd(24, 40))
+    else if (sells.item === 'bag' || sells.item === 'bun') giveCarry(a, 'snack', rnd(20, 34))
+    else if (sells.item === 'skewer') giveCarry(a, Math.random() < 0.4 ? 'snack' : 'skewer', rnd(18, 30))
   } finally {
     v.queue = v.queue.filter((id) => id !== a.id)
   }
@@ -413,39 +494,87 @@ export function* buy(s: Script, a: Agent, v: Agent): Gen {
 // ---------------- audiences ----------------
 
 export const SEATS = 5
-/** Stand in the arc in front of a performer, listen, clap, and join in. */
-export function* watchShow(a: Agent, p: Agent): Gen {
+
+function semiCircleSlot(cx: number, cz: number, yaw: number, slot: number): Point | null {
+  const baseAng = yaw + (slot - (SEATS - 1) / 2) * 0.5
+  for (const r of [2.3, 2.6, 2.0]) {
+    for (const off of [0, 0.25, -0.25, 0.55, -0.55]) {
+      const ang = baseAng + off
+      const p = { x: cx + Math.sin(ang) * r, z: cz + Math.cos(ang) * r }
+      if (isFree(p.x, p.z)) return p
+    }
+  }
+  return null
+}
+
+/** Stand in a semi-circle facing a performer or live stage, sway rhythmically, applaud and toss a coin. */
+export function* watchShow(a: Agent, target: Agent | Stage): Gen {
+  const isStage = !('def' in target)
+  const yaw = isStage ? target.yaw : target.faceYaw
+  const audience = target.audience
   let slot = -1
+  let spot: Point | null = null
   for (let i = 0; i < SEATS; i++) {
-    const ang = p.faceYaw + (i - (SEATS - 1) / 2) * 0.5
-    if (!p.audience.has(i) && isFree(p.x + Math.sin(ang) * 2.4, p.z + Math.cos(ang) * 2.4)) {
+    if (audience.has(i)) continue
+    const p = semiCircleSlot(target.x, target.z, yaw, i)
+    if (p) {
       slot = i
+      spot = p
       break
     }
   }
-  if (slot < 0) return
-  p.audience.set(slot, a.id)
+  if (slot < 0 || !spot) return
+  audience.set(slot, a.id)
+  const label = isStage ? (target.kind === 'organ' ? 'the barrel organ' : 'the bandstand') : name(target)
   try {
-    const ang = p.faceYaw + (slot - (SEATS - 1) / 2) * 0.5
-    a.status = `going to hear ${name(p)} play`
-    if (!(yield* goTo(a, p.x + Math.sin(ang) * 2.4, p.z + Math.cos(ang) * 2.4, pace(a)))) return
-    a.status = `listening to ${name(p)}`
-    const end = sim.t + rnd(14, 26)
-    while (sim.t < end) {
-      face(a, p)
-      const r = Math.random()
-      a.emote = r < 0.35 ? 'listen' : r < 0.6 ? 'clap' : r < 0.8 ? 'dance' : 'sing'
-      if (a.emote === 'sing') puff(a, 'note', 1, 1.8)
-      yield* wait(rnd(3, 5))
+    a.status = `going to hear ${label}`
+    if (!(yield* goTo(a, spot.x, spot.z, pace(a)))) return
+    a.status = `listening to ${label}`
+    const end = sim.t + rnd(14, 24)
+    let seenPhrase = target.phraseSeq
+    let applauded = false
+    const tossCoin = () => {
+      a.emote = 'give'
+      spawn({ kind: 'sparkle', x: target.x + Math.sin(yaw) * 0.45, y: 1.0, z: target.z + Math.cos(yaw) * 0.45, n: 4 })
+      spawn({ kind: 'note', x: target.x, y: 1.85, z: target.z, n: 2 })
+      sim.counts.coinToss = (sim.counts.coinToss ?? 0) + 1
     }
-    a.emote = 'clap'
-    p.needs.company = 1
-    yield* wait(2)
+    while (sim.t < end) {
+      if (isStage && !sim.stages.has(target.id)) break
+      face(a, target)
+      if (target.phraseSeq !== seenPhrase) {
+        seenPhrase = target.phraseSeq
+        applauded = true
+        a.emote = 'clap'
+        yield* wait(1.3)
+        tossCoin()
+        yield* wait(0.6)
+        a.emote = 'cheer'
+        yield* wait(0.9)
+        continue
+      }
+      const r = Math.random()
+      a.emote = r < 0.42 ? 'dance' : r < 0.72 ? 'listen' : 'sing'
+      if (a.emote === 'sing') puff(a, 'note', 1, 1.8)
+      const beatEnd = sim.t + rnd(2.2, 3.3)
+      while (sim.t < beatEnd && target.phraseSeq === seenPhrase) {
+        if (isStage && !sim.stages.has(target.id)) break
+        a.faceYaw = yawTo(a, target) + Math.sin(sim.t * 2.4 + slot) * 0.14
+        yield
+      }
+    }
+    if (!applauded) {
+      a.emote = 'clap'
+      yield* wait(1.3)
+      tossCoin()
+      yield* wait(0.6)
+    }
+    if (!isStage) target.needs.company = 1
     fill(a, 'fun', 0.7)
-    fill(a, 'company', 0.2)
+    fill(a, 'company', 0.25)
     feel(a, 'happy', 10)
   } finally {
-    p.audience.delete(slot)
+    audience.delete(slot)
   }
 }
 
@@ -453,6 +582,8 @@ export function* watchShow(a: Agent, p: Agent): Gen {
 
 /** Two or more kids and a lot of snow. */
 export function* snowballFight(a: Agent, b: Agent): Gen {
+  clearCarry(a)
+  clearCarry(b)
   a.status = b.status = 'plotting something with snow'
   if (dist(a, b) > 5) yield* goTo(a, b.x, b.z, KID_PACE, 5)
   // find a clear throwing distance
@@ -559,17 +690,26 @@ export function* tag(a: Agent, b: Agent): Gen {
 export function* meeting(s: Script, a: Agent, b: Agent, x: number, z: number): Gen {
   a.status = `meeting ${name(b)}`
   b.status = `meeting ${name(a)}`
-  if (!(yield* goAll([{ a, x: x - 0.65, z, speed: 1.3 }, { a: b, x: x + 0.65, z, speed: 1.3 }]))) return
+  const pairs: readonly [number, number, number, number][] = [
+    [x - 0.65, z, x + 0.65, z],
+    [x, z - 0.65, x, z + 0.65],
+    [x + 0.1, z, x + 1.3, z],
+    [x - 0.1, z, x - 1.3, z],
+  ]
+  const [ax, az, bx, bz] = pairs.find(([x0, z0, x1, z1]) => isFree(x0, z0) && isFree(x1, z1)) ?? pairs[0]!
+  if (!(yield* goAll([{ a, x: ax, z: az, speed: 1.3 }, { a: b, x: bx, z: bz, speed: 1.3 }]))) return
   if (dist(a, b) < 0.75) yield* goTo(b, a.x + 1.1, a.z, 1.0, 0.5)
   yield* chat(s, a, b, 'meet')
 }
 
 /** One step of a story. Calls `done` once it has really happened. */
 export function* storyStep(story: Story, st: StoryStep, a: Agent, to: Agent | null, done: () => void): Gen {
+  clearCarry(a)
+  if (to) clearCarry(to)
   if (st.kind === 'give' && to) {
     a.status = `looking for ${name(to)}`
     to.status = `meeting ${name(a)}`
-    if (!(yield* goAll([{ a, x: st.x - 0.55, z: st.z, speed: 1.4 }, { a: to, x: st.x + 0.55, z: st.z, speed: 1.4 }]))) return
+    if (!(yield* goAll([{ a, x: st.x - 0.55, z: st.z, speed: 1.55 }, { a: to, x: st.x + 0.55, z: st.z, speed: 1.55 }], 55))) return
     face(a, to)
     face(to, a)
     a.held = story.item
@@ -626,6 +766,8 @@ const RINK_LOOP: readonly Point[] = [
 
 /** Two skaters glide side-by-side around the rink holding inner hands on corners. */
 export function* skatePair(a: Agent, b: Agent): Gen {
+  clearCarry(a)
+  clearCarry(b)
   a.status = b.status = 'skating hand in hand'
   const start = RINK_LOOP[0]!
   if (!(yield* goAll([{ a, x: start.x, z: start.z - 0.42, speed: 1.1 }, { a: b, x: start.x, z: start.z + 0.42, speed: 1.1 }]))) return
@@ -659,6 +801,8 @@ export function* skatePair(a: Agent, b: Agent): Gen {
 
 /** One skater takes a tumble, the other glides over and helps them up. */
 export function* skateFall(a: Agent, b: Agent): Gen {
+  clearCarry(a)
+  clearCarry(b)
   const fallen = Math.random() < 0.5 ? a : b
   const helper = fallen === a ? b : a
   if (!onRink(fallen) || !onRink(helper)) {
@@ -763,6 +907,7 @@ function claimFreeSlot(kind: RideKind): number {
 
 /** Queue for a ride, board a free seat, enjoy the ride, and dismount. */
 export function* ride(a: Agent, kind: RideKind): Gen {
+  clearCarry(a)
   const q = rideQueues[kind]
   q.push(a.id)
   try {
@@ -851,20 +996,24 @@ export function* strollTogether(a: Agent, b: Agent): Gen {
   if (!dest) return
   a.status = `strolling with ${name(b)}`
   b.status = `strolling with ${name(a)}`
-  const walk = goTo(a, dest.x, dest.z, 0.9)
+  const walk = goTo(a, dest.x, dest.z, 0.95)
+  const walkEnd = sim.t + 45
   let aim: Point = b
   let aimAt = 0
   for (;;) {
     const r = walk.next()
     if (sim.t > aimAt) {
       aimAt = sim.t + 0.6
-      const side = { x: a.x - Math.cos(a.yaw) * 0.85, z: a.z + Math.sin(a.yaw) * 0.85 }
-      aim = isFree(side.x, side.z) ? side : { x: a.x - Math.sin(a.yaw) * 0.95, z: a.z - Math.cos(a.yaw) * 0.95 }
+      if (dist(b, a) > 2.8) aim = { x: a.x, z: a.z }
+      else {
+        const side = { x: a.x - Math.cos(a.yaw) * 0.85, z: a.z + Math.sin(a.yaw) * 0.85 }
+        aim = isFree(side.x, side.z) ? side : { x: a.x, z: a.z }
+      }
     }
-    if (dist(b, aim) > 0.25 && (dist(b, a) > 0.75 || dist(aim, a) > dist(b, a))) {
-      walkStep(b, aim.x, aim.z, dist(b, aim) > 1.6 ? 1.3 : 0.95)
+    if (dist(b, aim) > 0.25 && dist(b, a) > 0.8) {
+      if (walkStep(b, aim.x, aim.z, dist(b, aim) > 1.6 ? 1.35 : 1.0)) b.follower.version = -1
     }
-    if (r.done) break
+    if (r.done || sim.t > walkEnd) break
     yield
   }
   puff({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, 'heart', 2)
@@ -881,14 +1030,17 @@ const HALL_SPOTS: Point[] = []
 function initHallSpots(): Point[] {
   if (HALL_SPOTS.length) return HALL_SPOTS
   const candidates: Point[] = []
-  for (let z = 33.5; z <= 38.0; z += 1.1) {
-    for (let x = -2.2; x <= 6.0; x += 1.1) candidates.push({ x, z })
+  for (let z = 33.5; z <= 36.0; z += 1.1) {
+    for (let x = -4.4; x <= 5.5; x += 1.1) candidates.push({ x, z })
   }
   for (let z = 29.5; z <= 32.5; z += 1.1) {
     for (let x = -5.5; x <= 5.5; x += 1.1) candidates.push({ x, z })
   }
   for (const p of candidates) {
-    if (isFree(p.x, p.z)) HALL_SPOTS.push(p)
+    if (!isFree(p.x, p.z)) continue
+    const path = findPath(0, 29, p.x, p.z)
+    const last = path[path.length - 1]
+    if (last && Math.hypot(last.x - p.x, last.z - p.z) < 0.6) HALL_SPOTS.push(p)
   }
   return HALL_SPOTS
 }
@@ -903,4 +1055,376 @@ export function hallSpotFor(a: Agent): Point {
     hallClaimed.set(a.id, idx)
   }
   return spots[idx]!
+}
+
+// ---------------- shared winter market scenes ----------------
+
+function clearOfStaticNpcs(p: Point): boolean {
+  for (const q of sim.agents.values()) {
+    if (q.def.route.kind === 'idle' && !q.person.roams && dist(p, q) < 1.3) return false
+  }
+  return true
+}
+
+function photoSpots(castCount: number): { posers: Point[]; camera: Point } | null {
+  const tree = LAYOUT.bigTree
+  const hasPhotographer = castCount >= 3
+  const nPosers = hasPhotographer ? 2 : castCount
+  for (const ang of [0.22, -0.18, 0.58, -0.58, 0.95, 2.8, 3.14]) {
+    const cx = tree.x + Math.sin(ang) * 2.75
+    const cz = tree.z + Math.cos(ang) * 2.75
+    const tx = Math.cos(ang)
+    const tz = -Math.sin(ang)
+    const offsets = nPosers === 2 ? [-0.48, 0.48] : [-0.95, 0, 0.95]
+    const posers = offsets.map((o) => ({ x: cx + tx * o, z: cz + tz * o }))
+    const camera = { x: tree.x + Math.sin(ang) * 5.0, z: tree.z + Math.cos(ang) * 5.0 }
+    if (posers.every((p) => isFree(p.x, p.z) && clearOfStaticNpcs(p)) && isFree(camera.x, camera.z) && clearOfStaticNpcs(camera)) {
+      return { posers, camera }
+    }
+  }
+  return null
+}
+
+/** 2–3 friends gather by the big Christmas tree, pose, emit a brief warm flash, applaud and carry on. */
+export function* groupPhoto(s: Script, cast: Agent[]): Gen {
+  if (cast.length < 2 || occupied.has('group-photo')) return
+  const layout = photoSpots(cast.length)
+  if (!layout) return
+  occupied.set('group-photo', cast[0]!.id)
+  try {
+    const hasPhotographer = cast.length >= 3
+    const posers = hasPhotographer ? cast.slice(0, 2) : cast
+    const photographer = hasPhotographer ? cast[2]! : null
+    const moves: { a: Agent; x: number; z: number; speed?: number }[] = posers.map((p, i) => {
+      const pt = layout.posers[i]!
+      p.status = 'heading to the big tree for a photo'
+      return { a: p, x: pt.x, z: pt.z, speed: pace(p) * 1.1 }
+    })
+    if (photographer) {
+      photographer.status = 'lining up a photo by the big tree'
+      moves.push({ a: photographer, x: layout.camera.x, z: layout.camera.z, speed: pace(photographer) * 1.1 })
+    }
+    if (!(yield* goAll(moves))) return
+    const aim = photographer ?? layout.camera
+    for (const p of posers) {
+      p.status = 'posing by the big tree'
+      face(p, aim)
+      feel(p, 'happy', 6)
+    }
+    const mid = {
+      x: posers.reduce((acc, p) => acc + p.x, 0) / posers.length,
+      z: posers.reduce((acc, p) => acc + p.z, 0) / posers.length,
+    }
+    if (photographer) {
+      photographer.status = 'taking a group photo'
+      face(photographer, mid)
+      photographer.emote = 'point'
+      yield* wait(say(photographer, 'Hold still by the tree—smile!', posers))
+      photographer.emote = 'crouch'
+      for (const p of posers) p.emote = 'wave'
+      yield* wait(1.0)
+      photographer.emote = 'point'
+    } else {
+      posers[0]!.emote = 'wave'
+      posers[1]!.emote = 'cheer'
+      yield* wait(say(posers[0]!, 'Quick photo by the big tree—three, two, one!', [posers[1]!]))
+    }
+    // Brief warm camera flash
+    spawn({ kind: 'sparkle', x: mid.x, y: 1.5, z: mid.z, n: 7 })
+    spawn({ kind: 'sparkle', x: aim.x, y: 1.4, z: aim.z, n: 4 })
+    notice(posers[0]!)
+    yield* wait(0.6)
+    for (const p of s.cast) {
+      p.emote = p === photographer ? 'cheer' : 'clap'
+      feel(p, 'laugh', 5)
+    }
+    if (photographer) yield* wait(say(photographer, 'Got it! That one is a keeper.', posers))
+    else yield* wait(1.4)
+    puff(mid, 'heart', 2)
+    for (const p of s.cast) {
+      fill(p, 'fun', 0.45)
+      fill(p, 'company', 0.55)
+      feel(p, 'happy', 10)
+    }
+    yield* wait(0.8)
+  } finally {
+    occupied.delete('group-photo')
+    for (const p of s.cast) {
+      p.emote = null
+      p.convo = null
+    }
+  }
+}
+
+// ---- shelter from heavy snow ----
+
+export type ShelterSpot = { id: string; x: number; z: number; outX: number; outZ: number; label: string }
+
+function toWorld(x: number, z: number, rotY: number, lx: number, lz: number): Point {
+  const c = Math.cos(rotY)
+  const s = Math.sin(rotY)
+  return { x: x + lx * c + lz * s, z: z - lx * s + lz * c }
+}
+
+const SHELTER_SPOTS: ShelterSpot[] = []
+function initShelters(): ShelterSpot[] {
+  if (SHELTER_SPOTS.length) return SHELTER_SPOTS
+  const clearOfOthers = (p: Point) => {
+    if (!isFree(p.x, p.z)) return false
+    for (const q of sim.agents.values()) {
+      if (q.def.route.kind === 'idle' && !q.person.roams && dist(p, q) < 1.25) return false
+    }
+    return true
+  }
+  LAYOUT.marketStalls.forEach((st, i) => {
+    const p = toWorld(st.x, st.z, st.rotY, 0, 1.45)
+    const out = toWorld(st.x, st.z, st.rotY, 0, 2.8)
+    if (clearOfOthers(p)) SHELTER_SPOTS.push({ id: `chalet-${i}`, x: p.x, z: p.z, outX: out.x, outZ: out.z, label: 'a chalet awning' })
+  })
+  LAYOUT.yatai.forEach((yt, i) => {
+    const p = toWorld(yt.x, yt.z, yt.rotY, 0, 1.42)
+    const out = toWorld(yt.x, yt.z, yt.rotY, 0, 2.8)
+    if (clearOfOthers(p)) SHELTER_SPOTS.push({ id: `yatai-${i}`, x: p.x, z: p.z, outX: out.x, outZ: out.z, label: 'a yatai eave' })
+  })
+  LAYOUT.pavilions.forEach((pv, i) => {
+    const p = { x: pv.x, z: pv.z }
+    if (clearOfOthers(p)) SHELTER_SPOTS.push({ id: `pavilion-${i}`, x: p.x, z: p.z, outX: p.x + 1, outZ: p.z + 1, label: 'the pavilion canopy' })
+  })
+  return SHELTER_SPOTS
+}
+
+export const shelterCooldown = new Map<string, number>()
+
+export function pickShelter(a: Agent): ShelterSpot | null {
+  if (sim.t < (shelterCooldown.get(a.id) ?? 0)) return null
+  const spots = initShelters()
+  let best: ShelterSpot | null = null
+  let bestD = 16
+  for (const sp of spots) {
+    if (occupied.has(`shelter:${sp.id}`)) continue
+    const d = dist(a, sp)
+    if (d > 1.2 && d < bestD) {
+      bestD = d
+      best = sp
+    }
+  }
+  return best
+}
+
+/** Duck under a nearby chalet, yatai, or pavilion awning for a few seconds during heavy snow. */
+export function* shelterSnow(a: Agent, spot: ShelterSpot): Gen {
+  const key = `shelter:${spot.id}`
+  occupied.set(key, a.id)
+  try {
+    a.status = `ducking under ${spot.label}`
+    if (!(yield* goTo(a, spot.x, spot.z, pace(a) * 1.25))) return
+    face(a, { x: spot.outX, z: spot.outZ })
+    a.status = 'sheltering from the heavy snow'
+    spawn({ kind: 'snow', x: a.x, y: 1.4, z: a.z, n: 4 })
+    a.emote = 'warm'
+    const minEnd = sim.t + 2.5
+    const maxEnd = sim.t + rnd(4.5, 7.5)
+    while (sim.t < maxEnd && (sim.t < minEnd || sim.heavySnow)) yield
+    a.emote = 'lookup'
+    yield* wait(1.0)
+    fill(a, 'warmth', 0.25)
+    fill(a, 'rest', 0.1)
+    feel(a, 'happy', 5)
+  } finally {
+    if (occupied.get(key) === a.id) occupied.delete(key)
+    shelterCooldown.set(a.id, sim.t + rnd(22, 36))
+    a.emote = null
+  }
+}
+
+/** 2–3 people gather around the brazier cart warming their hands together. */
+export function* brazierWarm(s: Script, cast: Agent[]): Gen {
+  if (cast.length < 2 || occupied.has('mulled-wine')) return
+  const bc = LAYOUT.brazierCart
+  const slots = [
+    { x: bc.x - 0.95, z: bc.z + 1.42 },
+    { x: bc.x, z: bc.z + 1.58 },
+    { x: bc.x + 0.95, z: bc.z + 1.42 },
+  ].filter((p) => isFree(p.x, p.z))
+  if (slots.length < 2) return
+  const active = cast.slice(0, slots.length)
+  occupied.set('mulled-wine', active[0]!.id)
+  try {
+    const moves = active.map((p, i) => {
+      p.status = 'heading to the brazier cart'
+      return { a: p, x: slots[i]!.x, z: slots[i]!.z, speed: pace(p) * 1.05 }
+    })
+    if (!(yield* goAll(moves))) return
+    for (const p of active) {
+      face(p, bc)
+      p.status = 'warming hands at the brazier cart'
+      p.emote = 'warm'
+    }
+    notice(active[0]!)
+    for (let beat = 0; beat < 3; beat++) {
+      spawn({ kind: 'ember', x: bc.x - 0.3, y: 1.38, z: bc.z + 0.2, n: 4 })
+      spawn({ kind: 'steam', x: bc.x + 0.62, y: 1.48, z: bc.z + 0.2, n: 3 })
+      if (beat === 1) {
+        const secs = say(active[0]!, 'Oh, these coals feel wonderful on cold fingers.', active.slice(1))
+        yield* wait(secs)
+      } else {
+        yield* wait(rnd(2.4, 3.2))
+      }
+    }
+    for (const p of active) {
+      fill(p, 'warmth', 0.65)
+      fill(p, 'company', 0.35)
+      feel(p, 'happy', 8)
+    }
+  } finally {
+    if (occupied.get('mulled-wine') === active[0]!.id) occupied.delete('mulled-wine')
+    for (const p of s.cast) {
+      p.emote = null
+      p.convo = null
+    }
+  }
+}
+
+/** 2–3 visitors queue and bow in turn at the shrine. */
+export function* shrineBow(s: Script, cast: Agent[]): Gen {
+  if (cast.length < 2 || occupied.has('shrine')) return
+  const shrine = LAYOUT.shrine
+  const queueSpots: Point[] = [
+    { x: shrine.x, z: shrine.z + 2.3 },
+    { x: shrine.x, z: shrine.z + 3.4 },
+    { x: shrine.x, z: shrine.z + 4.5 },
+  ].filter((p) => isFree(p.x, p.z))
+  if (queueSpots.length < 2) return
+  const waitSpots: Point[] = [
+    { x: shrine.x - 1.35, z: shrine.z + 2.7 },
+    { x: shrine.x + 1.35, z: shrine.z + 2.7 },
+    { x: shrine.x - 1.15, z: shrine.z + 3.8 },
+  ].filter((p) => isFree(p.x, p.z))
+  const visitors = cast.slice(0, queueSpots.length)
+  occupied.set('shrine', visitors[0]!.id)
+  try {
+    const initMoves = visitors.map((p, i) => {
+      p.status = 'walking to the shrine'
+      return { a: p, x: queueSpots[i]!.x, z: queueSpots[i]!.z, speed: pace(p) * 1.05 }
+    })
+    if (!(yield* goAll(initMoves))) return
+    for (const p of visitors) face(p, shrine)
+    for (let i = 0; i < visitors.length; i++) {
+      const b = visitors[i]!
+      if (i > 0) {
+        const stepMoves: { a: Agent; x: number; z: number; speed?: number }[] = [
+          { a: b, x: queueSpots[0]!.x, z: queueSpots[0]!.z, speed: pace(b) },
+        ]
+        for (let j = i + 1; j < visitors.length; j++) {
+          const qs = queueSpots[j - i]!
+          stepMoves.push({ a: visitors[j]!, x: qs.x, z: qs.z, speed: pace(visitors[j]!) })
+        }
+        yield* goAll(stepMoves)
+        for (let j = i + 1; j < visitors.length; j++) face(visitors[j]!, shrine)
+      }
+      face(b, shrine)
+      b.status = 'bowing at the shrine'
+      b.emote = 'bow'
+      yield* wait(1.1)
+      b.emote = 'clap'
+      spawn({ kind: 'sparkle', x: shrine.x, y: 1.4, z: shrine.z + 2.2, n: 4 })
+      notice(b)
+      yield* wait(0.9)
+      b.emote = 'pray'
+      yield* wait(1.5)
+      b.emote = 'bow'
+      yield* wait(0.9)
+      b.emote = null
+      if (i < visitors.length - 1) {
+        const aside = waitSpots[i % Math.max(1, waitSpots.length)]
+        if (aside) yield* goTo(b, aside.x, aside.z, pace(b), 0.9)
+        face(b, shrine)
+        b.status = 'waiting by the shrine'
+      }
+    }
+    for (const p of visitors) {
+      fill(p, 'fun', 0.35)
+      fill(p, 'company', 0.3)
+      feel(p, 'happy', 8)
+      if (!p.person.prop && Math.random() < 0.45) giveCarry(p, 'omikuji', rnd(22, 36))
+    }
+  } finally {
+    if (occupied.get('shrine') === visitors[0]!.id) occupied.delete('shrine')
+    for (const p of s.cast) p.emote = null
+  }
+}
+
+/** Outdoor vendor tidies their counter as stalls shutter before heading to the market hall. */
+export function* tidyStall(a: Agent): Gen {
+  a.tidied = true
+  a.free = false
+  clearCarry(a)
+  const route = a.def.route
+  if (route.kind === 'idle') {
+    if (dist(a, route) > 0.35) {
+      a.status = 'returning to tidy the stall'
+      yield* goTo(a, route.x, route.z, pace(a))
+    }
+    a.faceYaw = route.rotY
+  }
+  a.status = 'tidying the counter for closing'
+  a.emote = 'sweep'
+  notice(a)
+  yield* wait(rnd(2.4, 3.2))
+  a.emote = 'crouch'
+  a.held = 'bag'
+  yield* wait(rnd(1.5, 2.1))
+  a.emote = null
+  a.held = null
+  yield* wait(0.7)
+  if (!a.person.prop && Math.random() < 0.65) giveCarry(a, 'lantern', 45)
+  sim.counts.tidyStall = (sim.counts.tidyStall ?? 0) + 1
+}
+
+/** Late in phase 2, two friends find each other first and then stroll together to the glass market hall. */
+export function* closingStroll(s: Script, a: Agent, b: Agent): Gen {
+  a.status = `finding ${name(b)} for closing time`
+  b.status = `finding ${name(a)} for closing time`
+  if (!(yield* approach(a, b))) return
+  a.emote = b.emote = 'wave'
+  const secs = say(a, 'Closing time already—shall we head to the glass hall together?', [b])
+  yield* wait(Math.min(1.8, secs))
+  a.emote = b.emote = null
+  a.convo = b.convo = null
+  for (const p of [a, b]) {
+    if (!p.held && !p.person.prop && p.person.role !== 'kid' && Math.random() < 0.55) {
+      giveCarry(p, 'lantern', 50)
+    }
+  }
+  const spotA = hallSpotFor(a)
+  const spotB = hallSpotFor(b)
+  a.status = `strolling to the glass hall with ${name(b)}`
+  b.status = `strolling to the glass hall with ${name(a)}`
+  const walk = goTo(a, spotA.x, spotA.z, Math.max(0.95, pace(a)))
+  const walkEnd = sim.t + 55
+  let aim: Point = b
+  let aimAt = 0
+  for (;;) {
+    const r = walk.next()
+    if (sim.t > aimAt) {
+      aimAt = sim.t + 0.6
+      if (dist(b, a) > 2.8) aim = { x: a.x, z: a.z }
+      else {
+        const side = { x: a.x - Math.cos(a.yaw) * 0.85, z: a.z + Math.sin(a.yaw) * 0.85 }
+        aim = isFree(side.x, side.z) ? side : { x: a.x, z: a.z }
+      }
+    }
+    if (dist(b, aim) > 0.25 && dist(b, a) > 0.8) {
+      if (walkStep(b, aim.x, aim.z, dist(b, aim) > 1.6 ? 1.35 : 1.05)) b.follower.version = -1
+    }
+    if (r.done || sim.t > walkEnd) break
+    yield
+  }
+  yield* goTo(b, spotB.x, spotB.z, pace(b), 0.45)
+  puff({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, 'heart', 2)
+  for (const p of s.cast) {
+    fill(p, 'company', 0.5)
+    fill(p, 'rest', 0.2)
+    feel(p, 'happy', 8)
+  }
 }

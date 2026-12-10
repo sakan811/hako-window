@@ -12,11 +12,11 @@ import { rideSeatPose } from '../props/rideState'
 import { moodOf, sim, type Agent } from '../sim/core'
 import { cat } from '../sim/cat'
 import { tickSim } from '../sim/director'
-import type { Emote, HeldItem, Mood } from '../sim/types'
+import type { Emote, Mood } from '../sim/types'
 import { bubbleMaterial } from './Bubble'
 import { CatModel, type CatPose } from './CatModel'
 import { Character } from './Character'
-import { HeldItemModel } from './HeldItem'
+import { HeldItemModel, type HeldKind } from './HeldItem'
 import type { NpcDef } from './npcData'
 
 /** Draws the people simulation (sim/): everyone's body, the cat, dropped things and snowballs. No behaviour lives here. */
@@ -64,16 +64,16 @@ function IdleCollider({ x, z }: { x: number; z: number }) {
 /** Second half of a couple: stands facing the main NPC and talks with them. */
 function Companion({ x, z, faceX, faceZ, outfit, emote }: { x: number; z: number; faceX: number; faceZ: number; outfit: NpcDef['outfit']; emote: Emote | null }) {
   useCollider(x, z, 0.4)
-  const photo = useWorld((s) => s.photo)
+  const photoPaused = useWorld((s) => s.photoPaused)
   return (
     <group position={[x, 0, z]} rotation={[0, Math.atan2(faceX - x, faceZ - z), 0]}>
-      <Character {...outfit} walking={false} emote={emote} paused={photo} />
+      <Character {...outfit} walking={false} emote={emote} paused={photoPaused} />
     </group>
   )
 }
 
 /** The parts of an agent the model needs through React; everything else is read per frame. */
-type Look = { walking: boolean; emote: Emote | null; held: HeldItem | null; mood: Mood; companion: Emote | null }
+type Look = { walking: boolean; emote: Emote | null; held: HeldKind | null; mood: Mood; companion: Emote | null }
 
 function Person({ agent }: { agent: Agent }) {
   const { def } = agent
@@ -81,7 +81,7 @@ function Person({ agent }: { agent: Agent }) {
   const ring = useRef<Group>(null)
   const bark = useRef<Mesh>(null)
   const glyph = useRef('♪')
-  const photo = useWorld((s) => s.photo)
+  const photoPaused = useWorld((s) => s.photoPaused)
   const [look, setLook] = useState<Look>({ walking: false, emote: null, held: agent.held, mood: 'calm', companion: null })
   const shown = useRef(look)
   const cart = useRef({ load: agent.cart?.load ?? 0, speed: 0 })
@@ -89,7 +89,7 @@ function Person({ agent }: { agent: Agent }) {
 
   useFrame(({ camera }) => {
     const w = useWorld.getState()
-    if (w.photo) return
+    if (w.photoPaused) return
     const g = root.current
     if (g) {
       if (agent.ride) {
@@ -139,7 +139,7 @@ function Person({ agent }: { agent: Agent }) {
   return (
     <>
       <group ref={root} position={[agent.x, 0, agent.z]}>
-        <Character {...def.outfit} walking={look.walking} emote={look.emote} held={look.held} mood={look.mood} paused={photo} lookRef={agent.look} />
+        <Character {...def.outfit} walking={look.walking} emote={look.emote} held={look.held} mood={look.mood} paused={photoPaused} lookRef={agent.look} />
         <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} {...pick} />
         {/* follow ring: above the walk-in floors (top 0.06) and >= 10 mm clear of ground decals (~0.03), so it never hides or flickers */}
         <group ref={ring} visible={false}>
@@ -164,7 +164,7 @@ function Cat() {
   const root = useRef<Group>(null)
   const anim = useRef<{ pose: CatPose; speed: number }>({ pose: 'sit', speed: 0 })
   useFrame(() => {
-    if (useWorld.getState().photo) return
+    if (useWorld.getState().photoPaused) return
     root.current?.position.set(cat.x, 0, cat.z)
     if (root.current) root.current.rotation.y = cat.yaw
     anim.current.pose = cat.pose
@@ -179,7 +179,8 @@ function Cat() {
 
 /** Story objects lying on the ground. */
 function Dropped() {
-  const [items, setItems] = useState<{ key: string; item: HeldItem; x: number; z: number }[]>([])
+  const photoPaused = useWorld((s) => s.photoPaused)
+  const [items, setItems] = useState<{ key: string; item: HeldKind; x: number; z: number }[]>([])
   const seen = useRef('')
   useFrame(() => {
     if (sim.ground.size === 0 && seen.current === '') return
@@ -190,7 +191,7 @@ function Dropped() {
   })
   return items.map((g) => (
     <group key={g.key} name="animated" position={[g.x, 0.11, g.z]} rotation={[0, 0.6, 0]}>
-      <HeldItemModel item={g.item} lying />
+      <HeldItemModel item={g.item} lying paused={photoPaused} />
     </group>
   ))
 }
@@ -225,7 +226,7 @@ function Snowballs() {
 /** All market people. Click one to have the camera follow them (CameraRig) and overhear what they say (HUD). */
 export function Npcs() {
   useFrame(({ clock }, delta) => {
-    if (!useWorld.getState().photo) tickSim(delta, clock.elapsedTime)
+    if (!useWorld.getState().photoPaused) tickSim(delta, clock.elapsedTime)
   })
   return (
     <>

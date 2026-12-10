@@ -1,8 +1,8 @@
 import { ACTIVITIES, occupied, type ActivityKind } from '../interact/activities'
 import { LAYOUT } from '../core/layout'
 import { cat, petCat } from './cat'
-import { activeRoute, dist, fill, goTo, puff, rnd, run, say, sim, wait, type Agent, type Gen } from './core'
-import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, hallSpotFor, invite, onRink, pace, QUEUE_MAX, ride, RIDE_CENTER, rideQueues, SEATS, snowballFight, strollTogether, tag, talkCount, watchShow } from './scenes'
+import { activeRoute, clearCarry, dist, fill, giveCarry, goTo, puff, rnd, run, say, sim, wait, type Agent, type Gen } from './core'
+import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, hallSpotFor, invite, onRink, pace, pickShelter, QUEUE_MAX, ride, RIDE_CENTER, rideQueues, SEATS, shelterSnow, snowballFight, strollTogether, tag, talkCount, tidyStall, watchShow } from './scenes'
 import type { Need } from './types'
 
 /**
@@ -19,8 +19,9 @@ const DEFAULT_HOBBIES: readonly ActivityKind[] = ['sip', 'warm', 'watch', 'admir
 const urge = (a: Agent, n: Need) => (1 - a.needs[n]) ** 2
 const gain = (a: Agent, f: Partial<Record<Need, number>>) => Object.entries(f).reduce((s, [n, v]) => s + v * urge(a, n as Need), 0)
 
-const canRoam = (a: Agent) => a.person.role !== 'worker' && (a.def.route.kind === 'wander' || a.person.roams === true)
+export const canRoam = (a: Agent) => a.person.role !== 'worker' && (a.def.route.kind === 'wander' || a.person.roams === true)
 const isKid = (a: Agent) => a.person.role === 'kid'
+const crossCooldown = new Map<string, number>()
 
 /** `ok` is asked again at the moment of starting: someone else may have taken the person or the spot in the same tick. */
 type Idea = { score: number; start: () => void; ok: () => boolean }
@@ -38,42 +39,80 @@ function choose(a: Agent): Idea | null {
 
   const aOut = outdoors(a)
   const hobbies = a.def.hobbies ?? DEFAULT_HOBBIES
+  const cross = a.person.crossStrip
+  const canCross = !!cross?.length && sim.t >= (crossCooldown.get(a.id) ?? 0)
   for (const spot of ACTIVITIES) {
-    if (!hobbies.includes(spot.kind) || occupied.has(spot.id)) continue
+    if (occupied.has(spot.id)) continue
+    const isCross = canCross && cross!.includes(spot.id)
+    const isStageSpot = spot.id === 'barrel-organ' || spot.id === 'bandstand'
+    if (!hobbies.includes(spot.kind) && !isCross && !(isStageSpot && sim.stages.size === 0 && Math.random() < 0.35)) continue
     const d = dist(a, spot)
-    if (d > RANGE || d < 1) continue
+    if (d > (isCross ? 85 : isStageSpot ? 26 : RANGE) || d < 1) continue
+    if (isCross && Math.random() > 0.35) continue
     // encourage stepping inside warm buildings from the snow, and heading back outside once thawed
     const sOut = outdoors(spot)
-    const bias = aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1
-    offer(gain(a, FILLS[spot.kind]) * bias, d, () => {
-      // better with a friend, if one is about
-      const pal = nearestFree(a, 22, (b) => areFriends(a, b) && canRoam(b) && !sim.reserved.has(b.id))
+    const bias = (aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1) * (isCross ? 1.45 : isStageSpot ? 1.2 : spot.id === 'omikuji' ? 1.85 : 1)
+    const dEff = isCross ? Math.min(d, 14) : d
+    offer(gain(a, FILLS[spot.kind]) * bias, dEff, () => {
+      if (isCross) {
+        crossCooldown.set(a.id, sim.t + 70)
+        sim.counts.crossStrip = (sim.counts.crossStrip ?? 0) + 1
+      }
+      // better with a friend, if one is about (except solo stage performers who draw an audience instead)
+      const pal = isStageSpot || d > 24 ? null : nearestFree(a, 16, (b) => areFriends(a, b) && canRoam(b) && !sim.reserved.has(b.id))
       if (pal) run('invite', [a, pal], (s) => invite(s, a, pal, spot))
       else run('activity', [a], () => doActivity(a, spot))
     }, () => !occupied.has(spot.id))
   }
 
+  // during heavy snow, free outdoor walkers duck under a nearby chalet, yatai or pavilion awning
+  if (sim.heavySnow && aOut && a.id !== 'skater' && a.id !== 'skater-elsie') {
+    const shelter = pickShelter(a)
+    if (shelter) {
+      offer(0.95 + 0.85 * urge(a, 'warmth'), dist(a, shelter), () => run('shelterSnow', [a], () => shelterSnow(a, shelter)), () => !occupied.has(`shelter:${shelter.id}`))
+    }
+  }
+
+  for (const st of sim.stages.values()) {
+    if (st.performer === a || st.audience.size >= SEATS) continue
+    const d = dist(a, st)
+    if (d > RANGE) continue
+    const crowdBoost = st.audience.size < 2 ? 1.25 : 1
+    offer(((0.65 + 0.1 * st.audience.size) * urge(a, 'fun') + 0.1 * urge(a, 'company')) * crowdBoost, d, () => run('audience', [a], () => watchShow(a, st)), () => sim.stages.has(st.id) && st.audience.size < SEATS)
+  }
+
   for (const b of sim.agents.values()) {
     if (b === a) continue
     const d = dist(a, b)
-    if (d > RANGE) continue
+    const isCross = canCross && cross!.includes(b.id)
+    if (d > (isCross ? 85 : RANGE)) continue
     const { sells, plays } = b.person
     if (sells && !b.closed && !(sells.grownUps && isKid(a)) && b.queue.length < QUEUE_MAX && (b.def.route.kind !== 'idle' || dist(b, b.def.route) < 1.5)) {
-      const vBias = aOut && !outdoors(b) ? 1.45 : 1
-      offer(0.6 * urge(a, sells.need) * vBias, d, () => run('buy', [a], (s) => buy(s, a, b)))
+      if (!isCross || Math.random() < 0.35) {
+        const vBias = (aOut && !outdoors(b) ? 1.45 : 1) * (isCross ? 1.4 : 1)
+        const dEff = isCross ? Math.min(d, 14) : d
+        offer(0.76 * urge(a, sells.need) * vBias, dEff, () => {
+          if (isCross) {
+            crossCooldown.set(a.id, sim.t + 70)
+            sim.counts.crossStrip = (sim.counts.crossStrip ?? 0) + 1
+          }
+          run('buy', [a], (s) => buy(s, a, b))
+        })
+      }
     }
-    if (plays && b.audience.size < SEATS) {
+    if (plays && b.audience.size < SEATS && d <= RANGE) {
       // a crowd draws a crowd
-      offer((0.8 + 0.1 * b.audience.size) * urge(a, 'fun') + 0.1 * urge(a, 'company'), d, () => run('audience', [a], () => watchShow(a, b)))
+      const crowdBoost = b.audience.size < 2 ? 1.2 : 1
+      offer(((0.55 + 0.1 * b.audience.size) * urge(a, 'fun') + 0.1 * urge(a, 'company')) * crowdBoost, d, () => run('audience', [a], () => watchShow(a, b)))
     }
     if (b.free && !sim.reserved.has(b.id) && isKid(a) && isKid(b) && d < 26) {
       const game = canRoam(b) && Math.random() < 0.5
       offer(2.4 * urge(a, 'fun'), d, () => (game ? run('tag', [a, b], () => tag(a, b)) : run('snowballs', [a, b], () => snowballFight(a, b))), () => b.free)
     }
-    if (b.free && !sim.reserved.has(b.id) && d < 16 && canTalk(a, b)) {
+    if (b.free && !sim.reserved.has(b.id) && d < 20 && canTalk(a, b)) {
       const pals = areFriends(a, b)
       const n = talkCount(a, b)
-      if (pals || d < 8) offer(((pals ? 1.2 : 0.55) + Math.min(0.8, n * 0.25)) * urge(a, 'company'), d, () => run('chat', [a, b], (s) => chat(s, a, b)), () => b.free)
+      if (pals || d < 10) offer(((pals ? 1.95 : 0.9) + Math.min(0.8, n * 0.25)) * urge(a, 'company'), d, () => run('chat', [a, b], (s) => chat(s, a, b)), () => b.free)
       if (pals && canRoam(b) && n >= 1 && d < 24) {
         offer((1.0 + Math.min(0.6, n * 0.2)) * urge(a, 'company'), d, () => run('strollTogether', [a, b], () => strollTogether(a, b)), () => b.free)
       }
@@ -123,6 +162,7 @@ function* linger(a: Agent, secs: number): Generator<void, boolean> {
 
 /** Fireworks and errands: sets `a.next` (and returns true) when the current life script should end. */
 function react(a: Agent): boolean {
+  if (isClosing()) return false
   if (sim.t < sim.showUntil - 3 && !a.def.companion && outdoors(a)) {
     a.next = () => run('gaze', [a], () => gaze(a))
     return true
@@ -140,12 +180,13 @@ function react(a: Agent): boolean {
 
 /** Not under the roof of a walk-in building. */
 export function outdoors(p: { x: number; z: number }): boolean {
-  const { pub, konbini, christmasHouse, warmingHut, flagshipIzakaya } = LAYOUT
+  const { pub, konbini, christmasHouse, warmingHut, flagshipIzakaya, teaPavilion } = LAYOUT
   if (Math.abs(p.x - pub.x) < 3.4 && Math.abs(p.z - pub.z) < 4.4) return false
   if (Math.abs(p.x - konbini.x) < 4.4 && Math.abs(p.z - konbini.z) < 3.4) return false
   if (Math.abs(p.x - christmasHouse.x) < christmasHouse.width / 2 + 0.2 && Math.abs(p.z - christmasHouse.z) < christmasHouse.depth / 2 + 0.2) return false
   if (Math.abs(p.x - warmingHut.x) < 2.6 && Math.abs(p.z - warmingHut.z) < 2.2) return false
   if (Math.abs(p.x - flagshipIzakaya.x) < 4.0 && Math.abs(p.z - flagshipIzakaya.z) < 2.4) return false
+  if (Math.abs(p.x - teaPavilion.x) < 2.6 && Math.abs(p.z - teaPavilion.z) < 2.6) return false
   return true
 }
 
@@ -153,14 +194,25 @@ export function* life(a: Agent): Gen {
   if (a.person.plays) return yield* perform(a)
   if (a.cart) return yield* deliver(a)
   for (;;) {
+    if (a.closed && !a.tidied) {
+      yield* tidyStall(a)
+      continue
+    }
     if (isClosing() && !sim.reserved.has(a.id) && (a.closed || (canRoam(a) && outdoors(a)))) {
       const spot = hallSpotFor(a)
+      if (dist(a, LAYOUT.marketHall) > 9 && !a.closed) {
+        a.free = true
+        a.status = 'looking for a friend before closing'
+        const pauseEnd = sim.t + rnd(1.0, 2.2)
+        while (sim.t < pauseEnd && isClosing()) yield
+      }
       if (dist(a, spot) > 1.0) {
-        a.free = false
+        a.free = dist(a, LAYOUT.marketHall) > 9
         a.emote = null
         a.status = 'heading to the hall for closing time'
         yield* goTo(a, spot.x, spot.z, pace(a))
       }
+      a.free = false
       a.faceYaw = Math.atan2(-a.x, LAYOUT.marketHall.z - a.z)
       a.status = 'sheltering in the market hall'
       a.free = true
@@ -175,13 +227,18 @@ export function* life(a: Agent): Gen {
     if (route.kind === 'wander') {
       const pt = route.points[a.pointIdx % route.points.length]
       if (!pt) return
+      if (sim.t > 2 && !a.carry && !a.person.prop && !isKid(a) && a.id !== 'skater' && a.id !== 'skater-elsie' && Math.random() < (sim.phase >= 1 ? 0.35 : 0.16)) {
+        giveCarry(a, 'lantern', rnd(22, 38))
+      }
       a.status = 'strolling'
       a.free = true
       // walking, but ready to be called over or to change their mind
       const walk = goTo(a, pt.x, pt.z, pace(a))
       const phase = sim.phase
       for (;;) {
-        a.emote = (a.id === 'skater' || a.id === 'skater-elsie') && onRink(a) ? 'glide' : null
+        const skating = (a.id === 'skater' || a.id === 'skater-elsie') && onRink(a)
+        if (skating && a.carry) clearCarry(a)
+        a.emote = skating ? 'glide' : null
         if (walk.next().done) break
         if (phase !== sim.phase) return
         if (isClosing() && !sim.reserved.has(a.id) && canRoam(a) && outdoors(a)) return
@@ -237,25 +294,26 @@ function* perform(a: Agent): Gen {
     a.free = false
     a.status = 'performing'
     a.emote = a.person.plays ?? 'sing'
-    const end = sim.t + rnd(22, 34)
+    const end = sim.t + rnd(16, 24)
     while (sim.t < end) {
       if (react(a)) return
       puff(a, 'note', 1 + Math.min(2, a.audience.size), 1.9)
-      yield* wait(2.6)
+      yield* wait(2.5)
     }
+    a.phraseSeq++
     if (a.audience.size) {
       a.emote = 'bow'
       a.flash = null
-      yield* wait(2)
+      yield* wait(2.2)
       for (const id of a.audience.values()) {
         const fan = sim.agents.get(id)
         if (fan?.emote) fan.flash = { emote: 'cheer', until: sim.t + 2 }
       }
-      yield* wait(1.5)
+      yield* wait(1.4)
     }
     a.emote = null
     a.status = 'catching their breath'
-    if (!(yield* linger(a, rnd(6, 10)))) return
+    if (!(yield* linger(a, rnd(5, 8)))) return
   }
 }
 

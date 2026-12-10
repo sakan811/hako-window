@@ -6,10 +6,10 @@ import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import { gust } from '../core/wind'
 import { motion } from '../core/motion'
-import type { Build, Emote, HeldItem, Mood, Wear } from '../sim/types'
+import type { Build, Emote, Mood, Wear } from '../sim/types'
 import { Cane, Face, GEO, HeadWear, UpperWear } from './CharacterParts'
 import type { HatStyle } from './CharacterParts'
-import { GRIP, HeldItemModel, TWO_HANDED } from './HeldItem'
+import { GRIP, HeldItemModel, TWO_HANDED, type HeldKind } from './HeldItem'
 
 export type { HatStyle } from './CharacterParts'
 
@@ -63,7 +63,7 @@ export type CharacterProps = Outfit & {
   /** Head turn relative to the body, radians; written by the parent each frame (read in useFrame, no re-render). */
   lookRef?: { current: number }
   /** What the right hand (or both, for the crate and guitar) carries. */
-  held?: HeldItem | null
+  held?: HeldKind | null
   /** Facial expression. */
   mood?: Mood
 }
@@ -426,7 +426,9 @@ const FACE: Record<Mood, [number, number, number, number, number, number]> = {
 // Where the item sits for the two-handed ones, and per-item hand tilt.
 const CRATE_POS: [number, number, number] = [0, 0.17, 0.46]
 const GUITAR_POS: [number, number, number] = [0.14, 0.04, 0.34]
-const ITEM_TILT: Partial<Record<HeldItem, number>> = { broom: 0.0, skewer: -0.25, songbook: 0.0 }
+const ITEM_TILT: Partial<Record<HeldKind, number>> = {
+  broom: 0.0, skewer: -0.25, songbook: 0.0, snack: -0.1, omikuji: 0.15, lantern: 0.0,
+}
 
 /**
  * Chunky chibi figure, ~1.4 units tall (kids ~0.75), standing on y = 0 and facing +Z.
@@ -437,7 +439,7 @@ export function Character({
   lookRef, held = null, mood = 'calm'
 }: CharacterProps) {
   const bd = BUILD[build]
-  const item: HeldItem | null = held ?? (emote === 'strum' ? 'guitar' : null)
+  const item: HeldKind | null = held ?? (emote === 'strum' ? 'guitar' : null)
   const bob = useRef<Group>(null)
   const upper = useRef<Group>(null)
   const torso = useRef<Mesh>(null)
@@ -783,8 +785,8 @@ export function Character({
                   {item && !TWO_HANDED.includes(item) && (
                     <group position={[0, -0.225, 0]}>
                       <group ref={itemR}>
-                        <group position={[0, -GRIP[item], 0]}>
-                          <HeldItemModel item={item} />
+                        <group position={[0, -(GRIP[item] ?? 0.08), 0]}>
+                          <HeldItemModel item={item} paused={paused} />
                         </group>
                       </group>
                     </group>

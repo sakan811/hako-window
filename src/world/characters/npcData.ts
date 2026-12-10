@@ -14,6 +14,8 @@ export type NpcDef = {
   lines: readonly string[]
   /** Optional further conversations; the HUD caption cycles through `lines`, then these, while the camera follows the NPC. */
   repeat?: readonly (readonly string[])[]
+  /** Optional time-of-evening overheard lines (0 = early dusk, 1 = mid-evening, 2 = late evening). */
+  phaseLines?: Partial<Record<0 | 1 | 2, string[]>>
   outfit: Outfit
   route: NpcRoute
   /** Optional time-of-day routes (see core/phase.ts); the plain `route` applies to any phase not listed. */
@@ -42,6 +44,20 @@ export const NPCS: readonly NpcDef[] = [
       'We come every winter. This long walk of lights is our favourite part.',
       'Hold still, the snow keeps catching in your hair.',
     ],
+    phaseLines: {
+      0: [
+        'Look, Hal, the lamps along the walk are flickering on one by one.',
+        'Still early enough to get first pick of the hot cider.',
+      ],
+      1: [
+        'Hal, look up through the snow. The sky lanterns are drifting right over the tree.',
+        'Come a little closer under my umbrella, the snow is really coming down now.',
+      ],
+      2: [
+        'Oh, the fireworks over the river. Worth staying out late every single year.',
+        'One last stroll down to the glass hall before we head home, Hal.',
+      ],
+    },
     outfit: { coat: P.purple, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['bun-hair'] },
     route: { kind: 'idle', x: -2.4, z: 1.5, rotY: Math.PI / 4 },
     companion: {
@@ -62,6 +78,20 @@ export const NPCS: readonly NpcDef[] = [
       'Forty winters I have fed these fellows. Never missed one.',
       'Easy, Brenda, gentle beaks. Leave a crumb for the little grey one.',
     ],
+    phaseLines: {
+      0: [
+        'First lamps are on, Brenda. Time for the evening crumb patrol.',
+        'Crisp air at dusk keeps an old man walking briskly.',
+      ],
+      1: [
+        'Heavy snow tonight. Even the pigeons are tucking in under the eaves.',
+        'Look at those lanterns rising. Bright as little moons through the flakes.',
+      ],
+      2: [
+        'Fireworks over the water always scatter the birds, then they come right back.',
+        'Getting late for these knees. A warm sit inside the glass hall sounds right.',
+      ],
+    },
     // after the first stretch of the evening he rests on the spot he likes best and feeds the birds (scenery/Birds.tsx
     // lands them at his feet), then walks again. South-east of the big tree so the default view sees him, beside the east bench.
     schedule: [{ phase: 1, route: { kind: 'idle', x: 2.2, z: -0.4, rotY: Math.PI / 4 } }],
@@ -89,6 +119,20 @@ export const NPCS: readonly NpcDef[] = [
       'The sleigh in the glass hall is for looking, not for sale.',
       'I tell folk to follow their noses: cinnamon for London, grilled squid for Tokyo.',
     ],
+    phaseLines: {
+      0: [
+        'Dusk just settled in and the whole lane is waking up.',
+        'First mugs of cocoa are already steaming down by the huts.',
+      ],
+      1: [
+        'Snow is thickening nicely now. Makes the rising lanterns glow twice as bright.',
+        'Half the folk are ducking under the awnings, smiling all the same.',
+      ],
+      2: [
+        'Fireworks reflecting off the river, right on cue for the late crowd.',
+        'Closing bells before long. Everyone drifts down to the market hall at the end.',
+      ],
+    },
     outfit: { coat: P.pine, hat: P.pineLight, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'adult', wear: ['earmuffs'] },
     route: { kind: 'idle', x: -2.3, z: 14.6, rotY: Math.PI / 4 },
   },
@@ -103,6 +147,20 @@ export const NPCS: readonly NpcDef[] = [
       'The acoustics in this long walk are splendid. Even the pigeons listen.',
       'The choir meets at the bench later. We always need one more alto.',
     ],
+    phaseLines: {
+      0: [
+        'The festoons are glowing at last. Always puts me in mind of the opening verse.',
+        'A fresh cup of tea before the choir gathers keeps the voice warm.',
+      ],
+      1: [
+        'Snowflakes on the sheet music again. Still, those floating lanterns are a sight.',
+        'We might tuck under the hall roof if this flurry grows any bolder.',
+      ],
+      2: [
+        'Listen to the crackle of the river fireworks between verses.',
+        'One sleepy final chorus, then straight into the market hall out of the frost.',
+      ],
+    },
     outfit: { coat: P.purple, hat: P.snow, scarf: P.coatRed, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['bun-hair'] },
     route: { kind: 'idle', x: 2.2, z: 15.8, rotY: Math.PI / 4 },
   },
@@ -119,6 +177,20 @@ export const NPCS: readonly NpcDef[] = [
       'Roasting hot tonight. A lad singed his mittens grabbing one straight off the tray.',
       'My oven is older than Tower Bridge, and twice as stubborn.',
     ],
+    phaseLines: {
+      0: [
+        'First tray of chestnuts is cracking open right as the chalet lamps come on.',
+        'Early folk always arrive with cold noses and empty pockets.',
+      ],
+      1: [
+        'Snow is swirling right past the brazier now. Keeps everyone huddled close to the coals.',
+        'Even I stopped turning the tray to watch those lanterns float up.',
+      ],
+      2: [
+        'Sparks from my oven and fireworks over the river, a grand finale.',
+        'Last handful of chestnuts, then I am banking the fire and heading for the hall.',
+      ],
+    },
     outfit: { coat: P.coatRed, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'bun-hair'] },
     route: { kind: 'idle', x: -10.5, z: 20.6, rotY: Math.PI / 4 },
   },
@@ -164,6 +236,20 @@ export const NPCS: readonly NpcDef[] = [
       'The mugs are scalding tonight. I have burnt my fingers twice already.',
       'Greta up the road says I am too generous with the cinnamon. She is right.',
     ],
+    phaseLines: {
+      0: [
+        'First kettle of cider is just up to a simmer as the dusk settles in.',
+        'Nothing beats pouring the very first steaming mug of the evening.',
+      ],
+      1: [
+        'Heavy snow is good for business. Everyone wants a warm shelter and a spiced cup.',
+        'Look at those paper lanterns climbing past the wheel.',
+      ],
+      2: [
+        'Fireworks popping down by Tower Bridge. Half the queue craned their necks at once.',
+        'Bottom of the cauldron now. Closing time soon, then a quiet walk to the glass hall.',
+      ],
+    },
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'beard'] },
     route: { kind: 'idle', x: -23.0, z: 22.8, rotY: Math.PI / 4 },
   },
@@ -175,6 +261,20 @@ export const NPCS: readonly NpcDef[] = [
       'Pie of the day is steak and ale. Pie of tomorrow is also steak and ale.',
       'Pulling pints on this corner since before Big Ben had its chimes.',
     ],
+    phaseLines: {
+      0: [
+        'Lamps are lit on the porch and the first regulars are stomping snow off their boots.',
+        'Fresh barrel tapped for the early dusk crowd.',
+      ],
+      1: [
+        'Proper snowstorm brewing out there. Good thing the hearth inside is roaring.',
+        'Folks are pressing noses to the window to watch the lanterns rise.',
+      ],
+      2: [
+        'Heard the river fireworks right through the oak door.',
+        'Last orders before long. Half the crowd will amble down to the market hall for a nightcap.',
+      ],
+    },
     outfit: { coat: P.roof, hat: P.redDeep, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'stout', wear: ['apron', 'moustache'] },
     // leaning on the bar, local (-2.2, 0.7)
     route: { kind: 'idle', x: -26.3, z: -2.0, rotY: Math.PI / 4 },
@@ -232,6 +332,20 @@ export const NPCS: readonly NpcDef[] = [
       'Nobody sings the first verse. By the chorus half the lane joins in, clock and all.',
       'Coins go in the hat, but the sing-along has always been free.',
     ],
+    phaseLines: {
+      0: [
+        'Strings are still crisp in the early dusk. Best hour to play before the frost bites.',
+        'Lamps just flickered on down the lane, right on my first chord.',
+      ],
+      1: [
+        'Snow is landing right on the frets, so I am playing a little faster to stay warm.',
+        'Hard to keep eyes on the guitar with all those sky lanterns drifting up.',
+      ],
+      2: [
+        'Fireworks over the Thames gave me a grand drumbeat for the last tune.',
+        'Packing up the case soon. A warm bench in the market hall is calling my name.',
+      ],
+    },
     outfit: { coat: P.roof, hat: P.redDeep, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'adult', wear: ['flat-cap', 'beard'] },
     route: { kind: 'idle', x: -9.0, z: 8.6, rotY: Math.PI / 4 },
   },
@@ -243,6 +357,20 @@ export const NPCS: readonly NpcDef[] = [
       'Ice is glassy tonight. Slow is smooth, fast is a bruise.',
       'Mince pie after this. I have earned at least one.',
     ],
+    phaseLines: {
+      0: [
+        'Fresh ice at early dusk, hardly a scratch on it yet.',
+        'The rink lamps just blinked on and the frost feels crisp.',
+      ],
+      1: [
+        'Skating through a real snow swell feels like being inside a snow globe.',
+        'Almost tripped staring up at those floating sky lanterns.',
+      ],
+      2: [
+        'Caught the river fireworks mid-lap. Best view in the whole market.',
+        'Legs are turning to jelly. Time to unlace and wander over to the market hall.',
+      ],
+    },
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'tall', wear: [] },
     hobbies: ['watch', 'sit', 'sip', 'warm', 'play'],
     route: {
@@ -331,6 +459,20 @@ export const NPCS: readonly NpcDef[] = [
       'Tower Bridge is lit up tonight. Even the gulls stopped for that one.',
       'Every carol I know has snow in it. London mostly gives us drizzle, so I improvise.',
     ],
+    phaseLines: {
+      0: [
+        'Dusk on the embankment is my favourite hour. The bridge lamps wake up first.',
+        'Fresh thermos of tea beside my boots and the evening is young.',
+      ],
+      1: [
+        'Snow is drifting sideways off the water now. Good thing my collar turns up high.',
+        'Sky lanterns rising over the river look like embers floating up to the stars.',
+      ],
+      2: [
+        'Front-row seat for the river fireworks right here on the embankment.',
+        'Even the river looks sleepy now. One last tune, then up toward the market hall.',
+      ],
+    },
     outfit: { coat: P.teal, hat: P.coatBlue, scarf: P.plum, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['beard'] },
     route: { kind: 'idle', x: -21.6, z: -8.6, rotY: Math.PI / 4 },
   },
@@ -400,6 +542,20 @@ export const NPCS: readonly NpcDef[] = [
       'The paper strips on the rope are shide. They keep the snow spirits happy.',
       'I ask everyone for small wishes at the offering box. The box is small too.',
     ],
+    phaseLines: {
+      0: [
+        'The stone lanterns have just been lit for early dusk. The courtyard feels calm and fresh.',
+        'First visitors of the evening always arrive with bright cheeks and warm drinks.',
+      ],
+      1: [
+        'The snow is thickening around the torii now, and the sky lanterns drift softly above the pines.',
+        'The shrine eaves offer quiet shelter while the flurry passes.',
+      ],
+      2: [
+        'Bright fireworks blooming over the river, even visible above the pagoda roof.',
+        'The evening grows sleepy and quiet. Soon everyone gathers down by the glass hall.',
+      ],
+    },
     outfit: { coat: P.snow, hat: P.vermilion, scarf: P.vermilion, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['long-hair'] },
     route: { kind: 'idle', x: 33.6, z: -4.6, rotY: 0 },
   },
@@ -433,6 +589,20 @@ export const NPCS: readonly NpcDef[] = [
       'Bonito flakes on top. They dance in the steam like little ghosts.',
       'I tell every customer to let them cool. Everyone nods, and everyone forgets.',
     ],
+    phaseLines: {
+      0: [
+        'Griddle is hot and the paper lanterns along Nakamise just lit up.',
+        'First batch of the evening always goes to the early strollers.',
+      ],
+      1: [
+        'Snowflakes hiss the moment they touch the hood. Cozy under this awning.',
+        'Customers keep pointing up at the sky lanterns while their takoyaki cools.',
+      ],
+      2: [
+        'River fireworks booming right over the yatai roofs. Whole lane cheered.',
+        'Wiping down the iron plate soon. Late crowd is drifting off toward the market hall.',
+      ],
+    },
     outfit: { coat: P.indigo, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'stout', wear: ['hachimaki', 'apron'] },
     route: { kind: 'idle', x: 16.0, z: -6.0, rotY: Math.PI / 4 },
   },
@@ -455,6 +625,20 @@ export const NPCS: readonly NpcDef[] = [
       'Always three: egg, konnyaku, and whatever the pot is proudest of tonight.',
       'On a cold night like this, a warm bowl is a hug in both hands.',
     ],
+    phaseLines: {
+      0: [
+        'The broth is fragrant and the dusk lanterns are just flickering awake.',
+        'Early evening calls for a first warm cup before the real chill sets in.',
+      ],
+      1: [
+        'What a snow swell. Everyone crowds under the noren for shelter and steam.',
+        'Those drifting sky lanterns look like warm embers against the snow.',
+      ],
+      2: [
+        'Even from my pot I can see the river fireworks lighting up the alley.',
+        'Almost time to cover the simmer pot. Sleepy smiles all round as folk head for the hall.',
+      ],
+    },
     outfit: { coat: P.plum, hat: P.snow, scarf: P.indigo, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['apron', 'bun-hair'] },
     route: { kind: 'idle', x: 25.5, z: -6.0, rotY: Math.PI / 4 },
   },
@@ -466,6 +650,20 @@ export const NPCS: readonly NpcDef[] = [
       'Amazake is sweet rice, warm as a blanket. Cocoa is my cousin from the other side.',
       'Vending machine cocoa is fine in a pinch. Mine is better, and the snow agrees.',
     ],
+    phaseLines: {
+      0: [
+        'First kettle of amazake and cocoa is steaming right as the dusk lamps come alive.',
+        'Fresh evening, clean mugs, and the whole market ahead of us.',
+      ],
+      1: [
+        'Snow is tumbling thick now. My little awning is the coziest shelter on the east side.',
+        'Watching the sky lanterns rise through the steam from the pot is pure magic.',
+      ],
+      2: [
+        'Fireworks over the river turned the whole koi pond gold for a second.',
+        'Last ladle of cocoa before closing time. Then I am strolling over to the market hall myself.',
+      ],
+    },
     outfit: { coat: P.coatMustard, hat: P.cocoa, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'stout', wear: ['apron', 'beard'] },
     route: { kind: 'idle', x: 14.5, z: 5.6, rotY: Math.PI / 4 },
   },
@@ -499,6 +697,20 @@ export const NPCS: readonly NpcDef[] = [
       'Shh, Daichi. The lights hum when the wind is quiet.',
       'Our first date was in Shibuya. Our second was here, and it was better.',
     ],
+    phaseLines: {
+      0: [
+        'Just in time, Daichi. The tunnel arches are blinking on for the first time tonight.',
+        'Fresh amazake in hand and the whole evening ahead of us.',
+      ],
+      1: [
+        'The snow looks like glitter under these arches, and look at the sky lanterns beyond them.',
+        'Staying right under the light tunnel is the coziest shelter in Tokyo.',
+      ],
+      2: [
+        'Look through the end of the tunnel, Daichi, the river fireworks are starting.',
+        'Getting sleepy now. One slow walk back through the glass market hall.',
+      ],
+    },
     outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.plum, skin: P.skin, hair: P.plum, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
     route: { kind: 'idle', x: 21.0, z: 14.2, rotY: Math.PI / 4 },
     companion: {
@@ -515,6 +727,20 @@ export const NPCS: readonly NpcDef[] = [
       'Night shelves full of mochi and cocoa. The late-shift crowd clears them by two.',
       'Mio always eats hers by the window. The steamed buns are warm either way.',
     ],
+    phaseLines: {
+      0: [
+        'Dusk shift just started. Hot drinks are lined up and the street lamps outside are glowing.',
+        'Early strollers always grab a warm can on their way down the alley.',
+      ],
+      1: [
+        'Snow is really piling up outside the glass. Good night to duck in here for shelter.',
+        'Saw a whole stream of sky lanterns floating past the window a moment ago.',
+      ],
+      2: [
+        'Could hear the river fireworks right over the door chime.',
+        'Quiet late-evening chatter now. Most folks are heading toward the market hall before turning in.',
+      ],
+    },
     outfit: { coat: P.teal, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['apron'] },
     // on open floor across from the counter, well clear of the oden spot so there is clear floor all round him
     route: { kind: 'idle', x: 34.2, z: 32.5, rotY: Math.PI / 4 },
@@ -611,6 +837,20 @@ export const NPCS: readonly NpcDef[] = [
       'I do a lap of the whole market every night. Bench, bells, cocoa, repeat.',
       'The trick is to never hurry. The lights are not going anywhere.',
     ],
+    phaseLines: {
+      0: [
+        'Just arrived and already the lamps are blinking awake down the promenade.',
+        'I always start the evening with a fresh cup before my first lap.',
+      ],
+      1: [
+        'My word, the snow has really picked up, and the sky lanterns are floating right through it.',
+        'Good time to linger under a warm awning and watch the flakes drift.',
+      ],
+      2: [
+        'Those fireworks over the river never get old, not even after twenty winters.',
+        'Feet are getting sleepy. One last wander toward the glass market hall.',
+      ],
+    },
     repeat: [['The bells in the hall want ringing twice, for luck. Ken never believes me.']],
     outfit: { coat: P.coatRed, hat: P.cream, scarf: P.pine, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'bun-hair'] },
     hobbies: ['sit', 'ring', 'sip', 'admire', 'warm', 'watch'],
@@ -630,6 +870,20 @@ export const NPCS: readonly NpcDef[] = [
       'Work was awful, so I came here. Canned coffee and a lantern to stare at. Perfect.',
       'A good night is one where I forget my phone for a whole hour.',
     ],
+    phaseLines: {
+      0: [
+        'Made it just as dusk hit. First hot coffee of the night tastes the best.',
+        'Watching the street lamps click on beats staring at a desk any day.',
+      ],
+      1: [
+        'The snow is piling up fast now. Those rising lanterns look unreal in it.',
+        'Might duck into the pub or the konbini for five minutes of shelter.',
+      ],
+      2: [
+        'Fireworks above the river. Glad I stayed out for the late stretch.',
+        'Stalls are starting to wind down. I will drift toward the market hall before heading back.',
+      ],
+    },
     repeat: [['The shrine is lovely this time of night. A wish there is cheap, and it might work.']],
     outfit: { coat: P.indigo, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['backpack'] },
     hobbies: ['sip', 'wish', 'watch', 'sit', 'post', 'admire'],
@@ -668,4 +922,10 @@ const BY_ID = new Map(NPCS.map((n) => [n.id, n] as const))
 
 export function findNpc(id: string): NpcDef | undefined {
   return BY_ID.get(id)
+}
+
+/** Phase-aware overheard lines for an NPC: prepends any lines for the current evening phase before their timeless lines. */
+export function linesForPhase(npc: NpcDef, phase: 0 | 1 | 2): string[] {
+  const extra = npc.phaseLines?.[phase]
+  return extra && extra.length > 0 ? [...extra, ...npc.lines] : [...npc.lines]
 }

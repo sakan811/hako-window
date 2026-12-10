@@ -1,6 +1,7 @@
 import { newFollower, steerTarget, type Follower } from '../core/nav'
 import { resolveMovement, useWorld } from '../core/store'
 import { marketPhase } from '../core/phase'
+import { weatherAt } from '../core/wind'
 import { rideSeatPose } from '../props/rideState'
 import { NPCS, type NpcDef, type NpcRoute, type Point } from '../characters/npcData'
 import { lerpAngle } from '../characters/angle'
@@ -23,6 +24,19 @@ export type Mover = { id: string; x: number; z: number; yaw: number; moving: boo
 
 export type Script = { name: string; cast: Agent[]; gen: Gen }
 
+export type PerformanceKind = 'carol' | 'organ' | 'busker'
+export type BuskerPerformance = { active: boolean; kind: PerformanceKind; weight: number }
+export type Stage = {
+  id: string
+  kind: PerformanceKind
+  x: number
+  z: number
+  yaw: number
+  performer: Agent
+  audience: Map<number, string>
+  phraseSeq: number
+}
+
 export type Agent = Mover & {
   def: NpcDef
   person: Person
@@ -38,6 +52,8 @@ export type Agent = Mover & {
   /** A short gesture over the current emote (a wave in passing). */
   flash: { emote: Emote; until: number } | null
   held: HeldItem | null
+  /** Temporarily carried prop after finishing a scene (cup, snack, omikuji, lantern). */
+  carry: { item: HeldItem; until: number } | null
   moodNow: Mood | null
   moodUntil: number
   /** Where the body turns while standing, radians. */
@@ -59,6 +75,8 @@ export type Agent = Mover & {
   queue: string[]
   /** Performers: audience slots. */
   audience: Map<number, string>
+  /** Performers: incremented at the end of each musical phrase. */
+  phraseSeq: number
   /** Workers: the crate cart they push. */
   cart: { load: number; speed: number } | null
   /** For NPCs with a companion: what the companion is doing. */
@@ -67,6 +85,8 @@ export type Agent = Mover & {
   ride: { kind: RideKind; slot: number } | null
   /** Vendors: true when stall has closed for the night. */
   closed: boolean
+  /** Vendors: true once counter tidying ran for this closing cycle. */
+  tidied: boolean
 }
 
 export type Ball = { x0: number; z0: number; x1: number; z1: number; at: number; secs: number }
@@ -78,8 +98,12 @@ export const sim = {
   phase: 0,
   /** Sim time when the current phase started. */
   phaseStart: 0,
+  /** True during the mid-evening heavy snow swell (`weatherAt(renderT).isHeavySnow`). */
+  heavySnow: false,
   agents: new Map<string, Agent>(),
   scripts: new Set<Script>(),
+  /** Active temporary stage performances (barrel organ, bandstand). */
+  stages: new Map<string, Stage>(),
   /** Snowballs in flight. */
   balls: [] as Ball[],
   /** Objects lying about (stories): key -> item and place. */
@@ -136,6 +160,7 @@ function newAgent(def: NpcDef): Agent {
     emote: null,
     flash: null,
     held: person.prop ?? null,
+    carry: null,
     moodNow: null,
     moodUntil: 0,
     faceYaw: yaw,
@@ -151,10 +176,12 @@ function newAgent(def: NpcDef): Agent {
     pointIdx: 0,
     queue: [],
     audience: new Map(),
+    phraseSeq: 0,
     cart: person.role === 'worker' ? { load: 4, speed: 0 } : null,
     companionEmote: null,
     ride: null,
     closed: false,
+    tidied: false,
   }
 }
 for (const def of NPCS) sim.agents.set(def.id, newAgent(def))
@@ -197,13 +224,28 @@ export function leave(s: Script, a: Agent): void {
   }
 }
 
+export function giveCarry(a: Agent, item: HeldItem, secs: number): void {
+  if (a.person.prop) return
+  a.carry = { item, until: sim.t + secs }
+  a.held = item
+}
+
+export function clearCarry(a: Agent): void {
+  a.carry = null
+  a.held = a.person.prop ?? null
+}
+
 function settle(a: Agent): void {
   a.free = false
   a.emote = null
   a.companionEmote = null
   a.convo = null
   a.ride = null
-  a.held = a.person.prop ?? null
+  if (a.carry && sim.t < a.carry.until) a.held = a.carry.item
+  else {
+    a.carry = null
+    a.held = a.person.prop ?? null
+  }
   a.faceYaw = a.yaw
 }
 
@@ -240,17 +282,17 @@ export function* wait(secs: number): Gen {
 }
 
 /** Walk to (x, z). Returns whether they got within `within` metres of it. */
-export function* goTo(m: Mover, x: number, z: number, speed: number, within = 0.7): Generator<void, boolean> {
+export function* goTo(m: Mover, x: number, z: number, speed: number, within = 0.7, maxSecs = 65): Generator<void, boolean> {
   m.follower.version = -1
   m.stall = 0
-  const end = sim.t + 90
+  const end = sim.t + maxSecs
   while (sim.t < end && !walkStep(m, x, z, speed)) yield
   return Math.hypot(m.x - x, m.z - z) < within
 }
 
 /** Several people walk at once; waits for the slowest. True when all arrived. */
-export function* goAll(moves: readonly { a: Mover; x: number; z: number; speed?: number }[]): Generator<void, boolean> {
-  const gens = moves.map((m) => goTo(m.a, m.x, m.z, m.speed ?? 1, 1))
+export function* goAll(moves: readonly { a: Mover; x: number; z: number; speed?: number }[], maxSecs = 50): Generator<void, boolean> {
+  const gens = moves.map((m) => goTo(m.a, m.x, m.z, m.speed ?? 1, 1, maxSecs))
   const ok: (boolean | null)[] = gens.map(() => null)
   for (;;) {
     let busy = false
@@ -379,6 +421,8 @@ export function stepBodies(): void {
   for (const a of sim.agents.values()) {
     for (const n of NEEDS) a.needs[n] = Math.max(0, a.needs[n] - DRAIN[n] * (a.person.drain?.[n] ?? 1) * dt)
     if (a.flash && t >= a.flash.until) a.flash = null
+    if (a.carry && t >= a.carry.until && a.script?.name === 'life') clearCarry(a)
+    if (a.held === 'cup' && a.script?.name === 'life' && Math.random() < dt * 0.4) puff(a, 'steam', 1, 1.35)
     if (a.ride) {
       const pose = rideSeatPose(a.ride.kind, a.ride.slot)
       a.x = pose.x
@@ -450,7 +494,8 @@ export function stepElbows(): void {
       // dead centre: split along x by id
       const ux = d > 1e-3 ? dx / d : a.id < b.id ? 1 : -1
       const uz = d > 1e-3 ? dz / d : 0
-      const p = resolveMovement(a.x + ux * 0.6 * sim.dt, a.z + uz * 0.6 * sim.dt, 0.4)
+      const push = d < 0.45 ? 1.1 : 0.6
+      const p = resolveMovement(a.x + ux * push * sim.dt, a.z + uz * push * sim.dt, 0.4)
       a.x = p.x
       a.z = p.z
     }
@@ -461,5 +506,50 @@ export function beginTick(dt: number, renderT: number): void {
   sim.dt = dt
   sim.t += dt
   sim.phase = marketPhase(renderT)
+  sim.heavySnow = weatherAt(renderT).isHeavySnow
   for (const a of sim.agents.values()) a.moving = false
+}
+
+const BUSKER_HEAR_RANGE = 14
+const BUSKER_INNER_RANGE = 4
+const perfScratch: BuskerPerformance = { active: false, kind: 'busker', weight: 0 }
+
+/**
+ * Read-only query of the strongest live street performance (carol singer, barrel organ, bandstand, or busker)
+ * near `(x, z)`, or `null` when none is active within earshot. Reuses a scratch object across calls.
+ */
+export function buskerPerformanceAt(x: number, z: number): BuskerPerformance | null {
+  let bestW = 0
+  let bestKind: PerformanceKind = 'busker'
+
+  const consider = (px: number, pz: number, kind: PerformanceKind) => {
+    const dx = x - px
+    const dz = z - pz
+    const d2 = dx * dx + dz * dz
+    if (d2 >= BUSKER_HEAR_RANGE * BUSKER_HEAR_RANGE) return
+    const d = Math.sqrt(d2)
+    const raw = (BUSKER_HEAR_RANGE - d) / (BUSKER_HEAR_RANGE - BUSKER_INNER_RANGE)
+    const u = raw >= 1 ? 1 : raw <= 0 ? 0 : raw
+    const w = u * u * (3 - 2 * u)
+    if (w > bestW) {
+      bestW = w
+      bestKind = kind
+    }
+  }
+
+  for (const a of sim.agents.values()) {
+    if (!a.person.plays) continue
+    if (a.emote === 'sing' || a.emote === 'strum' || a.emote === 'bow') {
+      consider(a.x, a.z, a.id === 'carol' ? 'carol' : 'busker')
+    }
+  }
+  for (const st of sim.stages.values()) {
+    consider(st.x, st.z, st.kind)
+  }
+
+  if (bestW <= 0) return null
+  perfScratch.active = true
+  perfScratch.kind = bestKind
+  perfScratch.weight = bestW
+  return perfScratch
 }

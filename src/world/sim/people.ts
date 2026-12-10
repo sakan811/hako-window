@@ -23,32 +23,32 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'market-kid': { role: 'kid', roams: true, friends: ['kid', 'hall-kid', 'bobby', 'cottage-traveller'], drain: { fun: 1.8, food: 1.5, rest: 0.6 } },
   kid: { role: 'kid', roams: true, friends: ['market-kid', 'hall-kid', 'snow-kid'], drain: { fun: 2.0, warmth: 1.2, company: 1.3 } },
   'snow-kid': { role: 'kid', friends: ['kid', 'cottage-baker', 'cottage-traveller'], drain: { fun: 1.6, warmth: 0.8 } },
-  waiting: { role: 'visitor', roams: true, friends: ['cocoa-guest', 'thames-busker', 'stroller-mia'], drain: { company: 1.8, warmth: 1.2, fun: 0.9 } },
+  waiting: { role: 'visitor', roams: true, friends: ['cocoa-guest', 'thames-busker', 'stroller-mia'], drain: { company: 1.8, warmth: 1.2, fun: 0.9 }, crossStrip: ['tea-sip', 'konbini-oden', 'oden'] },
   busker: { role: 'performer', plays: 'strum', prop: 'guitar', friends: ['thames-busker', 'carol'], drain: { food: 1.3 } },
   'thames-busker': { role: 'performer', plays: 'strum', prop: 'guitar', friends: ['busker', 'waiting'], drain: { warmth: 1.5 } },
   skater: { role: 'visitor', friends: ['skater-elsie', 'skate-hire'], drain: { fun: 0.5, food: 1.4, rest: 1.2 } },
   'skater-elsie': { role: 'visitor', friends: ['skater', 'skate-hire'], drain: { fun: 0.6, warmth: 1.3, company: 1.1 } },
-  'cab-driver': { role: 'visitor', roams: true, friends: ['bobby', 'bus-cafe', 'pub-regular'], drain: { food: 1.5, rest: 1.3, fun: 0.8 } },
-  bobby: { role: 'visitor', roams: true, friends: ['cab-driver', 'pub-landlord', 'market-kid'], drain: { warmth: 1.2, company: 0.7, rest: 0.8 } },
+  'cab-driver': { role: 'visitor', roams: true, friends: ['bobby', 'bus-cafe', 'pub-regular'], drain: { food: 1.5, rest: 1.3, fun: 0.8 }, crossStrip: ['oden', 'konbini-oden', 'tea-sip'] },
+  bobby: { role: 'visitor', roams: true, friends: ['cab-driver', 'pub-landlord', 'market-kid'], drain: { warmth: 1.2, company: 0.7, rest: 0.8 }, crossStrip: ['konbini-oden', 'tea-brazier', 'oden'] },
   'cottage-baker': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'warm gingerbread' }, friends: ['cottage-traveller', 'snow-kid'], drain: { rest: 1.2, company: 1.5 } },
-  'cottage-traveller': { role: 'visitor', roams: true, friends: ['cottage-baker', 'snow-kid', 'market-kid'], drain: { rest: 1.5, food: 1.1 } },
-  'pub-regular': { role: 'visitor', roams: true, friends: ['pub-landlord', 'cab-driver', 'salaryman'], drain: { fun: 1.4, warmth: 0.7, company: 1.2 } },
+  'cottage-traveller': { role: 'visitor', roams: true, friends: ['cottage-baker', 'snow-kid', 'market-kid'], drain: { rest: 1.5, food: 1.1 }, crossStrip: ['tea-brazier', 'tea-sip', 'oden'] },
+  'pub-regular': { role: 'visitor', roams: true, friends: ['pub-landlord', 'cab-driver', 'salaryman'], drain: { fun: 1.4, warmth: 0.7, company: 1.2 }, crossStrip: ['oden', 'konbini-oden', 'tea-brazier', 'tea-sip'] },
 
   // ---- east: Tokyo ----
-  'konbini-shopper': { role: 'visitor', roams: true, friends: ['konbini-clerk', 'cocoa-guest'], drain: { food: 1.7, fun: 1.0, company: 0.8 } },
+  'konbini-shopper': { role: 'visitor', roams: true, friends: ['konbini-clerk', 'cocoa-guest'], drain: { food: 1.7, fun: 1.0, company: 0.8 }, crossStrip: ['mulled-wine', 'gingerbread', 'chestnut', 'pub-pint'] },
   miko: { role: 'staff', prop: 'broom', friends: ['sando-kid', 'oden', 'stroller-ken'], drain: { warmth: 1.3, company: 0.9 } },
-  'sando-kid': { role: 'kid', roams: true, friends: ['alley-kid', 'hall-kid', 'miko'], drain: { fun: 1.9, food: 1.3, rest: 0.7 } },
+  'sando-kid': { role: 'kid', roams: true, friends: ['alley-kid', 'hall-kid', 'miko'], drain: { fun: 1.9, food: 1.3, rest: 0.7 }, crossStrip: ['gingerbread', 'chestnut', 'scarves'] },
   takoyaki: { role: 'vendor', prop: 'skewer', sells: { item: 'skewer', need: 'food', what: 'takoyaki' }, friends: ['yakitori', 'oden', 'izakaya-master', 'alley-kid'], drain: { rest: 1.3 } },
   yakitori: { role: 'vendor', prop: 'skewer', sells: { item: 'skewer', need: 'food', what: 'yakitori' }, friends: ['takoyaki', 'oden', 'izakaya-master'], drain: { company: 1.2, fun: 1.1 } },
   oden: { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'food', what: 'a bowl of oden' }, friends: ['miko', 'takoyaki', 'yakitori', 'tunnel-couple'], drain: { rest: 1.5 } },
   cocoa: { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'hot cocoa' }, friends: ['cocoa-guest', 'elf', 'star-operator'], drain: { fun: 1.4, company: 1.2 } },
-  'cocoa-guest': { role: 'visitor', roams: true, friends: ['cocoa', 'elf', 'konbini-shopper', 'waiting'], drain: { warmth: 1.5, food: 1.2, company: 0.9 } },
+  'cocoa-guest': { role: 'visitor', roams: true, friends: ['cocoa', 'elf', 'konbini-shopper', 'waiting'], drain: { warmth: 1.5, food: 1.2, company: 0.9 }, crossStrip: ['mulled-cider', 'mulled-wine', 'gingerbread', 'pub-fire'] },
   'star-operator': { role: 'staff', friends: ['stroller-mia', 'cocoa'], drain: { fun: 1.5, warmth: 1.1 } },
   'tunnel-couple': { role: 'visitor', friends: ['couple', 'oden'], drain: { warmth: 0.8, company: 0.5 } },
   'konbini-clerk': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'a steamed bun' }, friends: ['konbini-shopper', 'salaryman'], drain: { rest: 1.4, fun: 1.3 } },
   'izakaya-master': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'a cup of warm sake', grownUps: true }, friends: ['takoyaki', 'yakitori', 'alley-kid'], drain: { company: 1.4 } },
-  salaryman: { role: 'visitor', roams: true, friends: ['pub-regular', 'konbini-clerk', 'stroller-ken'], drain: { rest: 1.7, fun: 1.5, food: 1.1 } },
-  'alley-kid': { role: 'kid', roams: true, friends: ['sando-kid', 'izakaya-master', 'takoyaki'], drain: { fun: 1.8, food: 1.6, warmth: 1.0 } },
+  salaryman: { role: 'visitor', roams: true, friends: ['pub-regular', 'konbini-clerk', 'stroller-ken'], drain: { rest: 1.7, fun: 1.5, food: 1.1 }, crossStrip: ['pub-landlord', 'pub-pint', 'pub-fire', 'mulled-wine', 'mulled-cider'] },
+  'alley-kid': { role: 'kid', roams: true, friends: ['sando-kid', 'izakaya-master', 'takoyaki'], drain: { fun: 1.8, food: 1.6, warmth: 1.0 }, crossStrip: ['gingerbread', 'chestnut'] },
 
   // ---- strollers ----
   'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
@@ -375,6 +375,25 @@ export const TALKS: readonly Talk[] = [
   { who: ['*', 'cottage-baker'], kind: 'buy', lines: [
     [0, 'A gingerbread man, please. The one with the sweetest buttons.'],
     [1, 'Still warm. Mind the cat, she has opinions.'],
+  ] },
+  // ---------------- cross-strip visits ----------------
+  { who: ['pub-regular', 'oden'], kind: 'buy', lines: [
+    [0, 'Came across the bridge to try this oden, madam. Smells marvellous.'],
+    [1, 'Welcome from London! Daikon and egg to keep the frost out.'],
+    [0, 'Better than a pub pie on a night like this—don’t tell Reg.'],
+  ] },
+  { who: ['salaryman', 'pub-landlord'], kind: 'buy', lines: [
+    [0, 'Evening! Stan told me the hearth here is worth crossing the whole market for.'],
+    [1, 'Stan knows a good fire. Pint of winter ale, warm as toast.'],
+    [0, 'Kanpai! I see why he never leaves his stool.'],
+  ] },
+  { who: ['konbini-shopper', 'chestnut'], kind: 'buy', lines: [
+    [0, 'I smelled roasted chestnuts all the way past the glass hall!'],
+    [1, 'Fresh off the tray, dear. Tuck the bag right into your mitten.'],
+  ] },
+  { who: ['cocoa-guest', 'mulled-cider'], kind: 'buy', lines: [
+    [0, 'All the way from the koi pond for a mug of spiced cider, please.'],
+    [1, 'Worth the walk, I promise. Extra cinnamon on top tonight.'],
   ] },
   { who: null, roles: ['any', 'vendor'], kind: 'buy', lines: [
     [0, 'One of those, please. Whatever is hottest.'],

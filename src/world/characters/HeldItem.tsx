@@ -1,44 +1,131 @@
+import { useRef } from 'react'
+import { useFrame } from '@react-three/fiber'
 import { BoxGeometry, CylinderGeometry, SphereGeometry } from 'three'
+import type { Mesh } from 'three'
 import { P } from '../core/palette'
-import { pencil } from '../core/materials'
+import { glow, pencil } from '../core/materials'
+import { motion } from '../core/motion'
 import type { HeldItem } from '../sim/types'
+
+/** All held-prop kinds rendered here (widened so new kinds compile cleanly before/after sim/types updates). */
+export type HeldKind = HeldItem | 'cup' | 'snack' | 'omikuji' | 'lantern'
 
 // Shared geometries (unit sized, scaled per mesh). Origin of every model is its base, standing on y = 0.
 const box = new BoxGeometry(1, 1, 1)
 const ball = new SphereGeometry(1, 12, 9)
 const tube = new CylinderGeometry(1, 1, 1, 12)
 const cup = new CylinderGeometry(1, 0.78, 1, 12)
+const pouch = new CylinderGeometry(1, 0.48, 1, 10)
 const bowl = new SphereGeometry(1, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2) // open dome facing up
 
 /** Distance from a model's base up to where the hand closes around it (the Character offsets the model by this). */
 // oxlint-disable-next-line react/only-export-components
-export const GRIP: Record<HeldItem, number> = {
+export const GRIP: Record<string, number> = {
   cup: 0.07, skewer: 0.14, bun: 0.05, bag: 0.1, letter: 0, mitten: 0.05, gift: 0.1, snowball: 0.1,
   crate: 0.12, guitar: 0.3, broom: 0.55, ladle: 0.3, songbook: 0.1,
+  snack: 0.08, omikuji: 0.04, lantern: 0.27,
 }
 
 /** Items that sit on the torso and are carried with both arms (the Character poses the arms for them). */
 // oxlint-disable-next-line react/only-export-components
-export const TWO_HANDED: readonly HeldItem[] = ['crate', 'guitar']
+export const TWO_HANDED: readonly string[] = ['crate', 'guitar']
 
 /** Half thickness of an item lying flat on the ground (so it rests on y = 0 when `lying`). */
-const LIE: Record<HeldItem, number> = {
+const LIE: Record<string, number> = {
   cup: 0.075, skewer: 0.06, bun: 0.085, bag: 0.07, letter: 0.01, mitten: 0.03, gift: 0.11, snowball: 0.12,
   crate: 0.15, guitar: 0.05, broom: 0.09, ladle: 0.08, songbook: 0.025,
+  snack: 0.07, omikuji: 0.01, lantern: 0.08,
 }
 
-type Props = { item: HeldItem; lying?: boolean }
+type Props = { item: HeldKind | (string & {}); lying?: boolean; paused?: boolean }
 
-function Body({ item }: { item: HeldItem }) {
+/** Tiny rising steam wisps over a hot drink cup; calms down under prefers-reduced-motion. */
+function CupSteam({ paused = false }: { paused?: boolean }) {
+  const a = useRef<Mesh>(null)
+  const b = useRef<Mesh>(null)
+  const t = useRef(-1)
+
+  useFrame((_, delta) => {
+    if (paused) return
+    if (t.current < 0) t.current = Math.random() * 10
+    if (motion.reduced) {
+      if (a.current) {
+        a.current.position.set(0, 0.225, 0)
+        a.current.scale.set(0.028, 0.034, 0.028)
+      }
+      if (b.current) {
+        b.current.position.set(0.01, 0.27, 0)
+        b.current.scale.set(0.02, 0.024, 0.02)
+      }
+      return
+    }
+    t.current += Math.min(delta, 0.05) * 0.65
+    const pa = t.current % 1
+    const pb = (t.current + 0.5) % 1
+    if (a.current) {
+      const sa = Math.sin(pa * Math.PI) * 0.034
+      a.current.position.set(Math.sin(pa * Math.PI * 2) * 0.015, 0.19 + pa * 0.135, Math.cos(pa * Math.PI * 2) * 0.01)
+      a.current.scale.set(sa, sa * 1.25, sa)
+    }
+    if (b.current) {
+      const sb = Math.sin(pb * Math.PI) * 0.03
+      b.current.position.set(-Math.sin(pb * Math.PI * 2) * 0.014, 0.19 + pb * 0.135, -Math.cos(pb * Math.PI * 2) * 0.01)
+      b.current.scale.set(sb, sb * 1.25, sb)
+    }
+  })
+
+  return (
+    <>
+      <mesh ref={a} position={[0, 0.225, 0]} scale={[0.028, 0.034, 0.028]} material={pencil(P.beige)} geometry={ball} />
+      <mesh ref={b} position={[0.01, 0.27, 0]} scale={[0.02, 0.024, 0.02]} material={pencil(P.beige)} geometry={ball} />
+    </>
+  )
+}
+
+function Body({ item, lying, paused }: { item: string; lying: boolean; paused: boolean }) {
   switch (item) {
     case 'cup':
       return (
         <>
-          <mesh position={[0, 0.085, 0]} scale={[0.075, 0.17, 0.075]} material={pencil(P.cream)} geometry={cup} />
-          <mesh position={[0, 0.085, 0]} scale={[0.079, 0.06, 0.079]} material={pencil(P.tangerine)} geometry={cup} />
-          {/* the drink: a steam-pale top with a wisp */}
-          <mesh position={[0, 0.172, 0]} scale={[0.07, 0.014, 0.07]} material={pencil(P.coolLight)} geometry={tube} />
-          <mesh position={[0, 0.235, 0]} scale={[0.04, 0.05, 0.04]} material={pencil(P.coolLight)} geometry={ball} />
+          <mesh position={[0, 0.085, 0]} scale={[0.075, 0.17, 0.075]} material={pencil(P.beige)} geometry={cup} />
+          <mesh position={[0, 0.085, 0]} scale={[0.08, 0.06, 0.08]} material={pencil(P.clay)} geometry={cup} />
+          {/* hot drink surface + animated rising steam wisp */}
+          <mesh position={[0, 0.172, 0]} scale={[0.068, 0.014, 0.068]} material={pencil(P.cocoa)} geometry={tube} />
+          {!lying && <CupSteam paused={paused} />}
+        </>
+      )
+    case 'snack':
+      return (
+        <>
+          {/* kraft paper cone/pouch with pale paper cuff and roasted chestnuts / golden imagawayaki peeking out */}
+          <mesh position={[0, 0.095, 0]} scale={[0.08, 0.19, 0.065]} material={pencil(P.kraft, { kind: 'paper' })} geometry={pouch} />
+          <mesh position={[0, 0.175, 0]} scale={[0.084, 0.045, 0.068]} material={pencil(P.beige, { kind: 'paper' })} geometry={pouch} />
+          <mesh position={[-0.025, 0.21, 0.01]} scale={[0.042, 0.036, 0.042]} material={pencil(P.clay)} geometry={ball} />
+          <mesh position={[0.028, 0.215, -0.008]} scale={[0.04, 0.035, 0.04]} material={pencil(P.cocoa)} geometry={ball} />
+          <mesh position={[0, 0.23, 0.015]} scale={[0.046, 0.034, 0.038]} material={pencil(P.gold)} geometry={ball} />
+        </>
+      )
+    case 'omikuji':
+      return (
+        <>
+          {/* crisp folded cream fortune slip with vermilion-style clay seal mark */}
+          <mesh position={[0, 0.1, 0]} scale={[0.085, 0.19, 0.014]} material={pencil(P.beige, { kind: 'paper' })} geometry={box} />
+          <mesh position={[0, 0.185, 0.004]} scale={[0.085, 0.024, 0.016]} material={pencil(P.cream, { kind: 'paper' })} geometry={box} />
+          <mesh position={[0, 0.13, 0.009]} scale={[0.028, 0.028, 0.006]} material={pencil(P.clay, { kind: 'paper' })} geometry={box} />
+          <mesh position={[0, 0.075, 0.009]} scale={[0.012, 0.055, 0.005]} material={pencil(P.iron, { kind: 'paper' })} geometry={box} />
+        </>
+      )
+    case 'lantern':
+      return (
+        <>
+          {/* small warm glowing paper hand lantern with clay-deep frame and top handle */}
+          <mesh position={[0, 0.015, 0]} scale={[0.055, 0.022, 0.055]} material={pencil(P.clayDeep)} geometry={tube} />
+          <mesh position={[0, 0.105, 0]} scale={[0.078, 0.095, 0.078]} material={glow(P.tangerine, 2.0)} geometry={ball} />
+          <mesh position={[0, 0.075, 0]} scale={[0.081, 0.008, 0.081]} material={pencil(P.clayDeep)} geometry={tube} />
+          <mesh position={[0, 0.135, 0]} scale={[0.081, 0.008, 0.081]} material={pencil(P.clayDeep)} geometry={tube} />
+          <mesh position={[0, 0.2, 0]} scale={[0.055, 0.022, 0.055]} material={pencil(P.clayDeep)} geometry={tube} />
+          <mesh position={[0, 0.245, 0]} scale={[0.01, 0.08, 0.01]} material={pencil(P.clayDeep)} geometry={tube} />
+          <mesh position={[0, 0.28, 0]} rotation={[0, 0, Math.PI / 2]} scale={[0.01, 0.065, 0.01]} material={pencil(P.clayDeep)} geometry={tube} />
         </>
       )
     case 'skewer':
@@ -137,6 +224,8 @@ function Body({ item }: { item: HeldItem }) {
           <mesh position={[0.05, 0.02, 0.03]} scale={[0.02, 0.1, 0.01]} material={pencil(P.gold)} geometry={box} />
         </>
       )
+    default:
+      return null
   }
 }
 
@@ -145,17 +234,17 @@ function Body({ item }: { item: HeldItem }) {
  * `lying` lays long items flat so the same model can rest on the ground (dropped objects). Held items are offset by
  * `GRIP[item]` by the Character; two-handed ones (`TWO_HANDED`) are placed on the torso.
  */
-export function HeldItemModel({ item, lying = false }: Props) {
-  if (!lying) return <Body item={item} />
+export function HeldItemModel({ item, lying = false, paused = false }: Props) {
+  if (!lying) return <Body item={item} lying={false} paused={paused} />
   const long = item === 'skewer' || item === 'guitar' || item === 'broom' || item === 'ladle'
   if (!long) return (
     <group rotation={[0, 0.4, 0]}>
-      <Body item={item} />
+      <Body item={item} lying paused={paused} />
     </group>
   )
   return (
-    <group position={[0, LIE[item], 0]} rotation={[-Math.PI / 2, 0, 0.4]}>
-      <Body item={item} />
+    <group position={[0, LIE[item] ?? 0.05, 0]} rotation={[-Math.PI / 2, 0, 0.4]}>
+      <Body item={item} lying paused={paused} />
     </group>
   )
 }
