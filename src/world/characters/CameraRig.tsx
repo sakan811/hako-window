@@ -4,6 +4,7 @@ import { MathUtils, OrthographicCamera } from 'three'
 import { useWorld, POSTCARDS, type GlideTarget } from '../core/store'
 import { useSettings } from '../core/settings'
 import { LAYOUT } from '../core/layout'
+import { camInput } from '../core/camInput'
 import { debug } from '../core/debug'
 import { motion } from '../core/motion'
 import { sim } from '../sim/core'
@@ -37,6 +38,16 @@ const DRAG_PX = 6
 /** Wheel / pinch zoom stays anchored on the cursor for this long after the last tick. */
 const WHEEL_ANCHOR_S = 0.6
 const SNAP = Math.PI / 4
+/** Zoom speed (e-folds per second) of the + / - keys and the on-screen zoom buttons. */
+const ZOOM_KEY_RATE = 1.3
+/** A second tap / click within this long and this close (px) is a double-tap: zoom in, or back out. */
+const DOUBLE_TAP_MS = 320
+const DOUBLE_TAP_PX = 28
+const DOUBLE_TAP_ZOOM = 1.9
+/** Two fingers must slide this far (px) together before they let go of the person being followed. */
+const PINCH_PAN_RELEASE_PX = 24
+const ZOOM_IN_KEYS = ['Equal', 'NumpadAdd'] as const
+const ZOOM_OUT_KEYS = ['Minus', 'NumpadSubtract'] as const
 const PAN_KEYS = new Set(['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'])
 /** Keys a focused HUD control (range, select) handles itself. */
 const CONTROL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Home', 'End', 'PageUp', 'PageDown'])
@@ -155,7 +166,7 @@ function buildCycleList(watchingId: string | null, fx: number, fz: number): stri
   return out
 }
 
-type Ptr = { x: number; y: number; button: number; touch: boolean }
+type Ptr = { x: number; y: number; button: number; touch: boolean; orbit: boolean }
 
 /**
  * The free camera, the only point of view: an orthographic orbit around a focus point on the ground.
@@ -194,6 +205,22 @@ export function CameraRig() {
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
   keys.current ??= new Set<string>()
 
+  /** Home / the touch reset button: back to the default framing. Only touches refs and the store, so one copy serves both. */
+  const resetView = () => {
+    const w = useWorld.getState()
+    if (w.watching) w.setWatching(null)
+    if (w.glideTarget) w.clearGlide()
+    panVel.current.x = 0
+    panVel.current.y = 0
+    rotVel.current.yaw = 0
+    rotVel.current.pitch = 0
+    yawTarget.current = Math.round(yaw.current / (Math.PI * 2)) * Math.PI * 2
+    pitchTarget.current = PITCH_DEFAULT
+    zoomTarget.current = ZOOM_DEFAULT
+    target.current.x = LAYOUT.cameraStart.x
+    target.current.z = LAYOUT.cameraStart.z
+  }
+
   useEffect(() => {
     if (camera instanceof OrthographicCamera) zoomTarget.current = camera.zoom
     const el = gl.domElement
@@ -202,6 +229,10 @@ export function CameraRig() {
     let travel = 0
     // previous two-finger span and angle
     let pinch: { d: number; a: number; mx: number; my: number } | null = null
+    // slide of the two-finger midpoint since the pinch began, and the most fingers down in this press
+    let pinchSlide = 0
+    let maxPtrs = 0
+    let lastTap = { t: 0, x: 0, y: 0 }
     const motionSample = { t: 0, vx: 0, vy: 0, kind: null as 'pan' | 'rot' | null }
 
     const clearVel = () => {
@@ -244,14 +275,36 @@ export function CameraRig() {
       anchor.current.sy = e.clientY - r.top - r.height / 2
       anchor.current.until = performance.now() + WHEEL_ANCHOR_S * 1000
     }
+    // double-tap / double-click: zoom in toward the point, or back out to the default zoom when already close
+    const doubleTapZoom = (clientX: number, clientY: number) => {
+      cancelGlide()
+      zoomTarget.current =
+        zoomTarget.current < ZOOM_DEFAULT * 1.5
+          ? MathUtils.clamp(zoomTarget.current * DOUBLE_TAP_ZOOM, MIN_ZOOM, MAX_ZOOM)
+          : ZOOM_DEFAULT
+      const r = el.getBoundingClientRect()
+      anchor.current.sx = clientX - r.left - r.width / 2
+      anchor.current.sy = clientY - r.top - r.height / 2
+      anchor.current.until = performance.now() + WHEEL_ANCHOR_S * 1000
+    }
     const onDown = (e: PointerEvent) => {
+      // middle button would start the browser's autoscroll
+      if (e.button === 1) e.preventDefault()
       clearVel()
-      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, touch: e.pointerType === 'touch' })
-      if (ptrs.size === 1) travel = 0
+      const touch = e.pointerType === 'touch'
+      // Shift + left-drag orbits too, for trackpads and one-button mice
+      const orbit = !touch && (e.button === 2 || (e.button === 0 && (e.shiftKey || e.ctrlKey)))
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, touch, orbit })
+      if (ptrs.size === 1) {
+        travel = 0
+        maxPtrs = 1
+      }
+      maxPtrs = Math.max(maxPtrs, ptrs.size)
       pinch = ptrs.size === 2 ? twoFinger() : null
+      pinchSlide = 0
       motionSample.t = performance.now()
       el.setPointerCapture(e.pointerId)
-      if (e.pointerType !== 'touch') el.style.cursor = e.button === 0 ? 'grabbing' : 'ew-resize'
+      if (!touch) el.style.cursor = orbit ? 'ew-resize' : 'grabbing'
     }
     const onMove = (e: PointerEvent) => {
       const p = ptrs.get(e.pointerId)
@@ -284,6 +337,8 @@ export function CameraRig() {
           }
           const mdx = now.mx - pinch.mx
           const mdy = now.my - pinch.my
+          pinchSlide += Math.abs(mdx) + Math.abs(mdy)
+          if (pinchSlide > PINCH_PAN_RELEASE_PX) releaseFollow()
           dragPan.current.x += mdx
           dragPan.current.y += mdy
           if (inertiaOn) {
@@ -298,7 +353,7 @@ export function CameraRig() {
         return
       }
       travel += Math.abs(dx) + Math.abs(dy)
-      if (p.button === 0 || p.touch) {
+      if (!p.orbit && (p.button === 0 || p.button === 1 || p.touch)) {
         dragPan.current.x += dx
         dragPan.current.y += dy
         if (inertiaOn && (dx !== 0 || dy !== 0)) {
@@ -326,10 +381,24 @@ export function CameraRig() {
       }
     }
     const onUp = (e: PointerEvent) => {
+      const upPtr = ptrs.get(e.pointerId)
       ptrs.delete(e.pointerId)
       pinch = ptrs.size === 2 ? twoFinger() : null
+      pinchSlide = 0
       if (ptrs.size === 0) {
         el.style.cursor = ''
+        // a clean second tap near the first (one finger, no drag, not a cancelled touch) zooms
+        if (e.type === 'pointerup' && upPtr && maxPtrs === 1 && travel <= DRAG_PX && (upPtr.button === 0 || upPtr.touch)) {
+          const now = performance.now()
+          if (now - lastTap.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DOUBLE_TAP_PX) {
+            doubleTapZoom(e.clientX, e.clientY)
+            lastTap.t = 0
+          } else {
+            lastTap = { t: now, x: e.clientX, y: e.clientY }
+          }
+        } else {
+          lastTap.t = 0
+        }
         const recent = performance.now() - motionSample.t < 90
         if (recent && useSettings.getState().cameraInertia) {
           if (motionSample.kind === 'pan' && !useWorld.getState().watching) {
@@ -362,6 +431,10 @@ export function CameraRig() {
       if (e.code === 'KeyQ' || e.code === 'KeyR' || e.code === 'PageUp' || e.code === 'PageDown') {
         cancelGlide()
       }
+      if (!inInput && (ZOOM_IN_KEYS.includes(e.code as never) || ZOOM_OUT_KEYS.includes(e.code as never))) {
+        cancelGlide()
+        e.preventDefault()
+      }
       if (e.repeat) return
       if (e.code === 'Escape') {
         releaseFollow()
@@ -369,14 +442,8 @@ export function CameraRig() {
         clearVel()
       }
       if (e.code === 'Home') {
-        releaseFollow()
-        cancelGlide()
         clearVel()
-        yawTarget.current = Math.round(yaw.current / (Math.PI * 2)) * Math.PI * 2
-        pitchTarget.current = PITCH_DEFAULT
-        zoomTarget.current = ZOOM_DEFAULT
-        target.current.x = LAYOUT.cameraStart.x
-        target.current.z = LAYOUT.cameraStart.z
+        resetView()
       }
       if (e.code === 'KeyZ') {
         cancelGlide()
@@ -427,6 +494,11 @@ export function CameraRig() {
     const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code)
     const onBlur = () => {
       keys.current.clear()
+      camInput.held.clear()
+      // a pointerup lost to alt-tab must not leave a ghost finger that turns the next press into a pinch
+      ptrs.clear()
+      pinch = null
+      el.style.cursor = ''
       clearVel()
     }
 
@@ -452,6 +524,12 @@ export function CameraRig() {
       window.removeEventListener('blur', onBlur)
     }
   }, [camera, gl])
+
+  const cancelSnap = (dir: -1 | 1) => {
+    const w = useWorld.getState()
+    if (w.glideTarget) w.clearGlide()
+    yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + dir * SNAP * 2
+  }
 
   useFrame((state, delta) => {
     const cam = state.camera
@@ -527,6 +605,32 @@ export function CameraRig() {
     } else {
       rotVel.current.yaw = 0
       rotVel.current.pitch = 0
+    }
+
+    // on-screen buttons (touch): one-shots first, then held buttons act like the matching keys
+    const held2 = camInput.held
+    if (camInput.reset) {
+      camInput.reset = false
+      resetView()
+    }
+    if (camInput.snap !== 0) {
+      cancelSnap(camInput.snap)
+      camInput.snap = 0
+    }
+    if (held2.size > 0) {
+      if (world.glideTarget) world.clearGlide()
+      if (held2.has('rotL')) yawTarget.current -= ROTATE_KEY_SPEED * dt
+      if (held2.has('rotR')) yawTarget.current += ROTATE_KEY_SPEED * dt
+      if (held2.has('tiltUp')) pitchTarget.current = Math.min(PITCH_MAX, pitchTarget.current + PITCH_KEY_SPEED * dt)
+      if (held2.has('tiltDown')) pitchTarget.current = Math.max(PITCH_MIN, pitchTarget.current - PITCH_KEY_SPEED * dt)
+    }
+    // + / - keys and the zoom buttons: steady exponential zoom around the screen centre
+    const zin = held2.has('zoomIn') || ZOOM_IN_KEYS.some((c) => k.has(c))
+    const zout = held2.has('zoomOut') || ZOOM_OUT_KEYS.some((c) => k.has(c))
+    if (zin !== zout) {
+      if (world.glideTarget) world.clearGlide()
+      anchor.current.until = 0
+      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp((zin ? 1 : -1) * ZOOM_KEY_RATE * dt), MIN_ZOOM, MAX_ZOOM)
     }
 
     const angRate = inertia ? 11 : 42

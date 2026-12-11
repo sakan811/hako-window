@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { day, tickDay } from '../core/daycycle'
+import { quality } from '../core/quality'
 import { WarmLights } from './WarmLights'
 
 // One light for the whole map. The day / night cycle (core/daycycle.ts) is ticked here once per frame and sets
@@ -15,8 +16,13 @@ export function Lighting() {
   const keyRef = useRef<THREE.DirectionalLight>(null)
   const fillRef = useRef<THREE.DirectionalLight>(null)
 
-  useFrame(({ clock }) => {
+  const frame = useRef(0)
+  useFrame(({ clock, gl }) => {
     tickDay(clock.elapsedTime)
+    // the moon / sun shadow map is the single biggest GPU cost: redraw it every frame on a good GPU, every 2nd or 4th as quality drops
+    gl.shadowMap.autoUpdate = false
+    const every = quality.level >= 2 ? 1 : quality.level === 1 ? 2 : 4
+    if (frame.current++ % every === 0) gl.shadowMap.needsUpdate = true
     fogRef.current?.color.copy(day.fog)
     const h = hemiRef.current
     if (h) {

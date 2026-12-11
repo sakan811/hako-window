@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react'
 import { blip, voicePitch } from '../audio/ambience'
+import { camInput, type CamButton } from '../world/core/camInput'
 import { debug } from '../world/core/debug'
 import { LAYOUT } from '../world/core/layout'
 import { P } from '../world/core/palette'
@@ -71,15 +72,15 @@ const CAPTION_SIZE_OPTIONS: ReadonlyArray<{ value: CaptionSize; label: string }>
 
 const TOUCH_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag', desc: 'pan around' },
-  { keys: 'Pinch', desc: 'zoom (in for interiors)' },
-  { keys: 'Twist', desc: 'orbit around the case' },
+  { keys: 'Pinch · double-tap', desc: 'zoom (in for interiors)' },
+  { keys: 'Twist · side buttons', desc: 'orbit, tilt, reset' },
   { keys: 'Tap person', desc: 'follow & overhear' },
 ]
 
 const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag / WASD', desc: 'pan view' },
-  { keys: 'Right-drag / Q·R', desc: 'orbit & tilt' },
-  { keys: 'Wheel', desc: 'zoom (in for interiors)' },
+  { keys: 'Right- or Shift-drag / Q·R', desc: 'orbit & tilt' },
+  { keys: 'Wheel / + − / double-click', desc: 'zoom (in for interiors)' },
   { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
 ]
 
@@ -463,6 +464,56 @@ function ControlLegend({ isTouch, onDismiss }: { isTouch: boolean; onDismiss: ()
         ))}
       </ul>
     </aside>
+  )
+}
+
+const TOUCH_BUTTONS: ReadonlyArray<{ id: CamButton | 'reset'; label: string; glyph: string }> = [
+  { id: 'zoomIn', label: 'Zoom in', glyph: '+' },
+  { id: 'zoomOut', label: 'Zoom out', glyph: '−' },
+  { id: 'rotL', label: 'Orbit left', glyph: '↺' },
+  { id: 'rotR', label: 'Orbit right', glyph: '↻' },
+  { id: 'tiltUp', label: 'Tilt up', glyph: '▲' },
+  { id: 'tiltDown', label: 'Tilt down', glyph: '▼' },
+  { id: 'reset', label: 'Reset view', glyph: '⌂' },
+]
+
+/** On-screen camera buttons for touch screens: hold to zoom, orbit or tilt; the camera reads camInput every frame. */
+function TouchControls() {
+  const press = (id: CamButton | 'reset') => (e: React.PointerEvent<HTMLButtonElement>) => {
+    e.preventDefault()
+    if (id === 'reset') {
+      camInput.reset = true
+      return
+    }
+    camInput.held.add(id)
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId)
+    } catch {
+      /* pointer already gone: the release handlers below still clear the button */
+    }
+  }
+  const release = (id: CamButton | 'reset') => () => {
+    if (id !== 'reset') camInput.held.delete(id)
+  }
+  useEffect(() => () => camInput.held.clear(), [])
+  return (
+    <div className="hud-touch" role="group" aria-label="Camera controls">
+      {TOUCH_BUTTONS.map((b) => (
+        <button
+          key={b.id}
+          type="button"
+          className="hud-card hud-touch-btn"
+          aria-label={b.label}
+          onPointerDown={press(b.id)}
+          onPointerUp={release(b.id)}
+          onPointerCancel={release(b.id)}
+          onLostPointerCapture={release(b.id)}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          {b.glyph}
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -1170,6 +1221,8 @@ export function Hud() {
 
         {legendOpen && <ControlLegend isTouch={isTouch} onDismiss={dismissLegend} />}
       </div>
+
+      {isTouch && !photo && <TouchControls />}
 
       <PostcardStrip raised={hasBottomCard} />
 

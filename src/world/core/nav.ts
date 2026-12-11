@@ -232,6 +232,8 @@ export function steerTarget(f: Follower, x: number, z: number, tx: number, tz: n
     f.version = gridVersion
     f.path = findPath(x, z, tx, tz)
     f.i = 0
+    // nothing found: forget the goal so the next frame plans again (the walker may have moved off a blocked cell)
+    if (f.path.length === 0) f.gx = NaN
   }
   while (f.i < f.path.length) {
     const p = f.path[f.i] as NavPoint

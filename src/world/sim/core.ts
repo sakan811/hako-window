@@ -563,7 +563,7 @@ export function buskerPerformanceAt(x: number, z: number): BuskerPerformance | n
   }
 
   for (const a of sim.agents.values()) {
-    if (!a.person.plays) continue
+    if (a.gone || !a.person.plays) continue
     if (a.emote === 'sing' || a.emote === 'strum' || a.emote === 'bow') {
       consider(a.x, a.z, a.id === 'carol' ? 'carol' : 'busker')
     }
