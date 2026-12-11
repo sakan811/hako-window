@@ -40,7 +40,7 @@ const RESIDENT_POLL_MS = 1000
 const TITLE_DELAY_MS = 3000
 /** The title card collapses to its small form this long after the delay, or on the first key press. */
 const TITLE_IDLE_MS = 8000
-const LEGEND_STORAGE_KEY = 'hakoniwa.legend.dismissed'
+const LEGEND_STORAGE_KEY = 'hako-window.legend.dismissed'
 const INTERIOR_GLIDE_ZOOM = 84
 
 /** Bare modifier presses (e.g. Shift for a fast pan) do not count as interaction. */

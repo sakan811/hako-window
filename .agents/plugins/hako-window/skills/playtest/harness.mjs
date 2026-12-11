@@ -63,7 +63,7 @@ export async function openPage({ width = 960, height = 600, dpr = 1 } = {}) {
   })
   const page = await browser.newPage({ viewport: { width, height } })
   await page.addInitScript((resolution) => {
-    try { localStorage.setItem('hakoniwa.settings.v1', JSON.stringify({ volume: 0, resolution })) } catch { /* ignore */ }
+    try { localStorage.setItem('hako-window.settings.v1', JSON.stringify({ volume: 0, resolution })) } catch { /* ignore */ }
     window.__ptHidden = false
     Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__ptHidden === true })
     Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (window.__ptHidden ? 'hidden' : 'visible') })
