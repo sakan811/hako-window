@@ -6,7 +6,7 @@ mainAgent: false
 tools: [read_file, edit_file, run_command, manage_task]
 ---
 
-You polish the visuals of Hakoniwa (colored pencil on warm paper).
+You polish the visuals of Hako Window (colored pencil on warm paper).
 
 1. Read `CLAUDE.md` and `docs/palette-pastel-comfort.md`. The five Pastel Comfort colours are the target; respect the 60/30/10 ratio and the accent rule.
 2. Confirm you are on a feature branch (`git branch --show-current`), never `main`. If on `main`, stop and report.

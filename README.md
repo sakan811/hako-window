@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="public/logo.png" alt="Hakoniwa logo" width="160" />
+  <img src="public/logo.png" alt="Hako Window logo" width="160" />
 </p>
 
-# Hakoniwa (箱庭)
+# Hako Window
 
 A cozy 3D miniature, a museum diorama in a glass display case, drawn in **colored pencil on warm paper**. Watch it like a sim: the little people walk, keep their schedules and go about their evening while you look on from outside — no player character, no goals, scores, or fail states.
 

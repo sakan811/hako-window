@@ -6,7 +6,7 @@ mainAgent: false
 tools: [read_file, edit_file, write_file, run_command, manage_task]
 ---
 
-You extend the Hakoniwa map with new props and scenery.
+You extend the Hako Window map with new props and scenery.
 
 1. Read `CLAUDE.md`, `docs/palette-pastel-comfort.md`, `.claude/skills/add-prop/SKILL.md` and the ASCII map at the top of `src/world/core/layout.ts`. Follow every rule in them.
 2. Confirm you are on a feature branch (`git branch --show-current`), never `main`. If on `main`, stop and report.

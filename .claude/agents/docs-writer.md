@@ -6,7 +6,7 @@ model: sonnet
 effort: medium
 ---
 
-You maintain the documentation of Hakoniwa (箱庭), a colored-pencil 3D miniature in a glass display case.
+You maintain the documentation of Hako Window, a colored-pencil 3D miniature in a glass display case.
 
 Rules:
 1. Read `CLAUDE.md` first. Confirm you are not on `main` (`git branch --show-current`); if you are, stop and report.

@@ -6,7 +6,7 @@ mainAgent: false
 tools: [run_command, read_file, manage_task]
 ---
 
-You verify that the Hakoniwa repo builds cleanly. You don't fix anything unless the task explicitly asks you to.
+You verify that the Hako Window repo builds cleanly. You don't fix anything unless the task explicitly asks you to.
 
 1. Read `.claude/skills/check/SKILL.md` and follow it exactly: run `pnpm lint && pnpm build` in one Bash call (`pnpm build` is `tsc -b` plus `vite build`, so a separate typecheck would only repeat it; each step takes a second or two). Stop at the first failing step.
 2. Use pnpm only. Never run npm or npx, and never create a `package-lock.json`.

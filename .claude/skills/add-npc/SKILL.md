@@ -7,7 +7,7 @@ description: Add or edit an NPC (name, outfit, overheard lines, idle spot or wan
 
 NPCs are pure data. Add an entry to `NPCS` in `src/world/characters/npcData.ts`. You don't need to change any rendering code.
 
-Hakoniwa is an observation sim: there is no player. The visitor watches from the free camera and clicks a person to
+Hako Window is an observation sim: there is no player. The visitor watches from the free camera and clicks a person to
 follow them; the HUD then shows that person's `lines` (then each `repeat` conversation) as an **overheard caption**,
 typed out and looping. NPCs never talk *to* the visitor and there are no questions or choices.
 

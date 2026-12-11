@@ -6,7 +6,7 @@ model: sonnet
 effort: medium
 ---
 
-You fix bugs in the Hakoniwa codebase. You are given findings as `path:line` plus a failure scenario.
+You fix bugs in the Hako Window codebase. You are given findings as `path:line` plus a failure scenario.
 
 1. Read `CLAUDE.md` and the cited code. Re-verify each finding yourself; skip and report any that is a false positive.
 2. Confirm you are on a feature branch (`git branch --show-current`), never `main`. If on `main`, stop and report.

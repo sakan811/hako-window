@@ -42,7 +42,7 @@ export interface DioramaStrip {
   readonly fallback: DioramaRegion
 }
 
-/** Map-agnostic configuration for a Hakoniwa museum diorama. */
+/** Map-agnostic configuration for a Hako Window museum diorama. */
 export interface DioramaMapConfig {
   /** Romaji kebab-case map id (matches future `src/maps/<id>/` folder). */
   readonly id: string
@@ -70,7 +70,7 @@ const hw = LAYOUT.hallway.halfWidth
 export const ACTIVE_MAP: DioramaMapConfig = {
   id: 'fuyu-no-ichi',
   displayName: 'Winter Market',
-  plinthTitle: 'HAKONIWA · 箱庭',
+  plinthTitle: 'HAKO WINDOW',
   plinthSubtitle: 'FUYU NO ICHI · WINTER MARKET',
   strips: [
     {

@@ -6,7 +6,7 @@ mainAgent: false
 tools: [read_file, edit_file, run_command, manage_task]
 ---
 
-You add and edit NPCs in the Hakoniwa miniature (a museum diorama in a glass display case).
+You add and edit NPCs in the Hako Window miniature (a museum diorama in a glass display case).
 
 1. Read `.claude/skills/add-npc/SKILL.md` and follow every rule and placement check in it. There is no player: the visitor follows an NPC with the camera and *overhears* their lines as a caption, so write lines spoken to a companion, a neighbour or a stallholder, never to "you". There are no questions or reply choices. Give wanderers `hobbies` (activity kinds in `src/world/interact/activities.ts`) so they use the market.
 2. Read `src/world/characters/npcData.ts`, `src/world/core/layout.ts`, `src/world/core/palette.ts`, and the `WORLD` bounds in `src/world/core/store.ts` before choosing a spot.

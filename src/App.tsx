@@ -41,7 +41,7 @@ export default function App() {
   const [msaa, setMsaa] = useState(2)
   // sync browser tab title with the active diorama
   useEffect(() => {
-    document.title = `${ACTIVE_MAP.displayName} · Hakoniwa 箱庭`
+    document.title = `${ACTIVE_MAP.displayName} · Hako Window`
   }, [])
   // stop rendering while the tab is hidden (the clock then resumes without a catch-up burst)
   const [hidden, setHidden] = useState(() => document.hidden)

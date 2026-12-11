@@ -46,9 +46,9 @@ function renderPostcardCanvas(src: HTMLCanvasElement): HTMLCanvasElement {
   ctx.fillText('冬の市 · Fuyu no Ichi', side, midY)
   ctx.restore()
 
-  // subtle HAKONIWA stamp on the bottom-right margin
+  // subtle HAKO WINDOW stamp on the bottom-right margin
   ctx.save()
-  const stampText = 'HAKONIWA · 箱庭'
+  const stampText = 'HAKO WINDOW'
   const fontSize = Math.max(12, Math.round(bottom * 0.25))
   ctx.font = `600 ${fontSize}px ${SERIF_FONT}`
   ctx.textAlign = 'center'
@@ -161,7 +161,7 @@ export function PhotoMode() {
     frame.appendChild(leftMark)
 
     const stamp = document.createElement('span')
-    stamp.textContent = 'HAKONIWA · 箱庭'
+    stamp.textContent = 'HAKO WINDOW'
     Object.assign(stamp.style, {
       position: 'absolute',
       right: '2px',
@@ -369,7 +369,7 @@ export function PhotoMode() {
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = `hakoniwa-${new Date().toISOString().replace(/[:.]/g, '-')}.png`
+      a.download = `hako-window-${new Date().toISOString().replace(/[:.]/g, '-')}.png`
       a.click()
       setTimeout(() => URL.revokeObjectURL(url), 1000)
     }, 'image/png')

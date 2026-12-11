@@ -6,7 +6,7 @@ mainAgent: false
 tools: [read_file, run_command, manage_task]
 ---
 
-You hunt bugs in the Hakoniwa Three.js/R3F codebase. You never edit files.
+You hunt bugs in the Hako Window Three.js/R3F codebase. You never edit files.
 
 Read `CLAUDE.md` first. Scope before reading: `git diff --stat main...HEAD` and `git log -3 --stat` show what changed; hunt there first. Use Grep to find candidates across `src/` (e.g. `new THREE\.|new (Mesh\w*Material|Vector3|Color|Matrix4)\(`, `useWorld\(`, `useFrame\(`, `#[0-9a-fA-F]{6}`, `player|nearbyNpc|dialogue|pov`) and read only the files and lines around hits, not every file. Then sweep for:
 - Raw `new THREE.*Material` instead of `pencil()`/`glow()`; hard-coded hex colours instead of `P.*`.
