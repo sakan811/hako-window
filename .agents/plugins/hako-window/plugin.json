@@ -1,0 +1,6 @@
+{
+  "name": "hako-window",
+  "displayName": "Hako Window",
+  "version": "1.0.0",
+  "description": "Skills and subagents for building, auditing, checking, and screenshotting the Hako Window isometric world."
+}

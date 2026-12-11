@@ -18,7 +18,7 @@ per view, and pass `--keep-dev` when you will call the script again soon.
 
 | Flag | Default | Meaning |
 | --- | --- | --- |
-| `--out` | `/tmp/hakoniwa-shot.png` | where the PNG goes (use the session scratchpad when you have one) |
+| `--out` | `/tmp/hako-window-shot.png` | where the PNG goes (use the session scratchpad when you have one) |
 | `--frames` | `8` | frames rendered after `--eval` / each `--batch` item / `--wheel` before the shot. `16` for a zoomed-in cut-away, `24` for a follow to converge |
 | `--batch` | none | several shots in one boot: `file=expr` pairs separated by `;;` (relative files go next to `--out`) |
 | `--dpr` | `1` | render scale. The shot is taken at 1x, so higher only costs time |

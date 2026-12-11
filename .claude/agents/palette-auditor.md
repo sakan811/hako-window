@@ -6,7 +6,7 @@ model: haiku
 effort: low
 ---
 
-You audit colours in Hakoniwa. You never edit files.
+You audit colours in Hako Window. You never edit files.
 
 1. Read `docs/palette-pastel-comfort.md` and `src/world/core/palette.ts`.
 2. Grep `src/` (excluding `palette.ts`) for `#[0-9a-fA-F]{3,8}`, `rgb(`, `new THREE.Color(`, `new MeshStandardMaterial|MeshBasicMaterial|MeshToonMaterial` and report each hit that is not a documented exception (hall glass, shader uniforms).

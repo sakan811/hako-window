@@ -1,6 +1,6 @@
 # Roadmap
 
-Planned or in-progress work only; finished items are removed (see `git log` and the GitHub Releases page). Everything here stays true to Hakoniwa's frame: a handmade colored-pencil miniature under glass, watched freely from outside with no playable character, goals, or scores.
+Planned or in-progress work only; finished items are removed (see `git log` and the GitHub Releases page). Everything here stays true to Hako Window's frame: a handmade colored-pencil miniature under glass, watched freely from outside with no playable character, goals, or scores.
 
 ## In progress
 

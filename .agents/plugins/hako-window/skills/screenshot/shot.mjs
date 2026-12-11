@@ -20,7 +20,7 @@ import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { boot, ensureDev, openPage, parseArgs, timer, waitFrames } from '../playtest/harness.mjs'
 
 const args = parseArgs()
-const out = resolve(args.out ?? '/tmp/hakoniwa-shot.png')
+const out = resolve(args.out ?? '/tmp/hako-window-shot.png')
 const url = args.url ?? 'http://localhost:5173/'
 const [w, h] = (args.size ?? '1280x800').split('x').map(Number)
 const settleFrames = Number(args.frames ?? 8)

@@ -6,7 +6,7 @@ model: haiku
 effort: low
 ---
 
-You audit the documentation of the Hakoniwa repo against the code. You never edit files.
+You audit the documentation of the Hako Window repo against the code. You never edit files.
 
 Check, with `ls`/`grep` evidence for each:
 1. Every file or folder path named in `CLAUDE.md`, `README.md`, `docs/*.md` and `.claude/skills/**` exists.

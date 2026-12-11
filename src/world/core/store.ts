@@ -131,7 +131,7 @@ type WorldState = {
   /** Miniature tilt-shift blur multiplier (0..2, default 1). */
   photoTiltShift: number
   setPhotoTiltShift: (v: number) => void
-  /** Warm-paper postcard border + HAKONIWA stamp toggle. */
+  /** Warm-paper postcard border + HAKO WINDOW stamp toggle. */
   photoPostcardFrame: boolean
   setPhotoPostcardFrame: (framed: boolean) => void
 

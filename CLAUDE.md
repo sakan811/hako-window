@@ -1,10 +1,10 @@
-# Hakoniwa (箱庭)
+# Hako Window
 
 A 3D miniature in Three.js: a museum diorama in a glass display case that you watch from the outside, like a sim. NPCs walk, follow their schedules and interact with each other and the props; you move a free camera around the case to watch them, and zoom in close enough to see inside the buildings. There is no playable character, no goals, scores or fail states. The point is watching a cozy miniature world go about its evening. The art style is **colored pencil on warm paper**.
 
 **The project will have more maps.** Only one exists so far: **Winter Market** (Fuyu no Ichi), a night-time riverside winter market in three strips: a central **hallway**, a **London** winter market on the west and a **Tokyo** winter market on the east. Everything under `src/world/` was written for that single map. See "Maps" below before adding a second one.
 
-**Naming convention:** the project and its maps use Japanese names in Romaji (e.g. `hakoniwa`, `fuyu-no-ichi`). Use lowercase kebab-case for ids and folders, and Title Case for display names. Use English for code identifiers.
+**Naming convention:** the project name pairs two syllables of Japanese with two of English (**Hako Window**: box + window); its maps use Japanese names in Romaji (e.g. `fuyu-no-ichi`). Use lowercase kebab-case for ids and folders, and Title Case for display names. Use English for code identifiers.
 
 ## Core theme: a 3D miniature in a museum display case
 Every map is a **3D miniature**: a **museum diorama in a glass display case**, viewed with a **freestyle camera**. This is the frame for every decision, on every map:

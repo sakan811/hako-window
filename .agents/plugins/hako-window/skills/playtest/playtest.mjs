@@ -21,7 +21,7 @@ import { boot, ensureDev, frames as framesOf, openPage, parseArgs, pauseRenderin
 const args = parseArgs()
 if (args.audits) Object.assign(args, { 'checks-only': true, geometry: true, collision: true, zfight: true, invariants: true })
 const shots = !args['checks-only'] && !args['no-shots']
-const outDir = resolve(args.out ?? '/tmp/hakoniwa-playtest')
+const outDir = resolve(args.out ?? '/tmp/hako-window-playtest')
 const [w, h] = (args.size ?? (shots ? '960x600' : '640x400')).split('x').map(Number)
 const url = 'http://localhost:5173/'
 mkdirSync(outDir, { recursive: true })

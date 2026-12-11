@@ -203,7 +203,7 @@ function labelTexture(title: string, subtitle: string) {
     ctx.fill()
 
     engrave(subtitle, 512, 160, 'italic 32px serif', P.woodDark)
-    engrave('HAKONIWA COLLECTION   ·   SCALE 1 : 100   ·   COLOURED PENCIL ON CARD', 512, 206, '600 20px serif', P.clayDeep)
+    engrave('HAKO WINDOW COLLECTION   ·   SCALE 1 : 100   ·   COLOURED PENCIL ON CARD', 512, 206, '600 20px serif', P.clayDeep)
   }
   const tex = new THREE.CanvasTexture(c)
   tex.colorSpace = THREE.SRGBColorSpace
