@@ -11,7 +11,7 @@ export const RESOLUTION_STEPS: readonly number[] = [1, 1.5, 2, 2.5, 3]
 /** Highest scale 'auto' may reach: respects the screen's own pixel ratio, capped at 2 to keep VRAM and GPU load low. */
 export const AUTO_MAX_DPR = Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1)
 
-const KEY = 'hakoniwa.settings.v1'
+const KEY = 'hako-window.settings.v1'
 
 interface Persisted {
   volume: number
