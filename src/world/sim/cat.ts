@@ -51,7 +51,7 @@ function pickIdlePose(kind: HauntKind, phase: number): CatPose {
 
 function findFriendlyPasser(): Agent | null {
   for (const a of sim.agents.values()) {
-    if (!a.moving || a.ride) continue
+    if (a.gone || !a.moving || a.ride) continue
     if (dist(a, cat) > 2.0) continue
     if (a.def.outfit.build === 'kid' || a.person.role === 'visitor' || (a.def.hobbies?.includes('pet') ?? false)) return a
   }

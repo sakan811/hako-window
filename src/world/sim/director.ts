@@ -356,6 +356,7 @@ function* leaveScript(a: Agent, g: Gate | null): Gen {
     a.gone = true
     a.free = false
     a.moving = false
+    a.emote = null
     a.status = ''
   }
 }

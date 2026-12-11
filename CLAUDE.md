@@ -84,6 +84,7 @@ src/world/scenery/DisplayCase.tsx  the map is a museum diorama: wooden plinth wi
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial)
 src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area at the camera focus
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
+src/world/core/camInput.ts  camera commands from the HUD's touch buttons (held zoom / orbit / tilt, reset), read by CameraRig every frame
 src/world/core/view.ts      isCutaway(x, z, zoom): true when the camera zoom is past CUTAWAY_ZOOM (55) and the focus is within CUTAWAY_RANGE (12 m); walk-in buildings open up
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
@@ -109,8 +110,8 @@ src/world/interact/         activities.ts: ACTIVITIES, the one table of things p
                             with `hobbies` (npcData.ts, wanderers only) walk to free ones, do them for a while (emote, sound, burst) and carry on.
                             BurstEffects.tsx draws the bursts. Add new things to do there.
 src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
-                            Keys: WASD / arrows pan, Q/R orbit, Z/X snap-orbit, PgUp/PgDn tilt, wheel zoom, Home reset, Esc stop following,
-                            1-6 postcard vantage points, [ / ] follow the previous / next person, P photo (Enter saves, Space pauses, Esc leaves), M mute, H hide the title card. Touch: drag pans, pinch zooms, twist orbits (all in CameraRig)
+                            Keys: WASD / arrows pan, + / - zoom, Q/R orbit, Z/X snap-orbit, PgUp/PgDn tilt, wheel zoom, Home reset, Esc stop following,
+                            1-6 postcard vantage points, [ / ] follow the previous / next person, P photo (Enter saves, Space pauses, Esc leaves), M mute, H hide the title card. Mouse: left-drag pans (so does middle), right- or Shift-drag orbits and tilts, double-click zooms in / out. Touch: drag pans, pinch zooms, twist orbits, double-tap zooms, and on-screen buttons (zoom, orbit, tilt, reset; ui/Hud.tsx TouchControls, fed through core/camInput.ts) (all in CameraRig)
 src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
                             of the followed NPC's overheard lines
 ```
