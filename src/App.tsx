@@ -26,9 +26,13 @@ import { useWorld } from './world/core/store'
 /** Dev only: hands the scene to window.__hako for the collision footprint audit. */
 function SceneProbe() {
   const scene = useThree((s) => s.scene)
+  const gl = useThree((s) => s.gl)
+  const cam = useThree((s) => s.camera)
   useEffect(() => {
     debug.scene = scene
-  }, [scene])
+    debug.info = gl.info
+    debug.cam = cam
+  }, [scene, gl, cam])
   return null
 }
 

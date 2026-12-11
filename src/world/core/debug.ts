@@ -1,7 +1,7 @@
 import { Raycaster } from 'three'
 import { LAYOUT } from './layout'
 import { findPath } from './nav'
-import { resolveMovement, useWorld } from './store'
+import { resolveMovement, useWorld, WORLD } from './store'
 import { NPCS } from '../characters/npcData'
 import { npcPoses } from '../characters/npcPoses'
 import { ACTIVITIES, occupied } from '../interact/activities'
@@ -32,6 +32,10 @@ export const debug = {
   frames: 0,
   /** The three.js scene, set by SceneProbe in App (dev only), for footprint audits. */
   scene: null as import('three').Scene | null,
+  /** The live camera, for view / occlusion probes in the playtest scripts. */
+  cam: null as import('three').Camera | null,
+  /** The renderer's `info` (draw calls, triangles, geometries, textures), for the playtest --metrics numbers. */
+  info: null as import('three').WebGLInfo | null,
   /** three's Raycaster constructor, so audit scripts can probe the scene without importing three. */
   Raycaster,
 }
@@ -44,6 +48,7 @@ if (import.meta.env.DEV) {
       debug,
       findPath,
       resolveMovement,
+      world: WORLD,
       npcs: NPCS,
       npcPoses,
       occupied,

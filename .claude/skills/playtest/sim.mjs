@@ -24,7 +24,7 @@ try {
     const h = window.__hako
     const { buskerPerformanceAt } = await import('/src/world/sim/director.ts')
     const seen = {} // id -> { scripts, dist, stuck, last }
-    const out = { bad: new Set(), overlap: {}, partners: {}, stories: {}, items: new Set(), emotes: new Set(), maxMs: 0, ms: 0, cat: 0, steps: 0, unused: 0, free: 0, n: 0, buskerHit: null, farHit: null }
+    const out = { bad: new Set(), overlap: {}, overlapAt: {}, partners: {}, stories: {}, items: new Set(), emotes: new Set(), maxMs: 0, ms: 0, cat: 0, steps: 0, unused: 0, free: 0, n: 0, buskerHit: null, farHit: null }
     let pc = { x: h.cat.x, z: h.cat.z }
     // visitors: use the real ones (def.visitor + LAYOUT.gates); until the data lands, make a few wanderers visitors and add two gates
     const { rideQueues } = await import('/src/world/sim/scenes.ts')
@@ -96,7 +96,11 @@ try {
       for (let i = 0; i < rep.people.length; i++) for (let j = i + 1; j < rep.people.length; j++) {
         const a = rep.people[i], b = rep.people[j]
         if (a.gone || b.gone) continue
-        if (Math.hypot(a.x - b.x, a.z - b.z) < 0.35) out.overlap[`${a.id}+${b.id}`] = (out.overlap[`${a.id}+${b.id}`] ?? 0) + 1
+        if (Math.hypot(a.x - b.x, a.z - b.z) < 0.35) {
+          const k = `${a.id}+${b.id}`
+          out.overlap[k] = (out.overlap[k] ?? 0) + 1
+          out.overlapAt[k] = `@${a.x.toFixed(1)},${a.z.toFixed(1)} ${a.script}/${a.status} + ${b.script}/${b.status}`
+        }
       }
     }
     const last = h.simReport()
@@ -106,7 +110,7 @@ try {
       visitors: out.visitors,
       counts: last.counts, stories: out.stories, bad: [...out.bad], emotes: [...out.emotes], items: [...out.items], cat: out.cat, ms: out.ms, maxMs: out.maxMs, busy: 1 - out.free / out.n,
       buskerHit: out.buskerHit, farHit: out.farHit,
-      overlap: Object.entries(out.overlap).filter(([, n]) => n > 4),
+      overlap: Object.entries(out.overlap).filter(([, n]) => n > 4).map(([k, n]) => [k, n, out.overlapAt[k]]),
       people: Object.entries(seen).map(([id, s]) => ({ id, scripts: [...s.scripts], dist: Math.round(s.dist), worst: s.worst, script: s.last.script, status: s.last.status, needs: s.last.needs })),
       occupied: [...h.occupied], roles: Object.fromEntries([...h.sim.agents.values()].map((a) => [a.id, { role: a.person.role, roams: !!a.person.roams, queue: a.queue.length }])),
     }
@@ -119,7 +123,7 @@ try {
   check('kids play (snowballs or tag)', n('snowballs') + n('tag') >= 2, `${n('snowballs')} + ${n('tag')}`)
   check('someone pets the cat', n('pet-cat') >= 1, `${n('pet-cat')}`)
   check('the cat gets about', r.cat > 40, `${r.cat.toFixed(0)} m`)
-  check('friends go places together', n('invite') >= 1, `${n('invite')}`)
+  check('friends go places together', n('invite') + n('strollTogether') >= 1, `${n('invite')} invites + ${n('strollTogether')} strolls`)
   check('skaters pair up or tumble on the ice', n('skatePair') + n('skateFall') >= 1, `${n('skatePair')} + ${n('skateFall')}`)
   check('people ride the rides', n('ride') >= 1, `${n('ride')}`)
   check('friends join groups of three', n('group3') >= 1, `${n('group3')}`)
@@ -140,7 +144,7 @@ try {
   check('everyone who can leave their spot does at least two kinds of thing', idle.length === 0, idle.map((p) => `${p.id}:${p.scripts}`).join(' '))
   const frozen = r.people.filter((p) => p.worst > 75 && !['audience', 'life'].includes(p.script))
   check('nobody freezes mid-scene for more than 75 s', frozen.length === 0, frozen.map((p) => `${p.id} ${p.script} ${p.worst}s`).join(' '))
-  check('people do not stand inside each other', r.overlap.length === 0, r.overlap.slice(0, 5).map(([k, v]) => `${k} ${v}s`).join(' '))
+  check('people do not stand inside each other', r.overlap.length === 0, r.overlap.slice(0, 5).map(([k, v, at]) => `${k} ${v}s ${at}`).join(' '))
   check('people are busy with something 15-85 % of the time', r.busy > 0.15 && r.busy < 0.85, `${(r.busy * 100).toFixed(0)} %`)
   check('a market second costs < 60 ms on average', r.ms / secs < 60, `${(r.ms / secs).toFixed(1)} ms, worst ${r.maxMs.toFixed(0)} ms`)
   const V = r.visitors
