@@ -4,6 +4,8 @@
 //
 //   node .claude/skills/playtest/playtest.mjs [--out DIR] [--only name,name] [--size 960x600] [--dpr 1] [--keep-dev]
 //        [--zoom 38] [--list] [--checks-only] [--at x,z[,zoom[,yaw]]] [--logic] [--collision] [--invariants] [--zfight] [--geometry] [--no-shots]
+//        [--fast] [--metrics] [--no-png]   (--fast: fewer settle frames; --metrics: per-stop numbers in report.json and a table on stdout;
+//                                          --no-png: keep no PNGs, for number-only runs: add --metrics --fast --no-png --size 640x400)
 //        [--audits]   (= --checks-only --geometry --collision --zfight --invariants: every in-page audit, ~1 min)
 //
 // Speed: render scale is pinned to --dpr (default 1, not App's auto 2x); runs without screenshots use a 640x400
@@ -17,6 +19,37 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { boot, ensureDev, frames as framesOf, openPage, parseArgs, pauseRendering, timer, waitFrames as waitFramesOf } from './harness.mjs'
+
+/** Numbers for one stop: renderer load, pixel statistics of the frame (64x40 downsample) and the people near the focus. */
+async function stopMetrics(page, buf, type) {
+  const b64 = buf.toString('base64')
+  return page.evaluate(async ([data, mime]) => {
+    const img = new Image(); img.src = `data:image/${mime};base64,${data}`; await img.decode()
+    const W = 64, H = 40, c = document.createElement('canvas'); c.width = W; c.height = H
+    const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H)
+    const d = g.getImageData(0, 0, W, H).data
+    let sum = 0, dark = 0, hot = 0; const grid = new Array(9).fill(0), cnt = new Array(9).fill(0); let edge = 0, edgeN = 0
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4, l = (0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]) / 255
+      sum += l; if (l < 0.06) dark++; if (l > 0.93) hot++
+      const k = Math.floor(y / (H / 3)) * 3 + Math.floor(x / (W / 3)); grid[k] += l; cnt[k]++
+      if (x < 3 || y < 3 || x >= W - 3 || y >= H - 3) { edge += l; edgeN++ }
+    }
+    const n = W * H, r = (v) => +v.toFixed(3), H5 = window.__hako, f = H5.store.getState().focus, i = H5.debug.info
+    const near = [...H5.sim.agents.values()].filter((a) => !a.gone && Math.hypot(a.x - f.x, a.z - f.z) < 14).length
+    return {
+      luma: r(sum / n), dark: r(dark / n), hot: r(hot / n), edgeLuma: r(edge / edgeN), grid3x3: grid.map((v, k) => r(v / cnt[k])),
+      calls: i?.render.calls, tris: i?.render.triangles, geoms: i?.memory.geometries, tex: i?.memory.textures, npcsNear: near,
+    }
+  }, [b64, type])
+}
+function printMetrics(stops) {
+  const rows = Object.entries(stops)
+  console.log('stop'.padEnd(26) + 'fps  luma dark  hot   edge  calls tris   npcs')
+  for (const [n, s] of rows) console.log(n.padEnd(26) + [s.fps, s.luma, s.dark, s.hot, s.edgeLuma, s.calls, s.tris, s.npcsNear].map((v) => String(v ?? '-').padEnd(5)).join(' '))
+  const flag = rows.filter(([, s]) => s.dark > 0.5 || s.hot > 0.15 || s.luma < 0.08)
+  if (flag.length) console.log('outliers (dark>50% | hot>15% | luma<0.08): ' + flag.map(([n]) => n).join(', '))
+}
 
 const args = parseArgs()
 if (args.audits) Object.assign(args, { 'checks-only': true, geometry: true, collision: true, zfight: true, invariants: true })
@@ -816,15 +849,20 @@ try {
       await page.evaluate(([a, b, c, d]) => window.__hako.look(a, b, c, d), [x, z, zoom, yaw])
       const t0 = Date.now(); const f0 = await frames()
       // zoomed-in stops wait longer: the cut-away walls and roof ease down over ~15 frames
-      await waitFrames(zoom >= 55 ? 16 : 7)
-      await page.waitForTimeout(150)
+      const settle = args.fast ? (zoom >= 55 ? 6 : 2) : (zoom >= 55 ? 16 : 7)
+      await waitFrames(settle - 1)
+      if (args.metrics) await page.evaluate(() => { const i = window.__hako.debug.info; if (i) { i.autoReset = false; i.reset() } })
+      await waitFrames(1)
+      if (!args.fast) await page.waitForTimeout(150)
       const f1 = await frames()
       const info = await page.evaluate(() => window.__hako.camera())
       const file = join(outDir, `${name.replace(/[^\w-]/g, '_')}.png`)
-      await page.screenshot({ path: file })
+      const buf = await page.screenshot(args['no-png'] ? { type: 'jpeg', quality: 40 } : { path: file })
       console.error(`stop ${Object.keys(report.stops).length + 1}/${Object.keys(want).length} ${name}`)
-      report.stops[name] = { camera: info, fps: +((f1 - f0) / ((Date.now() - t0) / 1000)).toFixed(2), file }
+      report.stops[name] = { camera: info, fps: +((f1 - f0) / ((Date.now() - t0) / 1000)).toFixed(2), file: args['no-png'] ? null : file }
+      if (args.metrics) Object.assign(report.stops[name], await stopMetrics(page, buf, args['no-png'] ? 'jpeg' : 'png'))
     }
+    if (args.metrics) printMetrics(report.stops)
   }
   writeFileSync(join(outDir, 'report.json'), JSON.stringify(report, null, 2))
   if (report.logicSummary) { console.log(`logic: ${report.logicSummary.total - report.logicSummary.failed}/${report.logicSummary.total} passed`); (report.logic ?? []).filter((t) => !t.ok).forEach((t) => console.log(`  FAIL ${t.name}: ${t.detail}`)) }
