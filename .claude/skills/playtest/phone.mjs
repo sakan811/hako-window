@@ -1,0 +1,352 @@
+// Phone UX playtest: the touch HUD on emulated phones (real touch events through CDP), portrait and landscape.
+//   node .claude/skills/playtest/phone.mjs [--only p375,l844] [--out DIR] [--url URL] [--keep-dev]
+// Per device: walks the gesture card, dock sheets, following, view pad, camera gestures and photo mode, and audits each
+// screen for touch targets under 44 px, covered / off-screen / overlapping controls and clipped text. Exit 1 on any.
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
+import { ensureDev, launchBrowser, parseArgs, timer, waitFrames } from './harness.mjs'
+
+const DEVICES = {
+  p320: [320, 568], p360: [360, 640], p375: [375, 667], p390: [390, 844], p430: [430, 932],
+  l667: [667, 375], l844: [844, 390],
+}
+const args = parseArgs()
+const url = args.url || 'http://localhost:5173'
+const out = resolve(args.out || '/tmp/hako-phone')
+const only = typeof args.only === 'string' ? args.only.split(',') : Object.keys(DEVICES)
+const unknown = only.filter((n) => !DEVICES[n])
+if (unknown.length) throw new Error(`unknown device ${unknown}; have ${Object.keys(DEVICES)}`)
+mkdirSync(out, { recursive: true })
+
+const log = timer()
+const dev = await ensureDev(url, { keep: Boolean(args['keep-dev']) })
+const browser = await launchBrowser()
+const report = {}
+
+/** Layout audit of whatever HUD is on screen now (runs in the page). */
+function auditHud() {
+  const found = []
+  const vw = innerWidth
+  const vh = innerHeight
+  const vis = (e) => {
+    const s = getComputedStyle(e)
+    const b = e.getBoundingClientRect()
+    return b.width > 1 && b.height > 1 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05
+  }
+  const label = (e) => (e.getAttribute('aria-label') || e.textContent || e.className || e.tagName).toString().trim().replace(/\s+/g, ' ').slice(0, 40)
+  const outside = (b) => b.left < -1 || b.top < -1 || b.right > vw + 1 || b.bottom > vh + 1
+  const scroller = (e) => {
+    for (let p = e.parentElement; p; p = p.parentElement) {
+      const s = getComputedStyle(p)
+      if (/(auto|scroll)/.test(s.overflowY + s.overflowX) && (p.scrollHeight > p.clientHeight + 1 || p.scrollWidth > p.clientWidth + 1)) return p
+    }
+    return null
+  }
+  // with a sheet up, only the sheet is meant to be usable
+  const sheet = document.querySelector('.hud-sheet')
+  for (const e of document.querySelectorAll('button, input, [role=tab], a')) {
+    if (!vis(e) || (sheet && !sheet.contains(e))) continue
+    const b = e.getBoundingClientRect()
+    if (b.width < 43.5 || b.height < 43.5) found.push(`small target ${Math.round(b.width)}x${Math.round(b.height)}: ${label(e)}`)
+    const sc = scroller(e)
+    if (!sc && outside(b)) found.push(`off screen: ${label(e)}`)
+    const clip = sc ? sc.getBoundingClientRect() : { left: 0, top: 0, right: vw, bottom: vh }
+    const cx = b.left + b.width / 2
+    const cy = b.top + b.height / 2
+    if (cx < Math.max(0, clip.left) || cx > Math.min(vw - 1, clip.right) || cy < Math.max(0, clip.top) || cy > Math.min(vh - 1, clip.bottom)) continue
+    const hit = document.elementFromPoint(cx, cy)
+    if (hit && !e.contains(hit) && !hit.contains(e)) found.push(`covered: ${label(e)} by ${hit.className || hit.tagName}`)
+  }
+  for (const e of document.querySelectorAll('.hud *, [role=toolbar] *')) {
+    if (!vis(e) || ![...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue
+    const s = getComputedStyle(e)
+    if (parseFloat(s.fontSize) < 12) found.push(`tiny text ${s.fontSize}: ${label(e)}`)
+    if (e.scrollWidth > e.clientWidth + 1 && (s.overflow === 'hidden' || s.textOverflow === 'ellipsis') && !e.classList.contains('sr-only')) found.push(`clipped text: ${label(e)}`)
+  }
+  for (const e of document.querySelectorAll('.hud-sheet .hud-pamphlet-body, .hud-sheet .hud-settings, .hud-sheet .hud-postcard-tray')) {
+    if (vis(e) && getComputedStyle(e).overflowY === 'auto' && e.clientHeight < 140) found.push(`cramped scroll area ${e.clientHeight}px: ${e.className}`)
+  }
+  const cards = [...document.querySelectorAll('.hud-title, .hud-whisper, .hud-sound, .hud-dock, .hud-fabs, .hud-viewpad, .hud-caption, .hud-coach')].filter(vis)
+  if (!sheet) {
+    for (let i = 0; i < cards.length; i++) {
+      const a = cards[i].getBoundingClientRect()
+      if (outside(a)) found.push(`card off screen: ${cards[i].className}`)
+      for (let j = i + 1; j < cards.length; j++) {
+        const b = cards[j].getBoundingClientRect()
+        const w = Math.min(a.right, b.right) - Math.max(a.left, b.left)
+        const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)
+        if (w > 2 && h > 2) found.push(`overlap ${Math.round(w)}x${Math.round(h)}: ${cards[i].className} / ${cards[j].className}`)
+      }
+    }
+  }
+  if (document.documentElement.scrollWidth > vw || document.documentElement.scrollHeight > vh) found.push('page scrolls')
+  return [...new Set(found)]
+}
+
+async function runDevice(name, [width, height]) {
+  const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true, isMobile: true })
+  const page = await ctx.newPage()
+  const r = { size: `${width}x${height}`, steps: {}, issues: [], errors: [], shares: [] }
+  page.on('pageerror', (e) => r.errors.push(String(e)))
+  page.on('console', (m) => { if (m.type() === 'error') r.errors.push(m.text().slice(0, 200)) })
+  // render scale 1x for speed; a stand-in share sheet, since touch devices save photos through navigator.share
+  await page.addInitScript(() => {
+    try { localStorage.setItem('hako-window.settings.v1', JSON.stringify({ volume: 0, resolution: 1 })) } catch { /* ignore */ }
+    window.__shares = []
+    navigator.canShare = () => true
+    navigator.share = async ({ files }) => { window.__shares.push(`${files[0].type} ${files[0].size}`) }
+  })
+  const cdp = await ctx.newCDPSession(page)
+  const frames = async (n) => {
+    await waitFrames(page, n)
+    await page.waitForTimeout(350)
+  }
+  const cam = () => page.evaluate(() => ({ ...window.__hako.debug.camera, watching: window.__hako.store.getState().watching }))
+  const shot = (s) => page.screenshot({ path: join(out, `${name}-${s}.png`), timeout: 120000 })
+  const audit = async (at) => r.issues.push(...(await page.evaluate(auditHud)).map((f) => `${at}: ${f}`))
+  const check = (ok, message) => { if (!ok) throw new Error(message) }
+  const step = async (label, fn) => {
+    try {
+      await fn()
+      r.steps[label] = 'ok'
+    } catch (e) {
+      r.steps[label] = `FAIL ${String(e.message).split('\n').slice(0, 3).join(' | ').slice(0, 300)}`
+      await shot(`fail-${label.replace(/\W+/g, '-')}`).catch(() => {})
+    }
+  }
+  const tap = (selector) => page.locator(selector).first().tap({ timeout: 30000 })
+  const openSheet = async (selector) => { await tap(selector); await page.waitForTimeout(500) }
+  const closed = async () => { await page.waitForTimeout(300); check(!(await page.locator('.hud-sheet').count()), 'sheet still open') }
+  const closeSheet = async () => { await tap('.hud-sheet .hud-close-btn'); await closed() }
+
+  const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) })
+  const gesture = async (from, to, n = 12) => {
+    await touch('touchStart', from)
+    for (let i = 1; i <= n; i++) {
+      await touch('touchMove', from.map(([x, y], k) => [x + ((to[k][0] - x) * i) / n, y + ((to[k][1] - y) * i) / n]))
+      await page.waitForTimeout(25)
+    }
+    await touch('touchEnd', [])
+    await frames(8)
+  }
+  const look = async (x, z, zoom, yaw) => { await page.evaluate((a) => window.__hako.look(...a), [x, z, zoom, yaw]); await frames(5) }
+  const reset = () => look(0, 8, 24, Math.PI / 4)
+
+  await page.goto(url)
+  await page.waitForFunction(() => window.__hako?.debug?.frames > 2, null, { timeout: 180000, polling: 200 })
+  await page.waitForTimeout(1200)
+
+  await step('gesture card', async () => {
+    await shot('01-first'); await audit('first load')
+    await tap('.hud-coach-ok')
+    check(!(await page.locator('.hud-coach').count()), 'card still up')
+  })
+  await page.waitForTimeout(5500) // the title chip collapses
+  await shot('02-idle'); await audit('idle')
+
+  for (const key of ['pamphlet', 'postcard', 'settings']) {
+    await step(`${key} sheet`, async () => {
+      await openSheet(`.hud-dock-btn.hud-${key}-toggle`)
+      await shot(`03-${key}`); await audit(key)
+      if (key === 'pamphlet') {
+        for (const tab of ['Interiors', 'Residents']) {
+          await page.getByRole('tab', { name: new RegExp(tab, 'i') }).tap()
+          await page.waitForTimeout(300)
+          await shot(`03-${tab}`); await audit(tab)
+        }
+      }
+      if (key === 'settings') {
+        await page.evaluate(() => { const e = document.querySelector('.hud-sheet .hud-settings'); e.scrollTop = e.scrollHeight })
+        await page.waitForTimeout(300)
+        await shot('03-settings-bottom'); await audit('settings bottom')
+      }
+      await closeSheet()
+    })
+  }
+  await step('scrim closes', async () => {
+    await openSheet('.hud-dock-btn.hud-settings-toggle')
+    await page.touchscreen.tap(12, 12)
+    await closed()
+  })
+  await step('swipe closes', async () => {
+    await openSheet('.hud-dock-btn.hud-settings-toggle')
+    const grip = await page.locator('.hud-sheet-grip').boundingBox()
+    const x = grip.x + grip.width / 3
+    const y = grip.y + 14
+    const side = width > height && height <= 500 // SIDE_QUERY in TouchHud.tsx: the sheet swipes away sideways
+    await gesture([[x, y]], [[x + (side ? 160 : 0), y + (side ? 0 : 160)]], 8)
+    await closed()
+  })
+  await step('postcard moves camera', async () => {
+    await openSheet('.hud-dock-btn.hud-postcard-toggle')
+    const a = await cam()
+    await tap('.hud-postcard-btn >> nth=2'); await closed(); await frames(25)
+    const b = await cam()
+    check(Math.hypot(a.x - b.x, a.z - b.z) > 0.5 || Math.abs(a.zoom - b.zoom) > 1, 'camera did not move')
+  })
+  await step('mute', async () => {
+    await tap('.hud-sound')
+    const pressed = await page.getAttribute('.hud-sound', 'aria-pressed')
+    await tap('.hud-sound')
+    check(pressed === 'true', 'mute did not toggle')
+  })
+
+  await step('follow a resident', async () => {
+    await openSheet('.hud-dock-btn.hud-pamphlet-toggle')
+    await page.getByRole('tab', { name: /residents/i }).tap()
+    await tap('.hud-sheet .hud-dir-item'); await closed(); await frames(20)
+    check((await cam()).watching, 'not watching')
+    await page.waitForTimeout(2500)
+    await shot('05-follow'); await audit('follow')
+  })
+  await step('next / previous', async () => {
+    const a = (await cam()).watching
+    await tap('[aria-label="Next person"]'); await frames(6)
+    const b = (await cam()).watching
+    await tap('[aria-label="Previous person"]'); await frames(6)
+    check(a !== b, `next did nothing (${a})`)
+  })
+  await step('follow with view pad', async () => {
+    await tap('[aria-label="View controls"]'); await page.waitForTimeout(300)
+    await shot('05-follow-pad'); await audit('follow + view pad')
+    await tap('[aria-label="View controls"]')
+  })
+  await step('large caption', async () => {
+    const size = async (pick) => {
+      await openSheet('.hud-dock-btn.hud-settings-toggle')
+      await page.locator('[aria-label="Caption size"] button')[pick]().tap()
+      await closeSheet()
+    }
+    await size('last'); await page.waitForTimeout(2500)
+    await shot('05-follow-large'); await audit('large caption')
+    await size('first')
+  })
+  await step('stop following', async () => {
+    await tap('[aria-label="Stop following"]'); await frames(3)
+    check(!(await cam()).watching, 'still watching')
+  })
+  // the name tag shows the speaker, so the status line must say whose it is when that is someone else
+  await step('caption names followed person', async () => {
+    const npc = await page.evaluate(() => { const n = window.__hako.npcs[0]; window.__hako.selectNpc(n.id); return { name: n.name } })
+    let seen = false
+    for (let i = 0; i < 60 && !seen; i++) {
+      await page.waitForTimeout(500)
+      const c = await page.evaluate(() => ({ speaker: document.querySelector('.hud-name')?.textContent, text: document.querySelector('.hud-caption')?.textContent }))
+      if (c.speaker && c.speaker !== npc.name) {
+        seen = true
+        check(c.text.includes(`${npc.name} · `), `"${c.speaker}" speaking, no "${npc.name} · " in: ${c.text}`)
+      }
+      if (i % 15 === 14 && !seen) await page.evaluate(() => window.__hako.ff(20))
+    }
+    if (!seen) r.note = 'caption check: nobody else spoke, not exercised'
+    await page.evaluate(() => window.__hako.selectNpc(null))
+  })
+
+  await step('view pad hold', async () => {
+    await reset(); await tap('[aria-label="View controls"]'); await page.waitForTimeout(300)
+    await shot('06-view-pad'); await audit('view pad')
+    const b = await page.locator('.hud-viewpad button').first().boundingBox()
+    const a = await cam()
+    await touch('touchStart', [[b.x + 24, b.y + 24]]); await frames(20); await touch('touchEnd', []); await frames(5)
+    const c = await cam()
+    check(Math.abs(c.zoom - a.zoom) > 1 || Math.abs(c.yaw - a.yaw) > 0.05, 'hold did nothing')
+    await tap('[aria-label="View controls"]')
+  })
+  await step('recenter', async () => {
+    await look(20, 25, 70)
+    await tap('[aria-label="Recenter view"]'); await frames(40)
+    const c = await cam()
+    check(Math.abs(c.x - 20) > 2 || Math.abs(c.z - 25) > 2, 'camera did not recenter')
+  })
+
+  const cx = width / 2
+  const cy = height * 0.45
+  const gestureStep = (label, from, to, ok) => step(label, async () => {
+    await reset()
+    const a = await cam()
+    await gesture(from, to)
+    const b = await cam()
+    check(ok(a, b), `no effect: ${JSON.stringify(a)} -> ${JSON.stringify(b)}`)
+  })
+  await gestureStep('drag pans', [[cx, cy]], [[cx + 100, cy + 60]], (a, b) => Math.hypot(b.x - a.x, b.z - a.z) > 0.5)
+  await gestureStep('pinch zooms', [[cx - 40, cy], [cx + 40, cy]], [[cx - 120, cy], [cx + 120, cy]], (a, b) => b.zoom > a.zoom * 1.3)
+  await gestureStep('twist orbits', [[cx - 80, cy], [cx + 80, cy]], [[cx - 40, cy - 70], [cx + 40, cy + 70]], (a, b) => Math.abs(b.yaw - a.yaw) > 0.15)
+  await gestureStep('two fingers tilt', [[cx - 50, cy], [cx + 50, cy]], [[cx - 50, cy - 130], [cx + 50, cy - 130]], (a, b) => Math.abs(b.pitch - a.pitch) > 0.03)
+  await step('double tap zooms', async () => {
+    await reset()
+    const a = await cam()
+    await page.touchscreen.tap(cx, cy); await page.waitForTimeout(90); await page.touchscreen.tap(cx, cy)
+    await frames(25)
+    const b = await cam()
+    check(b.zoom > a.zoom * 1.15, `zoom ${a.zoom} -> ${b.zoom}`)
+  })
+  await step('tap follows a person', async () => {
+    const start = await page.evaluate(() => { const h = window.__hako; const a = h.sim.agents.get(h.npcs[0].id); return [a.x, a.z, 60] })
+    await look(...start); await frames(5)
+    // screen position of whoever is nearest the centre
+    const p = await page.evaluate(() => {
+      const h = window.__hako
+      const c = h.debug.cam
+      let best = null
+      for (const a of h.sim.agents.values()) {
+        if (a.gone) continue
+        const v = c.position.clone().set(a.x, 0.8, a.z).project(c)
+        const x = ((v.x + 1) / 2) * innerWidth
+        const y = ((1 - v.y) / 2) * innerHeight
+        const d = Math.hypot(x - innerWidth / 2, y - innerHeight / 2)
+        if (!best || d < best.d) best = { x, y, d, id: a.id }
+      }
+      return best
+    })
+    await page.touchscreen.tap(p.x, p.y); await frames(8)
+    check((await cam()).watching, `tap on ${p.id} did not follow`)
+    await tap('[aria-label="Stop following"]')
+  })
+
+  await step('photo mode', async () => {
+    await reset(); await tap('.hud-dock-btn.hud-photo-toggle'); await frames(6)
+    await shot('07-photo'); await audit('photo')
+    const button = (re) => page.getByRole('button', { name: re }).first()
+    const save = async () => {
+      const n = await page.evaluate(() => window.__shares.length)
+      await button(/save/i).tap()
+      await page.waitForFunction((k) => window.__shares.length > k, n, { timeout: 60000 })
+    }
+    await save()
+    await button(/frame/i).tap(); await frames(4)
+    await shot('07-photo-frame'); await audit('photo frame')
+    await save()
+    r.shares = await page.evaluate(() => window.__shares)
+    await button(/exit/i).tap(); await page.waitForTimeout(400)
+    check(!(await page.evaluate(() => window.__hako.store.getState().photo)), 'still in photo mode')
+  })
+  await step('gestures from settings', async () => {
+    await openSheet('.hud-dock-btn.hud-settings-toggle')
+    await tap('.hud-help-btn'); await page.waitForTimeout(400)
+    await shot('08-help'); await audit('gesture card again')
+    await tap('.hud-coach-ok')
+  })
+
+  r.errors = [...new Set(r.errors)].slice(0, 12)
+  await ctx.close()
+  return r
+}
+
+let failed = false
+try {
+  for (const name of only) {
+    const r = await runDevice(name, DEVICES[name])
+    report[name] = r
+    const bad = Object.entries(r.steps).filter(([, s]) => s !== 'ok').map(([label, s]) => `${label}: ${s}`)
+    const lines = [...bad, ...r.issues, ...r.errors]
+    failed ||= lines.length > 0
+    log(`${name} ${r.size}: ${lines.length ? 'FAIL' : 'ok'}${r.note ? ` (${r.note})` : ''}`)
+    for (const line of lines) console.log(`  ${name} ${line}`)
+  }
+} finally {
+  writeFileSync(join(out, 'report.json'), JSON.stringify(report, null, 1))
+  await browser.close()
+  dev.stop()
+}
+console.log(`${failed ? 'FAIL' : 'PASS'}: screenshots and report.json in ${out}`)
+process.exit(failed ? 1 : 0)
