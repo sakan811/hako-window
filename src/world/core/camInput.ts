@@ -10,4 +10,6 @@ export const camInput = {
   reset: false,
   /** -1 / +1: snap-orbit a quarter turn (like Z / X) */
   snap: 0 as -1 | 0 | 1,
+  /** -1 / +1: follow the previous / next person (like [ / ]); CameraRig clears it */
+  cycle: 0 as -1 | 0 | 1,
 }

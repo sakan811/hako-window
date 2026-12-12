@@ -30,6 +30,13 @@
   pointer-events: none;
   font-family: 'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif;
   color: var(--p-ink);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hud button {
+  touch-action: manipulation;
 }
 
 /* cream paper card with a wobbly hand-drawn border */
@@ -226,10 +233,12 @@
   cursor: pointer;
 }
 
-.hud-close-btn:hover {
-  color: var(--p-clay-deep);
-  background: var(--p-cream);
-  border-color: var(--p-stone-shade);
+@media (hover: hover) {
+  .hud-close-btn:hover {
+    color: var(--p-clay-deep);
+    background: var(--p-cream);
+    border-color: var(--p-stone-shade);
+  }
 }
 
 .hud-legend-list {
@@ -409,8 +418,10 @@ kbd {
   pointer-events: auto;
 }
 
-.hud-action:hover {
-  background: var(--p-snow);
+@media (hover: hover) {
+  .hud-action:hover {
+    background: var(--p-snow);
+  }
 }
 
 .hud-action[aria-pressed='true'] {
@@ -662,9 +673,11 @@ kbd {
   cursor: pointer;
 }
 
-.hud-dir-item:hover {
-  background: var(--p-cream);
-  border-color: var(--p-clay);
+@media (hover: hover) {
+  .hud-dir-item:hover {
+    background: var(--p-cream);
+    border-color: var(--p-clay);
+  }
 }
 
 .hud-dir-item.is-active {
@@ -744,9 +757,11 @@ kbd {
   cursor: pointer;
 }
 
-.hud-postcard-btn:hover {
-  background: var(--p-cream);
-  border-color: var(--p-clay);
+@media (hover: hover) {
+  .hud-postcard-btn:hover {
+    background: var(--p-cream);
+    border-color: var(--p-clay);
+  }
 }
 
 .hud-postcard-btn kbd {
@@ -833,8 +848,10 @@ kbd {
   flex-shrink: 0;
 }
 
-.hud-whisper-main:hover .hud-whisper-cue {
-  color: var(--p-clay);
+@media (hover: hover) {
+  .hud-whisper-main:hover .hud-whisper-cue {
+    color: var(--p-clay);
+  }
 }
 
 @keyframes hud-whisper-in {
