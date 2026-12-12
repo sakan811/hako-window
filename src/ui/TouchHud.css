@@ -13,6 +13,11 @@
   box-shadow: 2px 3px 0 var(--p-shadow), 0 6px 16px var(--p-shadow-deep);
 }
 
+.hud.is-compact button {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
 .hud.is-compact button:active {
   transform: scale(0.95);
 }
@@ -141,7 +146,7 @@
 .hud.is-compact .hud-fabs {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 12px;
 }
 
 .hud.is-compact .hud-fab {
@@ -162,7 +167,7 @@
   position: static;
   display: grid;
   grid-template-columns: repeat(3, 48px);
-  gap: 6px;
+  gap: 10px;
 }
 
 .hud.is-compact .hud-viewpad .hud-touch-btn {

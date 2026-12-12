@@ -36,13 +36,18 @@ function SceneProbe() {
   return null
 }
 
+/** Touch-first devices start on a lighter tier (no AO / MSAA, 1.5x cap); the monitor can still raise the tier. */
+const PHONE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
+const MAX_DPR = PHONE ? 1.5 : 2
+if (PHONE) quality.level = 1
+
 export default function App() {
   // adaptive quality: PerformanceMonitor scales resolution and drops MSAA when the frame rate sags
-  const [autoDpr, setAutoDpr] = useState(Math.min(2, AUTO_MAX_DPR))
+  const [autoDpr, setAutoDpr] = useState(Math.min(MAX_DPR, AUTO_MAX_DPR))
   const resolution = useSettings((s) => s.resolution)
   // a fixed render scale from the settings panel wins over the adaptive one
   const dpr = resolution === 'auto' ? autoDpr : resolution
-  const [msaa, setMsaa] = useState(2)
+  const [msaa, setMsaa] = useState(PHONE ? 0 : 2)
   // sync browser tab title with the active diorama
   useEffect(() => {
     document.title = `${ACTIVE_MAP.displayName} · Hako Window`
@@ -80,8 +85,8 @@ export default function App() {
           <PerformanceMonitor
             flipflops={3}
             onChange={({ factor }) => {
-              setAutoDpr(Math.round((0.75 + (AUTO_MAX_DPR - 0.75) * factor) * 20) / 20)
-              setMsaa(factor > 0.8 ? 2 : 0)
+              setAutoDpr(Math.round((0.75 + (Math.min(MAX_DPR, AUTO_MAX_DPR) - 0.75) * factor) * 20) / 20)
+              setMsaa(!PHONE && factor > 0.8 ? 2 : 0)
               quality.level = factor > 0.8 ? 2 : factor > 0.4 ? 1 : 0
             }}
             onFallback={() => {
