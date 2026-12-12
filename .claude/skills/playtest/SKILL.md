@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: Playtest the world headlessly. Points the free camera at ~60 vantage points (orbited views, the whole case, cut-away interiors), screenshots each, and runs automated checks (console errors, activities NPCs cannot reach, overlapping colliders) plus a scripted logic suite for the camera, following NPCs and cut-aways. Use to hunt visual bugs or regressions across the whole map instead of panning with --keys.
+description: Playtest the world headlessly. Points the free camera at ~60 vantage points (orbited views, the whole case, cut-away interiors), screenshots each, and runs automated checks (console errors, activities NPCs cannot reach, overlapping colliders) plus a scripted logic suite for the camera, following NPCs and cut-aways, and a phone UX/UI pass on emulated touch screens. Use to hunt visual bugs or regressions across the whole map instead of panning with --keys.
 ---
 
 # Playtest
@@ -64,6 +64,22 @@ See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hun
 - Needs `window.__hako.debug.scene` (set by `SceneProbe` in `App.tsx`, dev only).
 - Add a rule here whenever a bug class is fixed, so it cannot come back: "be wild in the goal, boring in the check".
 - Run long suites in the background without a short timeout. A killed browser reports every remaining test as FAIL.
+
+## Phone UX / UI
+
+```bash
+node .claude/skills/playtest/phone.mjs --out <scratchpad>/ph                 # 7 phone sizes, portrait and landscape, ~90 s each on a GPU
+node .claude/skills/playtest/phone.mjs --only p320,l844 --out <scratchpad>/ph
+```
+
+Run it after touching `src/ui/`, `characters/CameraRig.tsx`, `core/camInput.ts` or `fx/PhotoMode.tsx`. Devices are
+`p320 p360 p375 p390 p430` (portrait) and `l667 l844` (landscape), with real touch events. It walks the gesture card,
+the dock sheets (close button, scrim, swipe), following a person and the caption, the view pad, recenter, pan / pinch /
+twist / tilt / double-tap / tap-to-follow, photo mode (saving through a stand-in share sheet) and the card from
+Settings. Each screen is audited for touch targets under 44 px, covered, off-screen or overlapping controls, clipped or
+tiny text and page scroll. Exit 1 on any failure; screenshots and `report.json` go to `--out` (default
+`/tmp/hako-phone`). The audit cannot judge what reads badly, so look at the PNGs too. Emulation only: iOS Safari,
+notch insets and the real share sheet need a device.
 
 ## People simulation
 
