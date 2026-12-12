@@ -21,6 +21,11 @@ export function parseArgs(argv = process.argv.slice(2)) {
 }
 
 export function findChromium() {
+  if (process.env.CHROME_PATH) return process.env.CHROME_PATH
+  if (process.platform === 'darwin') {
+    const app = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+    return existsSync(app) ? app : undefined
+  }
   const base = join(homedir(), '.cache/ms-playwright')
   if (!existsSync(base)) return undefined
   const dirs = readdirSync(base).filter((d) => /^chromium-\d+$/.test(d)).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }))
@@ -46,8 +51,19 @@ export async function ensureDev(url, { keep = false } = {}) {
   return { stop: () => { if (!keep) try { process.kill(-dev.pid, 'SIGTERM') } catch { /* already gone */ } }, started: true }
 }
 
+/** Headless chromium: ANGLE over Metal on macOS, over EGL elsewhere (the only GL setup that renders on the GPU-less box). */
+export async function launchBrowser() {
+  const executablePath = findChromium()
+  if (!executablePath) throw new Error('No browser. Install Google Chrome (macOS) or run: pnpm exec playwright-core install chromium; or set CHROME_PATH.')
+  const gl = process.platform === 'darwin' ? ['--use-angle=metal'] : ['--use-gl=angle', '--use-angle=gl-egl']
+  return chromium.launch({
+    executablePath,
+    args: [...gl, '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--mute-audio'],
+  })
+}
+
 /**
- * Launch the cached chromium (ANGLE over EGL, the only GL setup that renders here) and open a page prepared for speed:
+ * Launch the browser and open a page prepared for speed:
  *  - render scale pinned to `dpr` (default 1) through the app's own settings key, instead of App's auto start at 2x,
  *    which costs 4x the pixels for a screenshot taken at 1x anyway;
  *  - volume 0 (no audio graph work);
@@ -55,12 +71,7 @@ export async function ensureDev(url, { keep = false } = {}) {
  *    and give the CPU to in-page audits.
  */
 export async function openPage({ width = 960, height = 600, dpr = 1 } = {}) {
-  const executablePath = findChromium()
-  if (!executablePath) throw new Error('No cached chromium in ~/.cache/ms-playwright. Run: pnpm exec playwright-core install chromium')
-  const browser = await chromium.launch({
-    executablePath,
-    args: ['--use-gl=angle', '--use-angle=gl-egl', '--ignore-gpu-blocklist', '--no-sandbox', '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--mute-audio'],
-  })
+  const browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width, height } })
   await page.addInitScript((resolution) => {
     try { localStorage.setItem('hako-window.settings.v1', JSON.stringify({ volume: 0, resolution })) } catch { /* ignore */ }
