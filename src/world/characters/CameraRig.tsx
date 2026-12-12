@@ -1,14 +1,16 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
-import { MathUtils, OrthographicCamera } from 'three'
+import { MathUtils, OrthographicCamera, Vector3 } from 'three'
 import { useWorld, POSTCARDS, type GlideTarget } from '../core/store'
 import { useSettings } from '../core/settings'
 import { LAYOUT } from '../core/layout'
 import { camInput } from '../core/camInput'
 import { debug } from '../core/debug'
 import { motion } from '../core/motion'
+import { isCutaway } from '../core/view'
+import { rideSeatPose } from '../props/rideState'
 import { sim } from '../sim/core'
-import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW } from '../scenery/displayCaseShared'
+import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW, setCaseZoomScale } from '../scenery/displayCaseShared'
 import { npcPoses } from './npcPoses'
 
 /** Orbit distance from the focus (the old fixed (20, 20, 20) offset); pitch sets how it splits into height and radius. */
@@ -44,6 +46,34 @@ const ZOOM_KEY_RATE = 1.3
 const DOUBLE_TAP_MS = 320
 const DOUBLE_TAP_PX = 28
 const DOUBLE_TAP_ZOOM = 1.9
+/** A finger that stays within this (px) of where it landed, for less than TOUCH_TAP_MS, is a tap. */
+const TOUCH_SLOP_PX = 11
+const TOUCH_TAP_MS = 600
+const TOUCH_DOUBLE_TAP_PX = 40
+/** A tap picks the nearest person within this many px on screen. */
+const TAP_PICK_PX = 28
+/** Below this zoom people are specks: a tap on the model should not follow someone at random. */
+const TAP_PICK_MIN_ZOOM = 10
+/** Two fingers: each must move this far before the gesture is read as a tilt or a pinch / pan / twist. */
+const TWO_DECIDE_PX = 10
+/** One finger moving this far while the other rests is a pinch. */
+const TWO_ONE_SIDED_PX = 24
+/** Twist dead zone (rad), wider once the gesture is clearly a pinch, so zooming does not rotate by accident. */
+const TWIST_SLOP = 0.21
+const TWIST_SLOP_PINCHING = 0.42
+/** Two-finger vertical swipe: rad of tilt per px. */
+const TOUCH_TILT = 0.0045
+/** Touch flings: minimum speed (px/s) and decay per second (longer coast than the mouse). */
+const FLING_MIN = 150
+const FLING_DECAY_TOUCH = 5
+const FLING_DECAY_MOUSE = 7.5
+/** Projected size of the display case seen from the default 45 deg yaw, with a little margin: what a small screen must fit. */
+const CASE_SPAN = (LAYOUT.diorama.maxX - LAYOUT.diorama.minX + LAYOUT.diorama.maxZ - LAYOUT.diorama.minZ) * Math.SQRT1_2
+const CASE_FIT_W = CASE_SPAN * 1.06
+const CASE_FIT_H = (CASE_SPAN * Math.sin(PITCH_DEFAULT) + (LAYOUT.diorama.glassTop - LAYOUT.diorama.tableY) * Math.cos(PITCH_DEFAULT)) * 1.06
+/** Buildings that hide the people inside until the camera cuts them away. */
+const CUTAWAY_IDS = new Set(['pub', 'konbini', 'christmasHouse'])
+const projected = new Vector3()
 /** Two fingers must slide this far (px) together before they let go of the person being followed. */
 const PINCH_PAN_RELEASE_PX = 24
 const ZOOM_IN_KEYS = ['Equal', 'NumpadAdd'] as const
@@ -166,12 +196,61 @@ function buildCycleList(watchingId: string | null, fx: number, fz: number): stri
   return out
 }
 
-type Ptr = { x: number; y: number; button: number; touch: boolean; orbit: boolean }
+/** x0 / y0: where this finger was when the current two-finger gesture began. */
+type Ptr = { x: number; y: number; x0: number; y0: number; button: number; touch: boolean; orbit: boolean }
+
+/** idle; press: maybe a tap; pan: one finger; wait: a finger left over from two; two: undecided; move: pinch / pan / twist; tilt. */
+type TouchMode = 'idle' | 'press' | 'pan' | 'wait' | 'two' | 'move' | 'tilt'
+
+const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
+
+/** Where a person is drawn, projected to canvas px; returns the distance from (px, py) to their standing body. */
+function tapDistance(camera: OrthographicCamera, x: number, y: number, z: number, w: number, h: number, px: number, py: number) {
+  projected.set(x, y + 0.15, z).project(camera)
+  const ax = ((projected.x + 1) / 2) * w
+  const ay = ((1 - projected.y) / 2) * h
+  projected.set(x, y + 1.5, z).project(camera)
+  const bx = ((projected.x + 1) / 2) * w - ax
+  const by = ((1 - projected.y) / 2) * h - ay
+  const len2 = bx * bx + by * by
+  const t = len2 > 0 ? MathUtils.clamp(((px - ax) * bx + (py - ay) * by) / len2, 0, 1) : 0
+  return Math.hypot(px - ax - bx * t, py - ay - by * t)
+}
+
+/** The visible person nearest to a tap (canvas px), or null. */
+function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number, py: number): string | null {
+  if (camera.zoom < TAP_PICK_MIN_ZOOM) return null
+  let best: string | null = null
+  let bestD = TAP_PICK_PX
+  for (const a of sim.agents.values()) {
+    if (a.gone) continue
+    let x = a.x
+    let y = a.y
+    let z = a.z
+    if (a.ride) {
+      const pose = rideSeatPose(a.ride.kind, a.ride.slot)
+      x = pose.x
+      y = pose.y
+      z = pose.z
+    } else {
+      const inside = findEnterableAt(x, z)
+      if (inside && CUTAWAY_IDS.has(inside) && !isCutaway(x, z, camera.zoom)) continue
+    }
+    const d = tapDistance(camera, x, y, z, w, h, px, py)
+    if (d < bestD) {
+      bestD = d
+      best = a.id
+    }
+  }
+  return best
+}
 
 /**
  * The free camera, the only point of view: an orthographic orbit around a focus point on the ground.
  * Mouse: left-drag pans, right-drag orbits (sideways) and tilts (up/down), wheel zooms toward the cursor.
- * Touch: one finger pans, two fingers pinch to zoom, twist to orbit, and pan by midpoint.
+ * Touch (map-app style): one finger pans (the ground stays under it) and flings; two fingers pinch to zoom about their
+ * midpoint, twist to orbit (after a dead zone) and pan; a parallel vertical two-finger swipe tilts; a tap follows the
+ * nearest person, a double-tap zooms.
  * Keys: WASD / arrows pan (Shift faster), Q / R orbit, Z / X snap-orbit, PageUp / PageDown tilt, Home resets, Esc stops following,
  * 1-6 glide to curated postcards, [ / ] cycle followed NPC across active scenes and friends.
  * Clicking a person (Npcs) sets `watching`: the focus then eases after them (or their active scene midpoint) until a pan, Esc or a click on empty ground.
@@ -202,6 +281,11 @@ export function CameraRig() {
     lastId: null,
     builtAt: 0,
   })
+  // touch gesture movement not yet applied: canvas px from the centre (from -> to), zoom factor, orbit and tilt (rad)
+  const gesture = useRef({ pending: false, x0: 0, y0: 0, x1: 0, y1: 0, k: 1, yaw: 0, pitch: 0 })
+  // viewport-dependent limits; phones need to zoom further out to fit the case, and start a little wider
+  const view = useRef({ w: 0, h: 0, compact: false, minZoom: MIN_ZOOM, homeZoom: ZOOM_DEFAULT })
+  const flingDecay = useRef(FLING_DECAY_MOUSE)
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
   keys.current ??= new Set<string>()
 
@@ -216,24 +300,69 @@ export function CameraRig() {
     rotVel.current.pitch = 0
     yawTarget.current = Math.round(yaw.current / (Math.PI * 2)) * Math.PI * 2
     pitchTarget.current = PITCH_DEFAULT
-    zoomTarget.current = ZOOM_DEFAULT
+    zoomTarget.current = view.current.homeZoom
+    gesture.current.pending = false
     target.current.x = LAYOUT.cameraStart.x
     target.current.z = LAYOUT.cameraStart.z
+  }
+
+  /** [ / ] and the HUD's previous / next buttons: follow another person. */
+  const cycleWatch = (dir: -1 | 1) => {
+    const w = useWorld.getState()
+    const nowMs = performance.now()
+    const cache = cycleCache.current
+    const valid = w.watching !== null && w.watching === cache.lastId && cache.list.length > 1 && nowMs - cache.builtAt < 20000
+    const list = valid ? cache.list : buildCycleList(w.watching, w.focus.x, w.focus.z)
+    if (list.length === 0) return
+    let nextIdx = dir > 0 ? 0 : list.length - 1
+    if (w.watching) {
+      const curIdx = list.indexOf(w.watching)
+      nextIdx = ((curIdx < 0 ? 0 : curIdx) + dir + list.length) % list.length
+    }
+    const nextId = list[nextIdx]!
+    cycleCache.current = { list, lastId: nextId, builtAt: valid ? cache.builtAt : nowMs }
+    panVel.current.x = 0
+    panVel.current.y = 0
+    rotVel.current.yaw = 0
+    rotVel.current.pitch = 0
+    w.setWatching(nextId)
+    if (zoomTarget.current < view.current.homeZoom) zoomTarget.current = view.current.homeZoom
   }
 
   useEffect(() => {
     if (camera instanceof OrthographicCamera) zoomTarget.current = camera.zoom
     const el = gl.domElement
     const ptrs = new Map<number, Ptr>()
-    // travel of the current press, to tell a click from a drag
+    // travel of the current mouse press, to tell a click from a drag
     let travel = 0
-    // previous two-finger span and angle
-    let pinch: { d: number; a: number; mx: number; my: number } | null = null
-    // slide of the two-finger midpoint since the pinch began, and the most fingers down in this press
-    let pinchSlide = 0
     let maxPtrs = 0
-    let lastTap = { t: 0, x: 0, y: 0 }
+    const lastTap = { t: 0, x: 0, y: 0, pick: null as string | null }
     const motionSample = { t: 0, vx: 0, vy: 0, kind: null as 'pan' | 'rot' | null }
+    // the running touch gesture
+    const touchState = {
+      mode: 'idle' as TouchMode,
+      multi: false,
+      downT: 0,
+      // where the single finger landed, and where it was last read
+      sx: 0,
+      sy: 0,
+      lx: 0,
+      ly: 0,
+      // two fingers: span, angle and midpoint at the start and at the last read
+      d0: 0,
+      a0: 0,
+      mx0: 0,
+      my0: 0,
+      ld: 0,
+      la: 0,
+      lmx: 0,
+      lmy: 0,
+      twisting: false,
+    }
+    // recent one-finger positions, for the fling speed
+    const trail = { n: 0, t: new Float64Array(8), x: new Float64Array(8), y: new Float64Array(8) }
+    // what the last touch tap selected: re-applied on the click that follows, after R3F's own click handling
+    const tapPick = { at: 0, id: null as string | null }
 
     const clearVel = () => {
       panVel.current.x = 0
@@ -252,15 +381,231 @@ export function CameraRig() {
       const w = useWorld.getState()
       if (w.watching) w.setWatching(null)
     }
-    const twoFinger = () => {
-      const [a, b] = [...ptrs.values()]
-      if (!a || !b) return null
-      return {
-        d: Math.hypot(b.x - a.x, b.y - a.y),
-        a: Math.atan2(b.y - a.y, b.x - a.x),
-        mx: (a.x + b.x) / 2,
-        my: (a.y + b.y) / 2,
+    // queue a touch movement (client px) for the next frame
+    const moveGesture = (fromX: number, fromY: number, toX: number, toY: number, k: number, dYaw: number, dPitch: number) => {
+      const g = gesture.current
+      const r = el.getBoundingClientRect()
+      const ox = r.left + r.width / 2
+      const oy = r.top + r.height / 2
+      if (!g.pending) {
+        g.pending = true
+        g.x0 = fromX - ox
+        g.y0 = fromY - oy
+        g.k = 1
+        g.yaw = 0
+        g.pitch = 0
       }
+      g.x1 = toX - ox
+      g.y1 = toY - oy
+      g.k *= k
+      g.yaw += dYaw
+      g.pitch += dPitch
+      anchor.current.until = 0
+    }
+    const firstTwo = () => {
+      const it = ptrs.values()
+      return [it.next().value as Ptr, it.next().value as Ptr] as const
+    }
+    const startTwo = () => {
+      const [a, b] = firstTwo()
+      a.x0 = a.x
+      a.y0 = a.y
+      b.x0 = b.x
+      b.y0 = b.y
+      const t = touchState
+      t.mode = 'two'
+      t.multi = true
+      t.twisting = false
+      t.d0 = Math.hypot(b.x - a.x, b.y - a.y)
+      t.a0 = Math.atan2(b.y - a.y, b.x - a.x)
+      t.mx0 = (a.x + b.x) / 2
+      t.my0 = (a.y + b.y) / 2
+    }
+    const waitAt = (p: Ptr) => {
+      touchState.mode = 'wait'
+      touchState.sx = p.x
+      touchState.sy = p.y
+    }
+    const pushTrail = (time: number, x: number, y: number) => {
+      const i = trail.n++ % trail.t.length
+      trail.t[i] = time
+      trail.x[i] = x
+      trail.y[i] = y
+    }
+    const fling = (upTime: number) => {
+      if (trail.n < 2 || !useSettings.getState().cameraInertia || useWorld.getState().watching) return
+      const size = trail.t.length
+      const last = (trail.n - 1) % size
+      // a finger that rested before lifting does not fling
+      if (upTime - trail.t[last]! > 70) return
+      let first = last
+      for (let back = 1; back < Math.min(size, trail.n); back++) {
+        const i = (trail.n - 1 - back) % size
+        if (trail.t[last]! - trail.t[i]! > 110) break
+        first = i
+      }
+      const secs = (trail.t[last]! - trail.t[first]!) / 1000
+      if (secs < 0.008) return
+      const vx = (trail.x[last]! - trail.x[first]!) / secs
+      const vy = (trail.y[last]! - trail.y[first]!) / secs
+      if (Math.hypot(vx, vy) < FLING_MIN) return
+      flingDecay.current = FLING_DECAY_TOUCH
+      panVel.current.x = MathUtils.clamp(vx, -4000, 4000)
+      panVel.current.y = MathUtils.clamp(vy, -4000, 4000)
+    }
+
+    const touchDown = (p: Ptr, time: number) => {
+      const t = touchState
+      if (ptrs.size === 1) {
+        t.mode = 'press'
+        t.multi = false
+        t.downT = time
+        t.sx = p.x
+        t.sy = p.y
+        gesture.current.pending = false
+      } else if (ptrs.size === 2) {
+        startTwo()
+      }
+      trail.n = 0
+      if (ptrs.size === 1) pushTrail(time, p.x, p.y)
+    }
+    const touchMove = (p: Ptr, time: number) => {
+      const t = touchState
+      if (ptrs.size === 1) {
+        if (t.mode === 'press') {
+          if (Math.hypot(p.x - t.sx, p.y - t.sy) <= TOUCH_SLOP_PX) return
+          t.mode = 'pan'
+          // include the slop, so the grabbed spot of ground sits under the finger
+          t.lx = t.sx
+          t.ly = t.sy
+          releaseFollow()
+          cancelGlide()
+        } else if (t.mode === 'wait') {
+          if (Math.hypot(p.x - t.sx, p.y - t.sy) <= TOUCH_SLOP_PX) return
+          t.mode = 'pan'
+          t.lx = p.x
+          t.ly = p.y
+          releaseFollow()
+          cancelGlide()
+        }
+        if (t.mode !== 'pan') return
+        moveGesture(t.lx, t.ly, p.x, p.y, 1, 0, 0)
+        t.lx = p.x
+        t.ly = p.y
+        pushTrail(time, p.x, p.y)
+        return
+      }
+      const [a, b] = firstTwo()
+      const d = Math.hypot(b.x - a.x, b.y - a.y)
+      const ang = Math.atan2(b.y - a.y, b.x - a.x)
+      const mx = (a.x + b.x) / 2
+      const my = (a.y + b.y) / 2
+      if (t.mode === 'two') {
+        const ax = a.x - a.x0
+        const ay = a.y - a.y0
+        const bx = b.x - b.x0
+        const by = b.y - b.y0
+        const ma = Math.hypot(ax, ay)
+        const mb = Math.hypot(bx, by)
+        const both = ma >= TWO_DECIDE_PX && mb >= TWO_DECIDE_PX
+        if (!both && Math.max(ma, mb) < TWO_ONE_SIDED_PX) return
+        // tilt: fingers side by side, both sliding the same way up or down, span about unchanged
+        const tilt =
+          both &&
+          Math.abs(b.y0 - a.y0) < Math.abs(b.x0 - a.x0) * 1.2 &&
+          Math.abs(ay) > Math.abs(ax) * 1.4 &&
+          Math.abs(by) > Math.abs(bx) * 1.4 &&
+          ay * by > 0 &&
+          Math.abs(d - t.d0) < Math.min(ma, mb) * 0.6 + 8
+        t.mode = tilt ? 'tilt' : 'move'
+        t.ld = t.d0
+        t.la = t.a0
+        t.lmx = t.mx0
+        t.lmy = t.my0
+        cancelGlide()
+      }
+      if (t.mode === 'tilt') {
+        // dragging down lifts the camera toward a top-down view, like the mouse
+        // pivot on the screen centre, not the fingers, so the view tips without sliding
+        const r = el.getBoundingClientRect()
+        const cx = r.left + r.width / 2
+        const cy = r.top + r.height / 2
+        moveGesture(cx, cy, cx, cy, 1, 0, (my - t.lmy) * TOUCH_TILT)
+        t.lmy = my
+        return
+      }
+      if (t.mode !== 'move') return
+      const k = t.ld > 10 && d > 10 ? d / t.ld : 1
+      let dYaw = 0
+      if (t.twisting) {
+        dYaw = -wrapAngle(ang - t.la)
+      } else {
+        const pinching = t.d0 > 10 && Math.abs(Math.log(Math.max(d, 1) / t.d0)) > 0.25
+        if (d > 30 && Math.abs(wrapAngle(ang - t.a0)) > (pinching ? TWIST_SLOP_PINCHING : TWIST_SLOP)) t.twisting = true
+      }
+      if (Math.hypot(mx - t.mx0, my - t.my0) > PINCH_PAN_RELEASE_PX) releaseFollow()
+      moveGesture(t.lmx, t.lmy, mx, my, k, dYaw, 0)
+      t.ld = d
+      t.la = ang
+      t.lmx = mx
+      t.lmy = my
+    }
+    const touchUp = (e: PointerEvent) => {
+      const t = touchState
+      const cancelled = e.type !== 'pointerup'
+      if (ptrs.size >= 2) {
+        startTwo()
+        return
+      }
+      if (ptrs.size === 1) {
+        // one finger stays down: it may carry on panning, from where it is now (no jump)
+        waitAt(ptrs.values().next().value as Ptr)
+        trail.n = 0
+        return
+      }
+      const tap =
+        !cancelled &&
+        !t.multi &&
+        t.mode === 'press' &&
+        e.timeStamp - t.downT < TOUCH_TAP_MS &&
+        Math.hypot(e.clientX - t.sx, e.clientY - t.sy) <= TOUCH_SLOP_PX
+      if (tap) onTap(e)
+      else {
+        lastTap.t = 0
+        if (!cancelled && t.mode === 'pan') fling(e.timeStamp)
+      }
+      t.mode = 'idle'
+      trail.n = 0
+    }
+    const onTap = (e: PointerEvent) => {
+      const double = e.timeStamp - lastTap.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < TOUCH_DOUBLE_TAP_PX
+      const r = el.getBoundingClientRect()
+      // the second tap of a double-tap only zooms: it keeps whatever the first one selected
+      const id = double
+        ? lastTap.pick
+        : camera instanceof OrthographicCamera
+          ? pickPerson(camera, r.width, r.height, e.clientX - r.left, e.clientY - r.top)
+          : null
+      const w = useWorld.getState()
+      if (id) w.setWatching(id)
+      else releaseFollow()
+      tapPick.id = id
+      tapPick.at = id || double ? performance.now() : 0
+      if (double) {
+        doubleTapZoom(e.clientX, e.clientY)
+        lastTap.t = 0
+      } else {
+        lastTap.t = e.timeStamp
+        lastTap.x = e.clientX
+        lastTap.y = e.clientY
+        lastTap.pick = id
+      }
+    }
+    // bubbles after R3F's click handling on the canvas wrapper, which would otherwise read a near miss as "empty ground"
+    const onClick = (e: MouseEvent) => {
+      if (tapPick.at === 0 || e.target !== el) return
+      if (performance.now() - tapPick.at < 800) useWorld.getState().setWatching(tapPick.id)
+      tapPick.at = 0
     }
 
     const onWheel = (e: WheelEvent) => {
@@ -269,7 +614,7 @@ export function CameraRig() {
       const modeScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 240 : 1
       const dy = e.deltaY * modeScale
       const sens = e.ctrlKey ? 0.004 : 0.0008
-      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-dy * sens), MIN_ZOOM, MAX_ZOOM)
+      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-dy * sens), view.current.minZoom, MAX_ZOOM)
       const r = el.getBoundingClientRect()
       anchor.current.sx = e.clientX - r.left - r.width / 2
       anchor.current.sy = e.clientY - r.top - r.height / 2
@@ -279,9 +624,9 @@ export function CameraRig() {
     const doubleTapZoom = (clientX: number, clientY: number) => {
       cancelGlide()
       zoomTarget.current =
-        zoomTarget.current < ZOOM_DEFAULT * 1.5
-          ? MathUtils.clamp(zoomTarget.current * DOUBLE_TAP_ZOOM, MIN_ZOOM, MAX_ZOOM)
-          : ZOOM_DEFAULT
+        zoomTarget.current < view.current.homeZoom * 1.5
+          ? MathUtils.clamp(zoomTarget.current * DOUBLE_TAP_ZOOM, view.current.minZoom, MAX_ZOOM)
+          : view.current.homeZoom
       const r = el.getBoundingClientRect()
       anchor.current.sx = clientX - r.left - r.width / 2
       anchor.current.sy = clientY - r.top - r.height / 2
@@ -294,17 +639,21 @@ export function CameraRig() {
       const touch = e.pointerType === 'touch'
       // Shift + left-drag orbits too, for trackpads and one-button mice
       const orbit = !touch && (e.button === 2 || (e.button === 0 && (e.shiftKey || e.ctrlKey)))
-      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, button: e.button, touch, orbit })
+      const p: Ptr = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, button: e.button, touch, orbit }
+      ptrs.set(e.pointerId, p)
+      el.setPointerCapture(e.pointerId)
+      if (touch) {
+        touchDown(p, e.timeStamp)
+        return
+      }
+      tapPick.at = 0
       if (ptrs.size === 1) {
         travel = 0
         maxPtrs = 1
       }
       maxPtrs = Math.max(maxPtrs, ptrs.size)
-      pinch = ptrs.size === 2 ? twoFinger() : null
-      pinchSlide = 0
       motionSample.t = performance.now()
-      el.setPointerCapture(e.pointerId)
-      if (!touch) el.style.cursor = orbit ? 'ew-resize' : 'grabbing'
+      el.style.cursor = orbit ? 'ew-resize' : 'grabbing'
     }
     const onMove = (e: PointerEvent) => {
       const p = ptrs.get(e.pointerId)
@@ -313,47 +662,16 @@ export function CameraRig() {
       const dy = e.clientY - p.y
       p.x = e.clientX
       p.y = e.clientY
+      if (p.touch) {
+        touchMove(p, e.timeStamp)
+        return
+      }
       const nowMs = performance.now()
       const dtEv = Math.max(0.004, Math.min(0.08, (nowMs - motionSample.t) / 1000))
       const inertiaOn = useSettings.getState().cameraInertia
 
-      if (ptrs.size >= 2) {
-        // pinch zooms around midpoint, twist orbits, midpoint pans
-        const now = twoFinger()
-        if (now && pinch) {
-          cancelGlide()
-          if (pinch.d > 10 && now.d > 10) {
-            zoomTarget.current = MathUtils.clamp(zoomTarget.current * (now.d / pinch.d), MIN_ZOOM, MAX_ZOOM)
-            const r = el.getBoundingClientRect()
-            anchor.current.sx = now.mx - r.left - r.width / 2
-            anchor.current.sy = now.my - r.top - r.height / 2
-            anchor.current.until = nowMs + WHEEL_ANCHOR_S * 1000
-          }
-          if (pinch.d > 14 && now.d > 14) {
-            let da = now.a - pinch.a
-            if (da > Math.PI) da -= Math.PI * 2
-            if (da < -Math.PI) da += Math.PI * 2
-            yawTarget.current -= da
-          }
-          const mdx = now.mx - pinch.mx
-          const mdy = now.my - pinch.my
-          pinchSlide += Math.abs(mdx) + Math.abs(mdy)
-          if (pinchSlide > PINCH_PAN_RELEASE_PX) releaseFollow()
-          dragPan.current.x += mdx
-          dragPan.current.y += mdy
-          if (inertiaOn) {
-            motionSample.vx = motionSample.vx * 0.55 + (mdx / dtEv) * 0.45
-            motionSample.vy = motionSample.vy * 0.55 + (mdy / dtEv) * 0.45
-            motionSample.kind = 'pan'
-          }
-          motionSample.t = nowMs
-          travel = DRAG_PX + 1
-        }
-        pinch = now
-        return
-      }
       travel += Math.abs(dx) + Math.abs(dy)
-      if (!p.orbit && (p.button === 0 || p.button === 1 || p.touch)) {
+      if (!p.orbit && (p.button === 0 || p.button === 1)) {
         dragPan.current.x += dx
         dragPan.current.y += dy
         if (inertiaOn && (dx !== 0 || dy !== 0)) {
@@ -382,19 +700,25 @@ export function CameraRig() {
     }
     const onUp = (e: PointerEvent) => {
       const upPtr = ptrs.get(e.pointerId)
+      if (!upPtr) return
       ptrs.delete(e.pointerId)
-      pinch = ptrs.size === 2 ? twoFinger() : null
-      pinchSlide = 0
+      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
+      if (upPtr.touch) {
+        touchUp(e)
+        return
+      }
       if (ptrs.size === 0) {
         el.style.cursor = ''
         // a clean second tap near the first (one finger, no drag, not a cancelled touch) zooms
-        if (e.type === 'pointerup' && upPtr && maxPtrs === 1 && travel <= DRAG_PX && (upPtr.button === 0 || upPtr.touch)) {
+        if (e.type === 'pointerup' && maxPtrs === 1 && travel <= DRAG_PX && upPtr.button === 0) {
           const now = performance.now()
           if (now - lastTap.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < DOUBLE_TAP_PX) {
             doubleTapZoom(e.clientX, e.clientY)
             lastTap.t = 0
           } else {
-            lastTap = { t: now, x: e.clientX, y: e.clientY }
+            lastTap.t = now
+            lastTap.x = e.clientX
+            lastTap.y = e.clientY
           }
         } else {
           lastTap.t = 0
@@ -402,6 +726,7 @@ export function CameraRig() {
         const recent = performance.now() - motionSample.t < 90
         if (recent && useSettings.getState().cameraInertia) {
           if (motionSample.kind === 'pan' && !useWorld.getState().watching) {
+            flingDecay.current = FLING_DECAY_MOUSE
             panVel.current.x = MathUtils.clamp(motionSample.vx, -2400, 2400)
             panVel.current.y = MathUtils.clamp(motionSample.vy, -2400, 2400)
           } else if (motionSample.kind === 'rot') {
@@ -413,7 +738,6 @@ export function CameraRig() {
         motionSample.vy = 0
         motionSample.kind = null
       }
-      if (el.hasPointerCapture(e.pointerId)) el.releasePointerCapture(e.pointerId)
     }
     const onContext = (e: Event) => e.preventDefault()
     const onKeyDown = (e: KeyboardEvent) => {
@@ -465,30 +789,8 @@ export function CameraRig() {
           }
           return
         }
-        if (e.code === 'BracketLeft' || e.code === 'BracketRight') {
-          const dir = e.code === 'BracketRight' ? 1 : -1
-          const w = useWorld.getState()
-          const nowMs = performance.now()
-          const cache = cycleCache.current
-          const valid =
-            w.watching !== null &&
-            w.watching === cache.lastId &&
-            cache.list.length > 1 &&
-            nowMs - cache.builtAt < 20000
-          const list = valid ? cache.list : buildCycleList(w.watching, w.focus.x, w.focus.z)
-          if (list.length > 0) {
-            let nextIdx = dir > 0 ? 0 : list.length - 1
-            if (w.watching) {
-              const curIdx = list.indexOf(w.watching)
-              nextIdx = ((curIdx < 0 ? 0 : curIdx) + dir + list.length) % list.length
-            }
-            const nextId = list[nextIdx]!
-            cycleCache.current = { list, lastId: nextId, builtAt: valid ? cache.builtAt : nowMs }
-            clearVel()
-            w.setWatching(nextId)
-            if (zoomTarget.current < ZOOM_DEFAULT) zoomTarget.current = ZOOM_DEFAULT
-          }
-        }
+        if (e.code === 'BracketLeft') cycleWatch(-1)
+        if (e.code === 'BracketRight') cycleWatch(1)
       }
     }
     const onKeyUp = (e: KeyboardEvent) => keys.current.delete(e.code)
@@ -497,7 +799,8 @@ export function CameraRig() {
       camInput.held.clear()
       // a pointerup lost to alt-tab must not leave a ghost finger that turns the next press into a pinch
       ptrs.clear()
-      pinch = null
+      touchState.mode = 'idle'
+      gesture.current.pending = false
       el.style.cursor = ''
       clearVel()
     }
@@ -507,7 +810,9 @@ export function CameraRig() {
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
     el.addEventListener('pointercancel', onUp)
+    el.addEventListener('lostpointercapture', onUp)
     el.addEventListener('contextmenu', onContext)
+    window.addEventListener('click', onClick)
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
     window.addEventListener('blur', onBlur)
@@ -518,7 +823,9 @@ export function CameraRig() {
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
       el.removeEventListener('pointercancel', onUp)
+      el.removeEventListener('lostpointercapture', onUp)
       el.removeEventListener('contextmenu', onContext)
+      window.removeEventListener('click', onClick)
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', onBlur)
@@ -541,6 +848,25 @@ export function CameraRig() {
     const tg = target.current
     debug.frames++
 
+    // viewport limits (first frame, window resize, phone rotation)
+    const vp = view.current
+    const { width, height } = state.size
+    if (width !== vp.w || height !== vp.h) {
+      const first = vp.w === 0
+      const wasWhole = !first && zoomTarget.current <= vp.minZoom * 1.2
+      vp.w = width
+      vp.h = height
+      vp.compact = window.matchMedia('(pointer: coarse)').matches
+      vp.minZoom = vp.compact ? Math.min(MIN_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H) : MIN_ZOOM
+      vp.homeZoom = vp.compact ? ZOOM_DEFAULT * MathUtils.clamp(width / 560, 0.7, 1) : ZOOM_DEFAULT
+      setCaseZoomScale(vp.minZoom / MIN_ZOOM)
+      if (first && vp.compact) {
+        zoomTarget.current = cam.zoom = vp.homeZoom
+        cam.updateProjectionMatrix()
+      }
+      zoomTarget.current = wasWhole ? vp.minZoom : Math.max(vp.minZoom, zoomTarget.current)
+    }
+
     // reset indoor tracking when the watched person changes
     if (world.watching !== prevWatching.current) {
       prevWatching.current = world.watching
@@ -560,7 +886,7 @@ export function CameraRig() {
       tg.x = look.x
       tg.z = look.z
       if (look.zoom !== undefined) {
-        zoomTarget.current = MathUtils.clamp(look.zoom, MIN_ZOOM, MAX_ZOOM)
+        zoomTarget.current = MathUtils.clamp(look.zoom, vp.minZoom, MAX_ZOOM)
         cam.zoom = zoomTarget.current
         cam.updateProjectionMatrix()
       }
@@ -578,8 +904,10 @@ export function CameraRig() {
         panVel.current.y = 0
         rotVel.current.yaw = 0
         rotVel.current.pitch = 0
-        if (world.glideTarget.zoom !== undefined) {
-          zoomTarget.current = MathUtils.clamp(world.glideTarget.zoom, MIN_ZOOM, MAX_ZOOM)
+        const gz = world.glideTarget.zoom
+        if (gz !== undefined) {
+          // a whole-case postcard frames the whole case on a phone too
+          zoomTarget.current = vp.compact && gz <= 12 ? vp.minZoom : MathUtils.clamp(gz, vp.minZoom, MAX_ZOOM)
         }
         if (world.glideTarget.yaw !== undefined) {
           const dy = Math.atan2(Math.sin(world.glideTarget.yaw - yaw.current), Math.cos(world.glideTarget.yaw - yaw.current))
@@ -617,6 +945,10 @@ export function CameraRig() {
       cancelSnap(camInput.snap)
       camInput.snap = 0
     }
+    if (camInput.cycle !== 0) {
+      cycleWatch(camInput.cycle)
+      camInput.cycle = 0
+    }
     if (held2.size > 0) {
       if (world.glideTarget) world.clearGlide()
       if (held2.has('rotL')) yawTarget.current -= ROTATE_KEY_SPEED * dt
@@ -630,7 +962,40 @@ export function CameraRig() {
     if (zin !== zout) {
       if (world.glideTarget) world.clearGlide()
       anchor.current.until = 0
-      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp((zin ? 1 : -1) * ZOOM_KEY_RATE * dt), MIN_ZOOM, MAX_ZOOM)
+      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp((zin ? 1 : -1) * ZOOM_KEY_RATE * dt), vp.minZoom, MAX_ZOOM)
+    }
+
+    // touch gestures apply directly (no easing): the ground under the fingers stays under them
+    const gs = gesture.current
+    if (gs.pending) {
+      gs.pending = false
+      const zoomFrom = cam.zoom
+      const zoomTo = gs.k === 1 ? zoomFrom : MathUtils.clamp(zoomFrom * gs.k, vp.minZoom, MAX_ZOOM)
+      const yawFrom = yaw.current
+      const yawTo = yawFrom + gs.yaw
+      const pitchFrom = pitch.current
+      const pitchTo = MathUtils.clamp(pitchFrom + gs.pitch, PITCH_MIN, PITCH_MAX)
+      // ground offset of a screen point from the focus: screen-right is (cos - sin, -sin - cos) * S, screen-up its turn
+      if (!world.watching) {
+        const c0 = Math.cos(yawFrom)
+        const s0 = Math.sin(yawFrom)
+        const c1 = Math.cos(yawTo)
+        const s1 = Math.sin(yawTo)
+        const ax = gs.x0 / zoomFrom
+        const ay = gs.y0 / zoomFrom / Math.sin(pitchFrom)
+        const bx = gs.x1 / zoomTo
+        const by = gs.y1 / zoomTo / Math.sin(pitchTo)
+        const S2 = Math.SQRT1_2
+        tg.x += S2 * (ax * (c0 - s0) + ay * (c0 + s0) - bx * (c1 - s1) - by * (c1 + s1))
+        tg.z += S2 * (-ax * (s0 + c0) + ay * (c0 - s0) + bx * (s1 + c1) - by * (c1 - s1))
+      }
+      yaw.current = yawTarget.current = yawTo
+      pitch.current = pitchTarget.current = pitchTo
+      zoomTarget.current = zoomTo
+      if (zoomTo !== zoomFrom) {
+        cam.zoom = zoomTo
+        cam.updateProjectionMatrix()
+      }
     }
 
     const angRate = inertia ? 11 : 42
@@ -689,7 +1054,7 @@ export function CameraRig() {
         const px = dt / cam.zoom
         tg.x += -pv.x * px * rx + pv.y * px * upScale * ux
         tg.z += -pv.x * px * rz + pv.y * px * upScale * uz
-        const decay = Math.exp(-7.5 * dt)
+        const decay = Math.exp(-flingDecay.current * dt)
         pv.x *= decay
         pv.y *= decay
       } else {
@@ -733,7 +1098,8 @@ export function CameraRig() {
     }
 
     // following a person: frame active multi-person scene midpoint if nearby, and ease zoom in indoors
-    if (world.watching) {
+    // (re-read: a HUD reset earlier in this frame may have released the follow)
+    if (world.watching && useWorld.getState().watching) {
       const agent = sim.agents.get(world.watching)
       const pose = npcPoses.get(world.watching) ?? (agent ? { x: agent.x, z: agent.z } : undefined)
       if (pose) {

@@ -1,0 +1,549 @@
+/* Touch and compact screens only: every rule here is scoped to .hud.is-compact (see Hud.tsx). */
+
+.hud.is-compact {
+  --gap: 10px;
+  --safe-t: max(var(--gap), env(safe-area-inset-top));
+  --safe-r: max(var(--gap), env(safe-area-inset-right));
+  --safe-b: max(var(--gap), env(safe-area-inset-bottom));
+  --safe-l: max(var(--gap), env(safe-area-inset-left));
+  --dock-h: 66px;
+}
+
+.hud.is-compact .hud-card {
+  box-shadow: 2px 3px 0 var(--p-shadow), 0 6px 16px var(--p-shadow-deep);
+}
+
+.hud.is-compact button:active {
+  transform: scale(0.95);
+}
+
+/* ---- top: title chip, whisper, sound ---- */
+.hud.is-compact .hud-topcol {
+  position: absolute;
+  top: var(--safe-t);
+  left: var(--safe-l);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(360px, calc(100% - var(--safe-l) - var(--safe-r) - 54px));
+}
+
+.hud.is-compact .hud-title {
+  padding: 5px 14px 6px;
+}
+
+.hud.is-compact .hud-title .hud-region-sub {
+  display: block;
+}
+
+.hud.is-compact .hud-title.is-collapsed .hud-region-sub {
+  display: none;
+}
+
+.hud.is-compact .hud-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+}
+
+.hud.is-compact .hud-title h1 {
+  font-size: 18px;
+}
+
+.hud.is-compact .hud-phase {
+  font-size: 13px;
+}
+
+.hud.is-compact .hud-sound {
+  position: absolute;
+  top: var(--safe-t);
+  right: var(--safe-r);
+  z-index: 2;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--p-ink);
+  pointer-events: auto;
+}
+
+.hud.is-compact .hud-whisper {
+  position: static;
+  max-width: 100%;
+}
+
+.hud.is-compact .hud-whisper .hud-close-btn {
+  margin: -6px -8px 0 0;
+}
+
+/* ---- dock ---- */
+.hud.is-compact .hud-dock {
+  position: absolute;
+  left: 50%;
+  bottom: var(--safe-b);
+  z-index: 3;
+  transform: translateX(-50%);
+  width: min(480px, calc(100% - var(--safe-l) - var(--safe-r)));
+  height: var(--dock-h);
+  box-sizing: border-box;
+  display: flex;
+  gap: 2px;
+  padding: 3px 6px;
+  pointer-events: auto;
+}
+
+.hud.is-compact .hud-dock-btn {
+  flex: 1;
+  min-width: 48px;
+  min-height: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  font: inherit;
+  font-size: 14px;
+  color: var(--p-ink);
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+}
+
+.hud.is-compact .hud-dock-btn:active {
+  background: var(--p-sage-mist);
+}
+
+/* ---- above the dock: view controls, then the followed person ---- */
+.hud.is-compact .hud-bottom {
+  position: absolute;
+  left: var(--safe-l);
+  right: var(--safe-r);
+  bottom: calc(var(--safe-b) + var(--dock-h) + 10px);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud.is-compact .hud-tools {
+  align-self: flex-end;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hud.is-compact .hud-fabs {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hud.is-compact .hud-fab {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--p-ink);
+  pointer-events: auto;
+}
+
+.hud.is-compact .hud-fab[aria-pressed='true'] {
+  background: var(--p-sage-mist);
+}
+
+.hud.is-compact .hud-viewpad {
+  position: static;
+  display: grid;
+  grid-template-columns: repeat(3, 48px);
+  gap: 6px;
+}
+
+.hud.is-compact .hud-viewpad .hud-touch-btn {
+  width: 48px;
+  height: 48px;
+  font-size: 20px;
+  opacity: 0.92;
+}
+
+.hud.is-compact .hud-follow {
+  position: relative;
+  width: min(520px, 100%);
+}
+
+/* the person card's header: name on the left, previous / next / stop on the right */
+.hud.is-compact .hud-follow-bar {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 3; /* above the caption card it sits on */
+  display: flex;
+  gap: 6px;
+}
+
+.hud.is-compact .hud-follow-bar .hud-fab {
+  width: 44px;
+  height: 44px;
+  border-width: 2px;
+  box-shadow: none;
+  font: inherit;
+  font-size: 26px;
+  line-height: 1;
+}
+
+.hud.is-compact .hud-follow-bar .hud-stop {
+  margin-left: 4px;
+  color: var(--p-clay-deep);
+}
+
+.hud.is-compact .hud-caption {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  width: 100%;
+  min-height: 112px;
+  padding: 60px 16px 10px;
+  font-size: 18px;
+}
+
+.hud.is-compact .hud-caption.is-large {
+  padding: 62px 16px 10px;
+  font-size: 22px;
+}
+
+.hud.is-compact .hud-caption:active {
+  transform: none;
+}
+
+.hud.is-compact .hud-name {
+  top: 16px;
+  left: 12px;
+  max-width: calc(100% - 184px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 10px;
+  font-size: 18px;
+}
+
+.hud.is-compact .hud-next {
+  font-size: 14px;
+}
+
+.hud.is-compact .hud-caption.is-large .hud-next {
+  font-size: 16px;
+}
+
+/* ---- coach mark ---- */
+.hud.is-compact .hud-coach {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  width: min(330px, calc(100% - 24px));
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  background: var(--p-snow);
+  font-size: 15px;
+  pointer-events: auto;
+}
+
+.hud.is-compact .hud-coach h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 400;
+  color: var(--p-clay-deep);
+}
+
+.hud.is-compact .hud-coach li {
+  flex-wrap: wrap;
+  row-gap: 0;
+  padding: 1px 0;
+}
+
+.hud.is-compact .hud-coach-ok,
+.hud.is-compact .hud-help-btn {
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 46px;
+  font: inherit;
+  font-size: 17px;
+  color: var(--p-ink);
+  background: var(--p-sage-mist);
+  border: 2px solid var(--p-ink);
+  border-radius: 12px;
+}
+
+.hud.is-compact .hud-coach-ok {
+  margin-top: 8px;
+}
+
+/* ---- sheets ---- */
+.hud.is-compact .hud-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  background: var(--p-shadow);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.hud.is-compact .hud-sheet {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 7;
+  translate: -50% 0;
+  width: min(560px, 100%);
+  max-height: 75dvh;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  border-bottom: none;
+  border-radius: 22px 18px 0 0;
+  pointer-events: auto;
+  animation: hud-sheet-up 0.22s ease;
+}
+
+.hud.is-compact .hud-sheet-grip {
+  flex-shrink: 0;
+  min-height: 24px;
+  display: flex;
+  flex-direction: column;
+  touch-action: none;
+}
+
+.hud.is-compact .hud-sheet-handle {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  margin: 9px 0 6px;
+  border-radius: 999px;
+  background: var(--p-stone-shade);
+}
+
+.hud.is-compact .hud-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 8px 4px 16px;
+}
+
+.hud.is-compact .hud-sheet-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  color: var(--p-clay-deep);
+}
+
+.hud.is-compact .hud-close-btn {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 26px;
+}
+
+/* the desktop panels, flattened into the sheet */
+.hud.is-compact .hud-sheet .hud-settings,
+.hud.is-compact .hud-sheet .hud-pamphlet,
+.hud.is-compact .hud-sheet .hud-postcard-tray {
+  position: static;
+  width: auto;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overscroll-behavior: contain;
+  animation: none;
+}
+
+.hud.is-compact .hud-sheet .hud-settings {
+  overflow-y: auto;
+  padding: 6px 16px 16px;
+}
+
+.hud.is-compact .hud-sheet .hud-settings > * {
+  flex-shrink: 0;
+}
+
+.hud.is-compact .hud-sheet .hud-pamphlet {
+  padding: 0 14px 10px;
+}
+
+.hud.is-compact .hud-pamphlet-body {
+  max-height: none;
+  overscroll-behavior: contain;
+}
+
+.hud.is-compact .hud-pamphlet-body > * {
+  flex-shrink: 0;
+}
+
+.hud.is-compact .hud-sheet .hud-postcard-tray {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: min-content;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 6px 14px 16px;
+}
+
+.hud.is-compact .hud-postcard-btn {
+  min-height: 56px;
+  align-items: center;
+}
+
+.hud.is-compact .hud-postcard-btn kbd {
+  display: none;
+}
+
+.hud.is-compact .hud-postcard-copy strong {
+  font-size: 16px;
+}
+
+.hud.is-compact .hud-postcard-copy small,
+.hud.is-compact .hud-dir-tag {
+  font-size: 13px;
+}
+
+.hud.is-compact .hud-seg-btn,
+.hud.is-compact .hud-filter-pill,
+.hud.is-compact .hud-toggle-btn {
+  min-height: 44px;
+}
+
+.hud.is-compact .hud-filter-pill {
+  padding: 2px 14px;
+}
+
+.hud.is-compact .hud-setting input[type='range'] {
+  height: 44px;
+  margin: 0;
+}
+
+.hud.is-compact .hud-sheet .hud-settings .hud-seg:has(> :nth-child(6)) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@keyframes hud-sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+@keyframes hud-sheet-side {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+/* short landscape phones: side sheet, and the dock stands as a rail on the right (keep in step with SIDE_QUERY) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud.is-compact .hud-dock {
+    left: auto;
+    right: var(--safe-r);
+    transform: none;
+    width: 70px;
+    height: auto;
+    flex-direction: column;
+    padding: 4px;
+  }
+
+  .hud.is-compact .hud-dock-btn {
+    flex: none;
+    min-height: 54px;
+  }
+
+  .hud.is-compact .hud-bottom {
+    right: calc(var(--safe-r) + 80px);
+    bottom: var(--safe-b);
+    flex-direction: row-reverse;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .hud.is-compact .hud-tools {
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+
+  .hud.is-compact .hud-follow {
+    width: auto;
+    flex: 0 1 440px;
+    min-width: 0;
+    margin-right: auto;
+  }
+
+  .hud.is-compact.is-following .hud-whisper {
+    display: none;
+  }
+
+  .hud.is-compact .hud-sheet {
+    left: auto;
+    right: 0;
+    top: 0;
+    translate: none;
+    width: min(400px, 70%);
+    max-height: none;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0;
+    border-right: none;
+    border-bottom: 3px solid var(--p-ink);
+    border-radius: 18px 0 0 18px;
+    animation-name: hud-sheet-side;
+  }
+
+  .hud.is-compact .hud-sheet-grip {
+    min-height: 12px;
+  }
+
+  .hud.is-compact .hud-sheet-handle {
+    display: none;
+  }
+
+  /* the pamphlet's own header and tabs would leave little room for the list: let the whole panel scroll */
+  .hud.is-compact .hud-sheet .hud-pamphlet {
+    flex: 1;
+    gap: 6px;
+    overflow-y: auto;
+  }
+
+  .hud.is-compact .hud-sheet .hud-pamphlet > * {
+    flex: none;
+  }
+
+  .hud.is-compact .hud-sheet .hud-pamphlet-body {
+    overflow: visible;
+  }
+}
+
+/* photo mode hides everything here too (the rules above would otherwise outrank Hud.css) */
+.hud.is-compact.is-photo > * {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud.is-compact .hud-sheet {
+    animation: none;
+  }
+
+  .hud.is-compact button:active {
+    transform: none;
+  }
+}

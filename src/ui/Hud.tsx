@@ -24,12 +24,15 @@ import {
 import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/core/store'
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
+import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
 import './Hud.css'
 
 const TYPE_MS = 24
 /** An overheard line stays up this long after it has finished typing (plus a little per letter). */
 const HOLD_MS = 2200
 const HOLD_PER_CHAR_MS = 35
+/** Touch or narrow screens get the compact HUD layout. */
+const COMPACT_QUERY = '(pointer: coarse), (max-width: 680px)'
 /** How often the title card checks which area the camera looks at. */
 const REGION_POLL_MS = 250
 /** How often the HUD gently checks the evening phase (0..2). */
@@ -42,6 +45,10 @@ const TITLE_DELAY_MS = 3000
 const TITLE_IDLE_MS = 8000
 const LEGEND_STORAGE_KEY = 'hako-window.legend.dismissed'
 const INTERIOR_GLIDE_ZOOM = 84
+/** Touch and narrow screens get the dock-and-sheets layout (TouchHud.tsx); everything else the desktop cards. */
+/** On compact screens the title chip shrinks to one line this soon. */
+const COMPACT_TITLE_IDLE_MS = 2000
+const COACH_STORAGE_KEY = 'hako-window.coach.dismissed'
 
 /** Bare modifier presses (e.g. Shift for a fast pan) do not count as interaction. */
 const MODIFIER_CODES = new Set([
@@ -219,17 +226,17 @@ function readPhase(): EveningPhase {
   return (((raw % 3) + 3) % 3) as EveningPhase
 }
 
-function readLegendDismissed(): boolean {
+function readDismissed(key: string): boolean {
   try {
-    return localStorage.getItem(LEGEND_STORAGE_KEY) === '1'
+    return localStorage.getItem(key) === '1'
   } catch {
     return false
   }
 }
 
-function writeLegendDismissed(dismissed: boolean): void {
+function writeDismissed(key: string, dismissed: boolean): void {
   try {
-    localStorage.setItem(LEGEND_STORAGE_KEY, dismissed ? '1' : '0')
+    localStorage.setItem(key, dismissed ? '1' : '0')
   } catch {
     /* private mode or storage full */
   }
@@ -278,7 +285,8 @@ function useDismissOnOutsideOrEsc(
     }
     const down = (e: PointerEvent) => {
       const t = e.target as HTMLElement | null
-      if (ref.current && t && !ref.current.contains(t) && !t.closest(toggleSelector)) onClose()
+      // inside a compact sheet, the sheet and its scrim do the dismissing
+      if (ref.current && t && !ref.current.contains(t) && !t.closest(`${toggleSelector}, .hud-sheet, .hud-scrim`)) onClose()
     }
     window.addEventListener('keydown', key, true)
     window.addEventListener('pointerdown', down)
@@ -293,7 +301,7 @@ function useDismissOnOutsideOrEsc(
  * Title card state: collapsed (title only) after TITLE_DELAY_MS + TITLE_IDLE_MS or the first key press,
  * whichever comes first. H toggles it at any time.
  */
-function useTitleCollapsed() {
+function useTitleCollapsed(idleMs: number) {
   const [collapsed, setCollapsed] = useState(false)
   const auto = useRef(true)
 
@@ -303,7 +311,7 @@ function useTitleCollapsed() {
       auto.current = false
       setCollapsed(true)
     }
-    const timer = window.setTimeout(collapse, TITLE_DELAY_MS + TITLE_IDLE_MS)
+    const timer = window.setTimeout(collapse, TITLE_DELAY_MS + idleMs)
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat) return
       if (e.code === 'KeyH') {
@@ -319,7 +327,7 @@ function useTitleCollapsed() {
       window.clearTimeout(timer)
       window.removeEventListener('keydown', onKey)
     }
-  }, [])
+  }, [idleMs])
 
   return collapsed
 }
@@ -365,6 +373,18 @@ function useIsTouch(): boolean {
     return () => mq.removeEventListener('change', update)
   }, [])
   return isTouch
+}
+
+function useMediaQuery(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(query)
+    const update = () => setMatches(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [query])
+  return matches
 }
 
 /** Index of the day phase now, polled slowly (the day clock is mutated per frame, never subscribed to). */
@@ -434,6 +454,111 @@ function PhaseEmblem() {
   )
 }
 
+/** Toolbar and dock icons. */
+function SoundIcon({ muted, size = 14 }: { muted: boolean; size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 6v4h3l4 3V3L5 6H2z" fill="currentColor" />
+      {muted ? (
+        <path d="M12 6l3 4M15 6l-3 4" />
+      ) : (
+        <>
+          <path d="M11.5 5.5a3.5 3.5 0 0 1 0 5" />
+          <path d="M13.5 3.5a6 6 0 0 1 0 9" />
+        </>
+      )}
+    </svg>
+  )
+}
+
+function PamphletIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2.5 3.5h4.5a1.5 1.5 0 0 1 1 1.4v8.2a1.5 1.5 0 0 0-1-.4H2.5V3.5Z" />
+      <path d="M13.5 3.5H9a1.5 1.5 0 0 0-1 1.4v8.2a1.5 1.5 0 0 1 1-.4h4.5V3.5Z" />
+    </svg>
+  )
+}
+
+function SettingsIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <path d="M2 4.5h12M2 8h12M2 11.5h12" />
+      <circle cx="5" cy="4.5" r="1.5" fill="currentColor" />
+      <circle cx="10.5" cy="8" r="1.5" fill="currentColor" />
+      <circle cx="6.5" cy="11.5" r="1.5" fill="currentColor" />
+    </svg>
+  )
+}
+
+function PostcardIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="2" y="3.2" width="12" height="9.6" rx="1.6" />
+      <path d="M4.2 10.6l2.6-2.8 2.2 2.2 1.6-1.6 1.6 2.2" />
+      <circle cx="11" cy="6.1" r="0.9" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+function PhotoIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 5h2.6l1.2-1.8h4.4L11.4 5H14v8H2V5Z" />
+      <circle cx="8" cy="8.8" r="2.4" />
+    </svg>
+  )
+}
+
 /** Quiet, dismissible control legend tailored to touch or desktop. */
 function ControlLegend({ isTouch, onDismiss }: { isTouch: boolean; onDismiss: () => void }) {
   const items = isTouch ? TOUCH_CONTROLS : DESKTOP_CONTROLS
@@ -477,8 +602,13 @@ const TOUCH_BUTTONS: ReadonlyArray<{ id: CamButton | 'reset'; label: string; gly
   { id: 'reset', label: 'Reset view', glyph: '⌂' },
 ]
 
+/** The compact view pad: zoom, orbit and tilt in two rows (recenter has its own floating button). */
+const VIEW_PAD_BUTTONS = (['zoomIn', 'rotL', 'tiltUp', 'zoomOut', 'rotR', 'tiltDown'] as const).map(
+  (id) => TOUCH_BUTTONS.find((b) => b.id === id)!,
+)
+
 /** On-screen camera buttons for touch screens: hold to zoom, orbit or tilt; the camera reads camInput every frame. */
-function TouchControls() {
+function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: typeof TOUCH_BUTTONS; className?: string }) {
   const press = (id: CamButton | 'reset') => (e: React.PointerEvent<HTMLButtonElement>) => {
     e.preventDefault()
     if (id === 'reset') {
@@ -497,8 +627,8 @@ function TouchControls() {
   }
   useEffect(() => () => camInput.held.clear(), [])
   return (
-    <div className="hud-touch" role="group" aria-label="Camera controls">
-      {TOUCH_BUTTONS.map((b) => (
+    <div className={`hud-touch ${className}`} role="group" aria-label="Camera controls">
+      {buttons.map((b) => (
         <button
           key={b.id}
           type="button"
@@ -517,6 +647,29 @@ function TouchControls() {
   )
 }
 
+/** The curated viewpoints themselves. */
+function PostcardTray({ onPick }: { onPick?: () => void }) {
+  const handleSelect = (p: Postcard, e: ReactMouseEvent<HTMLButtonElement>) => {
+    blurOnPointer(e)
+    useWorld.getState().glideTo(p)
+    onPick?.()
+  }
+
+  return (
+    <div className="hud-card hud-postcard-tray" role="region" aria-label="Curated postcards">
+      {POSTCARDS.map((p, idx) => (
+        <button key={p.id} type="button" className="hud-postcard-btn" onClick={(e) => handleSelect(p, e)}>
+          <kbd>{idx + 1}</kbd>
+          <span className="hud-postcard-copy">
+            <strong>{p.label}</strong>
+            <small>{p.subtitle}</small>
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** Collapsible strip of curated postcard viewpoints (1–6). */
 function PostcardStrip({ raised }: { raised: boolean }) {
   const [open, setOpen] = useState(false)
@@ -525,34 +678,12 @@ function PostcardStrip({ raised }: { raised: boolean }) {
 
   useDismissOnOutsideOrEsc(open, ref, '.hud-postcard-toggle', close)
 
-  const handleSelect = (p: Postcard, e: ReactMouseEvent<HTMLButtonElement>) => {
-    blurOnPointer(e)
-    useWorld.getState().glideTo(p)
-  }
-
   return (
     <div
       ref={ref}
       className={`hud-postcards${open ? ' is-open' : ''}${raised ? ' is-above-caption' : ''}`}
     >
-      {open && (
-        <div className="hud-card hud-postcard-tray" role="region" aria-label="Curated postcards">
-          {POSTCARDS.map((p, idx) => (
-            <button
-              key={p.id}
-              type="button"
-              className="hud-postcard-btn"
-              onClick={(e) => handleSelect(p, e)}
-            >
-              <kbd>{idx + 1}</kbd>
-              <span className="hud-postcard-copy">
-                <strong>{p.label}</strong>
-                <small>{p.subtitle}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      {open && <PostcardTray />}
       <button
         type="button"
         className="hud-card hud-action hud-postcard-toggle"
@@ -563,21 +694,7 @@ function PostcardStrip({ raised }: { raised: boolean }) {
           setOpen((o) => !o)
         }}
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="2" y="3.2" width="12" height="9.6" rx="1.6" />
-          <path d="M4.2 10.6l2.6-2.8 2.2 2.2 1.6-1.6 1.6 2.2" />
-          <circle cx="11" cy="6.1" r="0.9" fill="currentColor" stroke="none" />
-        </svg>
+        <PostcardIcon />
         postcards
       </button>
     </div>
@@ -585,7 +702,7 @@ function PostcardStrip({ raised }: { raised: boolean }) {
 }
 
 /** Brief, quiet handwritten toast emitted on timed evening beats. */
-function WhisperToast({ whisper, raised }: { whisper: EventWhisper; raised: boolean }) {
+function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhisper; raised: boolean; compact?: boolean }) {
   useEffect(() => {
     const remaining = Math.max(0, whisper.expiresAt - Date.now())
     const timer = window.setTimeout(() => {
@@ -618,7 +735,7 @@ function WhisperToast({ whisper, raised }: { whisper: EventWhisper; raised: bool
         <span className="hud-whisper-text">{whisper.text}</span>
         <span className="hud-whisper-cue">
           <span className="hud-whisper-dot" aria-hidden="true" />
-          Click to glide closer
+          {compact ? 'Tap' : 'Click'} to glide closer
         </span>
       </button>
       <button type="button" className="hud-close-btn" aria-label="Dismiss whisper" onClick={handleDismiss}>
@@ -629,7 +746,7 @@ function WhisperToast({ whisper, raised }: { whisper: EventWhisper; raised: bool
 }
 
 /** Optional museum pamphlet drawer: strips, cut-away interiors, and residents currently in the market. */
-function PamphletDrawer({ onClose }: { onClose: () => void }) {
+function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
   const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
@@ -652,7 +769,7 @@ function PamphletDrawer({ onClose }: { onClose: () => void }) {
   )
 
   const closeOnCompactScreen = () => {
-    if (window.innerWidth <= 640) onClose()
+    if (compact) onClose()
   }
 
   return (
@@ -805,7 +922,7 @@ function PamphletDrawer({ onClose }: { onClose: () => void }) {
 }
 
 /** Audio levels, render scale, particles, camera feel and caption comfort settings. */
-function SettingsPanel({ onClose }: { onClose: () => void }) {
+function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () => void }) {
   const volume = useSettings((s) => s.volume)
   const ambienceVolume = useSettings((s) => s.ambienceVolume)
   const musicVolume = useSettings((s) => s.musicVolume)
@@ -840,6 +957,11 @@ function SettingsPanel({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="hud-card hud-settings" ref={ref} role="dialog" aria-label="Settings">
+      {onHelp && (
+        <button type="button" className="hud-help-btn" onClick={onHelp}>
+          Show touch gestures
+        </button>
+      )}
       <div className="hud-settings-section">
         <label className="hud-setting">
           <span>
@@ -1057,7 +1179,8 @@ export function Hud() {
     syncPaletteCssVars()
   }, [])
 
-  const titleCollapsed = useTitleCollapsed()
+  const compact = useMediaQuery(COMPACT_QUERY)
+  const titleCollapsed = useTitleCollapsed(compact ? COMPACT_TITLE_IDLE_MS : TITLE_IDLE_MS)
   const photo = useWorld((s) => s.photo)
   const muted = useWorld((s) => s.muted)
   const setMuted = useWorld((s) => s.setMuted)
@@ -1065,9 +1188,14 @@ export function Hud() {
   const hovered = useWorld((s) => s.hovered)
   const eventWhisper = useWorld((s) => s.eventWhisper)
 
-  const [settingsOpen, setSettingsOpen] = useState(false)
-  const [pamphletOpen, setPamphletOpen] = useState(false)
-  const [legendOpen, setLegendOpen] = useState(() => !readLegendDismissed())
+  // one panel at a time; 'postcards' is only used by the compact sheets (desktop has its own tray)
+  const [panel, setPanel] = useState<'pamphlet' | 'settings' | 'postcards' | null>(null)
+  const pamphletOpen = panel === 'pamphlet'
+  const settingsOpen = panel === 'settings'
+  const closePanel = useCallback(() => setPanel(null), [])
+  const togglePanel = (next: 'pamphlet' | 'settings') => setPanel((p) => (p === next ? null : next))
+  const [legendOpen, setLegendOpen] = useState(() => !readDismissed(LEGEND_STORAGE_KEY))
+  const [coachOpen, setCoachOpen] = useState(() => !readDismissed(COACH_STORAGE_KEY))
   const isTouch = useIsTouch()
 
   const region = useRegion()
@@ -1078,16 +1206,141 @@ export function Hud() {
 
   const dismissLegend = useCallback(() => {
     setLegendOpen(false)
-    writeLegendDismissed(true)
+    writeDismissed(LEGEND_STORAGE_KEY, true)
   }, [])
 
   const toggleLegend = (e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
     setLegendOpen((prev) => {
       const next = !prev
-      writeLegendDismissed(!next)
+      writeDismissed(LEGEND_STORAGE_KEY, !next)
       return next
     })
+  }
+
+  if (compact) {
+    const coachShown = coachOpen && !watched && !panel
+    return (
+      <div className={`hud is-compact${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
+        <div className="hud-topcol">
+          <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
+            <span className="hud-region-sub">Winter Market · {region.strip}</span>
+            <div className="hud-title-row">
+              <h1 key={region.id}>{region.name}</h1>
+              <PhaseEmblem />
+            </div>
+          </div>
+          {!photo && eventWhisper && <WhisperToast whisper={eventWhisper} raised={false} compact />}
+        </div>
+
+        <button
+          type="button"
+          className="hud-card hud-sound"
+          aria-label="Mute sound"
+          aria-pressed={muted}
+          onClick={() => setMuted(!muted)}
+        >
+          <SoundIcon muted={muted} size={20} />
+        </button>
+
+        <div className="hud-bottom">
+          {!photo && !coachShown && (
+            <ViewControls>
+              <TouchControls buttons={VIEW_PAD_BUTTONS} className="hud-viewpad" />
+            </ViewControls>
+          )}
+          {watched && (
+            <div className="hud-follow">
+              <div className="hud-follow-bar">
+                <button
+                  type="button"
+                  className="hud-card hud-fab"
+                  aria-label="Previous person"
+                  onClick={() => {
+                    camInput.cycle = -1
+                  }}
+                >
+                  ‹
+                </button>
+                <button
+                  type="button"
+                  className="hud-card hud-fab"
+                  aria-label="Next person"
+                  onClick={() => {
+                    camInput.cycle = 1
+                  }}
+                >
+                  ›
+                </button>
+                <button
+                  type="button"
+                  className="hud-card hud-fab hud-stop"
+                  aria-label="Stop following"
+                  onClick={() => useWorld.getState().setWatching(null)}
+                >
+                  ×
+                </button>
+              </div>
+              <Overheard key={watched.id} npc={watched} phase={phase} compact />
+            </div>
+          )}
+        </div>
+
+        <nav className="hud-card hud-dock" aria-label="Menu">
+          <DockButton label="Places" className="hud-pamphlet-toggle" onClick={() => setPanel('pamphlet')}>
+            <PamphletIcon size={22} />
+          </DockButton>
+          <DockButton label="Postcards" className="hud-postcard-toggle" onClick={() => setPanel('postcards')}>
+            <PostcardIcon size={22} />
+          </DockButton>
+          <DockButton
+            label="Photo"
+            className="hud-photo-toggle"
+            onClick={() => {
+              closePanel()
+              useWorld.getState().setPhoto(true)
+            }}
+          >
+            <PhotoIcon size={22} />
+          </DockButton>
+          <DockButton label="Settings" className="hud-settings-toggle" onClick={() => setPanel('settings')}>
+            <SettingsIcon size={22} />
+          </DockButton>
+        </nav>
+
+        {coachShown && (
+          <CoachMark
+            onDismiss={() => {
+              setCoachOpen(false)
+              writeDismissed(COACH_STORAGE_KEY, true)
+            }}
+          />
+        )}
+
+        {!photo && pamphletOpen && (
+          <Sheet onClose={closePanel}>
+            <PamphletDrawer onClose={closePanel} compact />
+          </Sheet>
+        )}
+        {!photo && panel === 'postcards' && (
+          <Sheet title="Postcards" onClose={closePanel}>
+            <PostcardTray onPick={closePanel} />
+          </Sheet>
+        )}
+        {!photo && settingsOpen && (
+          <Sheet title="Settings" onClose={closePanel}>
+            <SettingsPanel
+              onClose={closePanel}
+              onHelp={() => {
+                closePanel()
+                useWorld.getState().setWatching(null)
+                setCoachOpen(true)
+              }}
+            />
+          </Sheet>
+        )}
+      </div>
+    )
   }
 
   return (
@@ -1102,27 +1355,7 @@ export function Hud() {
           }}
           aria-pressed={muted}
         >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M2 6v4h3l4 3V3L5 6H2z" fill="currentColor" />
-            {muted ? (
-              <path d="M12 6l3 4M15 6l-3 4" />
-            ) : (
-              <>
-                <path d="M11.5 5.5a3.5 3.5 0 0 1 0 5" />
-                <path d="M13.5 3.5a6 6 0 0 1 0 9" />
-              </>
-            )}
-          </svg>
+          <SoundIcon muted={muted} />
           {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
         </button>
 
@@ -1131,26 +1364,12 @@ export function Hud() {
           className="hud-card hud-action hud-pamphlet-toggle"
           onClick={(e) => {
             blurOnPointer(e)
-            setSettingsOpen(false)
-            setPamphletOpen((o) => !o)
+            togglePanel('pamphlet')
           }}
           aria-pressed={pamphletOpen}
           aria-expanded={pamphletOpen}
         >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M2.5 3.5h4.5a1.5 1.5 0 0 1 1 1.4v8.2a1.5 1.5 0 0 0-1-.4H2.5V3.5Z" />
-            <path d="M13.5 3.5H9a1.5 1.5 0 0 0-1 1.4v8.2a1.5 1.5 0 0 1 1-.4h4.5V3.5Z" />
-          </svg>
+          <PamphletIcon />
           pamphlet
         </button>
 
@@ -1159,27 +1378,12 @@ export function Hud() {
           className="hud-card hud-action hud-settings-toggle"
           onClick={(e) => {
             blurOnPointer(e)
-            setPamphletOpen(false)
-            setSettingsOpen((o) => !o)
+            togglePanel('settings')
           }}
           aria-pressed={settingsOpen}
           aria-expanded={settingsOpen}
         >
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            aria-hidden="true"
-          >
-            <path d="M2 4.5h12M2 8h12M2 11.5h12" />
-            <circle cx="5" cy="4.5" r="1.5" fill="currentColor" />
-            <circle cx="10.5" cy="8" r="1.5" fill="currentColor" />
-            <circle cx="6.5" cy="11.5" r="1.5" fill="currentColor" />
-          </svg>
+          <SettingsIcon />
           settings
         </button>
 
@@ -1196,8 +1400,8 @@ export function Hud() {
         </button>
       </div>
 
-      {pamphletOpen && <PamphletDrawer onClose={() => setPamphletOpen(false)} />}
-      {settingsOpen && <SettingsPanel onClose={() => setSettingsOpen(false)} />}
+      {pamphletOpen && <PamphletDrawer onClose={closePanel} compact={false} />}
+      {settingsOpen && <SettingsPanel onClose={closePanel} />}
 
       <div className="hud-top-left">
         <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
@@ -1242,7 +1446,7 @@ export function Hud() {
 const SIM_POLL_MS = 150
 
 /** What the followed person is up to, and either the conversation they are in or their own phase-aware small talk. */
-function Overheard({ npc, phase }: { npc: NpcDef; phase: EveningPhase }) {
+function Overheard({ npc, phase, compact = false }: { npc: NpcDef; phase: EveningPhase; compact?: boolean }) {
   const [now, setNow] = useState<{
     status: string
     mood: string
@@ -1269,9 +1473,9 @@ function Overheard({ npc, phase }: { npc: NpcDef; phase: EveningPhase }) {
   const note = `${MOOD_WORD[now.mood] ?? ''}${now.status}`
 
   return now.line ? (
-    <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} once />
+    <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} compact={compact} once />
   ) : (
-    <Caption key="own" speaker={npc.name} lines={ownLines} note={note} start={ownAt} onIndex={setOwnAt} />
+    <Caption key="own" speaker={npc.name} lines={ownLines} note={note} compact={compact} start={ownAt} onIndex={setOwnAt} />
   )
 }
 
@@ -1295,6 +1499,7 @@ function Caption({
   lines,
   note,
   once = false,
+  compact = false,
   start = 0,
   onIndex,
 }: {
@@ -1302,6 +1507,8 @@ function Caption({
   lines: readonly string[]
   note?: string
   once?: boolean
+  /** compact layout: no keyboard hint (there is a stop button beside the caption) */
+  compact?: boolean
   start?: number
   onIndex?: (i: number) => void
 }) {
@@ -1362,7 +1569,11 @@ function Caption({
       </span>
       <span className="hud-next">
         {note && <span className="hud-note">{note}</span>}
-        <kbd>Esc</kbd> or click the ground to stop following
+        {!compact && (
+          <>
+            <kbd>Esc</kbd> or click the ground to stop following
+          </>
+        )}
       </span>
     </button>
   )

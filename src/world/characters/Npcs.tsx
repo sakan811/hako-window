@@ -39,12 +39,15 @@ const _billboardQ = new Quaternion()
 function onPick(id: string) {
   return {
     onClick: (e: ThreeEvent<MouseEvent>) => {
+      // touch taps are picked in screen space by CameraRig (fingers need a bigger target than the capsule)
+      if ((e.nativeEvent as PointerEvent).pointerType === 'touch') return
       if (e.delta > CLICK_PX || sim.agents.get(id)?.gone) return
       e.stopPropagation()
       useWorld.getState().setWatching(id)
     },
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
-      if (sim.agents.get(id)?.gone) return
+      // no hover on touch screens: the name label would stick after the finger lifts
+      if (e.nativeEvent.pointerType === 'touch' || sim.agents.get(id)?.gone) return
       e.stopPropagation()
       useWorld.getState().setHovered(id)
       document.body.style.cursor = 'pointer'

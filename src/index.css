@@ -4,6 +4,8 @@ html, body, #root {
   overflow: hidden;
   background: var(--p-night-deep, #2c3b36);
   color: var(--p-ink, #3a2e26);
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
 }
 body {
   font-family: 'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif;
