@@ -27,7 +27,6 @@ import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/n
 import { moodOf, sim } from '../world/sim/core'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
-import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
 import { usePeek } from './usePeek'
 import './Hud.css'
 

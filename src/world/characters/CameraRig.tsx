@@ -771,8 +771,7 @@ export function CameraRig() {
         cancelGlide()
         clearVel()
       }
-      const mod = e.ctrlKey || e.metaKey || e.altKey
-      if (e.code === 'KeyI' && !inInput && !mod) {
+      if (e.code === 'KeyI' && !inInput) {
         releaseFollow()
         togglePeek()
       }
