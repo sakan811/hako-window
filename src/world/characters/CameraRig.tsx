@@ -7,7 +7,7 @@ import { LAYOUT } from '../core/layout'
 import { camInput } from '../core/camInput'
 import { debug } from '../core/debug'
 import { motion } from '../core/motion'
-import { isCutaway } from '../core/view'
+import { isCutaway, peek, togglePeek, updatePeek } from '../core/view'
 import { rideSeatPose } from '../props/rideState'
 import { sim } from '../sim/core'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW, setCaseZoomScale } from '../scenery/displayCaseShared'
@@ -291,6 +291,7 @@ export function CameraRig() {
 
   /** Home / the touch reset button: back to the default framing. Only touches refs and the store, so one copy serves both. */
   const resetView = () => {
+    peek.on = false
     const w = useWorld.getState()
     if (w.watching) w.setWatching(null)
     if (w.glideTarget) w.clearGlide()
@@ -763,6 +764,10 @@ export function CameraRig() {
         cancelGlide()
         clearVel()
       }
+      if (e.code === 'KeyI' && !inInput) {
+        releaseFollow()
+        togglePeek()
+      }
       if (e.code === 'Home') {
         clearVel()
         resetView()
@@ -1020,6 +1025,7 @@ export function CameraRig() {
     // a screen-up pixel covers 1 / sin(pitch) of ground
     const upScale = 1 / Math.max(0.2, Math.sin(pitch.current))
 
+    updatePeek(cam.zoom)
     // zoom eases from wherever it is; wheel / pinch keeps the point under the cursor in place
     const zoom0 = cam.zoom
     const zoom1 = zoom0 + (zoomTarget.current - zoom0) * (1 - Math.exp(-zoomRate * dt))

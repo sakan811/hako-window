@@ -6,6 +6,14 @@ import { useWorld } from './store'
 export const CUTAWAY_ZOOM = 55
 /** Only buildings whose centre lies within this many metres of the camera focus open up. */
 export const CUTAWAY_RANGE = 12
+/** "Look inside" (button on touch, I key): buildings open from this zoom instead, so a phone can see interiors without zooming in too far. */
+export const PEEK_ZOOM = 24
+/** Zoom the camera glides to when you look inside a building. */
+export const PEEK_VIEW_ZOOM = 40
+
+/** Look-inside state. `id` is the building being peeked at; it ends when the camera zooms out or leaves it. */
+export const peek = { on: false, id: '' }
+const cutawayZoom = () => (peek.on ? PEEK_ZOOM : CUTAWAY_ZOOM)
 
 export type InteriorKind = 'hearth' | 'tavern' | 'shop' | 'hall'
 
@@ -51,7 +59,7 @@ const activeScratch: ActiveInterior = { id: '', kind: 'hearth', weight: 0 }
  * Note: reuses a scratch object across calls; read its fields immediately.
  */
 export function activeInteriorAt(x: number, z: number, zoom: number): ActiveInterior | null {
-  const rawZ = (zoom - CUTAWAY_ZOOM) / INTERIOR_ZOOM_RAMP
+  const rawZ = (zoom - cutawayZoom()) / INTERIOR_ZOOM_RAMP
   if (rawZ <= 0) return null
   const zoomW = rawZ >= 1 ? 1 : rawZ * rawZ * (3 - 2 * rawZ)
 
@@ -82,7 +90,7 @@ export function activeInteriorAt(x: number, z: number, zoom: number): ActiveInte
 
 /** True when a building centred at (x, z) should show its interior at this camera zoom. */
 export function isCutaway(x: number, z: number, zoom: number): boolean {
-  if (zoom < CUTAWAY_ZOOM) return false
+  if (zoom < cutawayZoom()) return false
   const f = useWorld.getState().focus
   const dx = x - f.x
   const dz = z - f.z
@@ -110,4 +118,43 @@ export function setCutawayShadow(root: Object3D | null, on: boolean) {
   }
   for (const o of casters) o.castShadow = on
   root.userData[SHADOW_STATE] = on
+}
+
+/** The enterable building nearest to (x, z) within `range` metres, or null. */
+export function nearestInterior(x: number, z: number, range = 30): { id: string; x: number; z: number } | null {
+  let best: InteriorDef | null = null
+  let bd = range * range
+  for (const def of INTERIORS) {
+    const d = (def.x - x) ** 2 + (def.z - z) ** 2
+    if (d < bd) {
+      bd = d
+      best = def
+    }
+  }
+  return best ? { id: best.id, x: best.x, z: best.z } : null
+}
+
+/** Look inside the nearest building (or stop looking): glides there at a comfortable zoom and opens it. Returns whether it is open. */
+export function togglePeek(): boolean {
+  const w = useWorld.getState()
+  if (peek.on) {
+    peek.on = false
+    return false
+  }
+  const b = nearestInterior(w.focus.x, w.focus.z)
+  if (!b) return false
+  peek.on = true
+  peek.id = b.id
+  w.glideTo({ x: b.x, z: b.z, zoom: PEEK_VIEW_ZOOM })
+  return true
+}
+
+/** Per frame (CameraRig): look-inside ends once the camera zooms well out or wanders off. Returns true while on. */
+export function updatePeek(zoom: number): boolean {
+  if (!peek.on) return false
+  const def = INTERIORS.find((d) => d.id === peek.id)
+  const f = useWorld.getState().focus
+  const far = !def || (def.x - f.x) ** 2 + (def.z - f.z) ** 2 > (CUTAWAY_RANGE + 8) ** 2
+  if (zoom < PEEK_ZOOM - 8 || far) peek.on = false
+  return peek.on
 }

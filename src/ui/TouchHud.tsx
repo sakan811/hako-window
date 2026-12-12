@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { camInput } from '../world/core/camInput'
+import { usePeek } from './usePeek'
 import './TouchHud.css'
 
 /** Short landscape screens: sheets come in from the right and the dock stands as a side rail (see TouchHud.css). */
@@ -101,6 +102,7 @@ export function DockButton({
 /** Floating recenter button, plus a toggle for the hold buttons (the one-finger alternative to the gestures). */
 export function ViewControls({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
+  const inside = usePeek()
   return (
     <div className="hud-tools">
       {open && children}
@@ -117,6 +119,19 @@ export function ViewControls({ children }: { children: ReactNode }) {
             <path d="M8 1.5v13M1.5 8h13M6 3.5l2-2 2 2M6 12.5l2 2 2-2M3.5 6l-2 2 2 2M12.5 6l2 2-2 2" />
           </svg>
         </button>
+        {(inside.near || inside.on) && (
+          <button
+            type="button"
+            className="hud-card hud-fab hud-fab-inside"
+            aria-label={inside.on ? 'Close the interior view' : 'Look inside the nearest building'}
+            aria-pressed={inside.on}
+            onClick={inside.toggle}
+          >
+            <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M2 7.5 8 2.5l6 5M3.5 6.5V13.5h9V6.5M6.5 13.5v-3.5h3v3.5" />
+            </svg>
+          </button>
+        )}
         <button
           type="button"
           className="hud-card hud-fab"
@@ -138,7 +153,8 @@ export function ViewControls({ children }: { children: ReactNode }) {
 
 const GESTURES: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag', desc: 'move around' },
-  { keys: 'Pinch · double-tap', desc: 'zoom, in to see inside' },
+  { keys: 'Pinch · double-tap', desc: 'zoom' },
+  { keys: 'House button', desc: 'look inside a nearby building' },
   { keys: 'Twist two fingers', desc: 'orbit' },
   { keys: 'Two fingers up/down', desc: 'tilt' },
   { keys: 'Tap a person', desc: 'follow & overhear' },

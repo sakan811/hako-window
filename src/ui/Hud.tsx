@@ -25,6 +25,7 @@ import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
+import { usePeek } from './usePeek'
 import './Hud.css'
 
 const TYPE_MS = 24
@@ -87,7 +88,8 @@ const TOUCH_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
 const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag / WASD', desc: 'pan view' },
   { keys: 'Right- or Shift-drag / Q·R', desc: 'orbit & tilt' },
-  { keys: 'Wheel / + − / double-click', desc: 'zoom (in for interiors)' },
+  { keys: 'Wheel / + − / double-click', desc: 'zoom' },
+  { keys: 'I', desc: 'look inside the nearest building' },
   { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
 ]
 
@@ -1175,6 +1177,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
 
 /** DOM overlay: title card, adaptive controls legend, postcards, whispers, pamphlet, settings and overheard caption. */
 export function Hud() {
+  const inside = usePeek()
   useEffect(() => {
     syncPaletteCssVars()
   }, [])
@@ -1358,6 +1361,20 @@ export function Hud() {
           <SoundIcon muted={muted} />
           {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
         </button>
+
+        {(inside.near || inside.on) && (
+          <button
+            type="button"
+            className="hud-card hud-action"
+            onClick={(e) => {
+              blurOnPointer(e)
+              inside.toggle()
+            }}
+            aria-pressed={inside.on}
+          >
+            {inside.on ? 'close interior' : 'look inside'} <kbd>I</kbd>
+          </button>
+        )}
 
         <button
           type="button"
