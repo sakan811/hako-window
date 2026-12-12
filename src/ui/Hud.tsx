@@ -1470,7 +1470,9 @@ function Overheard({ npc, phase, compact = false }: { npc: NpcDef; phase: Evenin
   // where their own small talk has got to, kept while a live conversation takes the caption over
   const [ownAt, setOwnAt] = useState(0)
   const ownLines = useMemo(() => captionLines(npc, phase), [npc, phase])
-  const note = `${MOOD_WORD[now.mood] ?? ''}${now.status}`
+  // the name tag shows whoever is speaking, so say whose status this is when that is someone else
+  const whose = now.line && now.line.speaker !== npc.name ? `${npc.name} · ` : ''
+  const note = `${whose}${MOOD_WORD[now.mood] ?? ''}${now.status}`
 
   return now.line ? (
     <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} compact={compact} once />
