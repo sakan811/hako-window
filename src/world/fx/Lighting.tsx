@@ -9,6 +9,8 @@ import { WarmLights } from './WarmLights'
 // One light for the whole map. The day / night cycle (core/daycycle.ts) is ticked here once per frame and sets
 // the fog, hemisphere, ambient, key (moon at night, sun by day) and fill lights. Nothing here depends on where
 // the camera looks or which building it is zoomed into, so the time of day is the same everywhere in the case.
+const SHADOW_RES: [number, number] = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? [1024, 1024] : [2048, 2048]
+
 export function Lighting() {
   const fogRef = useRef<THREE.Fog>(null)
   const hemiRef = useRef<THREE.HemisphereLight>(null)
@@ -63,7 +65,7 @@ export function Lighting() {
         color={P.coolLight}
         intensity={1.2}
         position={[-24, 36, -16]}
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={SHADOW_RES}
         shadow-camera-left={-58}
         shadow-camera-right={58}
         shadow-camera-top={58}

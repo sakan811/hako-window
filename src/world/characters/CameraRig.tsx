@@ -47,11 +47,11 @@ const DOUBLE_TAP_MS = 320
 const DOUBLE_TAP_PX = 28
 const DOUBLE_TAP_ZOOM = 1.9
 /** A finger that stays within this (px) of where it landed, for less than TOUCH_TAP_MS, is a tap. */
-const TOUCH_SLOP_PX = 11
+const TOUCH_SLOP_PX = 16
 const TOUCH_TAP_MS = 600
-const TOUCH_DOUBLE_TAP_PX = 40
+const TOUCH_DOUBLE_TAP_PX = 48
 /** A tap picks the nearest person within this many px on screen. */
-const TAP_PICK_PX = 28
+const TAP_PICK_PX = 24
 /** Below this zoom people are specks: a tap on the model should not follow someone at random. */
 const TAP_PICK_MIN_ZOOM = 10
 /** Two fingers: each must move this far before the gesture is read as a tilt or a pinch / pan / twist. */
@@ -578,14 +578,12 @@ export function CameraRig() {
       trail.n = 0
     }
     const onTap = (e: PointerEvent) => {
-      const double = e.timeStamp - lastTap.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < TOUCH_DOUBLE_TAP_PX
       const r = el.getBoundingClientRect()
-      // the second tap of a double-tap only zooms: it keeps whatever the first one selected
-      const id = double
-        ? lastTap.pick
-        : camera instanceof OrthographicCamera
-          ? pickPerson(camera, r.width, r.height, e.clientX - r.left, e.clientY - r.top)
-          : null
+      const near = e.timeStamp - lastTap.t < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < TOUCH_DOUBLE_TAP_PX
+      const picked = camera instanceof OrthographicCamera ? pickPerson(camera, r.width, r.height, e.clientX - r.left, e.clientY - r.top) : null
+      // a second tap that lands on a different person is a new selection, not a zoom
+      const double = near && (picked === null || picked === lastTap.pick)
+      const id = double ? lastTap.pick : picked
       const w = useWorld.getState()
       if (id) w.setWatching(id)
       else releaseFollow()
