@@ -22,6 +22,8 @@ interface Persisted {
   particleDensity: ParticleDensity
   captionSize: CaptionSize
   highContrastCaptions: boolean
+  calmMotion: boolean
+  idleTour: boolean
 }
 
 const DEFAULTS: Persisted = {
@@ -33,6 +35,8 @@ const DEFAULTS: Persisted = {
   particleDensity: 'high',
   captionSize: 'normal',
   highContrastCaptions: false,
+  calmMotion: false,
+  idleTour: false,
 }
 
 const validUnit = (v: unknown, fallback: number): number =>
@@ -61,6 +65,8 @@ function load(): Persisted {
       captionSize: p.captionSize === 'normal' || p.captionSize === 'large' ? p.captionSize : DEFAULTS.captionSize,
       highContrastCaptions:
         typeof p.highContrastCaptions === 'boolean' ? p.highContrastCaptions : DEFAULTS.highContrastCaptions,
+      calmMotion: typeof p.calmMotion === 'boolean' ? p.calmMotion : DEFAULTS.calmMotion,
+      idleTour: typeof p.idleTour === 'boolean' ? p.idleTour : DEFAULTS.idleTour,
     }
   } catch {
     return { ...DEFAULTS }
@@ -76,6 +82,8 @@ export interface SettingsState extends Persisted {
   setParticleDensity: (d: ParticleDensity) => void
   setCaptionSize: (s: CaptionSize) => void
   setHighContrastCaptions: (v: boolean) => void
+  setCalmMotion: (v: boolean) => void
+  setIdleTour: (v: boolean) => void
 }
 
 /** Visitor settings, kept in localStorage. Read in components with a selector; elsewhere with getState(). */
@@ -91,6 +99,8 @@ export const useSettings = create<SettingsState>((set, get) => {
         particleDensity,
         captionSize,
         highContrastCaptions,
+        calmMotion,
+        idleTour,
       } = get()
       localStorage.setItem(
         KEY,
@@ -103,6 +113,8 @@ export const useSettings = create<SettingsState>((set, get) => {
           particleDensity,
           captionSize,
           highContrastCaptions,
+          calmMotion,
+          idleTour,
         }),
       )
     } catch {
@@ -141,6 +153,14 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setHighContrastCaptions: (v) => {
       set({ highContrastCaptions: v })
+      save()
+    },
+    setCalmMotion: (v) => {
+      set({ calmMotion: v })
+      save()
+    },
+    setIdleTour: (v) => {
+      set({ idleTour: v })
       save()
     },
   }

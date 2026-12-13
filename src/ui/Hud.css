@@ -531,6 +531,11 @@ kbd {
   cursor: pointer;
 }
 
+.hud-toggle-btn:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
 .hud-toggle-btn[aria-pressed='true'] {
   background: var(--p-sage-mist);
   border-color: var(--p-clay);
@@ -866,6 +871,22 @@ kbd {
   }
 }
 
+/* read by screen readers only */
+.hud-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* a sheet takes focus when it opens; only its controls need a ring */
+.hud-sheet:focus {
+  outline: none;
+}
+
 /* photo mode hides every card */
 .hud.is-photo > * {
   display: none;
@@ -991,6 +1012,12 @@ kbd {
     transition: none;
     animation: none;
   }
+}
+
+/* the "calm motion" setting (core/motion.ts) stills what the media query above does */
+.calm-motion :is(.hud-title, .hud-logo, .hud-title h1, .hud-title-note, .hud-postcard-tray, .hud-whisper, .hud-caption) {
+  transition: none;
+  animation: none;
 }
 
 /* on-screen camera buttons (touch screens only): a column on the right edge, clear of the notch and the home bar */

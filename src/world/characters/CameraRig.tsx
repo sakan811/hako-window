@@ -856,7 +856,8 @@ export function CameraRig() {
     if (!(cam instanceof OrthographicCamera)) return
     const dt = Math.min(delta, 0.05)
     const world = useWorld.getState()
-    const inertia = useSettings.getState().cameraInertia
+    // calm motion also means no coasting after a drag
+    const inertia = useSettings.getState().cameraInertia && !motion.reduced
     const k = keys.current
     const tg = target.current
     debug.frames++
@@ -1101,7 +1102,7 @@ export function CameraRig() {
     if (world.glideTarget && !world.watching) {
       const gx = MathUtils.clamp(world.glideTarget.x, minX, maxX)
       const gz = MathUtils.clamp(world.glideTarget.z, minZ, maxZ)
-      const glideRate = motion.reduced || !inertia ? 14 : 5.5
+      const glideRate = inertia ? 5.5 : 14
       const kg = 1 - Math.exp(-glideRate * dt)
       tg.x += (gx - tg.x) * kg
       tg.z += (gz - tg.z) * kg

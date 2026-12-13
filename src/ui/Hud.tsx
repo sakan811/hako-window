@@ -13,6 +13,7 @@ import {
   useDayControl,
 } from '../world/core/daycycle'
 import { marketPhase } from '../world/core/phase'
+import { motion } from '../world/core/motion'
 import { regionAt, type Region } from '../world/core/regions'
 import {
   AUTO_MAX_DPR,
@@ -26,6 +27,7 @@ import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/n
 import { moodOf, sim } from '../world/sim/core'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
+import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
 import { usePeek } from './usePeek'
 import './Hud.css'
 
@@ -1061,6 +1063,10 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
   const cameraInertia = useSettings((s) => s.cameraInertia)
   const captionSize = useSettings((s) => s.captionSize)
   const highContrastCaptions = useSettings((s) => s.highContrastCaptions)
+  const calmMotion = useSettings((s) => s.calmMotion)
+  const idleTour = useSettings((s) => s.idleTour)
+  const setCalmMotion = useSettings((s) => s.setCalmMotion)
+  const setIdleTour = useSettings((s) => s.setIdleTour)
 
   const setVolume = useSettings((s) => s.setVolume)
   const setAmbienceVolume = useSettings((s) => s.setAmbienceVolume)
@@ -1248,6 +1254,49 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
       <div className="hud-settings-section">
         <div className="hud-toggle-row">
           <div className="hud-toggle-copy">
+            <span>calm motion</span>
+            <small>
+              {motion.system
+                ? 'On because your system asks to reduce motion.'
+                : 'Gentler wind, snow and rides; the camera does not coast.'}
+            </small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={calmMotion || motion.system}
+            aria-label="Calm motion"
+            disabled={motion.system}
+            onClick={(e) => {
+              setCalmMotion(!calmMotion)
+              blurOnPointer(e)
+            }}
+          >
+            {calmMotion || motion.system ? 'On' : 'Off'}
+          </button>
+        </div>
+
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
+            <span>idle tour</span>
+            <small>After {TOUR_IDLE_S} quiet seconds, follows people around. Any input ends it.</small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={idleTour}
+            aria-label="Idle tour"
+            onClick={(e) => {
+              setIdleTour(!idleTour)
+              blurOnPointer(e)
+            }}
+          >
+            {idleTour ? 'On' : 'Off'}
+          </button>
+        </div>
+
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
             <span>camera inertia</span>
             <small>Gentle coast after panning or orbiting.</small>
           </div>
@@ -1336,11 +1385,34 @@ export function Hud() {
   const [coachOpen, setCoachOpen] = useState(() => !readDismissed(COACH_STORAGE_KEY))
   const isTouch = useIsTouch()
 
+  // not while something is being read or framed
+  const touring = useIdleTour(useSettings((s) => s.idleTour) && !photo && !panel && !(compact && coachOpen))
+
   const region = useRegion()
   const phase = usePhase()
   const watched = watching ? findNpc(watching) : undefined
   const hoveredNpc = hovered && hovered !== watching ? findNpc(hovered) : undefined
   const hasBottomCard = Boolean(watched || hoveredNpc)
+
+  // the always-mounted screen-reader status; written directly, so a new line does not re-render the HUD
+  const liveRef = useRef<HTMLParagraphElement>(null)
+  const announce = useCallback((line: string) => {
+    const el = liveRef.current
+    if (el && el.textContent !== line) el.textContent = line
+  }, [])
+  useEffect(() => {
+    if (!watching && liveRef.current) liveRef.current.textContent = ''
+  }, [watching])
+  const liveRegion = <p ref={liveRef} className="hud-sr" role="status" />
+
+  // photo mode hides the HUD, so its panels must not stay open behind it (and swallow Escape)
+  useEffect(
+    () =>
+      useWorld.subscribe((s, prev) => {
+        if (s.photo && !prev.photo) setPanel(null)
+      }),
+    [],
+  )
 
   const dismissLegend = useCallback(() => {
     setLegendOpen(false)
@@ -1360,6 +1432,7 @@ export function Hud() {
     const coachShown = coachOpen && !watched && !panel
     return (
       <div className={`hud is-compact${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
+        {liveRegion}
         <div className="hud-topcol">
           <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
             <span className="hud-region-sub">Winter Market · {region.strip}</span>
@@ -1419,7 +1492,7 @@ export function Hud() {
                   ×
                 </button>
               </div>
-              <Overheard key={watched.id} npc={watched} phase={phase} compact />
+              <Overheard key={watched.id} npc={watched} phase={phase} onSpeak={announce} touring={touring} compact />
             </div>
           )}
         </div>
@@ -1483,6 +1556,7 @@ export function Hud() {
 
   return (
     <div className={photo ? 'hud is-photo' : 'hud'}>
+      {liveRegion}
       <div className="hud-actions">
         <button
           type="button"
@@ -1617,7 +1691,7 @@ export function Hud() {
         </div>
       )}
 
-      {watched && <Overheard key={watched.id} npc={watched} phase={phase} />}
+      {watched && <Overheard key={watched.id} npc={watched} phase={phase} onSpeak={announce} touring={touring} />}
     </div>
   )
 }
@@ -1625,7 +1699,20 @@ export function Hud() {
 const SIM_POLL_MS = 150
 
 /** What the followed person is up to, and either the conversation they are in or their own phase-aware small talk. */
-function Overheard({ npc, phase, compact = false }: { npc: NpcDef; phase: EveningPhase; compact?: boolean }) {
+function Overheard({
+  npc,
+  phase,
+  onSpeak,
+  touring,
+  compact = false,
+}: {
+  npc: NpcDef
+  phase: EveningPhase
+  onSpeak: (line: string) => void
+  /** the idle tour chose this person */
+  touring: boolean
+  compact?: boolean
+}) {
   const [now, setNow] = useState<{
     status: string
     mood: string
@@ -1651,12 +1738,12 @@ function Overheard({ npc, phase, compact = false }: { npc: NpcDef; phase: Evenin
   const ownLines = useMemo(() => captionLines(npc, phase), [npc, phase])
   // the name tag shows whoever is speaking, so say whose status this is when that is someone else
   const whose = now.line && now.line.speaker !== npc.name ? `${npc.name} · ` : ''
-  const note = `${whose}${MOOD_WORD[now.mood] ?? ''}${now.status}`
+  const note = `${touring ? 'on tour · ' : ''}${whose}${MOOD_WORD[now.mood] ?? ''}${now.status}`
 
   return now.line ? (
-    <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} compact={compact} once />
+    <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} onSpeak={onSpeak} compact={compact} once />
   ) : (
-    <Caption key="own" speaker={npc.name} lines={ownLines} note={note} compact={compact} start={ownAt} onIndex={setOwnAt} />
+    <Caption key="own" speaker={npc.name} lines={ownLines} note={note} onSpeak={onSpeak} compact={compact} start={ownAt} onIndex={setOwnAt} />
   )
 }
 
@@ -1683,6 +1770,7 @@ function Caption({
   compact = false,
   start = 0,
   onIndex,
+  onSpeak,
 }: {
   speaker: string
   lines: readonly string[]
@@ -1692,6 +1780,8 @@ function Caption({
   compact?: boolean
   start?: number
   onIndex?: (i: number) => void
+  /** receives each full line once, for screen readers */
+  onSpeak: (line: string) => void
 }) {
   const captionSize = useSettings((s) => s.captionSize)
   const highContrastCaptions = useSettings((s) => s.highContrastCaptions)
@@ -1705,6 +1795,10 @@ function Caption({
   const [shownState, setShownState] = useState(() => ({ text, count: 0 }))
   const shown = shownState.text === text ? shownState.count : 0
   const done = shown >= text.length
+
+  useEffect(() => {
+    onSpeak(`${speaker}: ${text}`)
+  }, [onSpeak, speaker, text])
 
   useEffect(() => {
     if (done) {
@@ -1741,9 +1835,9 @@ function Caption({
     .join(' ')
 
   return (
-    <button type="button" className={classes} onClick={onClick} aria-live="polite">
+    <button type="button" className={classes} onClick={onClick}>
       <span className="hud-name">{speaker}</span>
-      <span className="hud-text">
+      <span className="hud-text" aria-hidden="true">
         {text.slice(0, shown)}
         {/* invisible remainder keeps the box size steady while typing */}
         <span className="hud-ghost">{text.slice(shown)}</span>

@@ -557,3 +557,11 @@
     transform: none;
   }
 }
+
+.calm-motion .hud.is-compact .hud-sheet {
+  animation: none;
+}
+
+.calm-motion .hud :is(.hud-touch-btn, button):active {
+  transform: none;
+}
