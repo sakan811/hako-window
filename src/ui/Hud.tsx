@@ -89,11 +89,14 @@ const TOUCH_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
 ]
 
 const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
+  { keys: 'Click a person', desc: 'follow & overhear' },
   { keys: 'Drag / WASD', desc: 'pan view' },
   { keys: 'Right- or Shift-drag / Q·R', desc: 'orbit & tilt' },
   { keys: 'Wheel / + − / double-click', desc: 'zoom' },
   { keys: 'I', desc: 'look inside the nearest building' },
   { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
+  { keys: 'Home · Esc', desc: 'reset view · stop following' },
+  { keys: 'M · H', desc: 'mute · hide title' },
 ]
 
 const STRIP_SUMMARIES: Record<StripKind, { title: string; subtitle: string; zoom: number }> = {
@@ -560,6 +563,25 @@ function PhotoIcon({ size = 14 }: { size?: number }) {
     >
       <path d="M2 5h2.6l1.2-1.8h4.4L11.4 5H14v8H2V5Z" />
       <circle cx="8" cy="8.8" r="2.4" />
+    </svg>
+  )
+}
+
+function ResetIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="4.5" />
+      <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+      <path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15" />
     </svg>
   )
 }
@@ -1458,6 +1480,33 @@ export function Hud() {
 
         <button
           type="button"
+          className="hud-card hud-action hud-action-icon"
+          onClick={(e) => {
+            blurOnPointer(e)
+            camInput.reset = true
+          }}
+          aria-label="Reset view"
+          title="Reset view (Home)"
+        >
+          <ResetIcon />
+        </button>
+
+        <button
+          type="button"
+          className="hud-card hud-action hud-action-icon"
+          onClick={(e) => {
+            // the toolbar is about to hide: drop focus even for the keyboard, so Space / Enter reach photo mode
+            e.currentTarget.blur()
+            useWorld.getState().setPhoto(true)
+          }}
+          aria-label="Photo mode"
+          title="Photo mode (P)"
+        >
+          <PhotoIcon />
+        </button>
+
+        <button
+          type="button"
           className="hud-card hud-action hud-action-icon hud-legend-toggle"
           onClick={toggleLegend}
           aria-pressed={legendOpen}
@@ -1497,7 +1546,7 @@ export function Hud() {
 
       {isTouch && !photo && <TouchControls />}
 
-      <PostcardStrip raised={hasBottomCard} />
+      {!photo && <PostcardStrip raised={hasBottomCard} />}
 
       {!photo && eventWhisper && <WhisperToast whisper={eventWhisper} raised={hasBottomCard} />}
 
