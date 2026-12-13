@@ -1,7 +1,7 @@
 import { ACTIVITIES, occupied, type ActivityKind } from '../interact/activities'
 import { LAYOUT } from '../core/layout'
 import { cat, petCat } from './cat'
-import { activeRoute, clearCarry, dist, fill, giveCarry, goTo, puff, rnd, run, say, sim, wait, type Agent, type Gen } from './core'
+import { activeRoute, clearCarry, dist, fill, giveCarry, goTo, puff, rnd, run, say, sim, wait, type Agent, type Gen, type Script } from './core'
 import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, hallSpotFor, invite, onRink, pace, pickShelter, QUEUE_MAX, ride, RIDE_CENTER, rideQueues, SEATS, shelterSnow, snowballFight, strollTogether, tag, talkCount, tidyStall, watchShow } from './scenes'
 import type { Need } from './types'
 
@@ -60,8 +60,7 @@ function choose(a: Agent): Idea | null {
       }
       // better with a friend, if one is about (except solo stage performers who draw an audience instead)
       const pal = isStageSpot || d > 24 ? null : nearestFree(a, 16, (b) => areFriends(a, b) && canRoam(b) && !sim.reserved.has(b.id))
-      if (pal) run('invite', [a, pal], (s) => invite(s, a, pal, spot))
-      else run('activity', [a], () => doActivity(a, spot))
+      claim(pal ? run('invite', [a, pal], (s) => invite(s, a, pal, spot)) : run('activity', [a], () => doActivity(a, spot)), spot.id, a)
     }, () => !occupied.has(spot.id))
   }
 
@@ -69,7 +68,7 @@ function choose(a: Agent): Idea | null {
   if (sim.heavySnow && aOut && a.id !== 'skater' && a.id !== 'skater-elsie') {
     const shelter = pickShelter(a)
     if (shelter) {
-      offer(0.95 + 0.85 * urge(a, 'warmth'), dist(a, shelter), () => run('shelterSnow', [a], () => shelterSnow(a, shelter)), () => !occupied.has(`shelter:${shelter.id}`))
+      offer(0.95 + 0.85 * urge(a, 'warmth'), dist(a, shelter), () => claim(run('shelterSnow', [a], () => shelterSnow(a, shelter)), `shelter:${shelter.id}`, a), () => !occupied.has(`shelter:${shelter.id}`))
     }
   }
 
@@ -127,9 +126,20 @@ function choose(a: Agent): Idea | null {
   }
 
   if (cat.still && !occupied.has('cat') && (isKid(a) || hobbies.includes('pet'))) {
-    offer(gain(a, { fun: 1.2, company: 0.6 }) + 0.15, dist(a, cat), () => run('pet-cat', [a], () => petCat(a)), () => !occupied.has('cat'))
+    offer(gain(a, { fun: 1.2, company: 0.6 }) + 0.15, dist(a, cat), () => claim(run('pet-cat', [a], () => petCat(a)), 'cat', a), () => !occupied.has('cat'))
   }
   return best
+}
+
+/**
+ * Claim a spot as the errand starts, so the next chooser in the same tick sees it taken (the script's own claim only
+ * lands on its first tick). Its `finally` frees it; `release` covers a script dropped before that.
+ */
+function claim(s: Script, key: string, a: Agent): void {
+  occupied.set(key, a.id)
+  s.release = () => {
+    if (occupied.get(key) === a.id) occupied.delete(key)
+  }
 }
 
 function nearestFree(a: Agent, range: number, ok: (b: Agent) => boolean): Agent | null {
