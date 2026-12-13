@@ -26,6 +26,14 @@ try {
     const seen = {} // id -> { scripts, dist, stuck, last }
     const out = { bad: new Set(), overlap: {}, overlapAt: {}, partners: {}, stories: {}, items: new Set(), emotes: new Set(), maxMs: 0, ms: 0, cat: 0, steps: 0, unused: 0, free: 0, n: 0, buskerHit: null, farHit: null }
     let pc = { x: h.cat.x, z: h.cat.z }
+    // two people must never hold the same spot: watch every claim for one that overwrites someone else's
+    const doubles = []
+    const set = h.occupied.set
+    h.occupied.set = (k, v) => {
+      const prev = h.occupied.get(k)
+      if (prev && prev !== v) doubles.push(`${k}: ${prev} + ${v}`)
+      return set.call(h.occupied, k, v)
+    }
     // visitors: use the real ones (def.visitor + LAYOUT.gates); until the data lands, make a few wanderers visitors and add two gates
     const { rideQueues } = await import('/src/world/sim/scenes.ts')
     const agents = [...h.sim.agents.values()]
@@ -103,10 +111,12 @@ try {
         }
       }
     }
+    h.occupied.set = set
     const last = h.simReport()
     out.farHit = buskerPerformanceAt(39, 39)
     out.visitors.perVisitor = Object.fromEntries(Object.entries(vis).map(([k, v]) => [k, `${v.in}/${v.out}`]))
     return {
+      doubles,
       visitors: out.visitors,
       counts: last.counts, stories: out.stories, bad: [...out.bad], emotes: [...out.emotes], items: [...out.items], cat: out.cat, ms: out.ms, maxMs: out.maxMs, busy: 1 - out.free / out.n,
       buskerHit: out.buskerHit, farHit: out.farHit,
@@ -139,6 +149,7 @@ try {
   check('NPCs hold cups, snacks, omikuji and lanterns', missingItems.length === 0, missingItems.length ? `missing: ${missingItems.join()}` : r.items.join(','))
   check('buskerPerformanceAt queries active performers and returns null far away', r.buskerHit?.active === true && r.buskerHit.weight > 0.5 && r.farHit === null, JSON.stringify({ buskerHit: r.buskerHit, farHit: r.farHit }))
   check('every story finishes', Object.keys(r.stories).length >= 3 && Object.values(r.stories).every((v) => v >= 3), JSON.stringify(r.stories))
+  check('no spot is claimed by two people at once', r.doubles.length === 0, r.doubles.slice(0, 5).join(', '))
   check('no NaN positions or needs', r.bad.length === 0, r.bad.slice(0, 5).join())
   const idle = r.people.filter((p) => r.roles[p.id].roams && p.scripts.length < 2)
   check('everyone who can leave their spot does at least two kinds of thing', idle.length === 0, idle.map((p) => `${p.id}:${p.scripts}`).join(' '))

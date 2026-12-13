@@ -22,7 +22,8 @@ export type Gen = Generator<void, void>
 /** Anything that walks: people and the cat. */
 export type Mover = { id: string; x: number; z: number; yaw: number; moving: boolean; speed: number; follower: Follower; stall: number }
 
-export type Script = { name: string; cast: Agent[]; gen: Gen }
+/** `release` frees claims made before the first tick: closing a generator that never ran skips its `finally`. */
+export type Script = { name: string; cast: Agent[]; gen: Gen; release?: () => void }
 
 export type PerformanceKind = 'carol' | 'organ' | 'busker'
 export type BuskerPerformance = { active: boolean; kind: PerformanceKind; weight: number }
@@ -206,16 +207,20 @@ export function join(s: Script, a: Agent): void {
   const old = a.script
   if (old && old !== s) {
     old.cast = old.cast.filter((c) => c !== a)
-    if (old.cast.length === 0) {
-      sim.scripts.delete(old)
-      old.gen.return()
-    }
+    if (old.cast.length === 0) drop(old)
   }
   settle(a)
   // whatever they had planned is out of date now
   a.next = null
   a.script = s
   s.cast.push(a)
+}
+
+/** Cut a script short and run its clean-up. */
+export function drop(s: Script): void {
+  sim.scripts.delete(s)
+  s.gen.return()
+  s.release?.()
 }
 
 /** Let someone leave a running scene early. */
