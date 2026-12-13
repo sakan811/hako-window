@@ -30,7 +30,7 @@ export const BEATS: readonly Beat[] = [
 ]
 
 /** Duration (ms) a quiet beat whisper stays visible before expiring. */
-const WHISPER_DURATION_MS = 7000
+const WHISPER_DURATION_MS = 10_000
 
 const BELLS_CENTER = LAYOUT.bells.reduce(
   (acc, b) => ({ x: acc.x + b.x / LAYOUT.bells.length, z: acc.z + b.z / LAYOUT.bells.length }),
