@@ -293,6 +293,7 @@ export function PhotoMode() {
       useWorld.getState().setPhotoTiltShift(Number(tiltSlider.value))
     })
     tiltSlider.addEventListener('pointerup', () => tiltSlider.blur())
+    tiltSlider.addEventListener('pointercancel', () => tiltSlider.blur())
     tiltWrap.append(tiltTitle, tiltSlider, tiltVal)
     bar.appendChild(tiltWrap)
 

@@ -764,7 +764,8 @@ export function CameraRig() {
         cancelGlide()
         clearVel()
       }
-      if (e.code === 'KeyI' && !inInput) {
+      const mod = e.ctrlKey || e.metaKey || e.altKey
+      if (e.code === 'KeyI' && !inInput && !mod) {
         releaseFollow()
         togglePeek()
       }
@@ -772,11 +773,11 @@ export function CameraRig() {
         clearVel()
         resetView()
       }
-      if (e.code === 'KeyZ') {
+      if (e.code === 'KeyZ' && !inInput && !mod) {
         cancelGlide()
         yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP - SNAP * 2
       }
-      if (e.code === 'KeyX') {
+      if (e.code === 'KeyX' && !inInput && !mod) {
         cancelGlide()
         yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + SNAP * 2
       }

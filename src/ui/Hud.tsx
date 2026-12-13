@@ -627,7 +627,9 @@ function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: 
   const release = (id: CamButton | 'reset') => () => {
     if (id !== 'reset') camInput.held.delete(id)
   }
-  useEffect(() => () => camInput.held.clear(), [])
+  useEffect(() => () => {
+    for (const b of buttons) if (b.id !== 'reset') camInput.held.delete(b.id)
+  }, [buttons])
   return (
     <div className={`hud-touch ${className}`} role="group" aria-label="Camera controls">
       {buttons.map((b) => (
@@ -982,6 +984,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
               if (muted && v > 0) setMuted(false)
             }}
             onPointerUp={release}
+            onPointerCancel={release}
             onKeyUp={release}
           />
         </label>
@@ -998,6 +1001,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             aria-label="Ambience volume"
             onChange={(e) => setAmbienceVolume(Number(e.target.value) / 100)}
             onPointerUp={release}
+            onPointerCancel={release}
             onKeyUp={release}
           />
         </label>
@@ -1014,6 +1018,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             aria-label="Music box volume"
             onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
             onPointerUp={release}
+            onPointerCancel={release}
             onKeyUp={release}
           />
         </label>
