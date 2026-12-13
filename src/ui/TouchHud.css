@@ -461,6 +461,11 @@
 
 /* short landscape phones: side sheet, and the dock stands as a rail on the right (keep in step with SIDE_QUERY) */
 @media (max-height: 500px) and (orientation: landscape) {
+  /* off centre, clear of the title card (the dock is on the right) */
+  .hud.is-compact .hud-coach {
+    left: calc(50% + 32px);
+  }
+
   .hud.is-compact .hud-dock {
     left: auto;
     right: var(--safe-r);
