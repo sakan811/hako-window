@@ -27,11 +27,12 @@ const BARK_DIST = 22
 const CLICK_PX = 6
 
 // shared by every NPC: an invisible pick capsule (clicks and hover hit this, not the whole character)
-// and the gold ring shown under the person the camera follows
+// and the gold ring shown under the person the camera follows (dimmer, under the one the mouse is over)
 const HIT_GEO = new CylinderGeometry(0.42, 0.42, 1.8, 8)
 const HIT_MAT = new MeshBasicMaterial({ visible: false })
 const RING_GEO = new RingGeometry(0.42, 0.52, 32).rotateX(-Math.PI / 2)
 const RING_MAT = glow(P.goldLight, 1.2)
+const RING_HOVER_MAT = glow(P.goldLight, 0.6)
 const BALL_GEO = new SphereGeometry(0.11, 8, 6)
 const BUBBLE_GEO = new PlaneGeometry(0.4, 0.4)
 const _billboardQ = new Quaternion()
@@ -82,7 +83,7 @@ type Look = { walking: boolean; emote: Emote | null; held: HeldKind | null; mood
 function Person({ agent }: { agent: Agent }) {
   const { def } = agent
   const root = useRef<Group>(null)
-  const ring = useRef<Group>(null)
+  const ring = useRef<Mesh>(null)
   const bark = useRef<Mesh>(null)
   const glyph = useRef('♪')
   const photoPaused = useWorld((s) => s.photoPaused)
@@ -125,7 +126,10 @@ function Person({ agent }: { agent: Agent }) {
       setLook(shown.current)
     }
     const watched = w.watching === def.id
-    if (ring.current) ring.current.visible = watched
+    if (ring.current) {
+      ring.current.visible = watched || (!w.photo && w.hovered === def.id)
+      ring.current.material = watched ? RING_MAT : RING_HOVER_MAT
+    }
     if (bark.current) {
       const near = (w.focus.x - agent.x) ** 2 + (w.focus.z - agent.z) ** 2 < BARK_DIST * BARK_DIST
       bark.current.visible = !watched && near && sim.t < agent.bark.until
@@ -151,10 +155,8 @@ function Person({ agent }: { agent: Agent }) {
       <group ref={root} position={[agent.x, 0, agent.z]}>
         <Character {...def.outfit} walking={look.walking} emote={look.emote} held={look.held} mood={look.mood} paused={photoPaused} lookRef={agent.look} />
         <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} {...pick} />
-        {/* follow ring: above the walk-in floors (top 0.06) and >= 10 mm clear of ground decals (~0.03), so it never hides or flickers */}
-        <group ref={ring} visible={false}>
-          <mesh geometry={RING_GEO} material={RING_MAT} position={[0, 0.075, 0]} />
-        </group>
+        {/* follow / hover ring: above the walk-in floors (top 0.06) and >= 10 mm clear of ground decals (~0.03), so it never hides or flickers */}
+        <mesh ref={ring} geometry={RING_GEO} material={RING_MAT} position={[0, 0.075, 0]} visible={false} />
         <mesh ref={bark} geometry={BUBBLE_GEO} material={bubbleMaterial('♪')} position={[0, 1.85, 0]} visible={false} />
         {agent.cart && (
           <group name="animated" position={[0, 0, 0.9]}>
