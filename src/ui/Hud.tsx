@@ -730,9 +730,31 @@ function PostcardStrip({ raised }: { raised: boolean }) {
   )
 }
 
+/** How much longer a whisper stays once the pointer or focus leaves it. */
+const WHISPER_LINGER_MS = 4000
+
 /** Brief, quiet handwritten toast emitted on timed evening beats. */
 function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhisper; raised: boolean; compact?: boolean }) {
+  // while the pointer or keyboard focus is on the toast it never expires (tickEvents reads the same expiresAt)
+  const hold = useRef({ hover: false, focus: false })
+  const setHold = useCallback((key: 'hover' | 'focus', on: boolean) => {
+    hold.current[key] = on
+    const held = hold.current.hover || hold.current.focus
+    const cur = useWorld.getState().eventWhisper
+    if (!cur || held === (cur.expiresAt === Infinity)) return
+    useWorld.getState().setEventWhisper({ ...cur, expiresAt: held ? Infinity : Date.now() + WHISPER_LINGER_MS })
+  }, [])
+  // unmounted while held (photo mode): let it expire again
+  useEffect(
+    () => () => {
+      setHold('hover', false)
+      setHold('focus', false)
+    },
+    [setHold],
+  )
+
   useEffect(() => {
+    if (whisper.expiresAt === Infinity) return
     const remaining = Math.max(0, whisper.expiresAt - Date.now())
     const timer = window.setTimeout(() => {
       const cur = useWorld.getState().eventWhisper
@@ -755,8 +777,14 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
 
   return (
     <div
-      key={`${whisper.id}-${whisper.expiresAt}`}
+      key={`${whisper.id}-${whisper.text}`}
       className={`hud-card hud-whisper${raised ? ' is-above-caption' : ''}`}
+      onPointerEnter={() => setHold('hover', true)}
+      onPointerLeave={() => setHold('hover', false)}
+      onFocus={() => setHold('focus', true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setHold('focus', false)
+      }}
       role="status"
       aria-live="polite"
     >
