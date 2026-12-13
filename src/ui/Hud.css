@@ -444,6 +444,7 @@ kbd {
   z-index: 5;
   width: min(344px, calc(100vw - 36px));
   max-height: calc(100vh - 92px);
+  max-height: calc(100dvh - 92px);
   overflow-y: auto;
   padding: 14px 16px 13px;
   display: flex;
@@ -569,6 +570,7 @@ kbd {
   z-index: 5;
   width: min(366px, calc(100vw - 36px));
   max-height: calc(100vh - 96px);
+  max-height: calc(100dvh - 96px);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -921,6 +923,7 @@ kbd {
     top: 56px;
     right: 12px;
     max-height: calc(100vh - 72px);
+  max-height: calc(100dvh - 72px);
   }
   .hud-postcards {
     bottom: 12px;
@@ -1016,4 +1019,23 @@ kbd {
 @media (max-height: 460px) {
   .hud-touch { gap: 4px; }
   .hud-touch-btn { width: 38px; height: 38px; font-size: 16px; }
+}
+
+/* keyboard users: a visible ring on every control (mouse and touch presses do not show it) */
+.hud button:focus-visible,
+.hud a:focus-visible,
+.hud input:focus-visible,
+.hud select:focus-visible,
+.hud-sheet button:focus-visible {
+  outline: 3px solid var(--p-clay);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-caption,
+  .hud-touch-btn:active {
+    transition: none;
+    animation: none;
+    transform: none;
+  }
 }
