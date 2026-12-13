@@ -52,16 +52,17 @@ const WHEEL_BULBS: V3[] = (() => {
 
 export function FerrisWheel() {
   const { x, z } = LAYOUT.ferrisWheel
+  const fadeRef = useRef<THREE.Group>(null)
   const wheelRef = useRef<THREE.Group>(null)
   const gondolaRefs = useRef<Array<THREE.Group | null>>([])
   const angle = useRef(0)
   const opacity = useRef(1)
   const fadeMats = useRef<THREE.Material[]>([])
 
-  // Swap the shared cached materials of the rotating wheel for per-wheel transparent clones, so only it fades.
+  // Swap the shared cached materials of the wheel and its supports for per-wheel transparent clones, so only they fade.
   useEffect(() => {
-    const wheel = wheelRef.current
-    if (!wheel) return
+    const root = fadeRef.current
+    if (!root) return
     const clones = new Map<THREE.Material, THREE.Material>()
     const swap = (m: THREE.Material): THREE.Material => {
       let c = clones.get(m)
@@ -74,7 +75,7 @@ export function FerrisWheel() {
       }
       return c
     }
-    wheel.traverse((o) => {
+    root.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material)
@@ -128,52 +129,55 @@ export function FerrisWheel() {
       {FEET.map(([fx, fz], i) => (
         <Box key={`pad${i}`} size={[0.9, 0.12, 0.9]} pos={[fx, 0.06, fz]} color={P.cobble} receive />
       ))}
-      {[-0.9, 0.9].map((zc) => (
-        <group key={zc}>
-          <Box
-            size={[0.18, legLen, 0.18]}
-            pos={[-1.1, HUB_Y / 2, zc]}
-            rot={[0, 0, Math.atan2(-2.2, HUB_Y)]}
-            color={P.iron}
-          />
-          <Box
-            size={[0.18, legLen, 0.18]}
-            pos={[1.1, HUB_Y / 2, zc]}
-            rot={[0, 0, Math.atan2(2.2, HUB_Y)]}
-            color={P.iron}
-          />
-        </group>
-      ))}
-      <Box size={[0.1, 0.1, 1.8]} pos={[-1.27, 2.5, 0]} color={P.iron} />
-      <Box size={[0.1, 0.1, 1.8]} pos={[1.27, 2.5, 0]} color={P.iron} />
+      {/* everything tall: fades together when the view is behind the wheel */}
+      <group ref={fadeRef}>
+        {[-0.9, 0.9].map((zc) => (
+          <group key={zc}>
+            <Box
+              size={[0.18, legLen, 0.18]}
+              pos={[-1.1, HUB_Y / 2, zc]}
+              rot={[0, 0, Math.atan2(-2.2, HUB_Y)]}
+              color={P.iron}
+            />
+            <Box
+              size={[0.18, legLen, 0.18]}
+              pos={[1.1, HUB_Y / 2, zc]}
+              rot={[0, 0, Math.atan2(2.2, HUB_Y)]}
+              color={P.iron}
+            />
+          </group>
+        ))}
+        <Box size={[0.1, 0.1, 1.8]} pos={[-1.27, 2.5, 0]} color={P.iron} />
+        <Box size={[0.1, 0.1, 1.8]} pos={[1.27, 2.5, 0]} color={P.iron} />
 
-      {/* hub + static axle, wheel rotates around it */}
-      <group position={[0, HUB_Y, 0]}>
-        <Box size={[0.3, 0.3, 2.0]} pos={[0, 0, 0]} color={P.iron} />
-        <group ref={wheelRef}>
-          <mesh geometry={rimGeo} material={pencil(P.cream)} castShadow />
-          {Array.from({ length: SPOKES }, (_, s) => (
-            <group key={s} rotation={[0, 0, (s / SPOKES) * Math.PI * 2 - Math.PI / 2]}>
-              <Box size={[0.1, RIM_R, 0.1]} pos={[0, RIM_R / 2, 0]} color={P.cream} />
-            </group>
-          ))}
-          <Cyl r={0.4} h={0.5} pos={[0, 0, 0]} rot={[Math.PI / 2, 0, 0]} color={P.clay} />
-          <Dots points={WHEEL_BULBS} material={glow(P.coolLight, 3)} radius={0.07} />
-
-          {Array.from({ length: GONDOLAS }, (_, i) => {
-            const a = (i / GONDOLAS) * Math.PI * 2
-            return (
-              <group
-                key={i}
-                position={[Math.cos(a) * RIM_R, Math.sin(a) * RIM_R, 0]}
-                ref={(el: THREE.Group | null) => {
-                  gondolaRefs.current[i] = el
-                }}
-              >
-                <Gondola color={GONDOLA_COLORS[i % GONDOLA_COLORS.length] ?? P.tangerine} />
+        {/* hub + static axle, wheel rotates around it */}
+        <group position={[0, HUB_Y, 0]}>
+          <Box size={[0.3, 0.3, 2.0]} pos={[0, 0, 0]} color={P.iron} />
+          <group ref={wheelRef}>
+            <mesh geometry={rimGeo} material={pencil(P.cream)} castShadow />
+            {Array.from({ length: SPOKES }, (_, s) => (
+              <group key={s} rotation={[0, 0, (s / SPOKES) * Math.PI * 2 - Math.PI / 2]}>
+                <Box size={[0.1, RIM_R, 0.1]} pos={[0, RIM_R / 2, 0]} color={P.cream} />
               </group>
-            )
-          })}
+            ))}
+            <Cyl r={0.4} h={0.5} pos={[0, 0, 0]} rot={[Math.PI / 2, 0, 0]} color={P.clay} />
+            <Dots points={WHEEL_BULBS} material={glow(P.coolLight, 3)} radius={0.07} />
+
+            {Array.from({ length: GONDOLAS }, (_, i) => {
+              const a = (i / GONDOLAS) * Math.PI * 2
+              return (
+                <group
+                  key={i}
+                  position={[Math.cos(a) * RIM_R, Math.sin(a) * RIM_R, 0]}
+                  ref={(el: THREE.Group | null) => {
+                    gondolaRefs.current[i] = el
+                  }}
+                >
+                  <Gondola color={GONDOLA_COLORS[i % GONDOLA_COLORS.length] ?? P.tangerine} />
+                </group>
+              )
+            })}
+          </group>
         </group>
       </group>
 
