@@ -65,6 +65,14 @@ export function EventFx() {
     m.visible = false
   }, [])
 
+  // App's frameloop switch (hidden tab) makes R3F restart its clock at 0. Keyframes and the sim hold render-clock
+  // timestamps, so keep it only going forward, before any other useFrame reads it (a negative priority leaves rendering to R3F).
+  const lastClock = useRef(0)
+  useFrame(({ clock }, delta) => {
+    if (clock.elapsedTime < lastClock.current) clock.elapsedTime = lastClock.current + delta
+    lastClock.current = clock.elapsedTime
+  }, -10)
+
   useFrame(({ clock }) => {
     const t = clock.elapsedTime
     debug.clockT = t

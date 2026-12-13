@@ -7,8 +7,8 @@ export const phaseClock = { offset: 0, pin: null as number | null }
 
 let lastT = 0
 /**
- * Call exactly once per frame with the render clock (fx/EventFx). R3F restarts its clock when the tab has been hidden
- * (App pauses the frameloop): carry the evening on from where it was. Only this function may move the offset: other code
+ * Call exactly once per frame with the render clock (fx/EventFx, which already keeps it from going backwards when R3F
+ * restarts it after a hidden tab). Should a restarted clock still arrive here, carry the evening on from where it was. Only this function may move the offset: other code
  * reads marketTime / gust / weatherAt with its own local times (characters keep private clocks), and letting those
  * "rewind" the clock made the whole market and day run away.
  */
