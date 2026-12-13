@@ -273,7 +273,19 @@ async function runDevice(name, [width, height]) {
   await gestureStep('twist orbits', [[cx - 80, cy], [cx + 80, cy]], [[cx - 40, cy - 70], [cx + 40, cy + 70]], (a, b) => Math.abs(b.yaw - a.yaw) > 0.15)
   await gestureStep('two fingers tilt', [[cx - 50, cy], [cx + 50, cy]], [[cx - 50, cy - 130], [cx + 50, cy - 130]], (a, b) => Math.abs(b.pitch - a.pitch) > 0.03)
   await step('double tap zooms', async () => {
-    await reset()
+    // aim at open ground: a tap on a person selects them, and a second tap on someone else is a new selection, not a zoom
+    const spot = await page.evaluate(() => {
+      const h = window.__hako
+      const ags = [...h.sim.agents.values()].filter((a) => !a.gone)
+      const cands = [[0, 8], [0, 14], [0, 2], [-8, 14], [8, 14], [0, 24], [-8, 24], [8, 24], [0, -6]]
+      let best = cands[0], bd = -1
+      for (const [x, z] of cands) {
+        const d = Math.min(...ags.map((a) => Math.hypot(a.x - x, a.z - z)), 99)
+        if (d > bd) { bd = d; best = [x, z] }
+      }
+      return best
+    })
+    await look(spot[0], spot[1], 24, Math.PI / 4)
     const a = await cam()
     await page.touchscreen.tap(cx, cy); await page.waitForTimeout(90); await page.touchscreen.tap(cx, cy)
     await frames(25)
