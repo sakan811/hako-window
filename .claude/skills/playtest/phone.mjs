@@ -287,7 +287,13 @@ async function runDevice(name, [width, height]) {
     })
     await look(spot[0], spot[1], 24, Math.PI / 4)
     const a = await cam()
-    await page.touchscreen.tap(cx, cy); await page.waitForTimeout(90); await page.touchscreen.tap(cx, cy)
+    // two taps dispatched inside the page, back to back: the headless frame rate (1-2 fps) can stretch two CDP taps
+    // past the double-tap window, which is a property of the emulation and not of the app
+    await page.evaluate(([x, y]) => {
+      const el = document.querySelector('canvas')
+      const fire = (type) => el.dispatchEvent(new PointerEvent(type, { pointerId: 77, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true }))
+      fire('pointerdown'); fire('pointerup'); fire('pointerdown'); fire('pointerup')
+    }, [cx, cy])
     await frames(25)
     const b = await cam()
     check(b.zoom > a.zoom * 1.15, `zoom ${a.zoom} -> ${b.zoom}`)
