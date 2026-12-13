@@ -640,7 +640,11 @@ export function CameraRig() {
       const orbit = !touch && (e.button === 2 || (e.button === 0 && (e.shiftKey || e.ctrlKey)))
       const p: Ptr = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, button: e.button, touch, orbit }
       ptrs.set(e.pointerId, p)
-      el.setPointerCapture(e.pointerId)
+      try {
+        el.setPointerCapture(e.pointerId)
+      } catch {
+        /* the pointer ended before this handler ran (a very fast tap): carry on without capture */
+      }
       if (touch) {
         touchDown(p, e.timeStamp)
         return
