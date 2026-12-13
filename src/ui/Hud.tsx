@@ -634,6 +634,9 @@ const VIEW_PAD_BUTTONS = (['zoomIn', 'rotL', 'tiltUp', 'zoomOut', 'rotR', 'tiltD
   (id) => TOUCH_BUTTONS.find((b) => b.id === id)!,
 )
 
+/** How long one keyboard press of a camera button holds it. */
+const KEY_STEP_MS = 250
+
 /** On-screen camera buttons for touch screens: hold to zoom, orbit or tilt; the camera reads camInput every frame. */
 function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: typeof TOUCH_BUTTONS; className?: string }) {
   const press = (id: CamButton | 'reset') => (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -652,8 +655,28 @@ function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: 
   const release = (id: CamButton | 'reset') => () => {
     if (id !== 'reset') camInput.held.delete(id)
   }
-  useEffect(() => () => {
-    for (const b of buttons) if (b.id !== 'reset') camInput.held.delete(b.id)
+  // Enter / Space (or a synthetic click) has no pointer to hold: hold the button for a short step instead.
+  // Pointer clicks (detail > 0) were already handled by the pointer events.
+  const steps = useRef(new Map<CamButton, number>())
+  const step = (id: CamButton | 'reset') => (e: ReactMouseEvent<HTMLButtonElement>) => {
+    if (e.detail !== 0) return
+    if (id === 'reset') {
+      camInput.reset = true
+      return
+    }
+    window.clearTimeout(steps.current.get(id))
+    camInput.held.add(id)
+    steps.current.set(
+      id,
+      window.setTimeout(() => camInput.held.delete(id), KEY_STEP_MS),
+    )
+  }
+  useEffect(() => {
+    const timers = steps.current
+    return () => {
+      for (const t of timers.values()) window.clearTimeout(t)
+      for (const b of buttons) if (b.id !== 'reset') camInput.held.delete(b.id)
+    }
   }, [buttons])
   return (
     <div className={`hud-touch ${className}`} role="group" aria-label="Camera controls">
@@ -663,6 +686,7 @@ function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: 
           type="button"
           className="hud-card hud-touch-btn"
           aria-label={b.label}
+          onClick={step(b.id)}
           onPointerDown={press(b.id)}
           onPointerUp={release(b.id)}
           onPointerCancel={release(b.id)}
@@ -837,7 +861,12 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
   }
 
   return (
-    <div className="hud-card hud-pamphlet" ref={ref} role="dialog" aria-label="Museum pamphlet directory">
+    <div
+      className="hud-card hud-pamphlet"
+      ref={ref}
+      role={compact ? undefined : 'dialog'}
+      aria-label={compact ? undefined : 'Museum pamphlet directory'}
+    >
       <div className="hud-pamphlet-head">
         <img
           className="hud-pamphlet-logo"
@@ -1050,14 +1079,21 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-settings-toggle', onClose)
 
-  // hand the keyboard back to the camera after a slider or button, so the arrow keys pan again
+  // hand the keyboard back to the camera after a pointer used a slider, so the arrow keys pan again
+  // (keyboard users keep their focus; buttons use blurOnPointer)
   const release = (e: { currentTarget: HTMLElement }) => e.currentTarget.blur()
   const masterPct = Math.round(volume * 100)
   const ambiencePct = Math.round(ambienceVolume * 100)
   const musicPct = Math.round(musicVolume * 100)
 
   return (
-    <div className="hud-card hud-settings" ref={ref} role="dialog" aria-label="Settings">
+    <div
+      className="hud-card hud-settings"
+      ref={ref}
+      // inside the compact sheet (which passes onHelp) the sheet is the dialog
+      role={onHelp ? undefined : 'dialog'}
+      aria-label={onHelp ? undefined : 'Settings'}
+    >
       {onHelp && (
         <button type="button" className="hud-help-btn" onClick={onHelp}>
           Show touch gestures
@@ -1082,7 +1118,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             }}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
         <label className="hud-setting">
@@ -1099,7 +1134,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             onChange={(e) => setAmbienceVolume(Number(e.target.value) / 100)}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
         <label className="hud-setting">
@@ -1116,7 +1150,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
       </div>
@@ -1135,7 +1168,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
                 aria-pressed={resolution === r}
                 onClick={(e) => {
                   setResolution(r)
-                  release(e)
+                  blurOnPointer(e)
                 }}
               >
                 {r === 'auto' ? 'auto' : `${r}x`}
@@ -1158,7 +1191,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
                 aria-pressed={particleDensity === opt.value}
                 onClick={(e) => {
                   setParticleDensity(opt.value)
-                  release(e)
+                  blurOnPointer(e)
                 }}
               >
                 {opt.label}
@@ -1182,7 +1215,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
                 aria-pressed={dayPhase === i}
                 onClick={(e) => {
                   selectDayPhase(i, debug.clockT)
-                  release(e)
+                  blurOnPointer(e)
                 }}
               >
                 {name}
@@ -1204,7 +1237,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             aria-label="Hold this time of day"
             onClick={(e) => {
               setDayLocked(locked === null, debug.clockT)
-              release(e)
+              blurOnPointer(e)
             }}
           >
             {locked !== null ? 'On' : 'Off'}
@@ -1225,7 +1258,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             aria-label="Camera inertia"
             onClick={(e) => {
               setCameraInertia(!cameraInertia)
-              release(e)
+              blurOnPointer(e)
             }}
           >
             {cameraInertia ? 'On' : 'Off'}
@@ -1245,7 +1278,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
                 aria-pressed={captionSize === opt.value}
                 onClick={(e) => {
                   setCaptionSize(opt.value)
-                  release(e)
+                  blurOnPointer(e)
                 }}
               >
                 {opt.label}
@@ -1266,7 +1299,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             aria-label="High-contrast captions"
             onClick={(e) => {
               setHighContrastCaptions(!highContrastCaptions)
-              release(e)
+              blurOnPointer(e)
             }}
           >
             {highContrastCaptions ? 'On' : 'Off'}
@@ -1423,7 +1456,7 @@ export function Hud() {
         )}
 
         {!photo && pamphletOpen && (
-          <Sheet onClose={closePanel}>
+          <Sheet label="Museum pamphlet" onClose={closePanel}>
             <PamphletDrawer onClose={closePanel} compact />
           </Sheet>
         )}
