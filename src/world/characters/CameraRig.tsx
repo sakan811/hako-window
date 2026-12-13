@@ -962,6 +962,11 @@ export function CameraRig() {
       cycleWatch(camInput.cycle)
       camInput.cycle = 0
     }
+    if (camInput.zoomTo !== 0) {
+      anchor.current.until = 0
+      zoomTarget.current = MathUtils.clamp((camInput.zoomTo * vp.homeZoom) / ZOOM_DEFAULT, vp.minZoom, MAX_ZOOM)
+      camInput.zoomTo = 0
+    }
     if (held2.size > 0) {
       if (world.glideTarget) world.clearGlide()
       if (held2.has('rotL')) yawTarget.current -= ROTATE_KEY_SPEED * dt

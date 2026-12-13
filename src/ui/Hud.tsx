@@ -24,6 +24,7 @@ import {
 import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/core/store'
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
+import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
 import { usePeek } from './usePeek'
 import './Hud.css'
@@ -46,6 +47,8 @@ const TITLE_DELAY_MS = 3000
 const TITLE_IDLE_MS = 8000
 const LEGEND_STORAGE_KEY = 'hako-window.legend.dismissed'
 const INTERIOR_GLIDE_ZOOM = 84
+/** Picking something from the "Now" list zooms to this. */
+const HAPPENING_ZOOM = 48
 /** Touch and narrow screens get the dock-and-sheets layout (TouchHud.tsx); everything else the desktop cards. */
 /** On compact screens the title chip shrinks to one line this soon. */
 const COMPACT_TITLE_IDLE_MS = 2000
@@ -64,7 +67,7 @@ const MODIFIER_CODES = new Set([
 ])
 
 type EveningPhase = 0 | 1 | 2
-type PamphletTab = 'strips' | 'interiors' | 'residents'
+type PamphletTab = 'strips' | 'interiors' | 'residents' | 'now'
 type StripKind = Region['strip']
 
 const PARTICLE_DENSITY_OPTIONS: ReadonlyArray<{ value: ParticleDensity; label: string }> = [
@@ -749,15 +752,22 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
   )
 }
 
-/** Optional museum pamphlet drawer: strips, cut-away interiors, and residents currently in the market. */
+/** Optional museum pamphlet drawer: strips, cut-away interiors, residents, and what is happening right now. */
 function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
   const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
+  const [happenings, setHappenings] = useState(listHappenings)
   const watching = useWorld((s) => s.watching)
   const ref = useRef<HTMLDivElement>(null)
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-pamphlet-toggle', onClose)
+
+  useEffect(() => {
+    if (tab !== 'now') return
+    const timer = window.setInterval(() => setHappenings(listHappenings()), RESIDENT_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [tab])
 
   useEffect(() => {
     if (tab !== 'residents') return
@@ -808,6 +818,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
             { id: 'strips', label: 'Strips' },
             { id: 'interiors', label: 'Interiors' },
             { id: 'residents', label: 'Residents' },
+            { id: 'now', label: 'Now' },
           ] as const
         ).map((t) => (
           <button
@@ -820,6 +831,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
             onClick={(e) => {
               blurOnPointer(e)
               if (t.id === 'residents') setResidents(readResidentsSnapshot())
+              if (t.id === 'now') setHappenings(listHappenings())
               setTab(t.id)
             }}
           >
@@ -874,6 +886,41 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
                 <span className="hud-dir-sub">Glide inside ({INTERIOR_GLIDE_ZOOM}× cut-away view)</span>
               </button>
             ))}
+          </>
+        )}
+
+        {tab === 'now' && (
+          <>
+            <p className="hud-pamphlet-note">
+              {happenings.length > 0
+                ? 'Happening now. Choose one to follow along.'
+                : 'A quiet moment: no chats or performances just now.'}
+            </p>
+            {happenings.map((h) => {
+              const isWatched = watching === h.leadId
+              return (
+                <button
+                  key={`${h.kind}:${h.leadId}`}
+                  type="button"
+                  className={`hud-dir-item${isWatched ? ' is-active' : ''}`}
+                  onClick={(e) => {
+                    blurOnPointer(e)
+                    useWorld.getState().setWatching(h.leadId)
+                    // close enough to see who is saying what
+                    camInput.zoomTo = HAPPENING_ZOOM
+                    closeOnCompactScreen()
+                  }}
+                >
+                  <div className="hud-dir-row">
+                    <span className="hud-dir-name">{h.title}</span>
+                    <span className="hud-dir-tag">
+                      {isWatched ? 'following' : h.kind === 'chat' ? 'chat' : 'performance'}
+                    </span>
+                  </div>
+                  <span className="hud-dir-sub">{h.detail}</span>
+                </button>
+              )
+            })}
           </>
         )}
 

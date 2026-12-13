@@ -619,7 +619,6 @@ kbd {
 .hud-pamphlet-body {
   flex: 1;
   min-height: 0;
-  max-height: min(360px, 52vh);
   overflow-y: auto;
   display: flex;
   flex-direction: column;

@@ -149,7 +149,7 @@ async function runDevice(name, [width, height]) {
       await openSheet(`.hud-dock-btn.hud-${key}-toggle`)
       await shot(`03-${key}`); await audit(key)
       if (key === 'pamphlet') {
-        for (const tab of ['Interiors', 'Residents']) {
+        for (const tab of ['Interiors', 'Residents', 'Now']) {
           await page.getByRole('tab', { name: new RegExp(tab, 'i') }).tap()
           await page.waitForTimeout(300)
           await shot(`03-${tab}`); await audit(tab)
