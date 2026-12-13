@@ -1061,7 +1061,7 @@ export function hallSpotFor(a: Agent): Point {
 
 function clearOfStaticNpcs(p: Point): boolean {
   for (const q of sim.agents.values()) {
-    if (q.def.route.kind === 'idle' && !q.person.roams && dist(p, q) < 1.3) return false
+    if (!q.gone && q.def.route.kind === 'idle' && !q.person.roams && dist(p, q) < 1.3) return false
   }
   return true
 }
@@ -1172,7 +1172,7 @@ function initShelters(): ShelterSpot[] {
   const clearOfOthers = (p: Point) => {
     if (!isFree(p.x, p.z)) return false
     for (const q of sim.agents.values()) {
-      if (q.def.route.kind === 'idle' && !q.person.roams && dist(p, q) < 1.25) return false
+      if (!q.gone && q.def.route.kind === 'idle' && !q.person.roams && dist(p, q) < 1.25) return false
     }
     return true
   }
