@@ -64,7 +64,8 @@ src/world/props/            shared: glass market hall, sleigh, bells, benches, s
                             ChristmasHouse is the older bespoke version with the same cut-away)
                             extras: ema wall, bandstand, reindeer pen, signboards, imagawayaki cart, warming hut, path lanterns, pergola, snowman family
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
-src/world/sim/              the people simulation, headless (no React, no three): core.ts (agents, needs, walking, generator scripts),
+src/world/sim/              the people simulation, headless (no React, no three): happening.ts (the chats and performances going on now, for the HUD),
+                            core.ts (agents, needs, walking, generator scripts),
                             life.ts (what someone does on their own: `choose()` scores every errand by need, distance and luck), scenes.ts (things
                             people do together: chat, buy, audience, invite, snowballs, tag, meetings, story steps), director.ts (ticks it all, starts
                             meetings and stories), cat.ts (the market cat), people.ts (data: roles, friends, talks, meetings, stories), types.ts
@@ -84,13 +85,13 @@ src/world/scenery/DisplayCase.tsx  the map is a museum diorama: wooden plinth wi
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial)
 src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area at the camera focus
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
-src/world/core/camInput.ts  camera commands from the HUD's touch buttons (held zoom / orbit / tilt, reset), read by CameraRig every frame
+src/world/core/camInput.ts  camera commands from the HUD (held zoom / orbit / tilt, reset, snap, cycle, zoomTo), read by CameraRig every frame
 src/world/core/view.ts      isCutaway(x, z, zoom): true when the camera zoom is past CUTAWAY_ZOOM (55) and the focus is within CUTAWAY_RANGE (12 m); walk-in buildings open up
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
-src/world/core/motion.ts    motion.reduced mirrors prefers-reduced-motion (calms gusts and snow); App pauses the frameloop while the tab is hidden
+src/world/core/motion.ts    motion.reduced is prefers-reduced-motion or the "calm motion" setting (calms gusts, snow and rides, stops camera coasting; `calm-motion` class on <html> for CSS); App pauses the frameloop while the tab is hidden
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
-src/world/core/settings.ts  useSettings: master volume + render scale (auto | 1..3x), persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
+src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion and the idle tour, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
 src/world/core/daycycle.ts  the day / night clock: 6 phases (evening, night, pre-dawn, sunrise, day, golden hour) of 10 real minutes each; the settings
@@ -114,7 +115,9 @@ src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall
                             1-6 postcard vantage points, [ / ] follow the previous / next person, P photo (Enter saves, Space pauses, Esc leaves), M mute, H hide the title card. Mouse: left-drag pans (so does middle), right- or Shift-drag orbits and tilts, double-click zooms in / out. Touch: one finger drags (with fling), pinch zooms, twist orbits, a two-finger vertical swipe tilts, double-tap zooms, tapping near a person follows them (all in CameraRig); Recenter and an optional zoom / orbit / tilt pad are fed through core/camInput.ts
 src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
                             of the followed NPC's overheard lines. Touch or narrow screens get a compact layout (bottom dock, bottom sheets,
-                            one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more
+                            one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more. The pamphlet has a "Now" tab (sim/happening.ts)
+src/ui/useIdleTour.ts       optional (off by default) hands-free tour: after 45 s without input it follows one person after another; any input
+                            ends it (dev: __hako.debug.tourIdleS shortens the wait)
 ```
 
 ## Conventions
