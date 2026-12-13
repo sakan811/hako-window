@@ -539,6 +539,10 @@ export function startAmbience(): void {
   startMusic(ctx, musicDuckGain)
   startInteriorFoley(ctx, ambienceGain, crackleBuffer)
   startOutdoorFoley(ctx, ambienceGain, crackleBuffer, whiteBuffer)
+  // the browser may suspend the context while the tab is hidden (or after a phone call): pick it up again on return
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {})
+  })
 }
 
 function applyInteriorMix(): void {
