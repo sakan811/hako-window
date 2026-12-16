@@ -1,6 +1,6 @@
 ---
 name: docs-writer
-description: Writes and updates project documentation (README.md, docs/*.md, CLAUDE.md and docs/src/architecture.md) so it matches the code. Give it the docs-auditor findings or a topic (for example "refresh the README"). Edits docs only, never source.
+description: Writes and updates project documentation (README.md, docs/*.md, CLAUDE.md and docs/architecture.md) so it matches the code. Give it the docs-auditor findings or a topic (for example "refresh the README"). Edits docs only, never source.
 tools: Read, Edit, Write, Grep, Glob, Bash
 model: sonnet
 effort: medium

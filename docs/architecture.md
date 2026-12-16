@@ -1,0 +1,83 @@
+# Architecture and file map
+
+Read on demand, not every session. Core rules live in [`CLAUDE.md`](../CLAUDE.md).
+
+```
+src/App.tsx                 Canvas (orthographic, iso camera at +x+y+z), composes everything
+src/world/core/             shared contracts: read these first
+  palette.ts                P: the ONLY source of colours
+  materials.ts              pencil(color): cached toon material with 4-step gradient, plus a world-space surface pass
+                            (triplanar pencil tooth, warm/cool hue-shifted ramp, ground-contact darkening, dusted tops)
+                            tuned via the shared `pencilSurface` uniforms
+                            glow(color, k): unlit, toneMapped:false, >1 colour so it blooms
+  layout.ts                 LAYOUT: single source of truth for where everything sits on the map
+  store.ts                  useWorld zustand store, resolveMovement() (circle colliders + WORLD bounds)
+  useCollider.ts            useCollider(x, z, r): registers a static ground-plane circle collider
+src/world/scenery/          ground/paths, river and embankment, twin-tower bridge backdrop, lamps, festoon strings,
+                            hallway (hedge kerbs, floor), bunting + paper-lantern strings, big Christmas tree, hall
+                            trees, bare trees, yukitsuri pines, bamboo groves, pagoda + Tokyo Tower + domed hall
+                            backdrops, gold-lit trees, snow
+src/world/props/            shared: glass market hall, sleigh, bells, benches, statue, spiral light tree, pavilions,
+                            cocoa hut + standing tables, star flyer
+                            west (London): Elizabeth Tower, chalets (MarketStall), pub, double-decker café, black cabs,
+                            phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
+                            east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
+                            izakaya alley, vending machines, konbini, illumination tunnel, torii
+                            enterable: Enterable.tsx (generic walk-in shell: walls with a door gap, perimeter colliders; zoomed in near it, core/view.ts isCutaway
+                            drops the camera-facing walls (from camYaw) and squashes the roof; used by Pub + PubInterior and Konbini + KonbiniInterior;
+                            ChristmasHouse is the older bespoke version with the same cut-away)
+                            extras: ema wall, bandstand, reindeer pen, signboards, imagawayaki cart, warming hut, path lanterns, pergola, snowman family
+                            (parts.tsx = Box/Cyl/Dots/Collide helpers)
+src/world/sim/              the people simulation, headless (no React, no three): core.ts (agents, needs, walking, generator scripts),
+                            life.ts (what someone does on their own: `choose()` scores every errand by need, distance and luck), scenes.ts (things
+                            people do together: chat, buy, audience, invite, snowballs, tag, meetings, story steps), director.ts (ticks it all, starts
+                            meetings and stories), cat.ts (the market cat), people.ts (data: roles, friends, talks, meetings, stories), types.ts
+src/world/characters/       Character (chibi mesh + anim; CharacterParts, HeldItem), CatModel, Npcs (draws sim agents, no behaviour), npcData.ts (names,
+                            overheard lines, outfits, routes, schedules, hobbies; click a person to follow them), CameraRig (the free camera: pan, orbit, tilt, zoom,
+                            follow the watched NPC; writes useWorld.getState().focus every frame)
+src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (Bloom, then a
+                            custom PencilEffect: wobbly Sobel outlines, paper grain, pencil
+                            tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette,
+                            depth-based miniature focus blur around the camera focus that scales with zoom and is off at the whole-case view).
+                            Bloom intensity eases down with zoom. Characters draw a soft contact-shadow disc (Character.tsx)
+src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, caption blips, a sparse generative music box that ducks while a caption plays); started on first key/click, M mutes
+src/world/fx/               also AmbientAudio (starts audio, mixes by the camera focus)
+src/world/scenery/DisplayCase.tsx  the map is a museum diorama: wooden plinth with a brass label, glass vitrine, table and gallery floor (bounds in
+                            LAYOUT.diorama). Its backdrop writes stencil 1; Sky materials use insideCase() (displayCaseShared.ts) so the night sky only shows
+                            through the glass. Camera-side panes fade in below zoom CASE_ZOOM_SHOW, where CameraRig also eases the view onto the case centre
+src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial)
+src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area at the camera focus
+src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
+src/world/core/camInput.ts  camera commands from the HUD's touch buttons (held zoom / orbit / tilt, reset), read by CameraRig every frame
+src/world/core/view.ts      isCutaway(x, z, zoom): true when the camera zoom is past CUTAWAY_ZOOM (55) and the focus is within CUTAWAY_RANGE (12 m); walk-in buildings open up
+src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
+src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
+src/world/core/motion.ts    motion.reduced mirrors prefers-reduced-motion (calms gusts and snow); App pauses the frameloop while the tab is hidden
+src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
+src/world/core/settings.ts  useSettings: master volume + render scale (auto | 1..3x), persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
+                            AmbientAudio feeds the volume to audio/ambience.ts setVolume()
+src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
+src/world/core/daycycle.ts  the day / night clock: 6 phases (evening, night, pre-dawn, sunrise, day, golden hour) of 10 real minutes each; the settings
+                            panel can jump to a phase or hold it (selectDayPhase, setDayLocked); dev: __hako.pinDay(u)
+src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp glow, hall bell, lantern release, fireworks over the river);
+                            tickEvents(t) per frame, fx/EventFx.tsx draws them. Dev: __hako.fireBeat(id), skipToPhase, pinPhase, holdEvents
+src/world/fx/WarmLights.tsx fake warm lamp light: picks the nearest lamps/lanterns/interiors (from LAYOUT) to the camera focus each frame
+                            and feeds them to the pencil surface pass (uPmLight* in core/materials.ts); no real pointLights
+src/world/props/Vignettes.tsx  tiny hidden scenes (LAYOUT.vignettes) placed out of the default view, to reward zooming and orbiting
+src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
+src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
+src/world/props/Motion.tsx  <Sway>: pivoted wind/idle swing for signs, noren, lanterns (reads gust(t), honours motion.reduced)
+src/world/fx/Sky.tsx, SkyLanterns.tsx   stars + aurora + moon + shooting stars (camera-attached), rising sky lanterns
+src/world/interact/bursts.ts  spawn({kind: heart|steam|note|sparkle|snow|ripple|ember}); drained by BurstEffects.tsx's pool
+src/world/fx/Breath.tsx     NPC breath puffs near the camera focus; App.tsx PerformanceMonitor scales dpr and MSAA
+src/world/interact/         activities.ts: ACTIVITIES, the one table of things people do (bells, benches, reindeer, cocoa, fires, tables...); NPCs
+                            with `hobbies` (npcData.ts, wanderers only) walk to free ones, do them for a while (emote, sound, burst) and carry on.
+                            BurstEffects.tsx draws the bursts. Add new things to do there.
+src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
+                            Keys: WASD / arrows pan, + / - zoom, Q/R orbit, Z/X snap-orbit, PgUp/PgDn tilt, wheel zoom, Home reset, Esc stop following,
+                            1-6 postcard vantage points, [ / ] follow the previous / next person, P photo (Enter saves, Space pauses, Esc leaves), M mute, H hide the title card. Mouse: left-drag pans (so does middle), right- or Shift-drag orbits and tilts, double-click zooms in / out. Touch: one finger drags (with fling), pinch zooms, twist orbits, a two-finger vertical swipe tilts, double-tap zooms, tapping near a person follows them (all in CameraRig); Recenter and an optional zoom / orbit / tilt pad are fed through core/camInput.ts
+src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
+                            of the followed NPC's overheard lines. Touch or narrow screens get a compact layout (bottom dock, bottom sheets,
+                            one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more
+```
+

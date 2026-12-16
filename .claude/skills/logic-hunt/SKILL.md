@@ -36,7 +36,7 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
 - Opposing rows of stalls are exempt from the facing rule.
 - Overlapping colliders inside one prop are intentional chains; only overlaps **between** props, or on the hallway axis/kerb gaps, are defects.
 - Headless runs at ~0.3-1 fps and `dt` is capped at 0.05 s per frame, so waits are counted in rendered frames (`waitFrames`, `until`), never in wall-clock time. NPCs walk ~20x slower than in a browser.
-- The cut-away tests count opaque meshes reaching wall height (top > 2.3 m) on the camera's side of the footprint; furniture stays below that. If a new tall interior piece stands against a camera-side wall, the test will flag it: move it to a back wall (see docs/features/enterable-buildings.md).
+- The cut-away tests count opaque meshes reaching wall height (top > 2.3 m) on the camera's side of the footprint; furniture stays below that. If a new tall interior piece stands against a camera-side wall, the test will flag it: move it to a back wall (see docs/simulation.md "Enterable buildings").
 
 ## Extending
 `window.__hako` (src/world/core/debug.ts, dev only) exposes `store`, `layout`, `npcs`, `npcPoses`, `activities`, `occupied`, `findPath`, `resolveMovement`, `look(x, z, zoom?, yaw?, pitch?)`, `selectNpc(id)`, `camera()`, `debug.frames` and `debug.scene`. Add what a new test needs there, never to production code paths.
