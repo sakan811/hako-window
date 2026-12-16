@@ -74,7 +74,7 @@ src/world/interact/         activities.ts: ACTIVITIES, the one table of things p
                             with `hobbies` (npcData.ts, wanderers only) walk to free ones, do them for a while (emote, sound, burst) and carry on.
                             BurstEffects.tsx draws the bursts. Add new things to do there.
 src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
-                            Keys: WASD / arrows pan, + / - zoom, Q/R orbit, Z/X snap-orbit, PgUp/PgDn tilt, wheel zoom, Home reset, Esc stop following,
+                            Keys: WASD / arrows pan, + / - zoom, I toggle peek, Q/R orbit, Z/X snap-orbit, PgUp/PgDn tilt, wheel zoom, Home reset, Esc stop following,
                             1-6 postcard vantage points, [ / ] follow the previous / next person, P photo (Enter saves, Space pauses, Esc leaves), M mute, H hide the title card. Mouse: left-drag pans (so does middle), right- or Shift-drag orbits and tilts, double-click zooms in / out. Touch: one finger drags (with fling), pinch zooms, twist orbits, a two-finger vertical swipe tilts, double-tap zooms, tapping near a person follows them (all in CameraRig); Recenter and an optional zoom / orbit / tilt pad are fed through core/camInput.ts
 src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
                             of the followed NPC's overheard lines. Touch or narrow screens get a compact layout (bottom dock, bottom sheets,
