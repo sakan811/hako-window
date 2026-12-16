@@ -8,4 +8,4 @@ Planned or in-progress work only; finished items are removed (see `git log` and 
 
 ## Planned
 
-- **Second diorama map.** The groundwork is in `core/mapConfig.ts`; the actual split into `src/maps/<romaji-id>/` happens when the second map is added (see "Maps" in `CLAUDE.md`).
+- **Second diorama map.** The groundwork is in `core/mapConfig.ts`; the actual split into `src/maps/<romaji-id>/` happens when the second map is added (see "Maps" in `docs/simulation.md`).
