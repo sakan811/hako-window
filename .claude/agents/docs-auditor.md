@@ -14,7 +14,7 @@ Check, with `ls`/`grep` evidence for each:
 3. Controls and keys in README and CLAUDE.md match `characters/CameraRig.tsx`, `ui/Hud.tsx` and the key handlers.
 4. Constants quoted in docs (CUTAWAY_ZOOM, CUTAWAY_RANGE, WORLD bounds, `LAYOUT.diorama`, day phases and lengths, quality levels) match the code.
 5. Features listed as done in `docs/roadmap.md` really exist; items still listed as planned that already exist.
-6. Agent and skill lists in CLAUDE.md match the files in `.claude/agents` and `.claude/skills`.
+6. Agent and skill lists in docs/tooling.md match the files in `.claude/agents` and `.claude/skills`.
 7. No deployment or hosting details, personal paths or emails in docs.
 
 Report `file:line: claim -> reality (severity)`, or `clean` per category. Keep the report under 60 lines.

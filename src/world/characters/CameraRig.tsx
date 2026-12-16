@@ -303,6 +303,7 @@ export function CameraRig() {
     pitchTarget.current = PITCH_DEFAULT
     zoomTarget.current = view.current.homeZoom
     gesture.current.pending = false
+    anchor.current.until = 0
     target.current.x = LAYOUT.cameraStart.x
     target.current.z = LAYOUT.cameraStart.z
   }
@@ -770,7 +771,8 @@ export function CameraRig() {
         cancelGlide()
         clearVel()
       }
-      if (e.code === 'KeyI' && !inInput) {
+      const mod = e.ctrlKey || e.metaKey || e.altKey
+      if (e.code === 'KeyI' && !inInput && !mod) {
         releaseFollow()
         togglePeek()
       }
@@ -778,11 +780,11 @@ export function CameraRig() {
         clearVel()
         resetView()
       }
-      if (e.code === 'KeyZ' && !inInput) {
+      if (e.code === 'KeyZ' && !inInput && !mod) {
         cancelGlide()
         yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP - SNAP * 2
       }
-      if (e.code === 'KeyX' && !inInput) {
+      if (e.code === 'KeyX' && !inInput && !mod) {
         cancelGlide()
         yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + SNAP * 2
       }
@@ -865,6 +867,7 @@ export function CameraRig() {
     // viewport limits (first frame, window resize, phone rotation)
     const vp = view.current
     const { width, height } = state.size
+    if (width < 1 || height < 1) return // collapsed canvas: keep the last good limits (a zero size would drive minZoom to 0)
     if (width !== vp.w || height !== vp.h) {
       const first = vp.w === 0
       const wasWhole = !first && zoomTarget.current <= vp.minZoom * 1.2

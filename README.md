@@ -37,7 +37,10 @@ A night-time riverside Christmas market split into three side-by-side strips:
 | Left-drag | Pan |
 | Right-drag | Orbit (sideways) and tilt (up / down) |
 | `Q` / `R` | Orbit |
+| Shift + left-drag | Orbit and tilt |
+| `+` / `-` | Zoom |
 | `Z` / `X` | Snap-orbit by 90° |
+| `I` | Toggle peek (see inside buildings) |
 | `PageUp` / `PageDown` | Tilt |
 | Scroll wheel | Zoom toward the cursor: in to see inside buildings, out to the whole display case |
 | `Home` | Reset the camera |
@@ -71,7 +74,7 @@ Other scripts:
 - **Zustand** for world state
 - **React 19**, **TypeScript**, **Vite 8**
 
-See [CLAUDE.md](./CLAUDE.md) for the full architecture and map conventions. Release notes are on the [GitHub Releases](../../releases) page.
+See [CLAUDE.md](./CLAUDE.md) for the rules and [docs/architecture.md](./docs/architecture.md) for the file map. Release notes are on the [GitHub Releases](../../releases) page.
 
 ## License
 
