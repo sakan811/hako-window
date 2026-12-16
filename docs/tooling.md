@@ -15,6 +15,6 @@ There is no GPU in the headless environment (≈1–2 fps), so movement in scree
   - Set `model:` in each agent's frontmatter (`.claude/agents/*.md`); override per call with the Agent tool's `model` only to `haiku` or `sonnet`.
 - **Agents:** use them to keep logs and lookups out of the main context.
   - Haiku: `checker` (runs the checks, returns failures as `path:line`), `screenshotter`, `auditor` (read-only pre-publish audit; run before pushing), `docs-auditor` (checks docs against the code), `scout` ("where is X", "is (x, z) free?"), `bug-hunter`, `placement-auditor`, `layout-auditor`, `npc-auditor`.
-  - Sonnet: `npc-writer` (adds or edits NPCs in `npcData.ts`), `map-researcher` (web research and proposals), `map-builder` (adds props and layout entries), `bug-fixer` (fixes reported bugs), `visual-polisher` (palette and lighting changes), `docs-writer` (updates README, docs/ and CHANGELOG.md to match the code).
+  - Sonnet: `npc-writer` (adds or edits NPCs in `npcData.ts`), `map-researcher` (web research and proposals), `map-builder` (adds props and layout entries), `bug-fixer` (fixes reported bugs), `visual-polisher` (palette and lighting changes), `docs-writer` (updates README, docs/ to match the code).
   - Haiku: `palette-auditor` (finds colours that are not in `P` or clash with the Pastel Comfort doc), `perf-auditor` (instancing, per-frame allocations, light and draw-call counts).
 - When you change a convention above, update the matching skill too.
