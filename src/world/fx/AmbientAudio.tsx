@@ -45,7 +45,7 @@ export function AmbientAudio() {
     const start = () => startAmbience()
     const key = (e: KeyboardEvent) => {
       startAmbience()
-      if (e.code === 'KeyM' && !e.repeat) {
+      if (e.code === 'KeyM' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
         const w = useWorld.getState()
         w.setMuted(!w.muted)
       }

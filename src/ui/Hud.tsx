@@ -13,6 +13,7 @@ import {
   useDayControl,
 } from '../world/core/daycycle'
 import { marketPhase } from '../world/core/phase'
+import { motion } from '../world/core/motion'
 import { regionAt, type Region } from '../world/core/regions'
 import {
   AUTO_MAX_DPR,
@@ -24,7 +25,9 @@ import {
 import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/core/store'
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
+import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
+import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
 import { usePeek } from './usePeek'
 import './Hud.css'
 
@@ -46,6 +49,8 @@ const TITLE_DELAY_MS = 3000
 const TITLE_IDLE_MS = 8000
 const LEGEND_STORAGE_KEY = 'hako-window.legend.dismissed'
 const INTERIOR_GLIDE_ZOOM = 84
+/** Picking something from the "Now" list zooms to this. */
+const HAPPENING_ZOOM = 48
 /** Touch and narrow screens get the dock-and-sheets layout (TouchHud.tsx); everything else the desktop cards. */
 /** On compact screens the title chip shrinks to one line this soon. */
 const COMPACT_TITLE_IDLE_MS = 2000
@@ -64,7 +69,7 @@ const MODIFIER_CODES = new Set([
 ])
 
 type EveningPhase = 0 | 1 | 2
-type PamphletTab = 'strips' | 'interiors' | 'residents'
+type PamphletTab = 'strips' | 'interiors' | 'residents' | 'now'
 type StripKind = Region['strip']
 
 const PARTICLE_DENSITY_OPTIONS: ReadonlyArray<{ value: ParticleDensity; label: string }> = [
@@ -86,11 +91,14 @@ const TOUCH_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
 ]
 
 const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
+  { keys: 'Click a person', desc: 'follow & overhear' },
   { keys: 'Drag / WASD', desc: 'pan view' },
   { keys: 'Right- or Shift-drag / Q·R', desc: 'orbit & tilt' },
   { keys: 'Wheel / + − / double-click', desc: 'zoom' },
   { keys: 'I', desc: 'look inside the nearest building' },
   { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
+  { keys: 'Home · Esc', desc: 'reset view · stop following' },
+  { keys: 'M · H', desc: 'mute · hide title' },
 ]
 
 const STRIP_SUMMARIES: Record<StripKind, { title: string; subtitle: string; zoom: number }> = {
@@ -561,6 +569,25 @@ function PhotoIcon({ size = 14 }: { size?: number }) {
   )
 }
 
+function ResetIcon({ size = 14 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      aria-hidden="true"
+    >
+      <circle cx="8" cy="8" r="4.5" />
+      <circle cx="8" cy="8" r="1.4" fill="currentColor" />
+      <path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15" />
+    </svg>
+  )
+}
+
 /** Quiet, dismissible control legend tailored to touch or desktop. */
 function ControlLegend({ isTouch, onDismiss }: { isTouch: boolean; onDismiss: () => void }) {
   const items = isTouch ? TOUCH_CONTROLS : DESKTOP_CONTROLS
@@ -609,6 +636,9 @@ const VIEW_PAD_BUTTONS = (['zoomIn', 'rotL', 'tiltUp', 'zoomOut', 'rotR', 'tiltD
   (id) => TOUCH_BUTTONS.find((b) => b.id === id)!,
 )
 
+/** How long one keyboard press of a camera button holds it. */
+const KEY_STEP_MS = 250
+
 /** On-screen camera buttons for touch screens: hold to zoom, orbit or tilt; the camera reads camInput every frame. */
 function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: typeof TOUCH_BUTTONS; className?: string }) {
   const press = (id: CamButton | 'reset') => (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -627,8 +657,28 @@ function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: 
   const release = (id: CamButton | 'reset') => () => {
     if (id !== 'reset') camInput.held.delete(id)
   }
-  useEffect(() => () => {
-    for (const b of buttons) if (b.id !== 'reset') camInput.held.delete(b.id)
+  // Enter / Space (or a synthetic click) has no pointer to hold: hold the button for a short step instead.
+  // Pointer clicks (detail > 0) were already handled by the pointer events.
+  const steps = useRef(new Map<CamButton, number>())
+  const step = (id: CamButton | 'reset') => (e: ReactMouseEvent<HTMLButtonElement>) => {
+    if (e.detail !== 0) return
+    if (id === 'reset') {
+      camInput.reset = true
+      return
+    }
+    window.clearTimeout(steps.current.get(id))
+    camInput.held.add(id)
+    steps.current.set(
+      id,
+      window.setTimeout(() => camInput.held.delete(id), KEY_STEP_MS),
+    )
+  }
+  useEffect(() => {
+    const timers = steps.current
+    return () => {
+      for (const t of timers.values()) window.clearTimeout(t)
+      for (const b of buttons) if (b.id !== 'reset') camInput.held.delete(b.id)
+    }
   }, [buttons])
   return (
     <div className={`hud-touch ${className}`} role="group" aria-label="Camera controls">
@@ -638,6 +688,7 @@ function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: 
           type="button"
           className="hud-card hud-touch-btn"
           aria-label={b.label}
+          onClick={step(b.id)}
           onPointerDown={press(b.id)}
           onPointerUp={release(b.id)}
           onPointerCancel={release(b.id)}
@@ -705,9 +756,31 @@ function PostcardStrip({ raised }: { raised: boolean }) {
   )
 }
 
+/** How much longer a whisper stays once the pointer or focus leaves it. */
+const WHISPER_LINGER_MS = 4000
+
 /** Brief, quiet handwritten toast emitted on timed evening beats. */
 function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhisper; raised: boolean; compact?: boolean }) {
+  // while the pointer or keyboard focus is on the toast it never expires (tickEvents reads the same expiresAt)
+  const hold = useRef({ hover: false, focus: false })
+  const setHold = useCallback((key: 'hover' | 'focus', on: boolean) => {
+    hold.current[key] = on
+    const held = hold.current.hover || hold.current.focus
+    const cur = useWorld.getState().eventWhisper
+    if (!cur || held === (cur.expiresAt === Infinity)) return
+    useWorld.getState().setEventWhisper({ ...cur, expiresAt: held ? Infinity : Date.now() + WHISPER_LINGER_MS })
+  }, [])
+  // unmounted while held (photo mode): let it expire again
+  useEffect(
+    () => () => {
+      setHold('hover', false)
+      setHold('focus', false)
+    },
+    [setHold],
+  )
+
   useEffect(() => {
+    if (whisper.expiresAt === Infinity) return
     const remaining = Math.max(0, whisper.expiresAt - Date.now())
     const timer = window.setTimeout(() => {
       const cur = useWorld.getState().eventWhisper
@@ -730,8 +803,14 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
 
   return (
     <div
-      key={`${whisper.id}-${whisper.expiresAt}`}
+      key={`${whisper.id}-${whisper.text}`}
       className={`hud-card hud-whisper${raised ? ' is-above-caption' : ''}`}
+      onPointerEnter={() => setHold('hover', true)}
+      onPointerLeave={() => setHold('hover', false)}
+      onFocus={() => setHold('focus', true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setHold('focus', false)
+      }}
       role="status"
       aria-live="polite"
     >
@@ -749,15 +828,22 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
   )
 }
 
-/** Optional museum pamphlet drawer: strips, cut-away interiors, and residents currently in the market. */
+/** Optional museum pamphlet drawer: strips, cut-away interiors, residents, and what is happening right now. */
 function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
   const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
+  const [happenings, setHappenings] = useState(listHappenings)
   const watching = useWorld((s) => s.watching)
   const ref = useRef<HTMLDivElement>(null)
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-pamphlet-toggle', onClose)
+
+  useEffect(() => {
+    if (tab !== 'now') return
+    const timer = window.setInterval(() => setHappenings(listHappenings()), RESIDENT_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [tab])
 
   useEffect(() => {
     if (tab !== 'residents') return
@@ -777,7 +863,12 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
   }
 
   return (
-    <div className="hud-card hud-pamphlet" ref={ref} role="dialog" aria-label="Museum pamphlet directory">
+    <div
+      className="hud-card hud-pamphlet"
+      ref={ref}
+      role={compact ? undefined : 'dialog'}
+      aria-label={compact ? undefined : 'Museum pamphlet directory'}
+    >
       <div className="hud-pamphlet-head">
         <img
           className="hud-pamphlet-logo"
@@ -808,6 +899,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
             { id: 'strips', label: 'Strips' },
             { id: 'interiors', label: 'Interiors' },
             { id: 'residents', label: 'Residents' },
+            { id: 'now', label: 'Now' },
           ] as const
         ).map((t) => (
           <button
@@ -820,6 +912,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
             onClick={(e) => {
               blurOnPointer(e)
               if (t.id === 'residents') setResidents(readResidentsSnapshot())
+              if (t.id === 'now') setHappenings(listHappenings())
               setTab(t.id)
             }}
           >
@@ -874,6 +967,41 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
                 <span className="hud-dir-sub">Glide inside ({INTERIOR_GLIDE_ZOOM}× cut-away view)</span>
               </button>
             ))}
+          </>
+        )}
+
+        {tab === 'now' && (
+          <>
+            <p className="hud-pamphlet-note">
+              {happenings.length > 0
+                ? 'Happening now. Choose one to follow along.'
+                : 'A quiet moment: no chats or performances just now.'}
+            </p>
+            {happenings.map((h) => {
+              const isWatched = watching === h.leadId
+              return (
+                <button
+                  key={`${h.kind}:${h.leadId}`}
+                  type="button"
+                  className={`hud-dir-item${isWatched ? ' is-active' : ''}`}
+                  onClick={(e) => {
+                    blurOnPointer(e)
+                    useWorld.getState().setWatching(h.leadId)
+                    // close enough to see who is saying what
+                    camInput.zoomTo = HAPPENING_ZOOM
+                    closeOnCompactScreen()
+                  }}
+                >
+                  <div className="hud-dir-row">
+                    <span className="hud-dir-name">{h.title}</span>
+                    <span className="hud-dir-tag">
+                      {isWatched ? 'following' : h.kind === 'chat' ? 'chat' : 'performance'}
+                    </span>
+                  </div>
+                  <span className="hud-dir-sub">{h.detail}</span>
+                </button>
+              )
+            })}
           </>
         )}
 
@@ -935,6 +1063,10 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
   const cameraInertia = useSettings((s) => s.cameraInertia)
   const captionSize = useSettings((s) => s.captionSize)
   const highContrastCaptions = useSettings((s) => s.highContrastCaptions)
+  const calmMotion = useSettings((s) => s.calmMotion)
+  const idleTour = useSettings((s) => s.idleTour)
+  const setCalmMotion = useSettings((s) => s.setCalmMotion)
+  const setIdleTour = useSettings((s) => s.setIdleTour)
 
   const setVolume = useSettings((s) => s.setVolume)
   const setAmbienceVolume = useSettings((s) => s.setAmbienceVolume)
@@ -953,14 +1085,21 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-settings-toggle', onClose)
 
-  // hand the keyboard back to the camera after a slider or button, so the arrow keys pan again
+  // hand the keyboard back to the camera after a pointer used a slider, so the arrow keys pan again
+  // (keyboard users keep their focus; buttons use blurOnPointer)
   const release = (e: { currentTarget: HTMLElement }) => e.currentTarget.blur()
   const masterPct = Math.round(volume * 100)
   const ambiencePct = Math.round(ambienceVolume * 100)
   const musicPct = Math.round(musicVolume * 100)
 
   return (
-    <div className="hud-card hud-settings" ref={ref} role="dialog" aria-label="Settings">
+    <div
+      className="hud-card hud-settings"
+      ref={ref}
+      // inside the compact sheet (which passes onHelp) the sheet is the dialog
+      role={onHelp ? undefined : 'dialog'}
+      aria-label={onHelp ? undefined : 'Settings'}
+    >
       {onHelp && (
         <button type="button" className="hud-help-btn" onClick={onHelp}>
           Show touch gestures
@@ -985,7 +1124,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             }}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
         <label className="hud-setting">
@@ -1002,7 +1140,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             onChange={(e) => setAmbienceVolume(Number(e.target.value) / 100)}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
         <label className="hud-setting">
@@ -1019,7 +1156,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
       </div>
@@ -1038,7 +1174,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
                 aria-pressed={resolution === r}
                 onClick={(e) => {
                   setResolution(r)
-                  release(e)
+                  blurOnPointer(e)
                 }}
               >
                 {r === 'auto' ? 'auto' : `${r}x`}
@@ -1061,7 +1197,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
                 aria-pressed={particleDensity === opt.value}
                 onClick={(e) => {
                   setParticleDensity(opt.value)
-                  release(e)
+                  blurOnPointer(e)
                 }}
               >
                 {opt.label}
@@ -1085,7 +1221,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
                 aria-pressed={dayPhase === i}
                 onClick={(e) => {
                   selectDayPhase(i, debug.clockT)
-                  release(e)
+                  blurOnPointer(e)
                 }}
               >
                 {name}
@@ -1107,7 +1243,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             aria-label="Hold this time of day"
             onClick={(e) => {
               setDayLocked(locked === null, debug.clockT)
-              release(e)
+              blurOnPointer(e)
             }}
           >
             {locked !== null ? 'On' : 'Off'}
@@ -1116,6 +1252,49 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
       </div>
 
       <div className="hud-settings-section">
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
+            <span>calm motion</span>
+            <small>
+              {motion.system
+                ? 'On because your system asks to reduce motion.'
+                : 'Gentler wind, snow and rides; the camera does not coast.'}
+            </small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={calmMotion || motion.system}
+            aria-label="Calm motion"
+            disabled={motion.system}
+            onClick={(e) => {
+              setCalmMotion(!calmMotion)
+              blurOnPointer(e)
+            }}
+          >
+            {calmMotion || motion.system ? 'On' : 'Off'}
+          </button>
+        </div>
+
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
+            <span>idle tour</span>
+            <small>After {TOUR_IDLE_S} quiet seconds, follows people around. Any input ends it.</small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={idleTour}
+            aria-label="Idle tour"
+            onClick={(e) => {
+              setIdleTour(!idleTour)
+              blurOnPointer(e)
+            }}
+          >
+            {idleTour ? 'On' : 'Off'}
+          </button>
+        </div>
+
         <div className="hud-toggle-row">
           <div className="hud-toggle-copy">
             <span>camera inertia</span>
@@ -1128,7 +1307,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             aria-label="Camera inertia"
             onClick={(e) => {
               setCameraInertia(!cameraInertia)
-              release(e)
+              blurOnPointer(e)
             }}
           >
             {cameraInertia ? 'On' : 'Off'}
@@ -1148,7 +1327,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
                 aria-pressed={captionSize === opt.value}
                 onClick={(e) => {
                   setCaptionSize(opt.value)
-                  release(e)
+                  blurOnPointer(e)
                 }}
               >
                 {opt.label}
@@ -1169,7 +1348,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             aria-label="High-contrast captions"
             onClick={(e) => {
               setHighContrastCaptions(!highContrastCaptions)
-              release(e)
+              blurOnPointer(e)
             }}
           >
             {highContrastCaptions ? 'On' : 'Off'}
@@ -1206,11 +1385,34 @@ export function Hud() {
   const [coachOpen, setCoachOpen] = useState(() => !readDismissed(COACH_STORAGE_KEY))
   const isTouch = useIsTouch()
 
+  // not while something is being read or framed
+  const touring = useIdleTour(useSettings((s) => s.idleTour) && !photo && !panel && !(compact && coachOpen))
+
   const region = useRegion()
   const phase = usePhase()
   const watched = watching ? findNpc(watching) : undefined
   const hoveredNpc = hovered && hovered !== watching ? findNpc(hovered) : undefined
   const hasBottomCard = Boolean(watched || hoveredNpc)
+
+  // the always-mounted screen-reader status; written directly, so a new line does not re-render the HUD
+  const liveRef = useRef<HTMLParagraphElement>(null)
+  const announce = useCallback((line: string) => {
+    const el = liveRef.current
+    if (el && el.textContent !== line) el.textContent = line
+  }, [])
+  useEffect(() => {
+    if (!watching && liveRef.current) liveRef.current.textContent = ''
+  }, [watching])
+  const liveRegion = <p ref={liveRef} className="hud-sr" role="status" />
+
+  // photo mode hides the HUD, so its panels must not stay open behind it (and swallow Escape)
+  useEffect(
+    () =>
+      useWorld.subscribe((s, prev) => {
+        if (s.photo && !prev.photo) setPanel(null)
+      }),
+    [],
+  )
 
   const dismissLegend = useCallback(() => {
     setLegendOpen(false)
@@ -1230,6 +1432,7 @@ export function Hud() {
     const coachShown = coachOpen && !watched && !panel
     return (
       <div className={`hud is-compact${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
+        {liveRegion}
         <div className="hud-topcol">
           <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
             <span className="hud-region-sub">Winter Market · {region.strip}</span>
@@ -1289,7 +1492,7 @@ export function Hud() {
                   ×
                 </button>
               </div>
-              <Overheard key={watched.id} npc={watched} phase={phase} compact />
+              <Overheard key={watched.id} npc={watched} phase={phase} onSpeak={announce} touring={touring} compact />
             </div>
           )}
         </div>
@@ -1326,7 +1529,7 @@ export function Hud() {
         )}
 
         {!photo && pamphletOpen && (
-          <Sheet onClose={closePanel}>
+          <Sheet label="Museum pamphlet" onClose={closePanel}>
             <PamphletDrawer onClose={closePanel} compact />
           </Sheet>
         )}
@@ -1353,6 +1556,7 @@ export function Hud() {
 
   return (
     <div className={photo ? 'hud is-photo' : 'hud'}>
+      {liveRegion}
       <div className="hud-actions">
         <button
           type="button"
@@ -1411,6 +1615,33 @@ export function Hud() {
 
         <button
           type="button"
+          className="hud-card hud-action hud-action-icon"
+          onClick={(e) => {
+            blurOnPointer(e)
+            camInput.reset = true
+          }}
+          aria-label="Reset view"
+          title="Reset view (Home)"
+        >
+          <ResetIcon />
+        </button>
+
+        <button
+          type="button"
+          className="hud-card hud-action hud-action-icon"
+          onClick={(e) => {
+            // the toolbar is about to hide: drop focus even for the keyboard, so Space / Enter reach photo mode
+            e.currentTarget.blur()
+            useWorld.getState().setPhoto(true)
+          }}
+          aria-label="Photo mode"
+          title="Photo mode (P)"
+        >
+          <PhotoIcon />
+        </button>
+
+        <button
+          type="button"
           className="hud-card hud-action hud-action-icon hud-legend-toggle"
           onClick={toggleLegend}
           aria-pressed={legendOpen}
@@ -1450,7 +1681,7 @@ export function Hud() {
 
       {isTouch && !photo && <TouchControls />}
 
-      <PostcardStrip raised={hasBottomCard} />
+      {!photo && <PostcardStrip raised={hasBottomCard} />}
 
       {!photo && eventWhisper && <WhisperToast whisper={eventWhisper} raised={hasBottomCard} />}
 
@@ -1460,7 +1691,7 @@ export function Hud() {
         </div>
       )}
 
-      {watched && <Overheard key={watched.id} npc={watched} phase={phase} />}
+      {watched && <Overheard key={watched.id} npc={watched} phase={phase} onSpeak={announce} touring={touring} />}
     </div>
   )
 }
@@ -1468,7 +1699,20 @@ export function Hud() {
 const SIM_POLL_MS = 150
 
 /** What the followed person is up to, and either the conversation they are in or their own phase-aware small talk. */
-function Overheard({ npc, phase, compact = false }: { npc: NpcDef; phase: EveningPhase; compact?: boolean }) {
+function Overheard({
+  npc,
+  phase,
+  onSpeak,
+  touring,
+  compact = false,
+}: {
+  npc: NpcDef
+  phase: EveningPhase
+  onSpeak: (line: string) => void
+  /** the idle tour chose this person */
+  touring: boolean
+  compact?: boolean
+}) {
   const [now, setNow] = useState<{
     status: string
     mood: string
@@ -1494,12 +1738,12 @@ function Overheard({ npc, phase, compact = false }: { npc: NpcDef; phase: Evenin
   const ownLines = useMemo(() => captionLines(npc, phase), [npc, phase])
   // the name tag shows whoever is speaking, so say whose status this is when that is someone else
   const whose = now.line && now.line.speaker !== npc.name ? `${npc.name} · ` : ''
-  const note = `${whose}${MOOD_WORD[now.mood] ?? ''}${now.status}`
+  const note = `${touring ? 'on tour · ' : ''}${whose}${MOOD_WORD[now.mood] ?? ''}${now.status}`
 
   return now.line ? (
-    <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} compact={compact} once />
+    <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} onSpeak={onSpeak} compact={compact} once />
   ) : (
-    <Caption key="own" speaker={npc.name} lines={ownLines} note={note} compact={compact} start={ownAt} onIndex={setOwnAt} />
+    <Caption key="own" speaker={npc.name} lines={ownLines} note={note} onSpeak={onSpeak} compact={compact} start={ownAt} onIndex={setOwnAt} />
   )
 }
 
@@ -1526,6 +1770,7 @@ function Caption({
   compact = false,
   start = 0,
   onIndex,
+  onSpeak,
 }: {
   speaker: string
   lines: readonly string[]
@@ -1535,6 +1780,8 @@ function Caption({
   compact?: boolean
   start?: number
   onIndex?: (i: number) => void
+  /** receives each full line once, for screen readers */
+  onSpeak: (line: string) => void
 }) {
   const captionSize = useSettings((s) => s.captionSize)
   const highContrastCaptions = useSettings((s) => s.highContrastCaptions)
@@ -1548,6 +1795,10 @@ function Caption({
   const [shownState, setShownState] = useState(() => ({ text, count: 0 }))
   const shown = shownState.text === text ? shownState.count : 0
   const done = shown >= text.length
+
+  useEffect(() => {
+    onSpeak(`${speaker}: ${text}`)
+  }, [onSpeak, speaker, text])
 
   useEffect(() => {
     if (done) {
@@ -1584,9 +1835,9 @@ function Caption({
     .join(' ')
 
   return (
-    <button type="button" className={classes} onClick={onClick} aria-live="polite">
+    <button type="button" className={classes} onClick={onClick}>
       <span className="hud-name">{speaker}</span>
-      <span className="hud-text">
+      <span className="hud-text" aria-hidden="true">
         {text.slice(0, shown)}
         {/* invisible remainder keeps the box size steady while typing */}
         <span className="hud-ghost">{text.slice(shown)}</span>

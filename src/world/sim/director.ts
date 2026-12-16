@@ -5,7 +5,7 @@ import { phaseClock } from '../core/phase'
 import { eventSignals } from '../core/events'
 import { clearStallsClosed, setStallClosed, stallKey } from '../props/shutterState'
 import { npcPoses } from '../characters/npcPoses'
-import { beginTick, buskerPerformanceAt, clearCarry, dist, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, walkStraight, type Agent, type Gen, type Stage } from './core'
+import { beginTick, buskerPerformanceAt, clearCarry, dist, drop, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, walkStraight, type Agent, type Gen, type Stage } from './core'
 import { stepCat } from './cat'
 import { canRoam, isClosing, life, outdoors } from './life'
 import { MEETINGS, STORIES } from './people'
@@ -296,10 +296,7 @@ function hideVisitor(a: Agent): void {
     // out of whatever they were doing; the script's own clean-up runs when it is closed
     a.script = null
     s.cast = s.cast.filter((c) => c !== a)
-    if (s.cast.length === 0) {
-      sim.scripts.delete(s)
-      s.gen.return()
-    }
+    if (s.cast.length === 0) drop(s)
   }
 }
 

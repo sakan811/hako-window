@@ -16,9 +16,40 @@
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet" />
+    <style>
+      /* dark from the first paint, before index.css arrives (or without JavaScript at all) */
+      html {
+        background: #2c3b36;
+      }
+      #hako-loading,
+      .hako-paper {
+        position: fixed;
+        z-index: 20;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        width: max-content;
+        max-width: calc(100vw - 72px);
+        box-sizing: border-box;
+        padding: 14px 24px;
+        font: 22px/1.3 'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif;
+        text-align: center;
+        color: #3a2e26;
+        background: #f6f4d2;
+        border: 3px solid #3a2e26;
+        border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px;
+        box-shadow: 4px 6px 0 rgba(31, 40, 36, 0.45);
+      }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <!-- shown until the first 3D frame (App.tsx removes it); literal Pastel Comfort colours, as P is not loaded yet -->
+    <div id="hako-loading" role="status">Setting up the miniature…</div>
+    <noscript>
+      <style>#hako-loading { display: none; }</style>
+      <div class="hako-paper">Hako Window needs JavaScript to show its miniature.</div>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

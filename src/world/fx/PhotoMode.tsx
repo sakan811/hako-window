@@ -5,6 +5,8 @@ import { useWorld } from '../core/store'
 
 const HAND_FONT = "'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif"
 const SERIF_FONT = "Georgia, 'Times New Roman', serif"
+/** How long the Save button reads "Saved". */
+const SAVED_MS = 1500
 
 /** Phones and narrow windows get the touch layout. */
 const COMPACT_QUERY = '(pointer: coarse), (max-width: 680px)'
@@ -105,6 +107,11 @@ function styleControlButton(btn: HTMLButtonElement, active = false) {
     userSelect: '',
     webkitUserSelect: '',
   })
+}
+
+/** A pointer click hands the keyboard back to the camera; keyboard users keep their focus. */
+function blurOnPointer(e: MouseEvent, btn: HTMLButtonElement) {
+  if (e.detail > 0) btn.blur()
 }
 
 function makeKbd(text: string): HTMLElement {
@@ -253,10 +260,10 @@ export function PhotoMode() {
     const pauseLabel = document.createElement('span')
     pauseBtn.appendChild(pauseLabel)
     pauseBtn.appendChild(makeKbd('Space'))
-    pauseBtn.addEventListener('click', () => {
+    pauseBtn.addEventListener('click', (e) => {
       const w = useWorld.getState()
       w.setPhotoPaused(!w.photoPaused)
-      pauseBtn.blur()
+      blurOnPointer(e, pauseBtn)
     })
     bar.appendChild(pauseBtn)
 
@@ -301,10 +308,10 @@ export function PhotoMode() {
     const postcardBtn = document.createElement('button')
     postcardBtn.type = 'button'
     postcardBtn.textContent = 'Postcard frame'
-    postcardBtn.addEventListener('click', () => {
+    postcardBtn.addEventListener('click', (e) => {
       const w = useWorld.getState()
       w.setPhotoPostcardFrame(!w.photoPostcardFrame)
-      postcardBtn.blur()
+      blurOnPointer(e, postcardBtn)
     })
     bar.appendChild(postcardBtn)
 
@@ -313,9 +320,10 @@ export function PhotoMode() {
     saveBtn.type = 'button'
     const saveLabel = document.createElement('span')
     saveLabel.textContent = 'Save'
+    saveLabel.setAttribute('aria-live', 'polite')
     saveBtn.append(saveLabel, makeKbd('Enter'))
-    saveBtn.addEventListener('click', () => {
-      saveBtn.blur()
+    saveBtn.addEventListener('click', (e) => {
+      blurOnPointer(e, saveBtn)
       // a photo waiting for a fresh tap (see deliver): share it from inside this gesture
       if (pending) share(pending, false)
       else if (!sharing) want.current = true
@@ -328,9 +336,9 @@ export function PhotoMode() {
     const backLabel = document.createElement('span')
     backLabel.textContent = 'Back'
     backBtn.append(backLabel, makeKbd('Esc'))
-    backBtn.addEventListener('click', () => {
+    backBtn.addEventListener('click', (e) => {
       useWorld.getState().setPhoto(false)
-      backBtn.blur()
+      blurOnPointer(e, backBtn)
     })
     bar.appendChild(backBtn)
 
@@ -352,18 +360,33 @@ export function PhotoMode() {
     // ---- saving ----
     let pending: File | null = null
     let sharing = false
+    /** Non-zero while the Save button reads "Saved". */
+    let savedTimer = 0
+
+    const flashSaved = () => {
+      window.clearTimeout(savedTimer)
+      savedTimer = window.setTimeout(() => {
+        savedTimer = 0
+        sync(useWorld.getState())
+      }, SAVED_MS)
+      sync(useWorld.getState())
+    }
 
     const share = (file: File, mayRetry: boolean) => {
       pending = null
       sharing = true
       navigator
         .share({ files: [file] })
+        .then(flashSaved)
         .catch((err: unknown) => {
           const name = err instanceof Error ? err.name : ''
           if (name === 'AbortError') return // the visitor closed the share sheet
           // the tap that took the photo has expired: ask for one more
           if (name === 'NotAllowedError' && mayRetry) pending = file
-          else download(file, file.name)
+          else {
+            download(file, file.name)
+            flashSaved()
+          }
         })
         .finally(() => {
           sharing = false
@@ -382,6 +405,7 @@ export function PhotoMode() {
         }
       }
       download(blob, name)
+      flashSaved()
     }
 
     // ---- layout ----
@@ -491,7 +515,7 @@ export function PhotoMode() {
       postcardBtn.setAttribute('aria-pressed', String(s.photoPostcardFrame))
       styleControlButton(postcardBtn, s.photoPostcardFrame)
 
-      saveLabel.textContent = pending ? 'Share photo' : compact ? 'Save photo' : 'Save'
+      saveLabel.textContent = savedTimer ? 'Saved' : pending ? 'Share photo' : compact ? 'Save photo' : 'Save'
       styleControlButton(saveBtn, false)
       Object.assign(saveBtn.style, { background: P.tangerine, borderColor: P.clayDeep })
       styleControlButton(backBtn, false)
@@ -539,12 +563,19 @@ export function PhotoMode() {
       }
     })
 
+    // this Escape only leaves photo mode: the camera must not also stop following
+    const leave = (e: KeyboardEvent) => {
+      e.stopPropagation()
+      useWorld.getState().setPhoto(false)
+    }
+
+    // capture phase, so it runs before the camera's handler whatever the mount order
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat) return
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
       const w = useWorld.getState()
       const t = e.target as HTMLElement | null
       if (t?.closest?.('input, select, textarea, [contenteditable]')) {
-        if (w.photo && e.code === 'Escape') w.setPhoto(false)
+        if (w.photo && e.code === 'Escape') leave(e)
         return
       }
       if (e.code === 'KeyP' && !e.ctrlKey && !e.metaKey && !e.altKey) {
@@ -553,7 +584,7 @@ export function PhotoMode() {
       }
       if (!w.photo) return
       if (e.code === 'Escape') {
-        w.setPhoto(false)
+        leave(e)
       } else if (e.code === 'Space' && !t?.closest?.('button')) {
         e.preventDefault()
         w.setPhotoPaused(!w.photoPaused)
@@ -562,10 +593,11 @@ export function PhotoMode() {
         want.current = true
       }
     }
-    window.addEventListener('keydown', onKey)
+    window.addEventListener('keydown', onKey, true)
     return () => {
       unsub()
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
+      window.clearTimeout(savedTimer)
       window.removeEventListener('resize', relayout)
       compactMq.removeEventListener('change', relayout)
       deliver.current = () => {}

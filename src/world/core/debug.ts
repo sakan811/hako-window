@@ -26,6 +26,8 @@ export const debug = {
   camera: { x: 0, z: 0, zoom: 0, yaw: 0, pitch: 0 },
   /** Render-clock seconds (three's elapsedTime), written by fx/EventFx every frame, for the clock hooks. */
   clockT: 0,
+  /** Test aid: seconds of no input before the idle tour starts (ui/useIdleTour.ts). Null in normal runs. */
+  tourIdleS: null as number | null,
   /** Screenshot aid: pin the last fireworks show / lantern cluster at this age (s) instead of letting it run. Null in normal runs. */
   hold: null as { fireworks?: number; lanterns?: number } | null,
   /** Incremented by CameraRig every frame, so a script can wait for N rendered frames. */

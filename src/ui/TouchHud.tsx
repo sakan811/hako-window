@@ -16,9 +16,33 @@ const SWIPE_CLOSE_PX = 70
  * A modal sheet over a scrim: closed by the scrim, the close button, Escape or swiping the handle away.
  * Without `title` the children bring their own header and close button.
  */
-export function Sheet({ title, onClose, children }: { title?: string; onClose: () => void; children: ReactNode }) {
+export function Sheet({
+  title,
+  label,
+  onClose,
+  children,
+}: {
+  title?: string
+  /** accessible name of a sheet without a title */
+  label?: string
+  onClose: () => void
+  children: ReactNode
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; side: boolean; d: number } | null>(null)
+
+  // take focus on open, hand it back on close (unless something else has taken it meanwhile)
+  useEffect(() => {
+    const before = document.activeElement
+    const sheet = ref.current
+    sheet?.focus({ preventScroll: true })
+    return () => {
+      const now = document.activeElement
+      if (before instanceof HTMLElement && before.isConnected && (now === document.body || sheet?.contains(now))) {
+        before.focus({ preventScroll: true })
+      }
+    }
+  }, [])
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -56,7 +80,7 @@ export function Sheet({ title, onClose, children }: { title?: string; onClose: (
   return (
     <>
       <div className="hud-scrim" onClick={onClose} aria-hidden="true" />
-      <div className="hud-card hud-sheet" ref={ref}>
+      <div className="hud-card hud-sheet" ref={ref} role="dialog" aria-modal="true" aria-label={title ?? label} tabIndex={-1}>
         <div
           className="hud-sheet-grip"
           onPointerDown={down}
