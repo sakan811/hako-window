@@ -40,16 +40,12 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 ## Where to read more (open on demand, not every session)
 | Need | File |
 |---|---|
-| Index of all docs | [`docs/README.md`](docs/README.md) |
-| Features: people sim, visitors, adding an NPC | [`docs/features/simulation.md`](docs/features/simulation.md) |
-| Features: Maps (adding a second map) | [`docs/features/maps.md`](docs/features/maps.md) |
-| Features: enterable buildings | [`docs/features/enterable-buildings.md`](docs/features/enterable-buildings.md) |
-| Visuals: colours | [`docs/visuals/palette-pastel-comfort.md`](docs/visuals/palette-pastel-comfort.md) |
-| Src: file map (what lives where, keys, controls) | [`docs/src/architecture.md`](docs/src/architecture.md) |
-| Repo: planned work | [`docs/repo/roadmap.md`](docs/repo/roadmap.md) |
-| Agents: model routing, agent and skill lists | [`docs/agents/models-and-agents.md`](docs/agents/models-and-agents.md) |
-| Agentic development: screenshots, playtests | [`docs/agentic-development/verification.md`](docs/agentic-development/verification.md) |
-| Agent and skill definitions | `.claude/agents/*.md`, `.claude/skills/*/SKILL.md` (`.agents/skills` is a symlink to it); each says when to use it |
+| File map of `src/` (what lives where, keys, controls) | [`docs/architecture.md`](docs/architecture.md) |
+| People sim rules, visitors, Maps (second map), enterable buildings, adding an NPC | [`docs/simulation.md`](docs/simulation.md) |
+| Screenshots, playtests, agent and model routing | [`docs/tooling.md`](docs/tooling.md) |
+| Colours | [`docs/palette-pastel-comfort.md`](docs/palette-pastel-comfort.md) |
+| Planned work | [`docs/roadmap.md`](docs/roadmap.md) |
+| Agents (`.claude/agents/*.md`) and skills (`.claude/skills/*/SKILL.md`; `.agents/skills` is a symlink to it) | read the file for the task; each says when to use it |
 
 Hard rules that live in those docs: the sim decides and `characters/` only draws (no behaviour in components, no React or three in `sim/`); every `sim.agents` loop skips `a.gone`; never `walkStraight` inside the map; no Opus models, ever (Sonnet 5.5 for the main thread and anything that writes, Haiku 5.5 for read-only or run-and-report work, always pass `model` explicitly to agents); don't split into `src/maps/` until a second map exists. When you change a convention, update the matching skill and doc.
 
