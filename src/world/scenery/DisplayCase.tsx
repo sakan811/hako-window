@@ -42,13 +42,13 @@ const WATER_Y = -0.45
 
 /** Soil cross-section bands on the outer plinth face, in the strip between the label plates and the cap moulding (top to bottom). */
 const STRATA: Array<{ color: string; kind?: 'snow' | 'foliage'; h: number }> = [
-  { color: P.snow, kind: 'snow', h: 0.07 },
-  { color: P.grassDark, kind: 'foliage', h: 0.06 },
-  { color: P.pathDark, h: 0.08 },
-  { color: P.clay, h: 0.07 },
-  { color: P.stoneShade, h: 0.06 },
+  { color: P.snow, kind: 'snow', h: 0.1 },
+  { color: P.grassDark, kind: 'foliage', h: 0.09 },
+  { color: P.pathDark, h: 0.11 },
+  { color: P.clay, h: 0.1 },
+  { color: P.stoneShade, h: 0.09 },
 ]
-const STRATA_TOP = D.rimH - 0.16
+const STRATA_TOP = D.rimH - 0.12
 /** outer rim faces: [axis, centre, length]; east/west split around the river cutaway window */
 const STRATA_RUNS: Array<{ axis: 'x' | 'z'; side: 1 | -1; c: number; len: number }> = [
   { axis: 'z', side: 1, c: CX, len: W },
@@ -582,10 +582,10 @@ export function DisplayCase() {
       {STRATA_RUNS.map((run, ri) =>
         STRATA.map((b, bi) => {
           const y = STRATA_TOP - STRATA.slice(0, bi).reduce((a, q) => a + q.h, 0) - b.h / 2
-          const out = (run.axis === 'z' ? DEP / 2 : W / 2) + T + 0.012
+          const out = (run.axis === 'z' ? DEP / 2 : W / 2) + T + 0.018
           const pos: [number, number, number] =
             run.axis === 'z' ? [run.c, y, CZ + run.side * out] : [CX + run.side * out, y, run.c]
-          const size: [number, number, number] = run.axis === 'z' ? [run.len, b.h, 0.02] : [0.02, b.h, run.len]
+          const size: [number, number, number] = run.axis === 'z' ? [run.len, b.h, 0.03] : [0.03, b.h, run.len]
           return (
             <mesh key={`st${ri}${bi}`} position={pos} material={pencil(b.color, { kind: b.kind })}>
               <boxGeometry args={size} />

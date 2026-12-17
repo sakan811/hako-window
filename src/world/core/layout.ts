@@ -363,7 +363,7 @@ export const LAYOUT = {
   /** advent-calendar and gift-wrap stall on the carol lane between the brazier cart (x -17.5) and the fire pit (-24.4, 31.3); 2.4 x 1.0 m, front faces +z; stand at z + 1.5 */
   adventStall: { x: -21.5, z: 27.8, rotY: 0 },
   /** snow-globe and ornament maker's bench inside the glass market hall's west bay (world x, z; clear of the seating nook at -5.9, 34.65 and the craft booths); the maker sits on the north side facing +z */
-  snowGlobeMaker: { x: -4.6, z: 37.4 },
+  snowGlobeMaker: { x: 0.2, z: 38.4 },
 
   // ---- hidden vignettes (props/Vignettes.tsx): tiny scenes (< 1 m) on the sides the default camera does not look at,
   // a reward for zooming in and orbiting. rotY turns the scene's front (local +z) toward where it is seen from. ----
