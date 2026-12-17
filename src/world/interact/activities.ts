@@ -295,7 +295,7 @@ function build(): Activity[] {
   })
   // izakaya row shops are walk-in: sip at the counter, take the counter stool, or take the pavement stool outside
   LAYOUT.izakayas.forEach((iz2, i) => {
-    const [ox, oz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 0.7, -0.2)
+    const [ox, oz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 1.1, -0.2)
     const [tcx, tcz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 0.0, -1.2)
     add({ id: `izakaya-bar-${i}`, kind: 'sip', x: ox, z: oz, tx: tcx, tz: tcz, label: 'have a warm sake at the counter', secs: 8, sound: chord([392.0, 523.25]), fx: { kind: 'steam', x: tcx, y: 1.3, z: tcz } })
     const [csx, csz] = localToWorld(iz2.x, iz2.z, iz2.rotY, -0.9, -0.5)

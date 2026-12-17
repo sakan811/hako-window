@@ -2,7 +2,7 @@ import { Sway } from './Motion'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
-import { Box, Chochin, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
+import { BOOTH_R, Box, boothRing, Chochin, Collide, Cyl, Dots, StallShutter } from './parts'
 import type { V3 } from './parts'
 import { stallKey } from './shutterState'
 import { YataiInterior } from './StallInterior'
@@ -29,7 +29,8 @@ const NOREN_COLORS = [P.indigo, P.indigo, P.indigo, P.indigo]
 
 /** Street-food stall: wooden cart under a snowy roof, indigo noren curtain, tangerine lanterns and a banner. */
 function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind: Kind }) {
-  const colliders = [-0.8, 0, 0.8].map((lx) => localToWorld(x, z, rotY, lx, 0))
+  // ring round the counter, back wall and posts: the cook stands inside (local (0, 0.05)), see characters/staffData.ts
+  const colliders = boothRing(x, z, rotY, 1.3, 0.95, -0.88)
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
       <Box size={[2.7, 0.12, 1.9]} pos={[0, 0.06, 0]} color={P.woodDark} receive />
@@ -75,7 +76,7 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       <Box size={[0.05, 0.9, 0.2]} pos={[1.55, 1.9, 1.2]} color={P.beige} kind="paper" />
 
       {colliders.map(([cx, cz], i) => (
-        <Collide key={i} x={cx} z={cz} r={0.85} />
+        <Collide key={i} x={cx} z={cz} r={BOOTH_R} />
       ))}
     </group>
   )

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Box, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
+import { BOOTH_R, Box, boothRing, Collide, Cyl, Dots, StallShutter } from './parts'
 import type { V3 } from './parts'
 import { stallKey } from './shutterState'
 import { ChaletInterior } from './StallInterior'
@@ -75,7 +75,8 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
   const garlandGeo = GARLAND_GEO
   const berries = GARLAND_BERRIES
 
-  const colliders = [-0.8, 0, 0.8].map((lx) => localToWorld(x, z, rotY, lx, 0))
+  // ring round the counter, back wall and posts: the keeper stands inside (local (0, 0.05)), see characters/staffData.ts
+  const colliders = boothRing(x, z, rotY, 1.45, 0.9, -0.92)
 
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
@@ -160,7 +161,7 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
         ))}
 
       {colliders.map(([cx, cz], i) => (
-        <Collide key={i} x={cx} z={cz} r={0.85} />
+        <Collide key={i} x={cx} z={cz} r={BOOTH_R} />
       ))}
     </group>
   )

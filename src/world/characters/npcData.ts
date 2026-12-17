@@ -1,6 +1,7 @@
 import { P } from '../core/palette'
 import type { Outfit } from './Character'
 import type { ActivityKind } from '../interact/activities'
+import { STAFF } from './staffData'
 
 export type Point = { x: number; z: number }
 
@@ -26,6 +27,8 @@ export type NpcDef = {
   hobbies?: readonly ActivityKind[]
   /** Optional second figure standing beside an idle NPC (e.g. a couple). */
   companion?: { x: number; z: number; outfit: Outfit }
+  /** Staff who stand behind a counter or cart: how far in front of them customers queue (default 1.25 m). */
+  serveDist?: number
   /** Visitors come in through a map gate, stay `stay` seconds (default [240, 480]) and leave again; gone in between. */
   visitor?: { stay?: [number, number] }
 }
@@ -33,7 +36,7 @@ export type NpcDef = {
 // Zones: the hallway runs down the middle (|x| < 5), the London winter market is west (x < -5),
 // the Tokyo winter market is east (x > 5). Keep idle spots and waypoints off colliders
 // (see core/layout.ts) and at least 1.2 m clear of any prop footprint.
-export const NPCS: readonly NpcDef[] = [
+const HAND_NPCS: readonly NpcDef[] = [
   // ---------------- hallway ----------------
   {
     id: 'couple',
@@ -194,7 +197,8 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.clay, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'bun-hair'] },
-    route: { kind: 'idle', x: -10.5, z: 20.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -10.0, z: -10.5, rotY: 0 },
+    serveDist: 1.3,
   },
   {
     id: 'scarves',
@@ -205,7 +209,8 @@ export const NPCS: readonly NpcDef[] = [
       'That gentleman took the blue one. It matched his coat like it was waiting for him.',
     ],
     outfit: { coat: P.plum, hat: P.pink, scarf: P.sage, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['apron', 'long-hair'] },
-    route: { kind: 'idle', x: -32.4, z: 22.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -26.5, z: 24.75, rotY: Math.PI },
+    serveDist: 1.55,
   },
   {
     id: 'market-kid',
@@ -253,7 +258,8 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.scarf, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'beard'] },
-    route: { kind: 'idle', x: -23.0, z: 22.8, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -23.0, z: 24.75, rotY: Math.PI },
+    serveDist: 1.55,
   },
   {
     id: 'pub-landlord',
@@ -606,7 +612,8 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.scarf, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'stout', wear: ['hachimaki', 'apron'] },
-    route: { kind: 'idle', x: 16.0, z: -6.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 15.0, z: -7.85, rotY: 0 },
+    serveDist: 1.55,
   },
   {
     id: 'yakitori',
@@ -617,7 +624,8 @@ export const NPCS: readonly NpcDef[] = [
       'The smoke gets in my coat every night. Best perfume there is.',
     ],
     outfit: { coat: P.roof, hat: P.clayLight, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['happi', 'apron'] },
-    route: { kind: 'idle', x: 18.5, z: -6.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 18.5, z: -7.85, rotY: 0 },
+    serveDist: 1.55,
   },
   {
     id: 'oden',
@@ -642,7 +650,8 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.plum, hat: P.snow, scarf: P.sage, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['apron', 'bun-hair'] },
-    route: { kind: 'idle', x: 25.5, z: -6.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 25.5, z: -7.85, rotY: 0 },
+    serveDist: 1.55,
   },
   {
     id: 'cocoa',
@@ -1313,6 +1322,9 @@ export const NPCS: readonly NpcDef[] = [
     route: { kind: 'idle', x: -6.6, z: 31.4, rotY: Math.PI / 4 },
   },
 ]
+
+/** Everyone: the hand-written people above, then a shopkeeper for every stall (staffData.ts). */
+export const NPCS: readonly NpcDef[] = [...HAND_NPCS, ...STAFF]
 
 const BY_ID = new Map(NPCS.map((n) => [n.id, n] as const))
 
