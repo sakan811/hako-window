@@ -35,7 +35,20 @@ export function Shrine() {
       <Box size={[3.4, WALL_TOP - PLAT_H, 0.15]} pos={[0, (WALL_TOP + PLAT_H) / 2, -1.55]} color={P.wood} />
       <Box size={[0.15, WALL_TOP - PLAT_H, 2.7]} pos={[-1.7, (WALL_TOP + PLAT_H) / 2, -0.2]} color={P.wood} />
       <Box size={[0.15, WALL_TOP - PLAT_H, 2.7]} pos={[1.7, (WALL_TOP + PLAT_H) / 2, -0.2]} color={P.wood} />
-      <Box size={[1.8, 1.5, 0.06]} pos={[0, 1.5, 1.3]} color={P.warmLight} lit={1.4} />
+      {/* the sanctuary is open: a glowing back panel, a low altar with a bronze mirror, sakaki vases, a drum and an offering tray */}
+      <Box size={[2.6, 1.5, 0.05]} pos={[0, 1.5, -1.45]} color={P.warmLight} lit={1.3} />
+      <Box size={[1.5, 0.5, 0.7]} pos={[0, PLAT_H + 0.35, -1.0]} color={P.woodDark} />
+      <Box size={[1.6, 0.06, 0.8]} pos={[0, PLAT_H + 0.62, -1.0]} color={P.wood} />
+      <Cyl r={0.26} h={0.04} pos={[0, PLAT_H + 1.2, -1.38]} rot={[Math.PI / 2, 0, 0]} color={P.goldLight} lit={1.2} seg={16} />
+      <Box size={[0.08, 0.5, 0.08]} pos={[0, PLAT_H + 0.9, -1.38]} color={P.woodDark} />
+      {[-0.55, 0.55].map((dx) => (
+        <group key={dx}>
+          <Cyl r={0.08} h={0.2} pos={[dx, PLAT_H + 0.75, -1.0]} color={P.clay} seg={8} />
+          <Cyl r={0.12} h={0.4} pos={[dx, PLAT_H + 1.0, -1.0]} color={P.pineLight} seg={6} />
+        </group>
+      ))}
+      <Cyl r={0.3} h={0.34} pos={[-1.05, PLAT_H + 0.22, 0.35]} rot={[0, 0, Math.PI / 2]} color={P.vermilion} seg={12} />
+      <Box size={[0.8, 0.12, 0.5]} pos={[0.95, PLAT_H + 0.16, 0.45]} color={P.cream} kind="paper" />
       <Box size={[1.9, 0.1, 0.1]} pos={[0, 2.28, 1.38]} color={P.woodDark} />
       <Box size={[1.9, 0.08, 0.1]} pos={[0, 0.78, 1.38]} color={P.woodDark} />
       {[-0.9, 0, 0.9].map((dx) => (

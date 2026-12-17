@@ -274,6 +274,27 @@ function build(): Activity[] {
     const [gx, gz] = localToWorld(ginger.x, ginger.z, ginger.rotY, 0, 1.5)
     add({ id: 'gingerbread', kind: 'sip', x: gx, z: gz, tx: ginger.x, tz: ginger.z, label: 'buy gingerbread', secs: 6, sound: chord([587.33, 739.99]), fx: { kind: 'heart', x: gx, y: 1.6, z: gz } })
   }
+  // every other chalet and yatai is a booth to browse too (the gingerbread chalet and the yakitori yatai have their own spots above)
+  const CHALET_LABEL = ['look over the toys', 'try on a scarf', 'buy gingerbread', 'buy mulled wine'] as const
+  LAYOUT.marketStalls.forEach((st, i) => {
+    if (i === 6) return
+    const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+    const k = i % 4
+    add({ id: `chalet-${i}`, kind: k === 0 || k === 1 ? 'admire' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: CHALET_LABEL[k] ?? 'browse the chalet', secs: 6, sound: tone([k % 2 ? 329.63 : 261.63, 392]), fx: { kind: k === 3 || k === 2 ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+  })
+  const YATAI_LABEL = { takoyaki: 'buy takoyaki', yakitori: 'share yakitori', taiyaki: 'buy a taiyaki', oden: 'get a bowl of oden', mochi: 'try a mochi', fukubukuro: 'pick a lucky bag' } as const
+  LAYOUT.yatai.forEach((y, i) => {
+    if (y.kind === 'yakitori' && y.rotY === 0) return
+    const [yx2, yz2] = localToWorld(y.x, y.z, y.rotY, 0.2, 2.4)
+    add({ id: `yatai-${i}`, kind: y.kind === 'fukubukuro' || y.kind === 'mochi' ? 'wish' : 'sip', x: yx2, z: yz2, tx: y.x, tz: y.z, label: YATAI_LABEL[y.kind], secs: 6, sound: tone([246.94, 329.63]), fx: { kind: y.kind === 'fukubukuro' || y.kind === 'mochi' ? 'sparkle' : 'steam', x: y.x, y: 1.5, z: y.z + (y.rotY === 0 ? 0.6 : -0.6) } })
+  })
+  // izakaya row shopfronts: take the pavement stool outside each door
+  LAYOUT.izakayas.forEach((iz2, i) => {
+    const [sx2, sz2] = localToWorld(iz2.x, iz2.z, iz2.rotY, -0.4, 2.75)
+    const [ex2, ez2] = localToWorld(iz2.x, iz2.z, iz2.rotY, -0.4, 3.5)
+    add({ id: `izakaya-stool-${i}`, kind: 'sit', x: ex2, z: ez2, tx: iz2.x, tz: iz2.z, label: 'take a pavement stool at the bar', secs: 12, sound: tone([293.66]), seat: { x: sx2, y: 0.5, z: sz2, rotY: iz2.rotY + Math.PI } })
+  })
+
   const yaki = LAYOUT.yatai.find((y) => y.kind === 'yakitori' && y.rotY === 0)
   if (yaki) {
     // the cook stands at z + 1.9, so the customer waits a little further out on the lane
