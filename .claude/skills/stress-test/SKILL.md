@@ -20,4 +20,4 @@ Orchestrate the two hunts, fix what is real, and prove it. Keep the dev server s
 - One playtest at a time. Dev server on :5173 is started and stopped by the script if it is not already running.
 - Update `STOPS` in `playtest.mjs` and the shard lists in `visual-hunt` when you add a landmark.
 
-**Model rule:** see "Models" in `docs/tooling.md` (explicit `haiku` or `sonnet` on every Agent call, never `opus`).
+**Model rule:** see "Models" in `docs/agents/models-and-agents.md` (explicit `haiku` or `sonnet` on every Agent call, never `opus`).
