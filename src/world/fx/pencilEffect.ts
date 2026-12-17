@@ -18,6 +18,7 @@ uniform float uGrain;
 uniform float uTilt;
 uniform float uFocusZ;
 uniform float uFocusRange;
+uniform float uBand;
 uniform sampler2D uNormalBuffer;
 uniform float uHasNormal;
 
@@ -81,11 +82,30 @@ vec3 pcFocusBlur(vec3 base, vec2 uv, float coc, float px) {
   return mix(base, sum / wsum, clamp(coc * 1.2, 0.0, 1.0));
 }
 
+// Screen-space tilt-shift band: soft towards the top and bottom of the frame (4 diagonal taps, single ring).
+float pcBandCoc(vec2 uv) {
+  return smoothstep(0.3, 0.5, abs(uv.y - 0.5)) * uBand;
+}
+
+vec3 pcBandBlur(vec3 base, vec2 uv, float bc, float px) {
+  float r = bc * 3.5 * px;
+  if (r < 0.4) return base;
+  vec2 o = texelSize * r;
+  vec3 sum = base;
+  sum += texture2D(inputBuffer, uv + vec2(o.x, o.y)).rgb;
+  sum += texture2D(inputBuffer, uv + vec2(-o.x, o.y)).rgb;
+  sum += texture2D(inputBuffer, uv + vec2(o.x, -o.y)).rgb;
+  sum += texture2D(inputBuffer, uv + vec2(-o.x, -o.y)).rgb;
+  return mix(base, sum * 0.2, clamp(bc * 1.5, 0.0, 1.0) * 0.8);
+}
+
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
   // Resolution-independent stroke size (about 1 px at 720p, grows with the canvas).
   float px = clamp(resolution.y / 720.0, 0.75, 3.0);
   float coc = uTilt > 0.001 ? pcCoc(pcViewZ(uv)) * step(depth, 0.99999) : 0.0;
   vec3 col = pcFocusBlur(inputColor.rgb, uv, coc, px);
+  float bandC = uBand > 0.001 ? pcBandCoc(uv) : 0.0;
+  if (bandC > 0.0) col = pcBandBlur(col, uv, bandC, px);
   float L = pcLum(col);
   vec2 d = texelSize * px;
   vec2 dEdge = d * uOutlineScale;
@@ -152,7 +172,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float brk = 0.7 + 0.3 * mix(pcNoise(frag / (6.0 * px) + seedPrev), pcNoise(frag / (6.0 * px) + seed), blend);
   float edge = max(max(lumEdge, depthEdge), normalEdge * 0.85);
   // out-of-focus areas draw softer lines, so the depth of field reads in the line work too
-  float outlineMask = clamp(edge * brk, 0.0, 1.0) * uOutline * (1.0 - clamp(0.45 * uTilt, 0.0, 0.7) * coc);
+  float outlineMask = clamp(edge * brk, 0.0, 1.0) * uOutline * (1.0 - clamp(0.45 * uTilt, 0.0, 0.7) * coc) * (1.0 - 0.5 * bandC);
 
   // Paper grain and warm paper tint, stronger in bright areas.
   float tooth = mix(pcFbm(frag / (2.6 * px)), pcNoise(frag / (0.9 * px)), 0.35);
@@ -250,6 +270,7 @@ export class PencilEffect extends Effect {
   private readonly tiltUniform: Uniform<number>
   private readonly focusZUniform: Uniform<number>
   private readonly focusRangeUniform: Uniform<number>
+  private readonly bandUniform: Uniform<number>
 
   constructor({ outline = 0.85, outlineScale = 1, hatch = 0.45, grain = 0.6, tilt = 0 }: PencilEffectOptions = {}) {
     const uTime = new Uniform(0)
@@ -260,6 +281,7 @@ export class PencilEffect extends Effect {
     const uTilt = new Uniform(tilt)
     const uFocusZ = new Uniform(0)
     const uFocusRange = new Uniform(1e4)
+    const uBand = new Uniform(0)
     const uNormalBuffer = new Uniform<Texture | null>(null)
     const uHasNormal = new Uniform(0)
     super('PencilEffect', FRAGMENT, {
@@ -274,6 +296,7 @@ export class PencilEffect extends Effect {
         ['uTilt', uTilt],
         ['uFocusZ', uFocusZ],
         ['uFocusRange', uFocusRange],
+        ['uBand', uBand],
         ['uNormalBuffer', uNormalBuffer],
         ['uHasNormal', uHasNormal],
       ]),
@@ -288,6 +311,7 @@ export class PencilEffect extends Effect {
     this.tiltUniform = uTilt
     this.focusZUniform = uFocusZ
     this.focusRangeUniform = uFocusRange
+    this.bandUniform = uBand
   }
 
   /** Tunes outline weight, outline thickness scale, paper grain, and shadow hatching for the current zoom level. */
@@ -306,6 +330,11 @@ export class PencilEffect extends Effect {
     this.focusZUniform.value = viewZ
     this.focusRangeUniform.value = Math.max(range, 0.01)
     this.tiltUniform.value = strength
+  }
+
+  /** Screen-space top/bottom tilt-shift blur strength, 0..1 (0 skips it entirely). */
+  setBand(strength: number): void {
+    this.bandUniform.value = strength
   }
 
   setNormalBuffer(texture: Texture | null): void {

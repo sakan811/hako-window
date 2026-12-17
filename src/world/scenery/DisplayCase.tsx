@@ -40,6 +40,25 @@ const RIV_CZ = (RIV_Z0 + RIV_Z1) / 2
 const RIV_CUT_BOTTOM = -2.6
 const WATER_Y = -0.45
 
+/** Soil cross-section bands on the outer plinth face, in the strip between the label plates and the cap moulding (top to bottom). */
+const STRATA: Array<{ color: string; kind?: 'snow' | 'foliage'; h: number }> = [
+  { color: P.snow, kind: 'snow', h: 0.07 },
+  { color: P.grassDark, kind: 'foliage', h: 0.06 },
+  { color: P.pathDark, h: 0.08 },
+  { color: P.clay, h: 0.07 },
+  { color: P.stoneShade, h: 0.06 },
+]
+const STRATA_TOP = D.rimH - 0.16
+/** outer rim faces: [axis, centre, length]; east/west split around the river cutaway window */
+const STRATA_RUNS: Array<{ axis: 'x' | 'z'; side: 1 | -1; c: number; len: number }> = [
+  { axis: 'z', side: 1, c: CX, len: W },
+  { axis: 'z', side: -1, c: CX, len: W },
+  ...([1, -1] as const).flatMap((side) => [
+    { axis: 'x' as const, side, c: (D.minZ - T + RIV_Z0) / 2, len: RIV_Z0 - (D.minZ - T) },
+    { axis: 'x' as const, side, c: (RIV_Z1 + D.maxZ + T) / 2, len: D.maxZ + T - RIV_Z1 },
+  ]),
+]
+
 type Face = 'px' | 'nx' | 'pz' | 'nz' | 'top'
 const FACES: Array<{ face: Face; pos: [number, number, number]; rot: [number, number, number]; size: [number, number] }> = [
   { face: 'px', pos: [CX + GX, GY, CZ], rot: [0, Math.PI / 2, 0], size: [DEP + T, GH] },
@@ -558,6 +577,22 @@ export function DisplayCase() {
           <boxGeometry args={[0.16, D.rimH - 0.18 - (D.tableY + 0.88), 0.16]} />
         </mesh>
       ))}
+
+      {/* soil cross-section on the plinth edge: snowy turf, loam, clay and stone bands (thin strips, 12 mm proud of the rim face) */}
+      {STRATA_RUNS.map((run, ri) =>
+        STRATA.map((b, bi) => {
+          const y = STRATA_TOP - STRATA.slice(0, bi).reduce((a, q) => a + q.h, 0) - b.h / 2
+          const out = (run.axis === 'z' ? DEP / 2 : W / 2) + T + 0.012
+          const pos: [number, number, number] =
+            run.axis === 'z' ? [run.c, y, CZ + run.side * out] : [CX + run.side * out, y, run.c]
+          const size: [number, number, number] = run.axis === 'z' ? [run.len, b.h, 0.02] : [0.02, b.h, run.len]
+          return (
+            <mesh key={`st${ri}${bi}`} position={pos} material={pencil(b.color, { kind: b.kind })}>
+              <boxGeometry args={size} />
+            </mesh>
+          )
+        }),
+      )}
 
       {/* engraved brass plaques on all four sides of the plinth, since the camera orbits freely */}
       {(

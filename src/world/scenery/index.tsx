@@ -13,6 +13,7 @@ import { Pagoda } from './Pagoda'
 import { YukitsuriPines } from './YukitsuriPines'
 import { BambooGroves } from './BambooGroves'
 import { TokyoTower } from './TokyoTower'
+import { FarBankRocks } from './FarBankRocks'
 import { GoldTrees } from './GoldTrees'
 import { Fireflies } from './Fireflies'
 import { Sparkle } from './Sparkle'
@@ -40,6 +41,7 @@ export function Scenery() {
       <LanternRuns />
       <YukitsuriPines />
       <BambooGroves />
+      <FarBankRocks />
       <GoldTrees />
       <Trees />
       <Boundary />
