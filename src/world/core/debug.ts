@@ -7,6 +7,7 @@ import { npcPoses } from '../characters/npcPoses'
 import { ACTIVITIES, occupied } from '../interact/activities'
 import { sim } from '../sim/core'
 import { cat } from '../sim/cat'
+import { dog } from '../sim/dog'
 import { fastForward, simReport } from '../sim/director'
 import { BEATS, fireBeat, type BeatId } from './events'
 import { dayClock, dayPosition } from './daycycle'
@@ -58,6 +59,7 @@ if (import.meta.env.DEV) {
       /** The people simulation: live state, a plain snapshot, and `ff(secs)` to run market time without drawing. */
       sim,
       cat,
+      dog,
       simReport,
       ff: (secs: number) => {
         fastForward(secs, debug.clockT)
