@@ -147,7 +147,7 @@ export function ViewControls({ children }: { children: ReactNode }) {
           <button
             type="button"
             className="hud-card hud-fab hud-fab-inside"
-            aria-label={inside.on ? 'Close the interior view' : 'Look inside the nearest building'}
+            aria-label={inside.on ? 'Step back outside' : 'Go inside the nearest building'}
             aria-pressed={inside.on}
             onClick={inside.toggle}
           >
@@ -178,7 +178,7 @@ export function ViewControls({ children }: { children: ReactNode }) {
 const GESTURES: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag', desc: 'move around' },
   { keys: 'Pinch · double-tap', desc: 'zoom' },
-  { keys: 'House button', desc: 'look inside a nearby building' },
+  { keys: 'Tap a building / House button', desc: 'go inside; tap again to step out' },
   { keys: 'Twist two fingers', desc: 'orbit' },
   { keys: 'Two fingers up/down', desc: 'tilt' },
   { keys: 'Tap a person', desc: 'follow & overhear' },

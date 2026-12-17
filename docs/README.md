@@ -6,7 +6,7 @@ Open on demand, not every session. Core rules live in [`../CLAUDE.md`](../CLAUDE
 |---|---|---|
 | Features | [`features/simulation.md`](features/simulation.md) | People sim rules, needs, visitors, testing, adding an NPC |
 | Features | [`features/maps.md`](features/maps.md) | One map today, how a second map is added |
-| Features | [`features/enterable-buildings.md`](features/enterable-buildings.md) | Walk-in, cut-away buildings and their rules |
+| Features | [`features/enterable-buildings.md`](features/enterable-buildings.md) | Walk-in buildings as rabbit holes (click to go inside), annex rooms and their rules |
 | Visuals | [`visuals/palette-pastel-comfort.md`](visuals/palette-pastel-comfort.md) | The five colours, `P.*` tokens, usage rules |
 | Src | [`src/architecture.md`](src/architecture.md) | File map of `src/` |
 | Repo | [`repo/roadmap.md`](repo/roadmap.md) | Planned work |

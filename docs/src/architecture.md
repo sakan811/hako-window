@@ -23,9 +23,10 @@ src/world/props/            shared: glass market hall, sleigh, bells, benches, s
                             phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
                             east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
                             izakaya alley, vending machines, konbini, illumination tunnel, torii
-                            enterable: Enterable.tsx (generic walk-in shell: walls with a door gap, perimeter colliders; zoomed in near it, core/view.ts isCutaway
-                            drops the camera-facing walls (from camYaw) and squashes the roof; used by Pub + PubInterior and Konbini + KonbiniInterior;
-                            ChristmasHouse is the older bespoke version with the same cut-away)
+                            enterable: Enterable.tsx (generic walk-in shell: walls with a door gap, perimeter colliders; a rabbit hole: click it (InteriorDoor.tsx) and core/rabbit.ts
+                            hides the rest of the world and drops you into the room, where core/view.ts isCutaway drops the camera-facing walls (from camYaw)
+                            and squashes the roof; `annex` rooms (Annex.tsx, PubAnnex / KonbiniAnnex / IzakayaAnnex) exist only inside; ChristmasHouse and
+                            DoubleDecker are bespoke versions with the same cut-away)
                             extras: ema wall, bandstand, reindeer pen, signboards, imagawayaki cart, warming hut, path lanterns, pergola, snowman family
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
 src/world/sim/              the people simulation, headless (no React, no three): happening.ts (the chats and performances going on now, for the HUD),
@@ -51,7 +52,10 @@ src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Sno
 src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area at the camera focus
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
 src/world/core/camInput.ts  camera commands from the HUD (held zoom / orbit / tilt, reset, snap, cycle, zoomTo), read by CameraRig every frame
-src/world/core/view.ts      isCutaway(x, z, zoom): true when the camera zoom is past CUTAWAY_ZOOM (55) and the focus is within CUTAWAY_RANGE (12 m); walk-in buildings open up
+src/world/core/view.ts      isCutaway(x, z): true for the building you have gone into (walk-in buildings open up only then); activeInteriorAt() feeds interior light and audio (the open market hall still fades in by zoom)
+src/world/core/rabbit.ts    the rabbit hole: enterInterior / leaveInterior / toggleInterior, the veil timeline (tickRabbit, from CameraRig), isolate() / restore() of the scene, ROOM_ZOOM / ROOM_PAN; useRabbit store for the HUD (ui/RabbitUi.tsx: loading card, hover hint, name plate)
+src/world/core/interiors.ts INTERIORS (ids, names, kinds), the floor-plan registry (registerFootprint, interiorAt, insideFootprint, doorFront, nearestInterior)
+src/world/scenery/RoomStage.tsx  the round table a room stands on while you are inside
 src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles

@@ -14,4 +14,6 @@ export const camInput = {
   cycle: 0 as -1 | 0 | 1,
   /** ease to this zoom (desktop scale; phones scale it like their home zoom), 0 for none */
   zoomTo: 0,
+  /** snap the camera here at once, no easing (rabbit-hole moves: core/rabbit.ts); CameraRig applies and clears it */
+  jump: null as { x: number; z: number; zoom?: number; yaw?: number; pitch?: number } | null,
 }

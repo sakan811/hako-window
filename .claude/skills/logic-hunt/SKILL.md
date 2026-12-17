@@ -18,9 +18,9 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
    pans screen-up at yaw 0 and 90 deg, ArrowRight screen-right at 135 deg, focus clamped inside `LAYOUT.diorama`, zooming
    far out frames the case, Home resets focus/zoom/yaw/pitch); watching (`selectNpc` makes the focus converge on the NPC,
    the HUD caption shows their name and one of their lines, Escape in the settings panel only closes it, Escape and a pan
-   key release the follow); wanderers actually move; cut-aways (pub, konbini, Xmas cottage open at zoom 100 near the
-   focus, from the default yaw and orbited 180 deg for the pub; they close again at zoom 30; a building 20 m from the focus
-   stays closed); photo P / Esc, mute M, title H, WASD while the volume slider has focus; and no console error in the run.
+   key release the follow); wanderers actually move; rabbit holes (every walk-in building stays closed from outside at zoom 110; going in with
+   `__hako.enter(id)` opens its camera-side walls, hides every other building, and stepping out restores them; I / Esc; the
+   camera is held on the room table); photo P / Esc, mute M, title H, WASD while the volume slider has focus; and no console error in the run.
    Any new console error during a test fails that test.
 2. **In parallel, read-only Haiku agents** (`model: "haiku"`; never Opus) (they must not start the dev server). Pass
    them the path of `report.json` from the audit run: its `world` field holds every collider in world coordinates, every
@@ -36,7 +36,7 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
 - Opposing rows of stalls are exempt from the facing rule.
 - Overlapping colliders inside one prop are intentional chains; only overlaps **between** props, or on the hallway axis/kerb gaps, are defects.
 - Headless runs at ~0.3-1 fps and `dt` is capped at 0.05 s per frame, so waits are counted in rendered frames (`waitFrames`, `until`), never in wall-clock time. NPCs walk ~20x slower than in a browser.
-- The cut-away tests count opaque meshes reaching wall height (top > 2.3 m) on the camera's side of the footprint; furniture stays below that. If a new tall interior piece stands against a camera-side wall, the test will flag it: move it to a back wall (see docs/features/enterable-buildings.md).
+- The rabbit-hole tests count opaque meshes reaching wall height (top > 2.3 m) on the camera's side of the footprint; furniture stays below that. If a new tall interior piece stands against a camera-side wall, the test will flag it: move it to a back wall (see docs/features/enterable-buildings.md).
 
 ## Extending
 `window.__hako` (src/world/core/debug.ts, dev only) exposes `store`, `layout`, `npcs`, `npcPoses`, `activities`, `occupied`, `findPath`, `resolveMovement`, `look(x, z, zoom?, yaw?, pitch?)`, `selectNpc(id)`, `camera()`, `debug.frames` and `debug.scene`. Add what a new test needs there, never to production code paths.

@@ -1,0 +1,177 @@
+/* the rabbit-hole overlay: paper loading card, hover hint and the name plate shown inside a building */
+.rabbit-ui {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+  font-family: 'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif;
+  color: var(--p-ink);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* a round hole of warm paper that grows from the middle until it covers the screen, and shrinks away again */
+.rabbit-veil {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, var(--p-beige) 0%, var(--p-cream) 70%, var(--p-stone-shade) 100%);
+  clip-path: circle(0% at 50% 50%);
+  transition: clip-path 0.5s cubic-bezier(0.6, 0, 0.3, 1);
+  visibility: hidden;
+}
+.rabbit-veil.is-closed {
+  clip-path: circle(150% at 50% 50%);
+  visibility: visible;
+  pointer-events: auto;
+}
+.rabbit-veil:not(.is-closed) {
+  /* stay drawn while the hole shrinks, then vanish */
+  visibility: visible;
+  transition: clip-path 0.5s cubic-bezier(0.6, 0, 0.3, 1), visibility 0s linear 0.5s;
+}
+
+.rabbit-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 22px 34px;
+  text-align: center;
+  font-size: 1.5rem;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.rabbit-veil.is-closed .rabbit-card {
+  opacity: 1;
+  transition-delay: 0.3s;
+}
+.rabbit-card strong {
+  font-weight: 400;
+}
+.rabbit-sub {
+  font-size: 1rem;
+  opacity: 0.7;
+}
+
+/* six pencil dots chasing round a ring */
+.rabbit-ring {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  margin-bottom: 6px;
+  animation: rabbit-spin 1.4s linear infinite;
+}
+.rabbit-ring i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border-radius: 50%;
+  background: var(--p-clay);
+  transform: rotate(calc(var(--k) * 60deg)) translateY(-22px);
+  opacity: calc(0.25 + var(--k) * 0.15);
+}
+.rabbit-ring i:nth-child(1) { --k: 0; }
+.rabbit-ring i:nth-child(2) { --k: 1; }
+.rabbit-ring i:nth-child(3) { --k: 2; }
+.rabbit-ring i:nth-child(4) { --k: 3; }
+.rabbit-ring i:nth-child(5) { --k: 4; }
+.rabbit-ring i:nth-child(6) { --k: 5; }
+@keyframes rabbit-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.rabbit-hint,
+.rabbit-plate {
+  position: absolute;
+  top: 86px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 18px 9px;
+  font-size: 1.1rem;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+}
+.rabbit-plate {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: auto;
+}
+.rabbit-plate button {
+  font: inherit;
+  color: inherit;
+  background: var(--p-tea-green);
+  border: 2px solid var(--p-ink);
+  border-radius: 12px;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+.rabbit-plate button:hover,
+.rabbit-plate button:focus-visible {
+  background: var(--p-sage-mist);
+}
+.rabbit-plate kbd {
+  font: inherit;
+  font-size: 0.85em;
+  opacity: 0.7;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px), (pointer: coarse) {
+  .rabbit-plate {
+    top: 70px;
+    font-size: 1rem;
+  }
+  .rabbit-plate kbd {
+    display: none;
+  }
+  .rabbit-plate button {
+    min-height: 44px;
+  }
+}
+
+/* calm motion / reduced motion: a plain fade, no spinning or growing hole */
+@media (prefers-reduced-motion: reduce) {
+  .rabbit-veil,
+  .rabbit-veil.is-closed,
+  .rabbit-veil:not(.is-closed) {
+    clip-path: none;
+    opacity: 0;
+    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .rabbit-veil.is-closed {
+    opacity: 1;
+    transition: opacity 0.25s ease;
+  }
+  .rabbit-ring {
+    animation: none;
+  }
+}
+.calm-motion .rabbit-veil,
+.calm-motion .rabbit-veil.is-closed,
+.calm-motion .rabbit-veil:not(.is-closed) {
+  clip-path: none;
+  opacity: 0;
+  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
+}
+.calm-motion .rabbit-veil.is-closed {
+  opacity: 1;
+  transition: opacity 0.25s ease;
+}
+.calm-motion .rabbit-ring {
+  animation: none;
+}

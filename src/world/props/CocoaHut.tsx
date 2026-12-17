@@ -87,6 +87,7 @@ export function CocoaHut() {
 
   return (
     <Enterable
+      id="cocoaHut"
       x={x}
       z={z}
       rotY={rotY}

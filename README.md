@@ -10,7 +10,7 @@ A cozy 3D miniature, a museum diorama in a glass display case, drawn in **colore
 
 ## The Idea: a Miniature Under Glass
 
-Every map is a **3D miniature**: a handmade **museum diorama in a glass display case**, sitting on a wooden plinth with a brass label in a quiet gallery. You are the visitor, not a character in it. A **freestyle camera** lets you look at it however you like: orbit around the case, tilt, pan, zoom right down to figure height, or pull back to see the whole vitrine on its table. Zoom in close and the buildings open up like cut-away models, so you can watch what goes on inside. The sky, the river and the far-off landmarks are all part of the model.
+Every map is a **3D miniature**: a handmade **museum diorama in a glass display case**, sitting on a wooden plinth with a brass label in a quiet gallery. You are the visitor, not a character in it. A **freestyle camera** lets you look at it however you like: orbit around the case, tilt, pan, zoom right down to figure height, or pull back to see the whole vitrine on its table. Click a building and it becomes a rabbit hole: a paper loading card, then just that room on its own little table, cut away so you can watch what goes on inside (some rooms have extra back rooms the outside never showed). The sky, the river and the far-off landmarks are all part of the model.
 
 ## Current Map: Fuyu Market
 
@@ -25,7 +25,7 @@ A night-time riverside Christmas market split into three side-by-side strips:
 - **Colored-pencil shader** — Custom post-processing pass with wobbly Sobel & normal outlines, paper grain, pencil-tooth streaks, contour-following shadow hatching, and bloom.
 - **Lively miniature world** — NPCs with schedules and wandering paths who ring bells, sit on benches, buy cocoa, feed the reindeer, warm up in the pub and chat with each other.
 - **Follow and overhear** — Click anyone to follow them with the camera and read what they are saying as a typed caption.
-- **Freestyle camera** — Orbit, tilt, pan and zoom from figure height out to the whole display case on its gallery table. **Cut-away buildings**: zoom in near the pub, konbini or cottage and the camera-facing walls and roof drop away to show the people inside. **Photo Mode** (`P`) saves PNG snapshots.
+- **Freestyle camera** — Orbit, tilt, pan and zoom from figure height out to the whole display case on its gallery table. **Buildings are rabbit holes**: click the pub, konbini or cottage (or press `I` near one) and you drop into that room alone, with the camera-facing walls and roof cut away to show the people inside; `Esc` steps back out. **Photo Mode** (`P`) saves PNG snapshots.
 - **Procedural Web Audio** — Wind, crowd murmur, voice blips for overheard captions, activity chimes, and a sparse generative music box, mixed by where the camera looks.
 - **Atmospheric details** — GPU snowfall, breath puffs, fireflies, and rippling toon river water.
 
@@ -40,9 +40,9 @@ A night-time riverside Christmas market split into three side-by-side strips:
 | Shift + left-drag | Orbit and tilt |
 | `+` / `-` | Zoom |
 | `Z` / `X` | Snap-orbit by 90° |
-| `I` | Toggle peek (see inside buildings) |
+| `I` / click a building | Go inside the nearest building (a loading card, then just that room); `I` or `Esc` steps back out |
 | `PageUp` / `PageDown` | Tilt |
-| Scroll wheel | Zoom toward the cursor: in to see inside buildings, out to the whole display case |
+| Scroll wheel | Zoom toward the cursor: in to figure height, out to the whole display case |
 | `Home` | Reset the camera |
 | Click a person | Follow them and overhear what they say |
 | `Esc` / click the ground / pan | Stop following |

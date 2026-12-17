@@ -8,6 +8,7 @@ import { AUTO_MAX_DPR, useSettings } from './world/core/settings'
 import { Scenery } from './world/scenery'
 import { Props } from './world/props'
 import { Npcs } from './world/characters/Npcs'
+import { RoomStage } from './world/scenery/RoomStage'
 import { CameraRig } from './world/characters/CameraRig'
 import { Lighting } from './world/fx/Lighting'
 import { PencilEffects } from './world/fx/PencilEffects'
@@ -20,6 +21,7 @@ import { AmbientAudio } from './world/fx/AmbientAudio'
 import { PhotoMode } from './world/fx/PhotoMode'
 import { Whispers } from './world/fx/Whispers'
 import { Hud } from './ui/Hud'
+import { RabbitUi } from './ui/RabbitUi'
 import { debug } from './world/core/debug'
 import { useWorld } from './world/core/store'
 
@@ -116,6 +118,7 @@ export default function App() {
           <Scenery />
           <Props />
           <Npcs />
+          <RoomStage />
           <CameraRig />
           <PerformanceMonitor
             flipflops={3}
@@ -143,6 +146,7 @@ export default function App() {
         </Suspense>
       </Canvas>
       <Hud />
+      <RabbitUi />
     </SceneBoundary>
   )
 }

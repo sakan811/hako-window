@@ -78,6 +78,7 @@ export function WarmingHut() {
 
   return (
     <Enterable
+      id="warmingHut"
       x={x}
       z={z}
       rotY={rotY}

@@ -1,0 +1,95 @@
+import { LAYOUT } from './layout'
+
+/** What a building's inside feels like: drives the warm interior light and the room audio (fx/WarmLights, fx/AmbientAudio). */
+export type InteriorKind = 'hearth' | 'tavern' | 'shop' | 'hall'
+
+export interface InteriorDef {
+  id: string
+  kind: InteriorKind
+  /** shown on the loading card and the HUD */
+  name: string
+  x: number
+  z: number
+  /** the rabbit hole: only enterable buildings can be gone into; the market hall stays an open glass hall */
+  enterable: boolean
+}
+
+const maybeTeaPavilion = (LAYOUT as { teaPavilion?: { x: number; z: number } }).teaPavilion
+
+/** Every building with an inside. Enterable ones are rabbit holes: click one (or press I near it) to go in. */
+export const INTERIORS: readonly InteriorDef[] = [
+  { id: 'pub', kind: 'tavern', name: 'the Pub', x: LAYOUT.pub.x, z: LAYOUT.pub.z, enterable: true },
+  { id: 'konbini', kind: 'shop', name: 'the Konbini', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, enterable: true },
+  { id: 'christmasHouse', kind: 'hearth', name: 'the Christmas Cottage', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z, enterable: true },
+  { id: 'warmingHut', kind: 'hearth', name: 'the Warming Hut', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, enterable: true },
+  { id: 'flagshipIzakaya', kind: 'tavern', name: 'the Izakaya', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z, enterable: true },
+  ...LAYOUT.izakayas.map((s, i) => ({ id: `izakaya-${i}`, kind: 'tavern' as const, name: 'an Izakaya bar', x: s.x, z: s.z, enterable: true })),
+  { id: 'cocoaHut', kind: 'hearth', name: 'the Cocoa Cabin', x: LAYOUT.cocoaHut.x, z: LAYOUT.cocoaHut.z, enterable: true },
+  { id: 'doubleDecker', kind: 'tavern', name: 'the Double-decker Café', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, enterable: true },
+  { id: 'marketHall', kind: 'hall', name: 'the Market Hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, enterable: false },
+  ...(maybeTeaPavilion
+    ? [{ id: 'teaPavilion', kind: 'hearth' as const, name: 'the Tea Pavilion', x: maybeTeaPavilion.x, z: maybeTeaPavilion.z, enterable: true }]
+    : []),
+]
+
+const BY_ID = new Map(INTERIORS.map((d) => [d.id, d]))
+
+export const interiorDef = (id: string): InteriorDef | undefined => BY_ID.get(id)
+
+/** A building's floor plan: centre, turn (a multiple of PI/2) and half sizes along its local x / z (local +z is the door side). */
+export type Footprint = { x: number; z: number; rotY: number; hw: number; hd: number }
+
+const footprints = new Map<string, Footprint>()
+
+/** Each building registers its own floor plan when it mounts, so sizes live with the model and nowhere else. */
+export function registerFootprint(id: string, x: number, z: number, rotY: number, W: number, D: number): () => void {
+  footprints.set(id, { x, z, rotY, hw: W / 2, hd: D / 2 })
+  return () => {
+    footprints.delete(id)
+  }
+}
+
+export const footprintOf = (id: string): Footprint | undefined => footprints.get(id)
+
+/** True when the ground point (x, z) is on the floor of building `id` (grown by `pad` metres on every side). */
+export function insideFootprint(id: string, x: number, z: number, pad = 0): boolean {
+  const f = footprints.get(id)
+  if (!f) return false
+  const dx = x - f.x
+  const dz = z - f.z
+  const c = Math.cos(f.rotY)
+  const s = Math.sin(f.rotY)
+  const lx = dx * c - dz * s
+  const lz = dx * s + dz * c
+  return Math.abs(lx) < f.hw + pad && Math.abs(lz) < f.hd + pad
+}
+
+/** The building whose floor holds (x, z), or null when it is out in the open. */
+export function interiorAt(x: number, z: number, pad = 0): string | null {
+  for (const id of footprints.keys()) if (insideFootprint(id, x, z, pad)) return id
+  return null
+}
+
+/** The enterable building nearest to (x, z) within `range` metres, or null. */
+export function nearestInterior(x: number, z: number, range = 14): InteriorDef | null {
+  let best: InteriorDef | null = null
+  let bd = range * range
+  for (const def of INTERIORS) {
+    if (!def.enterable) continue
+    const d = (def.x - x) ** 2 + (def.z - z) ** 2
+    if (d < bd) {
+      bd = d
+      best = def
+    }
+  }
+  return best
+}
+
+/** World point a few metres in front of a building's door (where you stand when you step back out). */
+export function doorFront(id: string, out = 3): { x: number; z: number } | null {
+  const f = footprints.get(id)
+  if (!f) return null
+  const d = f.hd + out
+  // local (0, d) turned by rotY: x = sin, z = cos (matches parts.ts localToWorld)
+  return { x: f.x + Math.sin(f.rotY) * d, z: f.z + Math.cos(f.rotY) * d }
+}

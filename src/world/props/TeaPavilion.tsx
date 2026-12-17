@@ -109,6 +109,7 @@ export function TeaPavilion() {
 
   return (
     <Enterable
+      id="teaPavilion"
       x={x}
       z={z}
       rotY={rotY}

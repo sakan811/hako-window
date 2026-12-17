@@ -1,20 +1,24 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { P } from '../core/palette'
 import { useWorld } from '../core/store'
 import { isCutaway, setCutawayShadow } from '../core/view'
+import { registerFootprint } from '../core/interiors'
+import { useRabbit } from '../core/rabbit'
+import { InteriorDoor } from './InteriorDoor'
 import { npcPoses } from '../characters/npcPoses'
 import { Box, Collide, Cyl, facesCamera, localToWorld } from './parts'
 import { easeTo } from '../core/math'
 import { PaneGlow } from './PaneGlow'
 
-// Generic cut-away building shell. Local frame: origin at the footprint centre on the ground,
+// Generic rabbit-hole building shell. Local frame: origin at the footprint centre on the ground,
 // +z is the front (door), +x east, footprint W (x) x D (z). rotY must be a multiple of PI/2.
-// When the camera zooms in close to it (core/view.ts isCutaway), the walls facing the camera (decided per frame
+// From outside it is a closed box: click it (InteriorDoor) and core/rabbit.ts hides the rest of the world and drops you in.
+// While you are in this building (core/view.ts isCutaway), the walls facing the camera (decided per frame
 // from camYaw, so it works from every orbit angle) shrink to a low curb and the `roof` group squashes flat,
-// so the interior and the people in it stay visible.
+// so the room and the people in it stay visible. Nothing else is on screen, so nothing can block the view.
 
 const WALL_T = 0.3
 const DOOR_H = 2.3
@@ -39,6 +43,8 @@ const CORNERS: { sx: number; sz: number; a: number; b: number }[] = [
 ]
 
 export type EnterableProps = {
+  /** key in core/interiors.ts INTERIORS: the click target, the footprint registry and the hide-the-world isolation use it */
+  id: string
   x: number
   z: number
   rotY: number
@@ -66,6 +72,8 @@ export type EnterableProps = {
   children?: ReactNode
   /** interior furniture; also local, floor top at y = 0.06 */
   interior?: ReactNode
+  /** extra rooms that exist only inside (props/Annex.tsx): mounted while the visitor is in this building, local frame, free to reach past the footprint */
+  annex?: ReactNode
 }
 
 function Windows({ xs, y, wallH, color, baseY, pane, flicker, seed }: { xs: number[]; y: number; wallH: number; color: string; baseY: number; pane: string; flicker?: boolean; seed: number }) {
@@ -176,6 +184,7 @@ function chain(ax: number, az: number, bx: number, bz: number, maxStep = 0.7): [
 }
 
 export function Enterable({
+  id,
   x,
   z,
   rotY,
@@ -195,7 +204,9 @@ export function Enterable({
   roof,
   children,
   interior,
+  annex,
 }: EnterableProps) {
+  const here = useRabbit((s) => s.inside === id)
   const sideRefs = useRef<(THREE.Group | null)[]>([])
   const cornerRefs = useRef<(THREE.Group | null)[]>([])
   const roofRef = useRef<THREE.Group>(null)
@@ -210,6 +221,7 @@ export function Enterable({
   const halfW = W / 2
   const halfD = D / 2
   const [doorWx, doorWz] = useMemo(() => localToWorld(x, z, rotY, 0, halfD), [x, z, rotY, halfD])
+  useEffect(() => registerFootprint(id, x, z, rotY, W, D), [id, x, z, rotY, W, D])
 
   const colliders = useMemo(() => {
     const g = doorW / 2 + WALL_R
@@ -317,7 +329,8 @@ export function Enterable({
 
   return (
     <>
-      <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
+      <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: id }}>
+        <InteriorDoor id={id} W={W} D={D} H={wallH + 2} />
         {/* floor and doorstep */}
         <Box size={[W - WALL_T, 0.06, D - WALL_T]} pos={[0, 0.03, 0]} color={floor} receive />
         <Box size={[doorW + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
@@ -435,6 +448,7 @@ export function Enterable({
         </group>
 
         {children}
+        {here && annex}
         {interior && (
           <group ref={interiorRef} visible={false}>
             {interior}
