@@ -10,8 +10,12 @@ export interface InteriorDef {
   name: string
   x: number
   z: number
-  /** the rabbit hole: only enterable buildings can be gone into; the market hall stays an open glass hall */
+  /** the rabbit hole: only enterable buildings can be gone into; the glass market hall is one too, but you can still see into it from outside */
   enterable: boolean
+  /** a glass or open-fronted hall: from outside you can see in, so people on its floor stay clickable and the pick box yields to them */
+  seeThrough?: boolean
+  /** camera zoom when you drop in (default ROOM_ZOOM); a wide room asks for less */
+  roomZoom?: number
 }
 
 const maybeTeaPavilion = (LAYOUT as { teaPavilion?: { x: number; z: number } }).teaPavilion
@@ -26,7 +30,7 @@ export const INTERIORS: readonly InteriorDef[] = [
   ...LAYOUT.izakayas.map((s, i) => ({ id: `izakaya-${i}`, kind: 'tavern' as const, name: 'an Izakaya bar', x: s.x, z: s.z, enterable: true })),
   { id: 'cocoaHut', kind: 'hearth', name: 'the Cocoa Cabin', x: LAYOUT.cocoaHut.x, z: LAYOUT.cocoaHut.z, enterable: true },
   { id: 'doubleDecker', kind: 'tavern', name: 'the Double-decker Café', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, enterable: true },
-  { id: 'marketHall', kind: 'hall', name: 'the Market Hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, enterable: false },
+  { id: 'marketHall', kind: 'hall', name: 'the Market Hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, enterable: true, seeThrough: true, roomZoom: 50 },
   ...(maybeTeaPavilion
     ? [{ id: 'teaPavilion', kind: 'hearth' as const, name: 'the Tea Pavilion', x: maybeTeaPavilion.x, z: maybeTeaPavilion.z, enterable: true }]
     : []),
@@ -64,9 +68,12 @@ export function insideFootprint(id: string, x: number, z: number, pad = 0): bool
   return Math.abs(lx) < f.hw + pad && Math.abs(lz) < f.hd + pad
 }
 
-/** The building whose floor holds (x, z), or null when it is out in the open. */
-export function interiorAt(x: number, z: number, pad = 0): string | null {
-  for (const id of footprints.keys()) if (insideFootprint(id, x, z, pad)) return id
+/** The building whose floor holds (x, z), or null when it is out in the open. `walledOnly` skips see-through halls (their people are visible from outside). */
+export function interiorAt(x: number, z: number, pad = 0, walledOnly = false): string | null {
+  for (const id of footprints.keys()) {
+    if (walledOnly && BY_ID.get(id)?.seeThrough) continue
+    if (insideFootprint(id, x, z, pad)) return id
+  }
   return null
 }
 

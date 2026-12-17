@@ -136,7 +136,7 @@ function swap(scene: Scene) {
     if (!def || !isolate(scene, next)) return
     rabbit.id = next
     useRabbit.setState({ inside: next })
-    camInput.jump = { x: def.x, z: def.z, zoom: ROOM_ZOOM, yaw: 0 }
+    camInput.jump = { x: def.x, z: def.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0 }
   } else {
     const from = rabbit.id
     restore()
