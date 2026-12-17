@@ -679,8 +679,13 @@ kbd {
   cursor: pointer;
 }
 
+.hud-dir-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 @media (hover: hover) {
-  .hud-dir-item:hover {
+  .hud-dir-item:not(:disabled):hover {
     background: var(--p-cream);
     border-color: var(--p-clay);
   }

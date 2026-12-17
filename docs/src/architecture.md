@@ -84,7 +84,7 @@ src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall
                             Controls: the table in `README.md` is the single list (input handling lives in CameraRig and Hud). Recenter and the touch zoom / orbit / tilt pad are fed through core/camInput.ts
 src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
                             of the followed NPC's overheard lines. Touch or narrow screens get a compact layout (bottom dock, bottom sheets,
-                            one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more. The pamphlet has a "Now" tab (sim/happening.ts)
+                            one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more. The pamphlet's "Interiors" tab lists every enterable building from `INTERIORS` and goes inside with `enterInterior`; it has a "Now" tab (sim/happening.ts)
 src/ui/useIdleTour.ts       optional (off by default) hands-free tour: after 45 s without input it follows one person after another; any input
                             ends it (dev: __hako.debug.tourIdleS shortens the wait)
 ```
