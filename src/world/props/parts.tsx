@@ -147,6 +147,30 @@ export function localToWorld(x: number, z: number, rotY: number, lx: number, lz:
 }
 
 /**
+ * Colliders for a walk-behind booth: a ring of small circles round the counter line (front), back wall and side posts, so a
+ * keeper can stand inside while passers-by cannot walk through. Local frame: front/counter at +z. Spacing <= 0.8 m with r 0.28
+ * leaves no gap an NPC (r 0.4) can slip through. Returns world [x, z] centres.
+ */
+export const BOOTH_R = 0.28
+export function boothRing(x: number, z: number, rotY: number, hw: number, front: number, back: number): [number, number][] {
+  const xs: number[] = []
+  const n = Math.max(2, Math.ceil((2 * hw) / 0.75))
+  for (let i = 0; i < n; i++) xs.push(-hw + (hw * 2 * (i + 0.5)) / n)
+  const pts: [number, number][] = []
+  for (const lx of xs) {
+    pts.push([lx, front])
+    pts.push([lx, back])
+  }
+  const m = Math.max(1, Math.ceil((front - back) / 0.75) - 1)
+  for (let i = 1; i <= m; i++) {
+    const lz = back + ((front - back) * i) / (m + 1)
+    pts.push([-hw, lz])
+    pts.push([hw, lz])
+  }
+  return pts.map(([lx, lz]) => localToWorld(x, z, rotY, lx, lz))
+}
+
+/**
  * True when a wall whose outward normal points along world angle `a` (0 = +z, PI/2 = +x) faces the
  * orbiting camera. CameraRig orbits the (+1, +1) offset by camYaw, so the camera sits along
  * (cos y + sin y, cos y - sin y). Used to drop the camera-side walls of cut-away buildings.

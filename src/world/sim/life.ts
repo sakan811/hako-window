@@ -210,7 +210,8 @@ export function* life(a: Agent): Gen {
       yield* tidyStall(a)
       continue
     }
-    if (isClosing() && !sim.reserved.has(a.id) && (a.closed || (canRoam(a) && outdoors(a)))) {
+    // staff shut inside their booth (def.serveDist) stay put once the stall is tidied: the counter ring has no way out
+    if (isClosing() && !sim.reserved.has(a.id) && !a.def.serveDist && (a.closed || (canRoam(a) && outdoors(a)))) {
       const spot = hallSpotFor(a)
       if (dist(a, LAYOUT.marketHall) > 9 && !a.closed) {
         a.free = true

@@ -599,7 +599,8 @@ try {
             const last = path[path.length - 1]
             // an idle spot is blocked in the nav grid by the NPC's own body collider (r 0.4, padded by 0.4), so the path
             // ends at the nearest free cell around it: allow 1.5 m there, 1.0 m for waypoints
-            const tol = route.kind === 'idle' ? 1.5 : 1.0
+            // staff behind a counter ring (def.serveDist) stand inside the stall: the path ends at the counter, up to 2.2 m away
+            const tol = route.kind === 'idle' ? (n.serveDist ? 2.2 : 1.5) : 1.0
             if (!last || Math.hypot(last.x - p.x, last.z - p.z) > tol) bad.push(`${n.id} unreachable by nav (${p.x},${p.z}) path ends ${last ? Math.hypot(last.x - p.x, last.z - p.z).toFixed(2) : '-'} m away`)
           }
           // straight legs between consecutive waypoints stay clear too

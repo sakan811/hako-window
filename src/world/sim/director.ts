@@ -184,7 +184,7 @@ function stepPlans(): void {
       const [a, b] = s.cast
       if (!a || !b || !a.status.startsWith('chatting')) continue
       for (const c of sim.agents.values()) {
-        if (!c.free || c.gone || sim.reserved.has(c.id) || c.closed || c === a || c === b) continue
+        if (!c.free || c.gone || sim.reserved.has(c.id) || c.closed || c.def.serveDist || c === a || c === b) continue
         if (dist(c, a) < 12 && (areFriends(c, a) || areFriends(c, b)) && canTalk(c, a)) {
           join(s, c)
           sim.counts.group3 = (sim.counts.group3 ?? 0) + 1
@@ -292,6 +292,7 @@ function stepClosing(): void {
         !a.gone &&
         !sim.reserved.has(a.id) &&
         !closingPaired.has(a.id) &&
+        !a.def.serveDist &&
         (canRoam(a) || (a.closed && a.tidied)) &&
         outdoors(a) &&
         dist(a, LAYOUT.marketHall) > 9,

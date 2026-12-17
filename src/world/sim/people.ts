@@ -1,4 +1,5 @@
 import type { Meeting, Person, Story, Talk } from './types'
+import { STAFF_PEOPLE } from '../characters/staffData'
 
 /**
  * Who everyone is to the sim: role, what they run low on, who they like, what vendors hand over. One entry per NPC id
@@ -77,6 +78,8 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'visitor-fitz': { role: 'visitor', roams: true, friends: ['visitor-hollis', 'visitor-odette', 'visitor-dev', 'hall-sweeper'], drain: { rest: 1.7, warmth: 1.3, fun: 0.7 } },
   'visitor-saki': { role: 'visitor', roams: true, friends: ['visitor-aiko', 'visitor-dev', 'visitor-ben'], drain: { food: 1.5, fun: 1.2, rest: 1.0 }, crossStrip: ['pub-fire', 'mulled-wine', 'gingerbread'] },
   'visitor-jun': { role: 'visitor', roams: true, friends: ['visitor-hollis', 'visitor-dev', 'visitor-ben'], drain: { food: 1.4, warmth: 1.2, fun: 1.0 }, crossStrip: ['chestnuts', 'mulled-cider', 'oden'] },
+  // shopkeepers of every stall, generated with their NPCs (characters/staffData.ts)
+  ...STAFF_PEOPLE,
 }
 
 export const TALKS: readonly Talk[] = [
