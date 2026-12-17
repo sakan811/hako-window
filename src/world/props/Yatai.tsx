@@ -19,7 +19,11 @@ const ODEN: V3[] = [
   [-0.78, 1.3, 0.66],
   [-0.55, 1.32, 0.78],
 ]
-const NOREN_X = [-1.05, -0.35, 0.35, 1.05]
+const LUCKY_A: V3[] = [[-0.9, 1.2, 0.5], [-0.3, 1.2, 0.5], [0.3, 1.2, 0.5]]
+const LUCKY_B: V3[] = [[-0.6, 1.17, 0.62], [0.0, 1.17, 0.62], [-0.6, 1.17, 0.4]]
+const LUCKY_C: V3[] = [[-0.9, 1.4, 0.5], [-0.3, 1.4, 0.5], [0.3, 1.38, 0.52]]
+const LUCKY_TIES: V3[] = [...LUCKY_A, ...LUCKY_C].map(([x, y, z]) => [x, y + 0.17, z] as V3)
+const NOREN_X =[-1.05, -0.35, 0.35, 1.05]
 const NOREN_COLORS = [P.indigo, P.indigo, P.indigo, P.indigo]
 
 /** Street-food stall: wooden cart under a snowy roof, indigo noren curtain, tangerine lanterns and a banner. */
@@ -125,6 +129,17 @@ function Goods({ kind }: { kind: Kind }) {
             </group>
           ))}
           <Cyl r={0.1} h={0.02} pos={[1.1, 1.03, 0.5]} color={P.warmLight} lit={1.0} seg={8} />
+        </>
+      )
+    case 'fukubukuro':
+      return (
+        <>
+          {/* New Year lucky bags (fukubukuro): cloth bags in clay, tangerine and sage piled on the counter, gold-tied, with a price card */}
+          <Dots points={LUCKY_A} material={pencil(P.clay)} radius={0.17} />
+          <Dots points={LUCKY_B} material={pencil(P.tangerine)} radius={0.15} />
+          <Dots points={LUCKY_C} material={pencil(P.sageMist)} radius={0.14} />
+          <Dots points={LUCKY_TIES} material={pencil(P.gold)} radius={0.05} />
+          <Box size={[0.4, 0.14, 0.03]} pos={[0.95, 1.1, 0.7]} color={P.beige} kind="paper" />
         </>
       )
   }

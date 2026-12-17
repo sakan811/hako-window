@@ -11,7 +11,7 @@ import { dog, stepDog } from './dog'
 import { canRoam, isClosing, life, outdoors } from './life'
 import { MEETINGS, STORIES } from './people'
 import { lampCue, lampGoal } from './lamplight'
-import { dogWalk, lamplighter, rideQueues } from './scenes'
+import { carolChoir, choirIds, dogWalk, lamplighter, rideQueues, santaWalk } from './scenes'
 import { areFriends, brazierWarm, canTalk, closingStroll, doActivity, groupPhoto, meeting, shrineBow, skateFall, skatePair, storyStep, watchShow } from './scenes'
 
 export { buskerPerformanceAt }
@@ -109,6 +109,32 @@ function stepDogWalk(): void {
   if (!a || a.gone || !a.free || a.script?.name !== 'life') return
   nextDogWalk = sim.t + rnd(90, 150)
   run('dogWalk', [a], () => dogWalk(a))
+}
+
+let nextSantaWalk = 40
+/** Now and then Santa leaves the sleigh and rings his way along the chalet aisle. */
+function stepSantaWalk(): void {
+  if (sim.t < nextSantaWalk || isClosing()) return
+  const a = sim.agents.get('santa')
+  if (!a || a.gone || !a.free || a.script?.name !== 'life') return
+  nextSantaWalk = sim.t + rnd(110, 170)
+  run('santaWalk', [a], () => santaWalk(a))
+}
+
+let nextChoir = 10
+/** Evening phase 1: once the choir has taken its places north of the bandstand, it sings and the crowd gathers. */
+function stepChoir(): void {
+  if (sim.t < nextChoir || sim.phase !== 1 || isClosing() || sim.stages.size > 0 || occupied.has('bandstand')) return
+  const cast: Agent[] = []
+  for (const id of choirIds) {
+    const a = sim.agents.get(id)
+    const r = a?.def.schedule?.find((e) => e.phase === 1)?.route
+    if (!a || a.gone || !r || r.kind !== 'idle' || a.script?.name !== 'life' || dist(a, r) > 1.2) continue
+    cast.push(a)
+  }
+  if (cast.length < 3) return
+  nextChoir = sim.t + 70
+  run('carolChoir', cast, () => carolChoir(cast))
 }
 
 function stepPlans(): void {
@@ -450,6 +476,8 @@ function step(dt: number, renderT: number): void {
   stepCat()
   stepDog()
   stepDogWalk()
+  stepSantaWalk()
+  stepChoir()
   stepElbows()
   stepBodies()
   if (sim.balls.length) sim.balls = sim.balls.filter((b) => sim.t < b.at + b.secs)

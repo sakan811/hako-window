@@ -1,5 +1,6 @@
 import * as THREE from 'three'
-import { glowLevel } from './daycycle'
+import { smoothstep } from './math'
+import { day, glowLevel } from './daycycle'
 import { P } from './palette'
 
 // Shared stepped gradient for a hand-shaded, colored-pencil toon look.
@@ -71,6 +72,8 @@ export const pencilSurface = {
   uPmSnowCool: { value: tint(P.waterLight) },
   uPmSnowShade: { value: 0.45 },
   uPmGlint: { value: 0.14 },
+  /** 0..1 how fully snow surfaces are covered (thin and patchy early in the evening, full later); see tickSnowCover */
+  uPmSnowCover: { value: 1 },
   uPmLeaf: { value: 0.3 },
   uPmPaperWrap: { value: 0.4 },
   // warm light wash: xyz = position, w = reach (m); colour is pre-multiplied by strength (0 = slot off)
@@ -112,6 +115,7 @@ uniform float uPmDust;
 uniform vec3 uPmSnowCool;
 uniform float uPmSnowShade;
 uniform float uPmGlint;
+uniform float uPmSnowCover;
 uniform float uPmLeaf;
 uniform float uPmPaperWrap;
 #define PM_LIGHTS ${PM_LIGHTS}
@@ -179,6 +183,11 @@ const PM_FRAG = /* glsl */ `
     pmCol *= mix(vec3(1.0), uPmSnowCool, (1.0 - pmT) * uPmSnowShade);
     pmToothK *= 0.55;
     pmDustK = 0.0;
+    // Thin early cover: patchy, slightly greyer snow that fills in as the evening goes on (no-op at cover 1).
+    float pmThin = 1.0 - uPmSnowCover;
+    float pmPatch = smoothstep(0.35, 0.75, pmNoise(vPmWorld.xz * 1.3 + vPmWorld.y * 2.1));
+    pmCol *= 1.0 - pmThin * (0.1 + 0.16 * pmPatch);
+    pmToothK += pmThin * 0.25;
   #else
     pmCol *= mix(vec3(1.0), uPmCool, (1.0 - pmT) * uPmShadeCool);
   #endif
@@ -270,6 +279,17 @@ export function pencil(
     cache.set(key, m)
   }
   return m
+}
+
+/**
+ * Snow cover over the day: thin at the start of the evening, filling in through the night, full by morning, then
+ * easing back toward the thin look through golden hour so the wrap into the next evening has no jump.
+ * Writes one shared uniform; call once per frame after tickDay.
+ */
+export function tickSnowCover(): void {
+  const u = day.u
+  const full = u < 0.34 ? 0.45 + 0.55 * smoothstep(0, 0.34, u) : u < 0.83 ? 1 : 1 - 0.55 * smoothstep(0.83, 1, u)
+  pencilSurface.uPmSnowCover.value = full
 }
 
 /** Unlit glowing material for bulbs, lanterns, windows. Picked up by bloom. */

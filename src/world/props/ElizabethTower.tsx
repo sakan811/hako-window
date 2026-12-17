@@ -4,6 +4,8 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { day } from '../core/daycycle'
+import { motion } from '../core/motion'
 import { Box, Collide, Cyl, Dots } from './parts'
 import type { V3 } from './parts'
 
@@ -33,21 +35,46 @@ const CLOCK_TICKS: V3[] = Array.from({ length: 12 }, (_, i) => {
 })
 const FINIAL_BALL: V3[] = [[0, BELFRY_TOP + SPIRE_H + 0.35, 0]]
 
-/** Hand pivots at the face centre and follows London time (UTC in winter). `kind` picks hour or minute hand. */
+/** Clock-face hours (0..24) on the day clock: the market opens at 18:00, so midnight falls a quarter of the way in. */
+function clockHours(): number {
+  return (18 + day.u * 24) % 24
+}
+/** 0..1 midnight chime flash, 1 at the stroke and fading over ~3% of the day (about 1.8 min of real time). */
+const CHIME = { v: 0 }
+
+/** Hand pivots at the face centre and follows the day clock (market evening starts at 18:00). `kind` picks hour or minute hand. */
 function Hand({ kind, len, w, color }: { kind: 'hour' | 'minute'; len: number; w: number; color: string }) {
   const ref = useRef<THREE.Group>(null)
   useFrame(() => {
     const g = ref.current
     if (!g) return
-    const ms = Date.now()
-    const a =
-      kind === 'minute' ? ((ms / 60000) % 60) / 60 * Math.PI * 2 : ((ms / 3600000) % 12) / 12 * Math.PI * 2
+    const a = kind === 'minute' ? (clockHours() % 1) * Math.PI * 2 : ((clockHours() % 12) / 12) * Math.PI * 2
     g.rotation.z = -a
   })
   return (
     <group ref={ref} position={[0, FACE_Y, STAGE_HALF + 0.14]}>
       <Box size={[w, len, 0.05]} pos={[0, len / 2, 0]} color={color} />
     </group>
+  )
+}
+
+/** Belfry glow that flares at midnight; under calm motion it is a still, soft warm tint instead of a flash. */
+function ChimeFlash() {
+  const ref = useRef<THREE.Mesh>(null)
+  useFrame(() => {
+    const m = ref.current
+    if (!m) return
+    const d = (((day.u - 0.25 + 0.5) % 1) + 1) % 1 - 0.5 // signed distance from midnight, in days
+    const v = d >= 0 && d < 0.02 ? 1 - d / 0.02 : 0
+    CHIME.v = motion.reduced ? v * 0.35 : v * v * (0.7 + 0.3 * Math.sin(d * 9000))
+    m.visible = CHIME.v > 0.02
+    if (m.visible) (m.material as THREE.MeshBasicMaterial).opacity = CHIME.v * 0.6
+  })
+  return (
+    <mesh ref={ref} position={[0, 20.7, 0]} visible={false}>
+      <boxGeometry args={[BELFRY_HALF * 2 + 0.5, 1.4, BELFRY_HALF * 2 + 0.5]} />
+      <meshBasicMaterial color={P.goldLight} transparent opacity={0} depthWrite={false} toneMapped={false} />
+    </mesh>
   )
 }
 
@@ -136,6 +163,7 @@ export function ElizabethTower() {
         </group>
       ))}
 
+      <ChimeFlash />
       <Collide x={x} z={z} r={2.6} />
     </group>
   )

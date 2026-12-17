@@ -1,6 +1,7 @@
 import { LAYOUT } from '../core/layout'
 import { localToWorld } from '../props/parts'
 import { chime, softTone } from '../../audio/ambience'
+import { strikeBonsho } from '../props/bonshoState'
 import { spawn, type Burst } from './bursts'
 
 /**
@@ -261,7 +262,11 @@ function build(): Activity[] {
 
   const km = LAYOUT.kumadeStall
   const [kmx, kmz] = localToWorld(km.x, km.z, km.rotY, 0.3, 1.7)
-  add({ id: 'kumade', kind: 'wish', x: kmx, z: kmz, tx: km.x, tz: km.z, label: 'buy a lucky rake', secs: 7, sound: chord([523.25, 659.25, 880.0]), fx: { kind: 'note', x: km.x, y: 2.0, z: km.z + 0.4 } })
+  add({ id: 'kumade', kind: 'wish', x: kmx, z: kmz, tx: km.x, tz: km.z, label: 'buy a hagoita for luck', secs: 7, sound: chord([523.25, 659.25, 880.0]), fx: { kind: 'note', x: km.x, y: 2.0, z: km.z + 0.4 } })
+
+  // joya-no-kane: ring the New Year's Eve temple bell (a low bronze boom, then its overtone)
+  const jb = LAYOUT.joyaBell
+  add({ id: 'joya-bell', kind: 'ring', x: jb.x + 1.5, z: jb.z + 0.6, tx: jb.x, tz: jb.z, label: 'ring the joya-no-kane', secs: 6, sound: (au) => { strikeBonsho(); if (au) { softTone(98, 2.4); softTone(196, 1.6) } }, fx: { kind: 'sparkle', x: jb.x, y: 1.6, z: jb.z + 0.6 } })
 
   // existing stalls that had nothing to do: a sweets chalet (variant 6 = 'sweets', faces +z), the yakitori yatai and the brazier cart
   const ginger = LAYOUT.marketStalls[6]
@@ -279,6 +284,10 @@ function build(): Activity[] {
   const [bcx, bcz] = localToWorld(bc.x, bc.z, bc.rotY, 0.4, 1.6)
   const [bpx, bpz] = localToWorld(bc.x, bc.z, bc.rotY, 0.62, 0.2)
   add({ id: 'mulled-wine', kind: 'sip', x: bcx, z: bcz, tx: bpx, tz: bpz, label: 'sip mulled wine', secs: 8, sound: chord([392.0, 466.16]), fx: { kind: 'steam', x: bpx, y: 1.6, z: bpz } })
+
+  const ad = LAYOUT.adventStall
+  const [adx, adz] = localToWorld(ad.x, ad.z, ad.rotY, 0, 1.6)
+  add({ id: 'advent-stall', kind: 'wish', x: adx, z: adz, tx: ad.x, tz: ad.z, label: 'open an advent door', secs: 6, sound: chord([523.25, 659.25]), fx: { kind: 'note', x: ad.x, y: 2.0, z: ad.z + 0.4 } })
 
   return out
 }

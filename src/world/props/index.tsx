@@ -55,6 +55,9 @@ import { FirePit } from './FirePit'
 import { SkateHire } from './SkateHire'
 import { ChestnutCart } from './ChestnutCart'
 import { KumadeStall } from './KumadeStall'
+import { JoyaBell } from './JoyaBell'
+import { AdventStall } from './AdventStall'
+import { SnowGlobeMaker } from './SnowGlobeMaker'
 import { Vignettes } from './Vignettes'
 import { BurstEffects } from '../interact/BurstEffects'
 
@@ -108,6 +111,8 @@ export function Props() {
       <ChristmasHouse />
       <Temizuya />
       <BrazierCart />
+      <AdventStall />
+      <SnowGlobeMaker />
       <SnowLanterns />
       <Ashiyu />
       <CrateStalls />
@@ -120,6 +125,7 @@ export function Props() {
       <SkateHire />
       <ChestnutCart />
       <KumadeStall />
+      <JoyaBell />
       <Vignettes />
       <BurstEffects />
     </group>
