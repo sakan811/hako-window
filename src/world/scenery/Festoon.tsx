@@ -15,6 +15,7 @@ const BULB_GEO = new THREE.SphereGeometry(0.06, 8, 6)
 const HANG_Y = 2.62
 const SAG = 0.55
 const BULB_SPACING = 0.45
+const WAVE = { wave: { amp: 0.22, speed: 0.9, k: 1.0 } }
 
 /** Strings of warm and tangerine festoon bulbs looping between lamp posts. */
 export function Festoon() {
@@ -46,7 +47,8 @@ export function Festoon() {
     [wires, mats],
   )
   // slow twinkle, a touch livelier than the lamps
-  useFlicker([warmMesh, redMesh], 0.18, 2.6)
+  // plus a slow swell travelling along the strings (steady in calm motion / lowest quality tier)
+  useFlicker([warmMesh, redMesh], 0.18, 2.6, WAVE)
 
   return (
     <group>

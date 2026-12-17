@@ -7,6 +7,8 @@ import { RIDE_SLOTS, rideSeatPose, type RideKind } from '../props/rideState'
 import { audible, clearCarry, dist, feel, fill, giveCarry, goAll, goTo, join, leave, notice, puff, rnd, say, sim, wait, walkStep, yawTo, type Agent, type Gen, type PerformanceKind, type Script, type Stage } from './core'
 import { TALKS } from './people'
 import type { Emote, Need, Story, StoryStep, Talk } from './types'
+import { lampCue, lampGoal } from './lamplight'
+import { dog } from './dog'
 
 /** What doing an activity looks like, and which needs it fills. */
 const DOING: Partial<Record<ActivityKind, Emote>> = {
@@ -1426,5 +1428,57 @@ export function* closingStroll(s: Script, a: Agent, b: Agent): Gen {
     fill(p, 'company', 0.5)
     fill(p, 'rest', 0.2)
     feel(p, 'happy', 8)
+  }
+}
+
+/** Where to stand to reach riverside lamp i: just south of the post (z -10.5), clear of its collider. */
+function lampStand(i: number): Point {
+  const l = LAYOUT.riversideLamps[i]!
+  for (const dz of [1.1, 1.6, 2.2]) if (isFree(l.x, l.z + dz)) return { x: l.x, z: l.z + dz }
+  return { x: l.x, z: l.z + 2.2 }
+}
+
+/** At dusk one walker goes down the riverside lamp row west to east, lighting each lamp in turn (the glow ramps in Lamps). */
+export function* lamplighter(a: Agent): Gen {
+  a.free = false
+  a.status = 'going to light the riverside lamps'
+  giveCarry(a, 'lantern', 150)
+  try {
+    for (let i = 0; i < lampGoal.length; i++) {
+      if (lampCue.day < 0.2) return
+      if (lampGoal[i]) continue
+      const p = lampStand(i)
+      yield* goTo(a, p.x, p.z, i === 0 ? 1.35 : 1.15, 0.6, 50)
+      a.status = 'lighting the riverside lamps'
+      a.faceYaw = yawTo(a, LAYOUT.riversideLamps[i]!)
+      a.emote = 'lookup'
+      yield* wait(0.9)
+      lampGoal[i] = 1
+      yield* wait(0.5)
+      a.emote = null
+    }
+    a.status = 'admiring the lit lamps'
+    puff(a, 'heart', 1)
+    sim.counts.lamplighter = (sim.counts.lamplighter ?? 0) + 1
+    yield* wait(1.5)
+  } finally {
+    a.emote = null
+    clearCarry(a)
+    // a dropped script must not leave the row dark
+    if (lampCue.day >= 0.5) lampGoal.fill(1)
+  }
+}
+
+/** A visitor walks their dog down the chalet aisle (z 22) and back; the dog trots beside them (sim/dog.ts). */
+export function* dogWalk(a: Agent): Gen {
+  a.free = true
+  a.status = 'walking the dog along the chalet aisle'
+  const stops: Point[] = [{ x: -13, z: 22 }, { x: -29.5, z: 22 }, { x: -14, z: 22 }]
+  for (const p of stops) {
+    if (dog.owner !== a.id) return
+    if (!isFree(p.x, p.z)) continue
+    yield* goTo(a, p.x, p.z, 0.95, 0.9, 45)
+    a.faceYaw = a.yaw
+    yield* wait(rnd(1.5, 3))
   }
 }

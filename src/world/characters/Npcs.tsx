@@ -11,6 +11,7 @@ import { CrateCart } from '../props/CrateCart'
 import { rideSeatPose } from '../props/rideState'
 import { moodOf, sim, type Agent } from '../sim/core'
 import { cat } from '../sim/cat'
+import { Dog } from './DogModel'
 import { tickSim } from '../sim/director'
 import type { Emote, Mood } from '../sim/types'
 import { bubbleMaterial } from './Bubble'
@@ -246,6 +247,7 @@ export function Npcs() {
         <Person key={a.id} agent={a} />
       ))}
       <Cat />
+      <Dog />
       <Dropped />
       <Snowballs />
     </>

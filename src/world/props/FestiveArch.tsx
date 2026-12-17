@@ -4,6 +4,8 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { rng, instanced, xf } from '../scenery/util'
+import { spreadOrder } from '../core/quality'
+import { useTierCount } from '../core/useTierCount'
 import { Box, Collide, Cyl, archCurve, starGeometry, useDisposable } from './parts'
 
 // Arch rises this far above the post tops at its peak.
@@ -58,8 +60,9 @@ export function FestiveArch() {
       const p = curve.getPointAt(0.02 + (0.96 * i) / (BULBS - 1))
       return xf(p.x + 0.2, p.y - 0.12 - (i % 2) * 0.06, p.z)
     })
-    return instanced(bulbGeo, glow(P.warmLight, 2.6), ms)
+    return instanced(bulbGeo, glow(P.warmLight, 2.6), spreadOrder(ms))
   }, [curve, bulbGeo])
+  useTierCount([bulbs], [BULBS])
 
   // Flat cut-outs hang from the garland, facing the camera (+X).
   const cutouts: Array<{ u: number; kind: 'star' | 'flake' }> = [

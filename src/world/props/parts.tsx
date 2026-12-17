@@ -5,6 +5,7 @@ import * as THREE from 'three'
 import { glow, pencil, type PencilKind } from '../core/materials'
 import { P } from '../core/palette'
 import { useCollider } from '../core/useCollider'
+import { tierShare } from '../core/quality'
 import { getStallClosed } from './shutterState'
 
 export type V3 = [number, number, number]
@@ -108,8 +109,16 @@ function sphereGeo(radius: number): THREE.SphereGeometry {
  * Many small identical spheres (bulbs, berries, plush bodies) as one instancedMesh.
  * `points` and `material` should be stable references (module constants or memoized).
  */
-export function Dots({ points, material, radius = 0.05 }: { points: V3[]; material: THREE.Material; radius?: number }) {
+export function Dots({ points, material, radius = 0.05, tiered = false }: { points: V3[]; material: THREE.Material; radius?: number; tiered?: boolean }) {
   const ref = useRef<THREE.InstancedMesh>(null)
+  // tiered: draw fewer dots at low quality tiers (pass points in spreadOrder so the prefix stays even)
+  useFrame(() => {
+    const mesh = ref.current
+    if (!tiered || !mesh) return
+    const share = tierShare()
+    const n = share >= 1 ? points.length : Math.max(1, Math.ceil(points.length * share))
+    if (mesh.count !== n) mesh.count = n
+  })
   const geo = sphereGeo(radius)
   useLayoutEffect(() => {
     const mesh = ref.current

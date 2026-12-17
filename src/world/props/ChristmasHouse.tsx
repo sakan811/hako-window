@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react'
+import { PaneGlow } from './PaneGlow'
 import type { ReactNode } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -36,11 +37,14 @@ function chain(ax: number, az: number, bx: number, bz: number, maxStep = 0.75): 
   return Array.from({ length: n + 1 }, (_, i) => [ax + ((bx - ax) * i) / n, az + ((bz - az) * i) / n])
 }
 
+const NO_SHIFT = [0]
+
 function Window({ x, y = 1.75 }: { x: number; y?: number }) {
   return (
     <group position={[x, y, 0]}>
       <Box size={[1.3, 1.2, T + 0.1]} pos={[0, 0, 0]} color={P.woodDark} />
       <Box size={[1.05, 0.95, T + 0.14]} pos={[0, 0, 0]} color={P.warmLight} lit={1.7} />
+      <PaneGlow xs={NO_SHIFT} y={0} z={T / 2 + 0.082} color={P.warmLight} seed={x * 0.61 + y} />
       <Box size={[0.07, 0.95, T + 0.18]} pos={[0, 0, 0]} color={P.woodDark} />
       <Box size={[1.05, 0.07, T + 0.18]} pos={[0, 0, 0]} color={P.woodDark} />
       <Box size={[0.28, 1.2, 0.06]} pos={[-0.78, 0, T / 2 + 0.03]} color={P.clay} />

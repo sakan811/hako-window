@@ -9,6 +9,7 @@ import { useWorld } from '../core/store'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
 import { rideClock } from './rideState'
+import { spreadOrder } from '../core/quality'
 
 const RIM_R = 4.6
 const HUB_Y = 5.9
@@ -47,7 +48,7 @@ const WHEEL_BULBS: V3[] = (() => {
     const a = (s / SPOKES) * Math.PI * 2
     for (const r of [1.5, 3.1]) pts.push([Math.cos(a) * r, Math.sin(a) * r, 0.1])
   }
-  return pts
+  return spreadOrder(pts)
 })()
 
 export function FerrisWheel() {
@@ -161,7 +162,7 @@ export function FerrisWheel() {
               </group>
             ))}
             <Cyl r={0.4} h={0.5} pos={[0, 0, 0]} rot={[Math.PI / 2, 0, 0]} color={P.clay} />
-            <Dots points={WHEEL_BULBS} material={glow(P.coolLight, 3)} radius={0.07} />
+            <Dots tiered points={WHEEL_BULBS} material={glow(P.coolLight, 3)} radius={0.07} />
 
             {Array.from({ length: GONDOLAS }, (_, i) => {
               const a = (i / GONDOLAS) * Math.PI * 2

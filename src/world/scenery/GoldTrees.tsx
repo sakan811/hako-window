@@ -5,6 +5,8 @@ import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { Collide } from '../props/parts'
 import { instanced, rng, xf } from './util'
+import { spreadOrder } from '../core/quality'
+import { useTierCount } from '../core/useTierCount'
 
 const TRUNK_H = 2.1
 const CANOPY_Y = 2.75
@@ -73,11 +75,13 @@ export function GoldTrees() {
     return {
       trunks: instanced(new THREE.CylinderGeometry(0.07, 0.11, 1, 6), pencil(P.woodDark), trunkMs),
       branches: instanced(new THREE.CylinderGeometry(0.02, 0.045, 1, 5), pencil(P.woodDark), branchMs),
-      bulbsGold: instanced(new THREE.SphereGeometry(0.075, 6, 4), glow(P.gold, 1.6), goldMs),
-      bulbsLight: instanced(new THREE.SphereGeometry(0.075, 6, 4), glow(P.goldLight, 1.6), lightMs),
+      bulbsGold: instanced(new THREE.SphereGeometry(0.075, 6, 4), glow(P.gold, 1.6), spreadOrder(goldMs)),
+      bulbsLight: instanced(new THREE.SphereGeometry(0.075, 6, 4), glow(P.goldLight, 1.6), spreadOrder(lightMs)),
       snow: instanced(new THREE.SphereGeometry(0.4, 6, 4), pencil(P.snow, { kind: 'snow' }), snowMs),
     }
   }, [])
+
+  useTierCount([bulbsGold, bulbsLight], [bulbsGold.count, bulbsLight.count])
 
   return (
     <group>

@@ -4,6 +4,8 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { faceted, instanced, spiral } from '../scenery/util'
+import { spreadOrder } from '../core/quality'
+import { useTierCount } from '../core/useTierCount'
 import { Box, Collide, Cyl, starGeometry } from './parts'
 
 const BASE_H = 0.8
@@ -33,8 +35,9 @@ export function LightTree() {
   const bulbs = useMemo(() => {
     const radiusAt = (y: number) => CONE_R * (1 - (y - BASE_H) / coneH) * 0.93
     const mats = spiral(BULBS, BASE_H + 0.5, BASE_H + coneH - 0.4, TURNS, radiusAt, 0.1, 902)
-    return instanced(new THREE.SphereGeometry(0.075, 6, 4), glow(P.warmLight, 3), mats)
+    return instanced(new THREE.SphereGeometry(0.075, 6, 4), glow(P.warmLight, 3), spreadOrder(mats))
   }, [coneH])
+  useTierCount([bulbs], [BULBS])
 
   return (
     <group position={[x, 0, z]}>

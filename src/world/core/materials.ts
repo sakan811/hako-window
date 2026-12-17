@@ -261,7 +261,7 @@ export function pencil(
     m = new THREE.MeshToonMaterial({
       color,
       gradientMap: kind === 'snow' ? softGradient() : pencilGradient(),
-      emissive: opts.emissive ?? '#000000',
+      emissive: opts.emissive ?? 0,
       emissiveIntensity: opts.emissiveIntensity ?? 0,
     })
     m.userData.pencilKind = kind
