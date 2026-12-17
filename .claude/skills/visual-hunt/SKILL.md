@@ -32,4 +32,4 @@ description: Strict visual bug hunt over the whole map. Runs the playtest screen
 - 1 fps headless: shots show the scene after about 7 frames (16 for zoomed-in stops), so NPCs may be mid-stride; do not report animation as a bug.
 - Do not run `pkill -f playtest.mjs` from the shell tool: it matches its own command line and kills the shell.
 
-**Model rule:** every `general-purpose` agent (or any agent without a pinned `model:`) gets an explicit `model` on the Agent call: `haiku` for read-only scanning or run-and-report work, `sonnet` for anything that writes or judges. Never leave it unset and never `opus`.
+**Model rule:** see "Models" in `docs/tooling.md` (explicit `haiku` or `sonnet` on every Agent call, never `opus`).

@@ -1,5 +1,6 @@
 import { motion } from './motion'
 import { phaseCycle } from './phase'
+import { smoothstep } from './math'
 
 const PHASE_WEATHER = [
   { snowRate: 0.65, windScale: 0.75 }, // Phase 0 (early dusk): light flurries, gentle breeze
@@ -14,11 +15,6 @@ export interface WeatherState {
   windScale: number
   /** True during the mid-evening snow swell (false under reduced motion). */
   isHeavySnow: boolean
-}
-
-function smoothstep(edge0: number, edge1: number, x: number): number {
-  const k = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)))
-  return k * k * (3 - 2 * k)
 }
 
 /**
