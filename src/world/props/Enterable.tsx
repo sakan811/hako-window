@@ -8,7 +8,6 @@ import { isCutaway, setCutawayShadow } from '../core/view'
 import { npcPoses } from '../characters/npcPoses'
 import { Box, Collide, Cyl, facesCamera, localToWorld } from './parts'
 import { easeTo } from '../core/math'
-import { PaneGlow } from './PaneGlow'
 
 // Generic cut-away building shell. Local frame: origin at the footprint centre on the ground,
 // +z is the front (door), +x east, footprint W (x) x D (z). rotY must be a multiple of PI/2.

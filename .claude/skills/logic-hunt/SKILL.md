@@ -41,4 +41,4 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
 ## Extending
 `window.__hako` (src/world/core/debug.ts, dev only) exposes `store`, `layout`, `npcs`, `npcPoses`, `activities`, `occupied`, `findPath`, `resolveMovement`, `look(x, z, zoom?, yaw?, pitch?)`, `selectNpc(id)`, `camera()`, `debug.frames` and `debug.scene`. Add what a new test needs there, never to production code paths.
 
-**Model rule:** see "Models" in `docs/agents/models-and-agents.md` (explicit `haiku` or `sonnet` on every Agent call, never `opus`).
+**Model rule:** see "Models" in `docs/tooling.md` (explicit `haiku` or `sonnet` on every Agent call, never `opus`).
