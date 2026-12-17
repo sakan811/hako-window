@@ -6,6 +6,7 @@ import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { Box, Collide, Cyl, Dots } from './parts'
 import type { V3 } from './parts'
+import { CocoaHutAnnex } from './MoreAnnexes'
 import { Enterable, LocalColliders } from './Enterable'
 
 // Hut-local frame: a walk-in cut-away cabin, footprint W x D, door in the +z wall at x = 0, floor at y = 0.
@@ -105,6 +106,7 @@ export function CocoaHut() {
       doorColor={P.woodDark}
       roof={roof}
       interior={interior}
+      annex={<CocoaHutAnnex />}
     />
   )
 }

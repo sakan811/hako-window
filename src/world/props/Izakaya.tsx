@@ -1,4 +1,5 @@
 import { IzakayaAnnex } from './IzakayaAnnex'
+import { IzakayaShopAnnex } from './MoreAnnexes'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { Box, Chochin, Collide, Cyl, localToWorld } from './parts'
@@ -91,6 +92,7 @@ function Izakaya({ x, z, rotY, variant, index }: Shop & { index: number }) {
       doorColor={noren}
       roof={roof}
       interior={<IzakayaShopInterior x={x} z={z} rotY={rotY} variant={variant} />}
+      annex={<IzakayaShopAnnex variant={variant} />}
     >
       {/* outside seating */}
       <Stool pos={[-1.6, 0, 2.8]} />
