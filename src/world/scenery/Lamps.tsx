@@ -1,9 +1,13 @@
 import { useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { Collide } from '../props/parts'
+import { day } from '../core/daycycle'
+import { lampCue, lampGoal } from '../sim/lamplight'
+import { motion } from '../core/motion'
 import { useFlicker } from './flicker'
 import { instanced, xf } from './util'
 
@@ -26,6 +30,12 @@ const LAMPS: LampSpot[] = [
 ]
 
 const LANTERN_Y = 2.95
+/** Brightness of a lamp the lamplighter has not reached yet (the post and lantern stay, only the glow is low). */
+const UNLIT = 0.28
+/** Lit factor per lamp, in LAMPS order; read by useFlicker, eased each frame below. */
+const GAIN = new Float32Array(LAMPS.length).fill(1)
+const FLICKER_OPTS = { gain: GAIN }
+const RIVER_N = LAYOUT.riversideLamps.length
 
 /** Victorian iron street lamps. Posts are instanced; a few carry warm point lights. */
 export function Lamps() {
@@ -51,7 +61,16 @@ export function Lamps() {
     return { out, lit }
   }, [])
   const objects = built.out
-  useFlicker([built.lit], 0.1, 3)
+  // riverside lamps (the first RIVER_N instances) ease toward lampGoal, which the lamplighter sets one lamp at a time
+  useFlicker([built.lit], 0.1, 3, FLICKER_OPTS)
+  useFrame((_, dt) => {
+    lampCue.day = day.lamp
+    const k = motion.reduced ? 1 : 1 - Math.exp(-2.2 * Math.min(dt, 0.1))
+    for (let i = 0; i < RIVER_N; i++) {
+      const target = lampGoal[i] ? 1 : UNLIT
+      GAIN[i] = (GAIN[i] ?? 1) + (target - (GAIN[i] ?? 1)) * k
+    }
+  })
 
   return (
     <group>

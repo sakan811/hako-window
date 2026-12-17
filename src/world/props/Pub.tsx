@@ -106,6 +106,7 @@ export function Pub() {
         trim={P.woodDark}
         floor={P.floorWood}
         windows={{ front: [-2.6, 2.6], left: [-1.5, 1.5] }}
+        flicker
         door="swing"
         doorColor={P.clay}
         roof={upper}

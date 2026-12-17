@@ -19,3 +19,19 @@ export function particleShare(): number {
   const density = PARTICLE_DENSITY_SCALE[useSettings.getState().particleDensity] ?? 1
   return tier * density
 }
+
+/** Adaptive-tier share only (no visitor density setting), for fixed decorative counts such as bulbs. Tier 2 is 1. */
+export function tierShare(): number {
+  return PARTICLE_SHARE[quality.level] ?? 1
+}
+
+/**
+ * Reorders items so every prefix is spread evenly over the whole set (golden-ratio stride), so drawing only the first
+ * N instances at a low tier thins a string of bulbs instead of cutting off its end.
+ */
+export function spreadOrder<T>(items: readonly T[]): T[] {
+  return items
+    .map((item, i) => ({ item, k: (i * 0.6180339887) % 1 }))
+    .sort((a, b) => a.k - b.k)
+    .map((e) => e.item)
+}

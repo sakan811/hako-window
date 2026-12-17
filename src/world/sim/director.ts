@@ -7,9 +7,11 @@ import { clearStallsClosed, setStallClosed, stallKey } from '../props/shutterSta
 import { npcPoses } from '../characters/npcPoses'
 import { beginTick, buskerPerformanceAt, clearCarry, dist, drop, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, walkStraight, type Agent, type Gen, type Stage } from './core'
 import { stepCat } from './cat'
+import { dog, stepDog } from './dog'
 import { canRoam, isClosing, life, outdoors } from './life'
 import { MEETINGS, STORIES } from './people'
-import { rideQueues } from './scenes'
+import { lampCue, lampGoal } from './lamplight'
+import { dogWalk, lamplighter, rideQueues } from './scenes'
 import { areFriends, brazierWarm, canTalk, closingStroll, doActivity, groupPhoto, meeting, shrineBow, skateFall, skatePair, storyStep, watchShow } from './scenes'
 
 export { buskerPerformanceAt }
@@ -68,6 +70,45 @@ function pickNear(p: { x: number; z: number }, maxDist: number, maxCount: number
     .filter((a) => isAvailableRoamer(a) && dist(a, p) < maxDist)
     .sort((a, b) => (preferCold ? a.needs.warmth - b.needs.warmth : 0) + (dist(a, p) - dist(b, p)) * 0.03)
   return pool.slice(0, maxCount)
+}
+
+let lampsReady = false
+let nextLampCheck = 0
+/** Riverside lamps: lit all at once on load, put out by day, and lit one by one by a lamplighter as dusk comes. */
+function stepLamplighter(): void {
+  if (!lampsReady) {
+    lampsReady = true
+    lampGoal.fill(lampCue.day >= 0.5 ? 1 : 0)
+  }
+  for (const s of sim.scripts) if (s.name === 'lamplighter') return
+  const day = lampCue.day
+  if (day < 0.2) return void lampGoal.fill(0)
+  if (day >= 0.85) return void lampGoal.fill(1)
+  if (day < 0.3 || sim.t < nextLampCheck) return
+  let dark = false
+  for (let i = 0; i < lampGoal.length; i++) if (!lampGoal[i]) dark = true
+  if (!dark) return
+  nextLampCheck = sim.t + 1
+  const west = { x: LAYOUT.riversideLamps[0]?.x ?? -39, z: -10.5 }
+  let best: Agent | null = null
+  for (const a of sim.agents.values()) {
+    if (!isAvailableRoamer(a) || a.def.outfit.build === 'kid' || !outdoors(a)) continue
+    if (!best || dist(a, west) < dist(best, west)) best = a
+  }
+  if (best) {
+    const who = best
+    run('lamplighter', [who], () => lamplighter(who))
+  }
+}
+
+let nextDogWalk = 25
+/** Now and then the dog's owner takes the long way along the chalet aisle. */
+function stepDogWalk(): void {
+  if (sim.t < nextDogWalk || !dog.owner || isClosing()) return
+  const a = sim.agents.get(dog.owner)
+  if (!a || a.gone || !a.free || a.script?.name !== 'life') return
+  nextDogWalk = sim.t + rnd(90, 150)
+  run('dogWalk', [a], () => dogWalk(a))
 }
 
 function stepPlans(): void {
@@ -402,10 +443,13 @@ function step(dt: number, renderT: number): void {
   }
   stepVisitors()
   stepPlans()
+  stepLamplighter()
   stepClosing()
   stepScripts(life)
   stepGreetings()
   stepCat()
+  stepDog()
+  stepDogWalk()
   stepElbows()
   stepBodies()
   if (sim.balls.length) sim.balls = sim.balls.filter((b) => sim.t < b.at + b.secs)

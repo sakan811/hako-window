@@ -147,6 +147,7 @@ function FlagshipIzakaya() {
       plinth={P.stoneShade}
       floor={P.floorWood}
       windows={{ front: [-2.4, 2.4] }}
+      flicker
       door="noren"
       doorColor={P.indigo}
       roof={roof}

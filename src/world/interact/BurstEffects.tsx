@@ -91,7 +91,9 @@ export function BurstEffects() {
       if (quality.level === 0 || motion.reduced) n = Math.max(1, Math.ceil(n / 2))
       for (let k = 0; k < n; k++) {
         let slot: Slot | undefined
-        for (const c of state.current) {
+        const cap = quality.level === 0 ? 12 : quality.level === 1 ? 20 : POOL
+        for (let j = 0; j < cap; j++) {
+          const c = state.current[j] as Slot
           if (c.age >= KINDS[c.kind].life) {
             slot = c
             break

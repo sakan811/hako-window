@@ -877,7 +877,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
           aria-hidden="true"
         />
         <div className="hud-pamphlet-titles">
-          <span>Winter Market · Fuyu no Ichi</span>
+          <span>Fuyu Market</span>
           <h2>Museum Pamphlet</h2>
         </div>
         <button
@@ -1435,7 +1435,7 @@ export function Hud() {
         {liveRegion}
         <div className="hud-topcol">
           <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
-            <span className="hud-region-sub">Winter Market · {region.strip}</span>
+            <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
             <div className="hud-title-row">
               <h1 key={region.id}>{region.name}</h1>
               <PhaseEmblem />
@@ -1667,7 +1667,7 @@ export function Hud() {
             />
             <div className="hud-title-copy">
               <div className="hud-title-meta">
-                <span className="hud-region-sub">Winter Market · {region.strip}</span>
+                <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
                 <PhaseEmblem />
               </div>
               <h1 key={region.id}>{region.name}</h1>

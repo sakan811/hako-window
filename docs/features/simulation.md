@@ -14,3 +14,9 @@ Read on demand. Core rules live in [`CLAUDE.md`](../../CLAUDE.md).
 ## Adding an NPC
 Add an entry to `src/world/characters/npcData.ts` (name, outfit, `lines` and optional `repeat` conversations, optional `schedule` per phase, optional `hobbies` for wanderers, either a fixed spot or waypoints). Lines are **overheard**: when the visitor clicks the NPC, the camera follows them and the HUD caption types their lines out in a loop, so write them as small talk to a companion or neighbour, never addressed to the visitor; there are no questions or choices. Every NPC also needs a `PEOPLE` entry in `src/world/sim/people.ts` (role, friends, needs; what a vendor sells), and friends deserve a `Talk` of their own there. NPCs then chat, shop, watch buskers, play and walk off to activities by themselves. Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
 
+
+## Ambient life
+- **Lamplighter** (`sim/lamplight.ts`, `lamplighter` in `sim/scenes.ts`, `stepLamplighter` in `sim/director.ts`): as the day's lamp level rises at dusk, one free adult walker goes down the riverside lamp row (z -10.5) west to east and sets `lampGoal[i]`; `scenery/Lamps.tsx` eases a per-lamp lit factor toward it (`gain` option of `useFlicker`). If nobody is free the row lights at once when the day is dark enough. `lampCue.day` is written by Lamps so the sim never imports the day clock.
+- **Festoon chase**: `useFlicker(..., { wave })` adds a slow travelling swell along the bulb strings; steady in calm motion and at quality tier 0.
+- **Window life**: `flicker` on `Enterable` (pub, konbini, izakaya) and the Christmas house window use `PaneGlow`, an instanced warm sheet over each pane driven by `useFlicker`.
+- **Dog** (`sim/dog.ts`, `characters/DogModel.tsx`): trots on a lead beside one visitor while they are in the case (hidden otherwise); every 90-150 s the owner runs `dogWalk` along the chalet aisle (z 22, x -13..-29.5).

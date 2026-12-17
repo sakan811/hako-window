@@ -60,12 +60,12 @@ export const NPCS: readonly NpcDef[] = [
         'One last stroll down to the glass hall before we head home, Hal.',
       ],
     },
-    outfit: { coat: P.purple, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['bun-hair'] },
+    outfit: { coat: P.dustyGreen, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['bun-hair'] },
     route: { kind: 'idle', x: -2.4, z: 1.5, rotY: Math.PI / 4 },
     companion: {
       x: -2.4,
       z: 2.9,
-      outfit: { coat: P.coatGreen, hat: P.roofBlue, scarf: P.red, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'adult', wear: ['moustache', 'flat-cap'] },
+      outfit: { coat: P.coatGreen, hat: P.roofBlue, scarf: P.scarf, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'adult', wear: ['moustache', 'flat-cap'] },
     },
   },
   {
@@ -163,7 +163,7 @@ export const NPCS: readonly NpcDef[] = [
         'One sleepy final chorus, then straight into the market hall out of the frost.',
       ],
     },
-    outfit: { coat: P.purple, hat: P.snow, scarf: P.coatRed, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['bun-hair'] },
+    outfit: { coat: P.sage, hat: P.snow, scarf: P.scarf, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['bun-hair'] },
     route: { kind: 'idle', x: 2.2, z: 15.8, rotY: Math.PI / 4 },
   },
 
@@ -193,7 +193,7 @@ export const NPCS: readonly NpcDef[] = [
         'Last handful of chestnuts, then I am banking the fire and heading for the hall.',
       ],
     },
-    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'bun-hair'] },
+    outfit: { coat: P.clay, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'bun-hair'] },
     route: { kind: 'idle', x: -10.5, z: 20.6, rotY: Math.PI / 4 },
   },
   {
@@ -204,7 +204,7 @@ export const NPCS: readonly NpcDef[] = [
       'Merino from a little shop in Camden. Wrap it twice, I always say; the wind is sharp.',
       'That gentleman took the blue one. It matched his coat like it was waiting for him.',
     ],
-    outfit: { coat: P.plum, hat: P.pink, scarf: P.teal, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['apron', 'long-hair'] },
+    outfit: { coat: P.plum, hat: P.pink, scarf: P.sage, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['apron', 'long-hair'] },
     route: { kind: 'idle', x: -32.4, z: 22.0, rotY: Math.PI / 4 },
   },
   {
@@ -252,7 +252,7 @@ export const NPCS: readonly NpcDef[] = [
         'Bottom of the cauldron now. Closing time soon, then a quiet walk to the glass hall.',
       ],
     },
-    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'beard'] },
+    outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.scarf, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'beard'] },
     route: { kind: 'idle', x: -23.0, z: 22.8, rotY: Math.PI / 4 },
   },
   {
@@ -277,7 +277,7 @@ export const NPCS: readonly NpcDef[] = [
         'Last orders before long. Half the crowd will amble down to the market hall for a nightcap.',
       ],
     },
-    outfit: { coat: P.roof, hat: P.redDeep, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'stout', wear: ['apron', 'moustache'] },
+    outfit: { coat: P.roof, hat: P.clayDeep, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'stout', wear: ['apron', 'moustache'] },
     // leaning on the bar, local (-2.2, 0.7)
     route: { kind: 'idle', x: -26.3, z: -2.0, rotY: Math.PI / 4 },
   },
@@ -289,7 +289,7 @@ export const NPCS: readonly NpcDef[] = [
       'Retired the old girl last winter. Now she keeps the whole market warm.',
       'That step up catches everyone. So do the marshmallows; they bounce.',
     ],
-    outfit: { coat: P.redDeep, hat: P.cream, scarf: P.roofBlue, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie', build: 'adult', wear: ['apron', 'bun-hair'] },
+    outfit: { coat: P.clayDeep, hat: P.cream, scarf: P.roofBlue, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie', build: 'adult', wear: ['apron', 'bun-hair'] },
     route: { kind: 'idle', x: -13.0, z: -5.1, rotY: 0 },
   },
   {
@@ -300,7 +300,7 @@ export const NPCS: readonly NpcDef[] = [
       'We said by the big wheel at seven. It is seven-ish.',
       'When the tall one in the green scarf turns up, I am going to be very cross.',
     ],
-    outfit: { coat: P.coatBlue, hat: P.goldLight, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    outfit: { coat: P.dustyGreen, hat: P.goldLight, scarf: P.scarf, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
     route: { kind: 'idle', x: -16.5, z: 2.0, rotY: -2.19 },
   },
   {
@@ -311,7 +311,7 @@ export const NPCS: readonly NpcDef[] = [
       'I am saving my coins for one ride on the golden horse.',
       'Shh. If I stand really still, maybe it will start sooner.',
     ],
-    outfit: { coat: P.teal, hat: P.gold, scarf: P.pink, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['earmuffs'] },
+    outfit: { coat: P.sage, hat: P.gold, scarf: P.pink, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['earmuffs'] },
     hobbies: ['pet', 'wave', 'ring', 'watch', 'sip'],
     route: {
       kind: 'wander',
@@ -330,7 +330,7 @@ export const NPCS: readonly NpcDef[] = [
     id: 'busker',
     name: 'Benny',
     lines: [
-      '♪ Hark the herald... oh, I have lost my place.',
+      'Hark the herald... oh, I have lost my place.',
       'Nobody sings the first verse. By the chorus half the lane joins in, clock and all.',
       'Coins go in the hat, but the sing-along has always been free.',
     ],
@@ -348,7 +348,7 @@ export const NPCS: readonly NpcDef[] = [
         'Packing up the case soon. A warm bench in the market hall is calling my name.',
       ],
     },
-    outfit: { coat: P.roof, hat: P.redDeep, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'adult', wear: ['flat-cap', 'beard'] },
+    outfit: { coat: P.roof, hat: P.clayDeep, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'adult', wear: ['flat-cap', 'beard'] },
     route: { kind: 'idle', x: -9.0, z: 8.6, rotY: Math.PI / 4 },
   },
   {
@@ -373,7 +373,7 @@ export const NPCS: readonly NpcDef[] = [
         'Legs are turning to jelly. Time to unlace and wander over to the market hall.',
       ],
     },
-    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'tall', wear: [] },
+    outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'tall', wear: [] },
     hobbies: ['watch', 'sit', 'sip', 'warm', 'play'],
     route: {
       kind: 'wander',
@@ -428,7 +428,7 @@ export const NPCS: readonly NpcDef[] = [
       'His name is Mr Frosty. He is shy but he likes carrots.',
       'Dad, do not tell him about spring. He would be so sad.',
     ],
-    outfit: { coat: P.coatRed, hat: P.pineLight, scarf: P.goldLight, skin: P.skinTan, hair: P.iron, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    outfit: { coat: P.clayLight, hat: P.pineLight, scarf: P.goldLight, skin: P.skinTan, hair: P.iron, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
     route: { kind: 'idle', x: -24.6, z: 33.8, rotY: -0.12 },
   },
   {
@@ -450,7 +450,7 @@ export const NPCS: readonly NpcDef[] = [
       'That clock on the tower is two minutes fast. I have been told not to mention it.',
       'The Tube steps are slippy with frost tonight. Third tumble I have seen since six.',
     ],
-    outfit: { coat: P.indigo, hat: P.iron, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['police-helmet'] },
+    outfit: { coat: P.dustyGreen, hat: P.iron, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['police-helmet'] },
     route: { kind: 'idle', x: -31.5, z: -4.2, rotY: Math.PI / 2 },
   },
   {
@@ -475,7 +475,7 @@ export const NPCS: readonly NpcDef[] = [
         'Even the river looks sleepy now. One last tune, then up toward the market hall.',
       ],
     },
-    outfit: { coat: P.teal, hat: P.coatBlue, scarf: P.plum, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['beard'] },
+    outfit: { coat: P.dustyGreen, hat: P.dustyGreen, scarf: P.plum, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['beard'] },
     route: { kind: 'idle', x: -21.6, z: -8.6, rotY: Math.PI / 4 },
   },
 
@@ -500,7 +500,7 @@ export const NPCS: readonly NpcDef[] = [
       'These are for the children at the market. Shh, do not tell them what is inside.',
       'Came in on the night train with a suitcase full of parcels. Worth every bump.',
     ],
-    outfit: { coat: P.coatBlue, hat: P.pink, scarf: P.teal, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['satchel', 'long-hair'] },
+    outfit: { coat: P.sage, hat: P.pink, scarf: P.sage, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['satchel', 'long-hair'] },
     // local (-2.5, 1.0) near the dining table; world = centre + local
     route: { kind: 'idle', x: -35.4, z: 33.6, rotY: Math.PI / 4 },
   },
@@ -514,7 +514,7 @@ export const NPCS: readonly NpcDef[] = [
       'The best seat is by the hearth, but Marge says I talk too much and moves me.',
       'Snow outside, fire inside, a pint in hand. That is England, that is.',
     ],
-    outfit: { coat: P.coatGreen, hat: P.iron, scarf: P.red, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'stout', wear: ['flat-cap', 'moustache'] },
+    outfit: { coat: P.coatGreen, hat: P.iron, scarf: P.scarf, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'stout', wear: ['flat-cap', 'moustache'] },
     // by the hearth, local (2.0, -1.4)
     route: { kind: 'idle', x: -28.4, z: -6.2, rotY: Math.PI / 4 },
     idle: 'look',
@@ -529,7 +529,7 @@ export const NPCS: readonly NpcDef[] = [
       'Konbini at midnight in winter is the best place in the city. Warm light, no questions.',
       'Do not tell the clerk, but I read the whole magazine rack.',
     ],
-    outfit: { coat: P.coatMustard, hat: P.pink, scarf: P.indigo, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['backpack', 'long-hair'] },
+    outfit: { coat: P.coatMustard, hat: P.pink, scarf: P.sage, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['backpack', 'long-hair'] },
     // beside the magazine rack, local (2.2, 1.4)
     route: { kind: 'idle', x: 35.2, z: 32.9, rotY: Math.PI / 4 },
     idle: 'look',
@@ -550,7 +550,7 @@ export const NPCS: readonly NpcDef[] = [
         'First visitors of the evening always arrive with bright cheeks and warm drinks.',
       ],
       1: [
-        'The snow is thickening around the torii now, and the sky lanterns drift softly above the pines.',
+        'Snow is thickening round the torii, and sky lanterns drift above the pines.',
         'The shrine eaves offer quiet shelter while the flurry passes.',
       ],
       2: [
@@ -558,7 +558,7 @@ export const NPCS: readonly NpcDef[] = [
         'The evening grows sleepy and quiet. Soon everyone gathers down by the glass hall.',
       ],
     },
-    outfit: { coat: P.snow, hat: P.vermilion, scarf: P.vermilion, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['long-hair'] },
+    outfit: { coat: P.snow, hat: P.clayLight, scarf: P.scarf, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['long-hair'] },
     route: { kind: 'idle', x: 33.6, z: -4.6, rotY: 0 },
   },
   {
@@ -569,7 +569,7 @@ export const NPCS: readonly NpcDef[] = [
       'Mama says the first person to see the snow on the torii gets good luck.',
       'Shh, Mama. When it is quiet, the pines creak under their ropes.',
     ],
-    outfit: { coat: P.vermilion, hat: P.cream, scarf: P.indigo, skin: P.skin, hair: P.iron, hatStyle: 'bobble', build: 'kid', wear: ['backpack'] },
+    outfit: { coat: P.clay, hat: P.cream, scarf: P.sage, skin: P.skin, hair: P.iron, hatStyle: 'bobble', build: 'kid', wear: ['backpack'] },
     hobbies: ['wish', 'sip', 'watch', 'wave'],
     route: {
       kind: 'wander',
@@ -597,7 +597,7 @@ export const NPCS: readonly NpcDef[] = [
         'First batch of the evening always goes to the early strollers.',
       ],
       1: [
-        'Snowflakes hiss the moment they touch the hood. Cozy under this awning.',
+        'Snowflakes hiss the moment they touch the hood. Cosy under this awning.',
         'Customers keep pointing up at the sky lanterns while their takoyaki cools.',
       ],
       2: [
@@ -605,7 +605,7 @@ export const NPCS: readonly NpcDef[] = [
         'Wiping down the iron plate soon. Late crowd is drifting off toward the market hall.',
       ],
     },
-    outfit: { coat: P.indigo, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'stout', wear: ['hachimaki', 'apron'] },
+    outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.scarf, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'stout', wear: ['hachimaki', 'apron'] },
     route: { kind: 'idle', x: 16.0, z: -6.0, rotY: Math.PI / 4 },
   },
   {
@@ -616,7 +616,7 @@ export const NPCS: readonly NpcDef[] = [
       'Salt for the first skewer, sauce for the rest. That is how Grandfather did it.',
       'The smoke gets in my coat every night. Best perfume there is.',
     ],
-    outfit: { coat: P.roof, hat: P.vermilion, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['happi', 'apron'] },
+    outfit: { coat: P.roof, hat: P.clayLight, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['happi', 'apron'] },
     route: { kind: 'idle', x: 18.5, z: -6.0, rotY: Math.PI / 4 },
   },
   {
@@ -641,7 +641,7 @@ export const NPCS: readonly NpcDef[] = [
         'Almost time to cover the simmer pot. Sleepy smiles all round as folk head for the hall.',
       ],
     },
-    outfit: { coat: P.plum, hat: P.snow, scarf: P.indigo, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['apron', 'bun-hair'] },
+    outfit: { coat: P.plum, hat: P.snow, scarf: P.sage, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['apron', 'bun-hair'] },
     route: { kind: 'idle', x: 25.5, z: -6.0, rotY: Math.PI / 4 },
   },
   {
@@ -658,12 +658,12 @@ export const NPCS: readonly NpcDef[] = [
         'Fresh evening, clean mugs, and the whole market ahead of us.',
       ],
       1: [
-        'Snow is tumbling thick now. My little awning is the coziest shelter on the east side.',
+        'Snow is tumbling thick now. My little awning is the cosiest shelter going.',
         'Watching the sky lanterns rise through the steam from the pot is pure magic.',
       ],
       2: [
         'Fireworks over the river turned the whole koi pond gold for a second.',
-        'Last ladle of cocoa before closing time. Then I am strolling over to the market hall myself.',
+        'Last ladle of cocoa before closing. Then I am strolling to the market hall myself.',
       ],
     },
     outfit: { coat: P.coatMustard, hat: P.cocoa, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'stout', wear: ['apron', 'beard'] },
@@ -677,7 +677,7 @@ export const NPCS: readonly NpcDef[] = [
       'From this barrel table I can watch the steam drift toward the koi pond.',
       'A stroll down Nakamise lane always feels warmer with a sweet rice cup in hand.',
     ],
-    outfit: { coat: P.teal, hat: P.cream, scarf: P.red, skin: P.skin, hair: P.plum, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    outfit: { coat: P.sage, hat: P.cream, scarf: P.scarf, skin: P.skin, hair: P.plum, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
     route: { kind: 'idle', x: 18.8, z: 1.5, rotY: Math.PI / 4 },
   },
   {
@@ -688,7 +688,7 @@ export const NPCS: readonly NpcDef[] = [
       'I tell every rider: both hands on the bar. Shouting is allowed, and expected.',
       'That last rider went a bit green. Walk it off, I told him. I have had to.',
     ],
-    outfit: { coat: P.coatMustard, hat: P.redDeep, scarf: P.teal, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'tall', wear: ['earmuffs'] },
+    outfit: { coat: P.coatMustard, hat: P.clayDeep, scarf: P.sage, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'tall', wear: ['earmuffs'] },
     route: { kind: 'idle', x: 30.0, z: 6.0, rotY: 0.85 },
   },
   {
@@ -706,7 +706,7 @@ export const NPCS: readonly NpcDef[] = [
       ],
       1: [
         'The snow looks like glitter under these arches, and look at the sky lanterns beyond them.',
-        'Staying right under the light tunnel is the coziest shelter in Tokyo.',
+        'Staying right under the light tunnel is the cosiest shelter in Tokyo.',
       ],
       2: [
         'Look through the end of the tunnel, Daichi, the river fireworks are starting.',
@@ -718,7 +718,7 @@ export const NPCS: readonly NpcDef[] = [
     companion: {
       x: 22.2,
       z: 14.4,
-      outfit: { coat: P.indigo, hat: P.snow, scarf: P.gold, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['satchel'] },
+      outfit: { coat: P.dustyGreen, hat: P.snow, scarf: P.gold, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['satchel'] },
     },
   },
   {
@@ -740,10 +740,10 @@ export const NPCS: readonly NpcDef[] = [
       ],
       2: [
         'Could hear the river fireworks right over the door chime.',
-        'Quiet late-evening chatter now. Most folks are heading toward the market hall before turning in.',
+        'Quiet late chatter now. Most folks are heading for the market hall before bed.',
       ],
     },
-    outfit: { coat: P.teal, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['apron'] },
+    outfit: { coat: P.dustyGreen, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['apron'] },
     // on open floor across from the counter, well clear of the oden spot so there is clear floor all round him
     route: { kind: 'idle', x: 34.2, z: 32.5, rotY: Math.PI / 4 },
   },
@@ -755,7 +755,7 @@ export const NPCS: readonly NpcDef[] = [
       'Tonight: edamame, karaage, and sake warm enough to fog the windows.',
       'The alley is prettiest once the lanterns are lit. My wife says so too.',
     ],
-    outfit: { coat: P.woodDark, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'adult', wear: ['hachimaki', 'happi'] },
+    outfit: { coat: P.woodDark, hat: P.cream, scarf: P.scarf, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'adult', wear: ['hachimaki', 'happi'] },
     // inside the flagship izakaya (centre 20.3, 17.8), local (1.9, 0.45) on open floor
     route: { kind: 'idle', x: 22.2, z: 18.25, rotY: 0 },
   },
@@ -778,7 +778,7 @@ export const NPCS: readonly NpcDef[] = [
       'Festival next month, and I get to carry the small mikoshi. Very heavy, very proud.',
       'The paper lanterns sway like they are dancing with the snow.',
     ],
-    outfit: { coat: P.carrot, hat: P.cream, scarf: P.indigo, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    outfit: { coat: P.carrot, hat: P.cream, scarf: P.sage, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
     hobbies: ['sip', 'wish', 'watch', 'ring'],
     route: {
       kind: 'wander',
@@ -818,7 +818,7 @@ export const NPCS: readonly NpcDef[] = [
       'I have a snowball in my pocket. It is melting, but it is a very loyal snowball.',
       'Wim says there are ninety-three flags. I counted ninety-four.',
     ],
-    outfit: { coat: P.carrot, hat: P.snow, scarf: P.teal, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['long-hair'] },
+    outfit: { coat: P.carrot, hat: P.snow, scarf: P.sage, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['long-hair'] },
     hobbies: ['wave', 'watch', 'ring', 'pet', 'sip'],
     route: {
       kind: 'wander',
@@ -845,7 +845,7 @@ export const NPCS: readonly NpcDef[] = [
         'I always start the evening with a fresh cup before my first lap.',
       ],
       1: [
-        'My word, the snow has really picked up, and the sky lanterns are floating right through it.',
+        'My word, the snow has picked up, and the sky lanterns float right through it.',
         'Good time to linger under a warm awning and watch the flakes drift.',
       ],
       2: [
@@ -854,7 +854,7 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     repeat: [['The bells in the hall want ringing twice, for luck. Ken never believes me.']],
-    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.pine, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'bun-hair'] },
+    outfit: { coat: P.clayDeep, hat: P.cream, scarf: P.pine, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'bun-hair'] },
     hobbies: ['sit', 'ring', 'sip', 'admire', 'warm', 'watch'],
     route: {
       kind: 'wander',
@@ -887,7 +887,7 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     repeat: [['The shrine is lovely this time of night. A wish there is cheap, and it might work.']],
-    outfit: { coat: P.indigo, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['backpack'] },
+    outfit: { coat: P.sage, hat: P.cream, scarf: P.scarf, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['backpack'] },
     hobbies: ['sip', 'wish', 'watch', 'sit', 'post', 'admire'],
     route: {
       kind: 'wander',
@@ -927,7 +927,7 @@ export const NPCS: readonly NpcDef[] = [
       'This organ was my uncle\'s. It only knows four carols, but it knows them very well.',
       'The monkey is retired. He lives in a cupboard and sends his regards.',
     ],
-    outfit: { coat: P.plum, hat: P.gold, scarf: P.red, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'stout', wear: ['flat-cap', 'moustache'] },
+    outfit: { coat: P.plum, hat: P.gold, scarf: P.scarf, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'stout', wear: ['flat-cap', 'moustache'] },
     // beside the barrel organ cart (-12, 1.4), off its crank spot at z 2.8
     route: { kind: 'idle', x: -10.4, z: 3.2, rotY: Math.PI / 4 },
     idle: 'sway',
@@ -992,7 +992,7 @@ export const NPCS: readonly NpcDef[] = [
       'The sleigh has a bell that rings by itself at midnight. Do not tell the bell-ringers.',
       'Forty lamps in here and I know each one by name. That one is Gwendolyn.',
     ],
-    outfit: { coat: P.roof, hat: P.cream, scarf: P.redDeep, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['glasses', 'moustache'] },
+    outfit: { coat: P.roof, hat: P.cream, scarf: P.scarf, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['glasses', 'moustache'] },
     // on the open floor of the glass hall, clear of the sleigh (-4, 36.2) and the bells' posts
     route: { kind: 'idle', x: 0.8, z: 35.0, rotY: Math.PI / 4 },
     idle: 'look',
@@ -1005,7 +1005,7 @@ export const NPCS: readonly NpcDef[] = [
       'The canopy keeps the snow off the pot. Everything else is up to the pot.',
       'Bertie sends his lamp boy for tea twice a night. I charge him in stories.',
     ],
-    outfit: { coat: P.teal, hat: P.snow, scarf: P.tangerine, skin: P.skinTan, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['apron', 'long-hair'] },
+    outfit: { coat: P.dustyGreen, hat: P.snow, scarf: P.tangerine, skin: P.skinTan, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['apron', 'long-hair'] },
     // east of the west cream pavilion (-14.5, 35), beside the hall trees
     route: { kind: 'idle', x: -10.4, z: 35.4, rotY: Math.PI / 4 },
   },
@@ -1020,7 +1020,7 @@ export const NPCS: readonly NpcDef[] = [
       'The big tree is bigger in person. They always say that, and it is always true.',
     ],
     repeat: [['I will send these to my sister. She thinks London is only rain.']],
-    outfit: { coat: P.coatBlue, hat: P.goldLight, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['backpack'] },
+    outfit: { coat: P.dustyGreen, hat: P.goldLight, scarf: P.scarf, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['backpack'] },
     visitor: { stay: [330, 520] },
     hobbies: ['admire', 'watch', 'wave', 'post', 'sip'],
     route: {
@@ -1050,7 +1050,7 @@ export const NPCS: readonly NpcDef[] = [
       'Look at the lanterns in the snow. I want to remember this and not just photograph it.',
       'We will leave when the clock says so. Not a minute earlier, I promise.',
     ],
-    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.teal, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.sage, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
     visitor: { stay: [300, 480] },
     hobbies: ['wish', 'sip', 'watch', 'admire', 'wave'],
     route: {
@@ -1090,7 +1090,7 @@ export const NPCS: readonly NpcDef[] = [
     lines: [
       'Finished at nine. Bag full of paperwork, head full of chestnuts. Wrong order, but fine.',
       'The night bus runs every twenty minutes. I am treating that as a suggestion.',
-      'Just popped in before the last bus. One cup of something hot, and then home.',
+      'Last bus is at ten past eleven, so one cup and then I run.',
     ],
     outfit: { coat: P.iron, hat: P.snow, scarf: P.carrot, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'tall', wear: ['satchel', 'glasses'] },
     visitor: { stay: [240, 360] },
@@ -1117,7 +1117,7 @@ export const NPCS: readonly NpcDef[] = [
       'We came on the afternoon train. The carousel is next, I promise, and then bed.',
       'Hot chocolate first, then the wheel. Sensible order, I say.',
     ],
-    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.pine, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'adult', wear: ['bun-hair'] },
+    outfit: { coat: P.tangerine, hat: P.cream, scarf: P.pine, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'adult', wear: ['bun-hair'] },
     visitor: { stay: [420, 600] },
     hobbies: ['watch', 'sip', 'sit', 'warm', 'wave'],
     route: {
@@ -1186,7 +1186,7 @@ export const NPCS: readonly NpcDef[] = [
       'Dev, the scarf is not mine, it is my mother\'s. She would be happy it is outdoors.',
       'The tunnel hums when no one speaks. I tested it. For research.',
     ],
-    outfit: { coat: P.indigo, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['long-hair', 'backpack'] },
+    outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['long-hair', 'backpack'] },
     visitor: { stay: [260, 420] },
     hobbies: ['wish', 'sip', 'watch', 'admire', 'sit'],
     route: {
@@ -1219,7 +1219,7 @@ export const NPCS: readonly NpcDef[] = [
       'Fastest route in the market is the hallway. Slowest is any lane with a vendor in it.',
       'Hollis owes me a tip for the directions. Paid in chestnuts, preferably.',
     ],
-    outfit: { coat: P.vermilion, hat: P.iron, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['backpack', 'headphones'] },
+    outfit: { coat: P.clay, hat: P.iron, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['backpack', 'headphones'] },
     visitor: { stay: [200, 320] },
     hobbies: ['post', 'sip', 'wave', 'ring'],
     route: {

@@ -6,6 +6,7 @@ import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import { rng } from './util'
+import { quality } from '../core/quality'
 import { marketPhase } from '../core/phase'
 import { NPCS } from '../characters/npcData'
 import { npcPoses } from '../characters/npcPoses'
@@ -269,6 +270,10 @@ export function Birds() {
       const s = list[i]
       const grp = birdRefs.current[i]
       if (!s || !grp) continue
+      // fewer birds on weak devices (tier 2 shows all)
+      const shown = quality.level === 0 ? 5 : quality.level === 1 ? 7 : list.length
+      if (grp.visible !== i < shown) grp.visible = i < shown
+      if (i >= shown) continue
 
       const a = perchAt(s.perch)
       const b = perchAt(s.target)

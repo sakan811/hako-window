@@ -12,7 +12,7 @@ A cozy 3D miniature, a museum diorama in a glass display case, drawn in **colore
 
 Every map is a **3D miniature**: a handmade **museum diorama in a glass display case**, sitting on a wooden plinth with a brass label in a quiet gallery. You are the visitor, not a character in it. A **freestyle camera** lets you look at it however you like: orbit around the case, tilt, pan, zoom right down to figure height, or pull back to see the whole vitrine on its table. Zoom in close and the buildings open up like cut-away models, so you can watch what goes on inside. The sky, the river and the far-off landmarks are all part of the model.
 
-## Current Map: Winter Market (*Fuyu no Ichi*)
+## Current Map: Fuyu Market
 
 A night-time riverside Christmas market split into three side-by-side strips:
 

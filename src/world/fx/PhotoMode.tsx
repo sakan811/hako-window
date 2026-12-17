@@ -52,7 +52,7 @@ function renderPostcardCanvas(src: HTMLCanvasElement, crop?: Crop): HTMLCanvasEl
   ctx.font = `italic ${Math.max(12, Math.round(bottom * 0.27))}px ${SERIF_FONT}`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
-  ctx.fillText('冬の市 · Fuyu no Ichi', side, midY)
+  ctx.fillText('冬 · Fuyu Market', side, midY)
   ctx.restore()
 
   // subtle HAKO WINDOW stamp on the bottom-right margin
@@ -196,7 +196,7 @@ export function PhotoMode() {
     frame.appendChild(innerRule)
 
     const leftMark = document.createElement('span')
-    leftMark.textContent = '冬の市 · Fuyu no Ichi'
+    leftMark.textContent = '冬 · Fuyu Market'
     Object.assign(leftMark.style, {
       position: 'absolute',
       left: '2px',

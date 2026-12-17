@@ -8,6 +8,7 @@ import { isCutaway, setCutawayShadow } from '../core/view'
 import { npcPoses } from '../characters/npcPoses'
 import { Box, Collide, Cyl, facesCamera, localToWorld } from './parts'
 import { easeTo } from '../core/math'
+import { PaneGlow } from './PaneGlow'
 
 // Generic cut-away building shell. Local frame: origin at the footprint centre on the ground,
 // +z is the front (door), +x east, footprint W (x) x D (z). rotY must be a multiple of PI/2.
@@ -53,6 +54,8 @@ export type EnterableProps = {
   windows?: Partial<Record<Side['name'], number[]>>
   /** glow tint of the window panes */
   pane?: string
+  /** windows get a slow warm flicker, as if a fire or lamp burned inside (PaneGlow) */
+  flicker?: boolean
   /** optional animated doorway that opens when an NPC walks in or out */
   door?: 'swing' | 'slide' | 'noren'
   /** colour for the door leaves or noren fabric */
@@ -65,10 +68,11 @@ export type EnterableProps = {
   interior?: ReactNode
 }
 
-function Windows({ xs, y, wallH, color, baseY, pane }: { xs: number[]; y: number; wallH: number; color: string; baseY: number; pane: string }) {
+function Windows({ xs, y, wallH, color, baseY, pane, flicker, seed }: { xs: number[]; y: number; wallH: number; color: string; baseY: number; pane: string; flicker?: boolean; seed: number }) {
   if (y - 0.6 < baseY + 0.05 || y + 0.6 > wallH) return null
   return (
     <>
+      {flicker && xs.length > 0 && <PaneGlow xs={xs} y={y - baseY} z={WALL_T / 2 + 0.082} color={pane} seed={seed} />}
       {xs.map((wx) => (
         <group key={wx} position={[wx, y - baseY, 0]}>
           <Box size={[1.3, 1.2, WALL_T + 0.1]} pos={[0, 0, 0]} color={color} />
@@ -93,6 +97,8 @@ function WallBody({
   trim,
   plinth,
   pane,
+  flicker,
+  seed,
 }: {
   length: number
   h: number
@@ -103,6 +109,8 @@ function WallBody({
   trim: string
   plinth?: string
   pane: string
+  flicker?: boolean
+  seed: number
 }) {
   const segs: [number, number][] = gap
     ? [
@@ -133,7 +141,7 @@ function WallBody({
           <Box size={[0.16, doorTop, WALL_T + 0.1]} pos={[gap / 2, doorTop / 2, 0]} color={trim} />
         </>
       )}
-      <Windows xs={windows} y={1.75} wallH={h} color={trim} baseY={baseY} pane={pane} />
+      <Windows xs={windows} y={1.75} wallH={h} color={trim} baseY={baseY} pane={pane} flicker={flicker} seed={seed} />
     </group>
   )
 }
@@ -181,6 +189,7 @@ export function Enterable({
   floor,
   windows = {},
   pane = P.warmLight,
+  flicker = false,
   door,
   doorColor,
   roof,
@@ -335,6 +344,8 @@ export function Enterable({
                   wall={wall}
                   trim={trim}
                   pane={pane}
+                  flicker={flicker}
+                  seed={i + x * 0.37 + z * 0.19}
                 />
                 {sd.name === 'front' && door === 'swing' && (() => {
                   const leafW = doorW / 2 - 0.05

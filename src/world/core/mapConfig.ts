@@ -66,12 +66,12 @@ export interface DioramaMapConfig {
 
 const hw = LAYOUT.hallway.halfWidth
 
-/** The currently loaded diorama map (Winter Market / Fuyu no Ichi). */
+/** The currently loaded diorama map (Fuyu Market). */
 export const ACTIVE_MAP: DioramaMapConfig = {
-  id: 'fuyu-no-ichi',
-  displayName: 'Winter Market',
+  id: 'fuyu-market',
+  displayName: 'Fuyu Market',
   plinthTitle: 'HAKO WINDOW',
-  plinthSubtitle: 'FUYU NO ICHI · WINTER MARKET',
+  plinthSubtitle: 'FUYU MARKET · WINTER MARKET',
   strips: [
     {
       id: 'london',

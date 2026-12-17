@@ -9,6 +9,7 @@ import { syncMarketClock } from '../core/phase'
 import { eventSignals, tickEvents } from '../core/events'
 import { chime } from '../../audio/ambience'
 import { debug } from '../core/debug'
+import { tierShare } from '../core/quality'
 
 /** Lamp lantern height (scenery/Lamps.tsx LANTERN_Y). */
 const LAMP_Y = 2.95
@@ -125,6 +126,8 @@ export function EventFx() {
     if (debug.hold?.fireworks !== undefined) sh.t0 = t - debug.hold.fireworks
     const reduced = motion.reduced
     const shells = reduced ? 3 : SHELLS
+    // fewer sparks per shell at low tiers, picked evenly from the sphere spiral (tier 2 uses all)
+    const sparkN = Math.max(8, Math.ceil(SPARKS * tierShare()))
     let alive = false
     for (let s = 0; s < SHELLS; s++) {
       const base = s * (SPARKS + 1)
@@ -150,10 +153,11 @@ export function EventFx() {
         chime([1318.5 - s * 60, 1567.98 - s * 60])
       }
       for (let k = 0; k < SPARKS; k++) {
-        if (b >= 0 && b < BURST_LIFE) {
+        if (k < sparkN && b >= 0 && b < BURST_LIFE) {
+          const d = Math.floor((k * SPARKS) / sparkN)
           const u = b / BURST_LIFE
           const rr = (reduced ? 2.8 : 4) * (1 - (1 - Math.min(1, u * 1.6)) ** 3)
-          dummy.position.set(x + (dirs[k * 3] as number) * rr, peak + (dirs[k * 3 + 1] as number) * rr - 0.9 * u * u, z + (dirs[k * 3 + 2] as number) * rr)
+          dummy.position.set(x + (dirs[d * 3] as number) * rr, peak + (dirs[d * 3 + 1] as number) * rr - 0.9 * u * u, z + (dirs[d * 3 + 2] as number) * rr)
           dummy.scale.setScalar(Math.max(0.0001, (1 - u) * (reduced ? 0.8 : 1)))
         } else dummy.scale.setScalar(0.0001)
         dummy.updateMatrix()

@@ -103,7 +103,7 @@ export function FirePit() {
           </group>
         ))}
         {/* flame */}
-        <group ref={flame} position={[0, 0.22, 0]}>
+        <group ref={flame} name="animated" position={[0, 0.22, 0]}>
           <mesh geometry={outer} material={glow(P.tangerine, 1.2)} position={[0, 0.4, 0]} />
           <mesh geometry={inner} material={glow(P.flame, 1.6)} position={[0, 0.22, 0]} />
         </group>
