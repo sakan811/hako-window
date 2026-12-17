@@ -27,6 +27,7 @@ import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/n
 import { moodOf, sim } from '../world/sim/core'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
+import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
 import { usePeek } from './usePeek'
 import './Hud.css'
 
@@ -656,8 +657,28 @@ function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: 
   const release = (id: CamButton | 'reset') => () => {
     if (id !== 'reset') camInput.held.delete(id)
   }
-  useEffect(() => () => {
-    for (const b of buttons) if (b.id !== 'reset') camInput.held.delete(b.id)
+  // Enter / Space (or a synthetic click) has no pointer to hold: hold the button for a short step instead.
+  // Pointer clicks (detail > 0) were already handled by the pointer events.
+  const steps = useRef(new Map<CamButton, number>())
+  const step = (id: CamButton | 'reset') => (e: ReactMouseEvent<HTMLButtonElement>) => {
+    if (e.detail !== 0) return
+    if (id === 'reset') {
+      camInput.reset = true
+      return
+    }
+    window.clearTimeout(steps.current.get(id))
+    camInput.held.add(id)
+    steps.current.set(
+      id,
+      window.setTimeout(() => camInput.held.delete(id), KEY_STEP_MS),
+    )
+  }
+  useEffect(() => {
+    const timers = steps.current
+    return () => {
+      for (const t of timers.values()) window.clearTimeout(t)
+      for (const b of buttons) if (b.id !== 'reset') camInput.held.delete(b.id)
+    }
   }, [buttons])
   return (
     <div className={`hud-touch ${className}`} role="group" aria-label="Camera controls">
@@ -1103,7 +1124,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             }}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
         <label className="hud-setting">
@@ -1120,7 +1140,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             onChange={(e) => setAmbienceVolume(Number(e.target.value) / 100)}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
         <label className="hud-setting">
@@ -1137,7 +1156,6 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
             onPointerUp={release}
             onPointerCancel={release}
-            onKeyUp={release}
           />
         </label>
       </div>
