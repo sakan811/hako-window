@@ -1,5 +1,5 @@
 import type { Object3D } from 'three'
-import { INTERIORS, interiorDef, type InteriorKind } from './interiors'
+import { interiorDef, type InteriorKind } from './interiors'
 import { rabbit } from './rabbit'
 
 export type { InteriorKind }
@@ -14,16 +14,11 @@ export interface ActiveInterior {
 // Reused return object so per-frame callers allocate nothing.
 const activeScratch: ActiveInterior = { id: '', kind: 'hearth', weight: 0 }
 
-/** Camera zoom range over which the open-plan market hall's light and sound fade in (it is no rabbit hole). */
-const HALL_ZOOM = 55
-const HALL_ZOOM_RAMP = 20
-const HALL_RANGE = 14
-
 /**
  * The room the camera is in, for interior light and audio: the building you have gone into (weight eases 0..1 with the
- * veil), or the open market hall as you zoom in on it. `null` when neither. Reuses a scratch object: read it at once.
+ * veil), `null` when you are outside. Reuses a scratch object: read it at once.
  */
-export function activeInteriorAt(x: number, z: number, zoom: number): ActiveInterior | null {
+export function activeInteriorAt(_x?: number, _z?: number, _zoom?: number): ActiveInterior | null {
   if (rabbit.id && rabbit.amount > 0) {
     const def = interiorDef(rabbit.id)
     if (def) {
@@ -32,20 +27,6 @@ export function activeInteriorAt(x: number, z: number, zoom: number): ActiveInte
       activeScratch.weight = rabbit.amount
       return activeScratch
     }
-  }
-  const rawZ = (zoom - HALL_ZOOM) / HALL_ZOOM_RAMP
-  if (rawZ <= 0 || rabbit.id) return null
-  const zoomW = rawZ >= 1 ? 1 : rawZ * rawZ * (3 - 2 * rawZ)
-  for (const def of INTERIORS) {
-    if (def.enterable) continue
-    const d = Math.hypot(x - def.x, z - def.z)
-    if (d >= HALL_RANGE) continue
-    const t = (HALL_RANGE - d) / (HALL_RANGE - HALL_RANGE * 0.35)
-    const distW = t >= 1 ? 1 : t * t * (3 - 2 * t)
-    activeScratch.id = def.id
-    activeScratch.kind = def.kind
-    activeScratch.weight = zoomW * distW
-    return activeScratch
   }
   return null
 }

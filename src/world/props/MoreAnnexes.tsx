@@ -146,3 +146,51 @@ export function DoubleDeckerAnnex() {
     </AnnexRoom>
   )
 }
+
+/**
+ * Glass market hall: the rooms behind the brick back wall (hall 14 x 6, local +z is the camera side) — a bakery in the west half
+ * (oven, bread trays, flour sacks) and the craft stockroom in the east half (pottery shelves, cloth rolls, wreath hoops, crates).
+ */
+export function MarketHallAnnex() {
+  return (
+    <group>
+      <AnnexRoom x0={-7} x1={0} z0={3} z1={8.4} floor={P.stone} wall={P.cream} trim={P.red} open={['z0']}>
+        <Box size={[2.2, 1.2, 1.0]} pos={[-5.6, 0.66, 7.7]} color={P.iron} />
+        <Box size={[1.2, 0.5, 0.04]} pos={[-5.6, 0.7, 7.17]} color={P.ember} lit={2.2} />
+        <Box size={[0.5, 0.9, 0.5]} pos={[-5.6, 1.7, 7.9]} color={P.stoneShade} />
+        <Box size={[2.6, 0.1, 1.0]} pos={[-2.6, 0.95, 7.6]} color={P.wood} receive />
+        <Box size={[2.5, 0.85, 0.9]} pos={[-2.6, 0.48, 7.6]} color={P.woodDark} />
+        {[0, 1, 2, 3].map((i) => (
+          <Cyl key={i} r={0.22} h={0.1} pos={[-3.5 + i * 0.6, 1.06, 7.6]} color={[P.kraft, P.tangerine, P.cream, P.clay][i]!} seg={10} />
+        ))}
+        {[0, 1, 2].map((i) => (
+          <Cyl key={i} r={0.34} h={0.6} pos={[-6.3 + i * 0.8, 0.36, 4.0]} color={P.beige} seg={8} />
+        ))}
+        <Box size={[1.6, 1.5, 0.4]} pos={[-1.2, 0.8, 3.4]} color={P.woodDark} />
+        {[0.5, 0.95, 1.4].map((y, i) => (
+          <Box key={y} size={[1.5, 0.08, 0.45]} pos={[-1.2, y + 0.1, 3.5]} color={[P.kraft, P.tangerine, P.clay][i]!} />
+        ))}
+        <Cyl r={0.17} h={0.3} pos={[-3.5, 2.3, 6.0]} color={P.warmLight} lit={2} seg={8} />
+      </AnnexRoom>
+      <AnnexRoom x0={0} x1={7} z0={3} z1={8.4} floor={P.woodDark} wall={P.cream} trim={P.red} open={['z0']}>
+        <Box size={[0.5, 1.8, 3.4]} pos={[6.7, 1.0, 5.6]} color={P.woodDark} />
+        {[0.5, 1.1, 1.7].flatMap((y) =>
+          [4.4, 5.2, 6.0, 6.8].map((z, i) => <Cyl key={`${y}${z}`} r={0.14} h={0.28} pos={[6.4, y, z]} color={[P.teal, P.clay, P.tangerine, P.beige][(i + Math.round(y * 2)) % 4]!} seg={8} />),
+        )}
+        {[0, 1, 2].map((i) => (
+          <Cyl key={i} r={0.22} h={1.2} pos={[0.9 + i * 0.5, 0.3, 7.8]} rot={[0, 0, Math.PI / 2]} color={[P.red, P.pine, P.indigo][i]!} seg={10} />
+        ))}
+        {[0, 1, 2].map((i) => (
+          <Box key={i} size={[0.6, 0.35, 0.5]} pos={[2.9 + i * 0.7, 0.24, 7.8]} color={P.kraft} />
+        ))}
+        {[0, 1].map((i) => (
+          <Cyl key={i} r={0.32} h={0.06} pos={[1.6 + i * 0.5, 1.0, 3.3]} rot={[Math.PI / 2, 0, 0]} color={P.pineLight} seg={12} />
+        ))}
+        <Box size={[1.8, 0.1, 0.9]} pos={[3.6, 0.95, 4.6]} color={P.wood} receive />
+        <Box size={[1.7, 0.85, 0.8]} pos={[3.6, 0.48, 4.6]} color={P.woodDark} />
+        <Box size={[0.3, 0.2, 0.3]} pos={[3.2, 1.1, 4.6]} color={P.gold} />
+        <Cyl r={0.15} h={0.3} pos={[3.6, 2.2, 5.5]} color={P.warmLight} lit={2} seg={8} />
+      </AnnexRoom>
+    </group>
+  )
+}

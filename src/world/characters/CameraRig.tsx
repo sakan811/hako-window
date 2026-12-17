@@ -194,7 +194,7 @@ function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number
       z = pose.z
     } else {
       // people on a building's floor can only be tapped from inside that building (the rest is hidden or walled off)
-      if (interiorAt(x, z, 0.2) !== (rabbit.id || null)) continue
+      if (interiorAt(x, z, 0.2, !rabbit.id) !== (rabbit.id || null)) continue
     }
     const d = tapDistance(camera, x, y, z, w, h, px, py)
     if (d < bestD) {
@@ -265,7 +265,7 @@ export function CameraRig() {
     if (rabbit.id) {
       // inside a room, "home" means the room's own framing
       const def = interiorDef(rabbit.id)
-      if (def) camInput.jump = { x: def.x, z: def.z, zoom: ROOM_ZOOM, yaw: 0, pitch: PITCH_DEFAULT }
+      if (def) camInput.jump = { x: def.x, z: def.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0, pitch: PITCH_DEFAULT }
       return
     }
     target.current.x = LAYOUT.cameraStart.x

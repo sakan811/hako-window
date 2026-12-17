@@ -11,9 +11,11 @@ const PICK_MAT = new MeshBasicMaterial({ visible: false })
 /**
  * The click target that makes a building a rabbit hole: an invisible box over its footprint (building-local frame, put it
  * inside the building's group). Click it to go in; hover shows "click to go inside" in the HUD. It does nothing while
- * you are already inside any building (the rest of the world is hidden then).
+ * you are already inside any building (the rest of the world is hidden then). With `yieldToPeople` (see-through halls) a person
+ * under the pointer wins the click and the hover, so you can still follow someone you can see through the glass.
  */
-export function InteriorDoor({ id, W, D, H }: { id: string; W: number; D: number; H: number }) {
+export function InteriorDoor({ id, W, D, H, yieldToPeople = false }: { id: string; W: number; D: number; H: number; yieldToPeople?: boolean }) {
+  const onPerson = (e: ThreeEvent<MouseEvent | PointerEvent>) => yieldToPeople && e.intersections.some((i) => i.object.userData.pickNpc)
   const geo = useMemo(() => new BoxGeometry(W, H, D), [W, H, D])
   return (
     <mesh
@@ -21,7 +23,7 @@ export function InteriorDoor({ id, W, D, H }: { id: string; W: number; D: number
       material={PICK_MAT}
       position={[0, H / 2, 0]}
       onClick={(e: ThreeEvent<MouseEvent>) => {
-        if (rabbit.id || rabbit.phase !== 'steady' || e.delta > CLICK_PX) return
+        if (rabbit.id || rabbit.phase !== 'steady' || e.delta > CLICK_PX || onPerson(e)) return
         e.stopPropagation()
         setHoverInterior('')
         document.body.style.cursor = ''
@@ -29,6 +31,11 @@ export function InteriorDoor({ id, W, D, H }: { id: string; W: number; D: number
       }}
       onPointerOver={(e: ThreeEvent<PointerEvent>) => {
         if (rabbit.id || e.nativeEvent.pointerType === 'touch') return
+        if (onPerson(e)) {
+          setHoverInterior('')
+          document.body.style.cursor = ''
+          return
+        }
         e.stopPropagation()
         setHoverInterior(id)
         document.body.style.cursor = 'pointer'
