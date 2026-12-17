@@ -1,11 +1,7 @@
-# Verification and agent tooling
+# Agents, skills and model routing
 
-Read on demand. Applies to Claude Code and any agent that reads `AGENTS.md`.
+Read on demand. Applies to Claude Code and any agent that reads `AGENTS.md`. Verification workflow: [`../agentic-development/verification.md`](../agentic-development/verification.md).
 
-## Verifying visually
-There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. Use `node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png [--eval "__hako.look(x, z, zoom, yaw)"] [--frames 16]` to frame a spot (zoom 90 near a walk-in building shows it cut away), or `--eval "__hako.selectNpc('id')"` to follow an NPC with their caption. Waits are counted in rendered frames; take several views in one boot with `--batch "a.png=expr ;; b.png=expr"`. Both scripts pin the render scale to 1x (`--dpr`) and share `.claude/skills/playtest/harness.mjs`. It runs the cached Playwright chromium with `--use-gl=angle --use-angle=gl-egl` and starts `pnpm dev` if needed. Then open the PNG.
-
-## Claude tooling (`.claude/`)
 - **Skills:** `check` (typecheck, lint, build), `screenshot`, `playtest` (camera tour via `__hako.look` + logic suite), `visual-hunt`, `logic-hunt`, `stress-test` (both hunts, fix, verify), `add-npc`, `add-prop`.
 - **Models (no Opus, ever):** run the main session on **Sonnet 5.5** (medium effort) and never switch it to Opus. Subagents are **Haiku 5.5** or **Sonnet 5.5** only; never set `model: opus`, never pass `model: "opus"` to the Agent tool, and never inherit Opus. The routing:
   - **Haiku** for mechanical, read-only or run-and-report work: search and scoping, audits, log/diff summaries, typecheck/lint/build, screenshots, visual review shards. Agents inherit nothing implicitly: they have narrow tool allowlists and **no `Agent` tool**, so they cannot spawn workers. Keep each Haiku task tightly scoped (well under 100K tokens of input); Haiku pricing jumps about 5x above that.

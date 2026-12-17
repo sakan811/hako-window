@@ -22,7 +22,7 @@ Every map is a **3D miniature**: a **museum diorama in a glass display case**, v
 **Never commit to `main`.** Every change, however small, goes on a new branch (`feat/...`, `fix/...`, `docs/...`) created from `main` before the first edit, and reaches `main` only through a pull request. If you find yourself on `main`, branch first. Run `git branch --show-current` before committing.
 
 ## Colour direction
-The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, tangerine, clay). The five colours, their `P.*` tokens and usage rules are in [`docs/palette-pastel-comfort.md`](docs/palette-pastel-comfort.md). Read it before choosing or changing any colour.
+The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, tangerine, clay). The five colours, their `P.*` tokens and usage rules are in [`docs/visuals/palette-pastel-comfort.md`](docs/visuals/palette-pastel-comfort.md). Read it before choosing or changing any colour.
 
 ## Stack
 - pnpm (package manager; don't use npm or commit a package-lock.json), Vite 8, React 19, TypeScript 7 (strict, `verbatimModuleSyntax`: use `import type` for types)
@@ -40,12 +40,16 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 ## Where to read more (open on demand, not every session)
 | Need | File |
 |---|---|
-| File map of `src/` (what lives where, keys, controls) | [`docs/architecture.md`](docs/architecture.md) |
-| People sim rules, visitors, Maps (second map), enterable buildings, adding an NPC | [`docs/simulation.md`](docs/simulation.md) |
-| Screenshots, playtests, agent and model routing | [`docs/tooling.md`](docs/tooling.md) |
-| Colours | [`docs/palette-pastel-comfort.md`](docs/palette-pastel-comfort.md) |
-| Planned work | [`docs/roadmap.md`](docs/roadmap.md) |
-| Agents (`.claude/agents/*.md`) and skills (`.claude/skills/*/SKILL.md`; `.agents/skills` is a symlink to it) | read the file for the task; each says when to use it |
+| Index of all docs | [`docs/README.md`](docs/README.md) |
+| Features: people sim, visitors, adding an NPC | [`docs/features/simulation.md`](docs/features/simulation.md) |
+| Features: Maps (adding a second map) | [`docs/features/maps.md`](docs/features/maps.md) |
+| Features: enterable buildings | [`docs/features/enterable-buildings.md`](docs/features/enterable-buildings.md) |
+| Visuals: colours | [`docs/visuals/palette-pastel-comfort.md`](docs/visuals/palette-pastel-comfort.md) |
+| Src: file map (what lives where, keys, controls) | [`docs/src/architecture.md`](docs/src/architecture.md) |
+| Repo: planned work | [`docs/repo/roadmap.md`](docs/repo/roadmap.md) |
+| Agents: model routing, agent and skill lists | [`docs/agents/models-and-agents.md`](docs/agents/models-and-agents.md) |
+| Agentic development: screenshots, playtests | [`docs/agentic-development/verification.md`](docs/agentic-development/verification.md) |
+| Agent and skill definitions | `.claude/agents/*.md`, `.claude/skills/*/SKILL.md` (`.agents/skills` is a symlink to it); each says when to use it |
 
 Hard rules that live in those docs: the sim decides and `characters/` only draws (no behaviour in components, no React or three in `sim/`); every `sim.agents` loop skips `a.gone`; never `walkStraight` inside the map; no Opus models, ever (Sonnet 5.5 for the main thread and anything that writes, Haiku 5.5 for read-only or run-and-report work, always pass `model` explicitly to agents); don't split into `src/maps/` until a second map exists. When you change a convention, update the matching skill and doc.
 
@@ -60,7 +64,7 @@ Hard rules that live in those docs: the sim decides and `characters/` only draws
 - **Colour and materials:** always use `P.*` with `pencil()` / `glow()`. Don't create ad-hoc materials unless you need transparency (e.g. the hall glass). Pick a surface preset with `pencil(P.x, { kind })` or `kind="..."` on `Box`/`Cyl`: `snow` (snow caps, drifts, ice; `Box`/`Cyl` in `P.snow` get it automatically), `foliage` (pine, hedges, garlands, bushes, leaf tufts), `paper` (noren, awnings, bunting, shide, canopies); leave the rest `default`. Steam and smoke stay `default`. If you clone a pencil material and set your own `onBeforeCompile` (wind sway), call `applyPencilSurface(shader, kind)` first and set a `customProgramCacheKey`, as `scenery/windSway.ts` does.
 - **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). Long objects use several circles, spaced so an NPC (radius 0.4, as `resolveMovement(x, z, 0.4)` in `Npcs.tsx`) cannot slip between two (rule of thumb: spacing <= 2 * (r + 0.4) - 0.5, and a fence chain of r 0.3 every 0.8 m). Keep gates >= 2 m wide. Run `playtest.mjs --audits` after adding fences or buildings: it fails on rails an NPC can cross and on sealed pockets. Standing NPCs register a 0.4 m collider; wanderers do not, but they still go through `resolveMovement`. NPCs (routes and hobby outings) path around colliders with `core/nav.ts`; keep waypoints off colliders, because a waypoint inside one is snapped to the nearest free cell.
 - **Layering flat things:** ground decals, rugs, slabs and sheens that overlap must sit >= 10 mm apart in y or they z-fight (flicker) on weak GPUs. `playtest.mjs --zfight --no-shots` (or `--audits`) lists coplanar overlaps.
-- **Shared helpers:** `core/math.ts` holds `clamp01`, `lerp`, `ease`, `smoothstep` and `easeTo`; import them, never redefine a local copy. Agent model routing lives only in `docs/tooling.md`; controls live only in the `README.md` table.
+- **Shared helpers:** `core/math.ts` holds `clamp01`, `lerp`, `ease`, `smoothstep` and `easeTo`; import them, never redefine a local copy. Agent model routing lives only in `docs/agents/models-and-agents.md`; controls live only in the `README.md` table.
 - **Performance:** use `instancedMesh` for repeated small items (bulbs, baubles, cobbles) and `useMemo` geometries. Few real `pointLight`s; glow + bloom fake the rest. Per-frame logic goes in `useFrame` with refs; read the store with `useWorld.getState()`, never with React re-renders.
 - **Walls near the camera** (+x / +z sides) must stay low, or they hide what's behind them.
 - **Pencil shader tuning:** uniforms `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx` (screen space); surface tooth and the warm/cool ramp live in `pencilSurface` in `core/materials.ts` (world space, sticks to meshes). Don't raise both streak layers at once or they double up. The night scene is mostly dark, so keep hatching thresholds low or it covers everything like a net.
