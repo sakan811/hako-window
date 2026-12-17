@@ -1,6 +1,6 @@
 import { canSee, findPath, isFree } from '../core/nav'
 import { LAYOUT } from '../core/layout'
-import { occupied, type Activity, type ActivityKind } from '../interact/activities'
+import { ACTIVITIES, occupied, type Activity, type ActivityKind } from '../interact/activities'
 import { spawn } from '../interact/bursts'
 import type { Point } from '../characters/npcData'
 import { RIDE_SLOTS, rideSeatPose, type RideKind } from '../props/rideState'
@@ -1480,5 +1480,82 @@ export function* dogWalk(a: Agent): Gen {
     yield* goTo(a, p.x, p.z, 0.95, 0.9, 45)
     a.faceYaw = a.yaw
     yield* wait(rnd(1.5, 3))
+  }
+}
+
+const CHOIR_IDS = ['choir-lead', 'choir-alto', 'choir-tenor', 'choir-bass', 'choir-soprano'] as const
+export const choirIds: readonly string[] = CHOIR_IDS
+
+/** The carol choir sings in a row north of the bandstand: a live stage opens (so the crowd gathers), three verses, a bow. */
+export function* carolChoir(cast: Agent[]): Gen {
+  const lead = cast.find((c) => c.id === 'choir-lead') ?? cast[0]
+  const spot = ACTIVITIES.find((s) => s.id === 'bandstand')
+  if (!lead || !spot || occupied.has('bandstand') || sim.stages.has('bandstand')) return
+  const cx = cast.reduce((s, c) => s + c.x, 0) / cast.length
+  const cz = cast.reduce((s, c) => s + c.z, 0) / cast.length
+  const stage: Stage = { id: 'bandstand', kind: 'carol', x: cx, z: cz, yaw: Math.PI, performer: lead, audience: new Map(), phraseSeq: 0 }
+  occupied.set('bandstand', lead.id)
+  sim.stages.set('bandstand', stage)
+  for (const c of cast) {
+    c.free = false
+    clearCarry(c)
+    giveCarry(c, 'songbook', 60)
+  }
+  try {
+    for (const c of cast) c.status = 'singing carols with the choir'
+    notice(lead)
+    for (let verse = 0; verse < 3; verse++) {
+      spot.perform(audible(lead))
+      const end = sim.t + rnd(7, 10)
+      while (sim.t < end) {
+        cast.forEach((c, i) => {
+          c.emote = 'sing'
+          c.faceYaw = Math.PI + Math.sin(sim.t * 1.3 + i) * 0.12
+        })
+        puff({ x: cx, z: cz }, 'note', 1 + Math.min(2, stage.audience.size), 1.9)
+        yield* wait(2.4)
+      }
+      stage.phraseSeq++
+      for (const c of cast) c.emote = 'bow'
+      yield* wait(1.8)
+    }
+    for (const c of cast) {
+      fill(c, 'fun', 0.6)
+      feel(c, 'happy', 8)
+    }
+    sim.counts.carolChoir = (sim.counts.carolChoir ?? 0) + 1
+  } finally {
+    for (const c of cast) {
+      c.emote = null
+      clearCarry(c)
+    }
+    sim.stages.delete('bandstand')
+    occupied.delete('bandstand')
+  }
+}
+
+/** Santa walks the chalet aisle (z 22) west and back, ringing a bell and waving at the stalls. */
+export function* santaWalk(a: Agent): Gen {
+  a.free = false
+  a.status = 'ringing a bell along the chalet aisle'
+  giveCarry(a, 'gift', 120)
+  const bells = ACTIVITIES.find((s) => s.id === 'bells')
+  const stops: Point[] = [{ x: -13, z: 22 }, { x: -18, z: 22 }, { x: -24, z: 22 }, { x: -29.5, z: 22 }, { x: -22, z: 22 }, { x: -14, z: 22 }]
+  try {
+    for (const p of stops) {
+      if (!isFree(p.x, p.z)) continue
+      if (!(yield* goTo(a, p.x, p.z, 0.9, 0.9, 45))) return
+      a.emote = 'ring'
+      bells?.perform(audible(a))
+      puff(a, 'sparkle', 2, 1.6)
+      yield* wait(1.4)
+      a.emote = 'wave'
+      yield* wait(1.2)
+      a.emote = null
+    }
+    sim.counts.santaWalk = (sim.counts.santaWalk ?? 0) + 1
+  } finally {
+    a.emote = null
+    clearCarry(a)
   }
 }

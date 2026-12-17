@@ -66,8 +66,9 @@ const INSIDE = 90
 const Q = Math.PI / 2
 // name: [x, z, zoom?, yaw?] -> __hako.look(x, z, zoom, yaw). The camera centres on (x, z).
 const STOPS = {
+  'advent-stall': [-21.5, 28, 14], 'snow-globe-maker': [-4.6, 37.4, 12],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
-  'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8],
+  'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],
   'river-w': [-20, -10], 'river-e': [20, -10], 'tower-bridge': [-8, -10], 'elizabeth-tower': [-33, -4],
   pub: [-27, -1], 'double-decker': [-15, -4], cabs: [-12, 0], 'phone-boxes': [-7, -7], 'london-eye': [-20, 4],
   carousel: [-31, 5], 'ice-rink': [-23, 12], igloo: [-33, 14], 'warming-hut': [-12, 16.5],

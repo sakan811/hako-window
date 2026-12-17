@@ -7,7 +7,7 @@ import type { Meeting, Person, Story, Talk } from './types'
 export const PEOPLE: Readonly<Record<string, Person>> = {
   // ---- hallway ----
   couple: { role: 'visitor', friends: ['grandpa', 'tunnel-couple'], drain: { warmth: 0.8, company: 0.6, fun: 1.1 } },
-  grandpa: { role: 'visitor', roams: true, friends: ['couple', 'stroller-nan', 'elf', 'porter'], drain: { rest: 1.6, food: 0.8, company: 0.9 } },
+  grandpa: { role: 'visitor', roams: true, friends: ['couple', 'stroller-nan', 'elf', 'porter', 'santa'], drain: { rest: 1.6, food: 0.8, company: 0.9 } },
   elf: { role: 'visitor', roams: true, friends: ['grandpa', 'cocoa', 'cocoa-guest'], drain: { company: 1.4, fun: 1.2, rest: 0.7 } },
   carol: { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['stroller-nan', 'busker'], drain: { warmth: 1.3 } },
   porter: { role: 'worker', friends: ['grandpa', 'bus-cafe', 'hall-kid'], drain: { rest: 1.4, food: 1.2 } },
@@ -57,6 +57,12 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   // ---- more residents ----
   'organ-grinder': { role: 'staff', friends: ['fir-seller', 'carol-walker'], drain: { company: 1.3, warmth: 1.0 } },
   'fir-seller': { role: 'vendor', sells: { item: 'bag', need: 'fun', what: 'a sprig of fir' }, friends: ['organ-grinder', 'pavilion-tea'], drain: { warmth: 1.2 } },
+  'choir-lead': { role: 'performer', friends: ['choir-alto', 'choir-tenor', 'santa'], drain: { warmth: 1.2 } },
+  'choir-alto': { role: 'performer', friends: ['choir-lead', 'choir-soprano'], drain: { warmth: 1.2 } },
+  'choir-tenor': { role: 'performer', friends: ['choir-lead', 'choir-bass'], drain: { warmth: 1.2 } },
+  'choir-bass': { role: 'performer', friends: ['choir-tenor', 'choir-soprano'], drain: { warmth: 1.2 } },
+  'choir-soprano': { role: 'performer', friends: ['choir-alto', 'choir-bass'], drain: { warmth: 1.2 } },
+  santa: { role: 'visitor', friends: ['choir-lead', 'grandpa'], drain: { warmth: 0.8, rest: 1.0 } },
   'carol-walker': { role: 'visitor', roams: true, friends: ['organ-grinder', 'pavilion-tea', 'hall-sweeper'], drain: { warmth: 1.4, rest: 1.3, company: 1.0 } },
   'hall-sweeper': { role: 'visitor', roams: true, prop: 'broom', friends: ['carol-walker', 'hall-keeper', 'visitor-fitz'], drain: { rest: 1.5, warmth: 1.0 } },
   'hall-keeper': { role: 'staff', friends: ['hall-sweeper', 'pavilion-tea'], drain: { company: 1.2, rest: 1.0 } },
@@ -212,6 +218,12 @@ export const TALKS: readonly Talk[] = [
     [1, 'I know the first verse of it three times over. That counts, surely.'],
     [0, 'Then we shall sing it three times. The lane will thank us.'],
     [1, 'Or ask us to stop. Either way, the lane will remember.'],
+  ] },
+  { who: ['choir-lead', 'santa'], kind: 'chat', lines: [
+    [0, 'Nicholas, the choir goes on by the bandstand soon. A jingle in the second verse, please.'],
+    [1, 'Winifred, one jingle, perfectly timed. I have been practising on the sleigh.'],
+    [0, 'Last year it was three jingles and a sneeze.'],
+    [1, 'The sneeze was the reindeer. I will speak to him.'],
   ] },
   { who: ['carol', 'busker'], kind: 'chat', lines: [
     [0, 'Benny, your guitar is a quarter-tone flat, dear. It sounds charming.'],

@@ -1240,6 +1240,78 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
   },
+  {
+    id: 'choir-lead',
+    name: 'Winifred',
+    lines: [
+      'Chins up, everyone, and hats straight. The chalet crowd always sits in the front.',
+      'Start on the low note, Bram. London likes a carol that begins in a fog.',
+    ],
+    outfit: { coat: P.clay, hat: P.clayDeep, scarf: P.snow, skin: P.skin, hair: P.snow, hatStyle: 'santa', build: 'adult' },
+    // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
+    route: { kind: 'idle', x: -12.6, z: 27.2, rotY: Math.PI / 4 },
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -18.6, z: 33.0, rotY: Math.PI } }],
+  },
+  {
+    id: 'choir-alto',
+    name: 'Posy',
+    lines: [
+      'My scarf has a hole and a story. Both are staying in the choir photo.',
+      'Steady on the second verse, Winifred. The chimney sweep is listening.',
+    ],
+    outfit: { coat: P.tangerine, hat: P.clay, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'santa', build: 'adult' },
+    // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
+    route: { kind: 'idle', x: -11.2, z: 27.2, rotY: Math.PI / 4 },
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -20.0, z: 33.0, rotY: Math.PI } }],
+  },
+  {
+    id: 'choir-tenor',
+    name: 'Bram',
+    lines: [
+      'Warmed up on a mince pie. Highly recommended vocal training.',
+      'If I crack on the high note, blame the cold. And the pie.',
+    ],
+    outfit: { coat: P.sage, hat: P.clayDeep, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'santa', build: 'adult' },
+    // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
+    route: { kind: 'idle', x: -9.8, z: 27.2, rotY: Math.PI / 4 },
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -17.2, z: 33.0, rotY: Math.PI } }],
+  },
+  {
+    id: 'choir-bass',
+    name: 'Gideon',
+    lines: [
+      'Somebody has to hold the bottom of the carol up. I enjoy the job.',
+      'Last year a pigeon hit the high note for us. Humbling.',
+    ],
+    outfit: { coat: P.clayDeep, hat: P.clay, scarf: P.sageMist, skin: P.skinTan, hair: P.woodDark, hatStyle: 'santa', build: 'adult' },
+    // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
+    route: { kind: 'idle', x: -12.6, z: 28.6, rotY: Math.PI / 4 },
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -22.4, z: 33.0, rotY: Math.PI } }],
+  },
+  {
+    id: 'choir-soprano',
+    name: 'Tilly',
+    lines: [
+      'Ready when you are, Winifred. I have been practising all week in the bath.',
+      'Mind the icy patch by the bandstand, Posy. Singing is easier upright.',
+    ],
+    outfit: { coat: P.sageMist, hat: P.clay, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'adult' },
+    // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
+    route: { kind: 'idle', x: -11.2, z: 28.6, rotY: Math.PI / 4 },
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -15.8, z: 33.0, rotY: Math.PI } }],
+  },
+  {
+    id: 'santa',
+    name: 'Nicholas',
+    lines: [
+      'Ho ho, mind the bells, Winifred. They tell the whole aisle I am coming.',
+      'The sleigh is parked by the hall, so the reindeer get a rest. Do not tell them about the stairs.',
+      'Every chalet gets a wave and a jingle. That is the whole secret of Christmas.',
+    ],
+    outfit: { coat: P.clay, hat: P.clay, scarf: P.snow, skin: P.skin, hair: P.snow, hatStyle: 'santa', build: 'elder', wear: ['bun-hair'] },
+    // waits by the sleigh; now and then he walks the chalet aisle ringing his bell (sim/scenes.ts santaWalk)
+    route: { kind: 'idle', x: -6.6, z: 31.4, rotY: Math.PI / 4 },
+  },
 ]
 
 const BY_ID = new Map(NPCS.map((n) => [n.id, n] as const))

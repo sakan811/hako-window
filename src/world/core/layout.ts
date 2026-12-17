@@ -218,11 +218,11 @@ export const LAYOUT = {
     { x: 26.2, z: 2.0 },
     { x: 19.5, z: 36.5 },
   ],
-  // Nakamise lane stalls (yatai): two rows facing the lane at z = -4.5
+  // Nakamise lane stalls (yatai): two rows facing the lane at z = -4.5 (the 2nd south-row stall, x 18.5, sells New Year fukubukuro lucky bags)
   yatai: [15, 18.5, 22, 25.5, 29].flatMap((x, i) => [
     { x, z: -7.9, rotY: 0, kind: (['takoyaki', 'yakitori', 'taiyaki', 'oden', 'mochi'] as const)[i % 5] ?? 'takoyaki' },
-    { x, z: -1.1, rotY: Math.PI, kind: (['taiyaki', 'mochi', 'oden', 'takoyaki', 'yakitori'] as const)[i % 5] ?? 'oden' },
-  ]) as ReadonlyArray<{ x: number; z: number; rotY: number; kind: 'takoyaki' | 'yakitori' | 'taiyaki' | 'oden' | 'mochi' }>,
+    { x, z: -1.1, rotY: Math.PI, kind: (['taiyaki', 'fukubukuro', 'oden', 'takoyaki', 'yakitori'] as const)[i % 5] ?? 'oden' },
+  ]) as ReadonlyArray<{ x: number; z: number; rotY: number; kind: 'takoyaki' | 'yakitori' | 'taiyaki' | 'oden' | 'mochi' | 'fukubukuro' }>,
   // paper-lantern (chōchin) runs hung between wooden poles over the Nakamise lane (poles along lane edges)
   lanternRuns: [
     [{ x: 15.0, z: -6.2, y: 3.7 }, { x: 22.0, z: -2.8, y: 3.7 }],
@@ -341,6 +341,15 @@ export const LAYOUT = {
   /** kumade (lucky bamboo rake) year-end stall north of the koi-pond path (z 5), ~3 x 1.6 m, front faces +z; stand at z + 1.7.
    *  Kept east of x 31 so the star flyer's mast (34, 9.5) does not stand on the default camera's line to it. */
   kumadeStall: { x: 31.4, z: 2.9, rotY: 0 },
+  /** joya-no-kane New Year's Eve temple bell (bonsho in a small timber belfry, ~1.9 x 1.2 m), on the riverside grass north of the shrine (back wall z -8.9),
+   *  front faces +z; ringers stand east of it at (x + 1.5, z + 0.6), clear of the river lamp (33, -10.5) and the shrine geta vignette. */
+  joyaBell: { x: 33, z: -11.3, rotY: 0 },
+
+  // ---- winter gift corner (props/AdventStall.tsx, props/SnowGlobeMaker.tsx) ----
+  /** advent-calendar and gift-wrap stall on the carol lane between the brazier cart (x -17.5) and the fire pit (-24.4, 31.3); 2.4 x 1.0 m, front faces +z; stand at z + 1.5 */
+  adventStall: { x: -21.5, z: 27.8, rotY: 0 },
+  /** snow-globe and ornament maker's bench inside the glass market hall's west bay (world x, z; clear of the seating nook at -5.9, 34.65 and the craft booths); the maker sits on the north side facing +z */
+  snowGlobeMaker: { x: -4.6, z: 37.4 },
 
   // ---- hidden vignettes (props/Vignettes.tsx): tiny scenes (< 1 m) on the sides the default camera does not look at,
   // a reward for zooming in and orbiting. rotY turns the scene's front (local +z) toward where it is seen from. ----

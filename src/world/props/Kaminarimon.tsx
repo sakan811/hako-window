@@ -4,6 +4,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { Box, Collide, Cyl, localToWorld } from './parts'
+import { Shimenawa } from './Shimenawa'
 
 // Gate-local frame: you walk through along local z; the pillars stand in rows at local z = ±PILLAR_Z.
 // Floor at y = 0. The clear centre passage is the gap between the inner pillars (|x| < 1.6).
@@ -91,6 +92,8 @@ export function Kaminarimon() {
         <group key={pz} position={[0, 0, pz]}>
           <Box size={[9.0, 0.28, 0.28]} pos={[0, BEAM_Y, 0]} color={P.vermilion} />
           <Box size={[9.8, 0.36, 0.5]} pos={[0, LINTEL_Y, 0]} color={P.iron} />
+          {/* New Year shimenawa between the inner pillars, clear of the giant lantern */}
+          <Shimenawa x0={-1.6 + 0.4} x1={1.6 - 0.4} y={BEAM_Y - 0.3} sag={0.2} />
         </group>
       ))}
       {/* gold plaque on the front tie beam */}

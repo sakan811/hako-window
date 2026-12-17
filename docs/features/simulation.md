@@ -14,3 +14,17 @@ Read on demand. Core rules live in [`CLAUDE.md`](../../CLAUDE.md).
 ## Adding an NPC
 Add an entry to `src/world/characters/npcData.ts` (name, outfit, `lines` and optional `repeat` conversations, optional `schedule` per phase, optional `hobbies` for wanderers, either a fixed spot or waypoints). Lines are **overheard**: when the visitor clicks the NPC, the camera follows them and the HUD caption types their lines out in a loop, so write them as small talk to a companion or neighbour, never addressed to the visitor; there are no questions or choices. Every NPC also needs a `PEOPLE` entry in `src/world/sim/people.ts` (role, friends, needs; what a vendor sells), and friends deserve a `Talk` of their own there. NPCs then chat, shop, watch buskers, play and walk off to activities by themselves. Keep waypoints off colliders and out of the river. Full rules are in the `add-npc` skill.
 
+
+## Ambient life
+- **Lamplighter** (`sim/lamplight.ts`, `lamplighter` in `sim/scenes.ts`, `stepLamplighter` in `sim/director.ts`): as the day's lamp level rises at dusk, one free adult walker goes down the riverside lamp row (z -10.5) west to east and sets `lampGoal[i]`; `scenery/Lamps.tsx` eases a per-lamp lit factor toward it (`gain` option of `useFlicker`). If nobody is free the row lights at once when the day is dark enough. `lampCue.day` is written by Lamps so the sim never imports the day clock.
+- **Festoon chase**: `useFlicker(..., { wave })` adds a slow travelling swell along the bulb strings; steady in calm motion and at quality tier 0.
+- **Window life**: `flicker` on `Enterable` (pub, konbini, izakaya) and the Christmas house window use `PaneGlow`, an instanced warm sheet over each pane driven by `useFlicker`.
+- **Dog** (`sim/dog.ts`, `characters/DogModel.tsx`): trots on a lead beside one visitor while they are in the case (hidden otherwise); every 90-150 s the owner runs `dogWalk` along the chalet aisle (z 22, x -13..-29.5).
+- **Carol choir and Santa** (`carolChoir`, `santaWalk` in `sim/scenes.ts`; `stepChoir`, `stepSantaWalk` in `sim/director.ts`): five `choir-*` NPCs wait by the chalets and, by schedule, stand in a row north of the bandstand in evening phase 1; once 3+ are in place they open a live `bandstand` stage (so the crowd gathers via `watchShow`), sing three verses and bow. `santa` waits by the sleigh and every 110-170 s walks the chalet aisle (z 22, x -13..-29.5) ringing the hall bells.
+
+## New Year set pieces (Tokyo strip)
+Oshogatsu / Omisoka dressing, all in `LAYOUT` and instanced (beads thin with `tierShare` at low quality tiers):
+- `kumadeStall` (31.4, 2.9) is now a hagoita (battledore paddle) and shimekazari stall with kadomatsu on the counter; the `kumade` activity keeps its id.
+- `joyaBell` (33, -11.3): the joya-no-kane temple bell (`props/JoyaBell.tsx`) on the riverside strip beyond the walkable edge, so it has no colliders. The `joya-bell` ring activity calls `strikeBonsho()` (`props/bonshoState.ts`), which swings the log and shivers the bell, and plays two low tones.
+- `props/Shimenawa.tsx`: straw rope with shide and a daidai orange, on the torii, the Kaminarimon, the belfry and the stall.
+- The 2nd south-row Nakamise yatai (x 18.5) is a `fukubukuro` lucky-bag stall.

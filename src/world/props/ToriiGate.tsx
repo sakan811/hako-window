@@ -1,6 +1,7 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { Box, Collide, Cyl, localToWorld } from './parts'
+import { Shimenawa } from './Shimenawa'
 
 // Gate-local frame: you walk through along local z; the pillars stand at local x = ±span/2.
 const PILLAR_H = 4.3
@@ -27,6 +28,8 @@ function Torii({ x, z, rotY, span }: { x: number; z: number; rotY: number; span:
       <Box size={[0.1, 0.8, 0.1]} pos={[0, (NUKI_Y + KASAGI_Y) / 2, 0]} color={P.vermilion} />
       <Box size={[0.62, 0.7, 0.07]} pos={[0, NUKI_Y + 0.55, 0]} color={P.gold} />
       <Box size={[0.5, 0.58, 0.09]} pos={[0, NUKI_Y + 0.55, 0]} color={P.iron} />
+      {/* New Year shimenawa straw rope with shide under the tie beam */}
+      <Shimenawa x0={-half + 0.25} x1={half - 0.25} y={NUKI_Y - 0.14} sag={0.22} />
       {/* shimaki under the black kasagi, whose ends sweep upward */}
       <Box size={[span + 0.9, 0.18, 0.3]} pos={[0, KASAGI_Y - 0.18, 0]} color={P.vermilion} />
       <Box size={[span + 1.4, 0.24, 0.42]} pos={[0, KASAGI_Y, 0]} color={P.iron} />

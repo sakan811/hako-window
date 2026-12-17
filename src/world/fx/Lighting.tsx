@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { day, tickDay } from '../core/daycycle'
+import { tickSnowCover } from '../core/materials'
 import { quality } from '../core/quality'
 import { WarmLights } from './WarmLights'
 
@@ -21,6 +22,7 @@ export function Lighting() {
   const frame = useRef(0)
   useFrame(({ clock, gl }) => {
     tickDay(clock.elapsedTime)
+    tickSnowCover()
     // the moon / sun shadow map is the single biggest GPU cost: redraw it every frame on a good GPU, every 2nd or 4th as quality drops
     gl.shadowMap.autoUpdate = false
     const every = quality.level >= 2 ? 1 : quality.level === 1 ? 2 : 4

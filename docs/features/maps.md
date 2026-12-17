@@ -6,3 +6,6 @@ Read on demand. Core rules live in [`CLAUDE.md`](../../CLAUDE.md).
 - **Later:** each map gets its own folder named by its Romaji id (e.g. `src/maps/fuyu-no-ichi/`) holding its layout, bounds, scenery, props, NPCs and mood (lighting, fog, palette accents). Shared code (`core/` materials, store, colliders, view, `characters/Character`, CameraRig, `fx/PencilEffects`, the HUD) stays map-agnostic.
 - Don't do this split up front. Do it when the second map is actually added. Until then, avoid new hard-coded Winter Market assumptions in shared code (e.g. read positions from `LAYOUT`, not literals).
 
+
+## Winter gift corner (Fuyu Market)
+`props/AdventStall.tsx` (west carol lane, `LAYOUT.adventStall`): advent-calendar board of 24 doors as one `instancedMesh` (five lit), ribbon spools and gifts; NPCs "open an advent door" via `ACTIVITIES` (`advent-stall`, kind `wish`). `props/SnowGlobeMaker.tsx` (`LAYOUT.snowGlobeMaker`, market hall west bay): work table, two glass domes and a seated maker (static prop, no NPC).
