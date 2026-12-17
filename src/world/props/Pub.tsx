@@ -8,6 +8,7 @@ import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
 import { Enterable } from './Enterable'
 import { PubInterior } from './PubInterior'
+import { PubAnnex } from './PubAnnex'
 
 // Pub-local frame: facade faces +z, long axis along x. Floor at y = 0.
 const W = 8
@@ -96,6 +97,7 @@ export function Pub() {
   return (
     <>
       <Enterable
+        id="pub"
         x={x}
         z={z}
         rotY={rotY}
@@ -111,6 +113,7 @@ export function Pub() {
         doorColor={P.clay}
         roof={upper}
         interior={<PubInterior x={x} z={z} rotY={rotY} />}
+        annex={<PubAnnex />}
       >
         {/* holly wreath over the door and a hanging pub sign on an iron bracket at the right corner */}
         <Dots points={HOLLY_BERRIES} material={pencil(P.tangerine)} radius={0.06} />

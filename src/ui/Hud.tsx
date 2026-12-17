@@ -95,7 +95,7 @@ const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag / WASD', desc: 'pan view' },
   { keys: 'Right- or Shift-drag / Q·R', desc: 'orbit & tilt' },
   { keys: 'Wheel / + − / double-click', desc: 'zoom' },
-  { keys: 'I', desc: 'look inside the nearest building' },
+  { keys: 'Click a building / I', desc: 'go inside · Esc steps back out' },
   { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
   { keys: 'Home · Esc', desc: 'reset view · stop following' },
   { keys: 'M · H', desc: 'mute · hide title' },
@@ -1581,7 +1581,7 @@ export function Hud() {
             }}
             aria-pressed={inside.on}
           >
-            {inside.on ? 'close interior' : 'look inside'} <kbd>I</kbd>
+            {inside.on ? 'step outside' : 'go inside'} <kbd>I</kbd>
           </button>
         )}
 

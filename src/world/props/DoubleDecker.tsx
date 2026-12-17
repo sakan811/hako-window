@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
@@ -10,6 +10,8 @@ import { isCutaway, setCutawayShadow } from '../core/view'
 import { Box, Collide, Cyl, Dots, facesCamera, localToWorld } from './parts'
 import type { V3 } from './parts'
 import { easeTo } from '../core/math'
+import { InteriorDoor } from './InteriorDoor'
+import { registerFootprint } from '../core/interiors'
 
 // Bus-local frame: long axis along x (front of the bus at +x), the serving hatch faces +z.
 const L = 9
@@ -464,6 +466,8 @@ export function DoubleDecker() {
   const fade = useRef(0)
   const sideFade = useRef([0, 0, 0, 0])
 
+  useEffect(() => registerFootprint('doubleDecker', x, z, rotY, L, W), [x, z, rotY])
+
   useFrame(({ camera }, delta) => {
     const dt = Math.min(delta, 0.05)
     const { camYaw } = useWorld.getState()
@@ -514,7 +518,8 @@ export function DoubleDecker() {
   })
 
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'doubleDecker' }}>
+      <InteriorDoor id="doubleDecker" W={L} D={W} H={4.2} />
       {/* chassis and wheels */}
       <Box size={[L - 0.2, 0.3, W - 0.2]} pos={[0, 0.5, 0]} color={P.iron} />
       {[-2.9, 2.9].flatMap((wx) =>

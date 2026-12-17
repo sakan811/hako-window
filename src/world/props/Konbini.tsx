@@ -1,6 +1,7 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { Box, Collide, Cyl, localToWorld } from './parts'
+import { KonbiniAnnex } from './KonbiniAnnex'
 import { Enterable } from './Enterable'
 import { KonbiniInterior } from './KonbiniInterior'
 
@@ -39,6 +40,7 @@ export function Konbini() {
   return (
     <>
       <Enterable
+        id="konbini"
         x={x}
         z={z}
         rotY={rotY}
@@ -55,6 +57,7 @@ export function Konbini() {
         door="slide"
         roof={roof}
         interior={<KonbiniInterior x={x} z={z} rotY={rotY} />}
+        annex={<KonbiniAnnex />}
       >
         {/* outside: bench, bin and a stack of snowy crates */}
         <Box size={[1.6, 0.08, 0.4]} pos={[-2.6, 0.45, A]} color={P.wood} receive />

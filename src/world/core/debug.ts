@@ -11,6 +11,7 @@ import { dog } from '../sim/dog'
 import { fastForward, simReport } from '../sim/director'
 import { BEATS, fireBeat, type BeatId } from './events'
 import { dayClock, dayPosition } from './daycycle'
+import { enterInterior, leaveInterior, rabbit } from './rabbit'
 import { marketPhase, marketTime, phaseClock, PHASE_SECONDS } from './phase'
 
 /** A camera move requested by a script; CameraRig applies it on its next frame (instantly, no easing) and clears it. */
@@ -70,6 +71,12 @@ if (import.meta.env.DEV) {
         useWorld.getState().setWatching(null)
         debug.look = { x, z, zoom, yaw, pitch }
       },
+      /** Go into a building (rabbit hole, by id from core/interiors.ts): the veil closes, the world hides, the camera drops in. Takes ~1.6 s of frames. */
+      enter: (id: string) => enterInterior(id),
+      /** Climb back out to the front of the door. */
+      leave: () => leaveInterior(),
+      /** Rabbit-hole state: the building you are in ('' outside) and the transition phase. */
+      rabbit,
       /** Follow an NPC by id (as clicking it does) and show its caption; null releases. */
       selectNpc: (id: string | null) => useWorld.getState().setWatching(id),
       /** The evening clock's beats (core/events.ts). */

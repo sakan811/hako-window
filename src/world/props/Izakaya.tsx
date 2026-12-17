@@ -1,3 +1,4 @@
+import { IzakayaAnnex } from './IzakayaAnnex'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { Box, Chochin, Collide, Cyl, localToWorld } from './parts'
@@ -38,7 +39,7 @@ function BarrelTable({ pos }: { pos: V3 }) {
 }
 
 /** One Omoide-yokocho style bar, now walk-in: a small cut-away shopfront with a counter, stool and bottle shelf inside. */
-function Izakaya({ x, z, rotY, variant }: Shop) {
+function Izakaya({ x, z, rotY, variant, index }: Shop & { index: number }) {
   const v = variant % 4
   const wall = WALLS[v] ?? P.wood
   const noren = NORENS[v] ?? P.indigo
@@ -72,6 +73,7 @@ function Izakaya({ x, z, rotY, variant }: Shop) {
 
   return (
     <Enterable
+      id={`izakaya-${index}`}
       x={x}
       z={z}
       rotY={rotY}
@@ -127,6 +129,7 @@ function FlagshipIzakaya() {
   )
   return (
     <Enterable
+      id="flagshipIzakaya"
       x={x}
       z={z}
       rotY={rotY}
@@ -144,6 +147,7 @@ function FlagshipIzakaya() {
       doorColor={P.indigo}
       roof={roof}
       interior={<IzakayaInterior x={x} z={z} rotY={rotY} />}
+      annex={<IzakayaAnnex />}
     />
   )
 }
@@ -154,7 +158,7 @@ export function Izakayas() {
     <>
       <FlagshipIzakaya />
       {LAYOUT.izakayas.map((shop, i) => (
-        <Izakaya key={i} {...shop} />
+        <Izakaya key={i} index={i} {...shop} />
       ))}
     </>
   )
