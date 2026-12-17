@@ -4,127 +4,107 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { Box, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
+import { Box, Collide, Cyl, Dots } from './parts'
 import type { V3 } from './parts'
-import { stallKey } from './shutterState'
+import { Enterable, LocalColliders } from './Enterable'
 
-// Hut-local frame: hexagon of corner radius R, one flat edge (the counter) facing +Z.
-const R = 1.3
-const APOTHEM = R * Math.cos(Math.PI / 6)
-const WALL_H = 2.1
-const ROOF_H = 1.3
-const ROOF_R = R + 0.35
-const SNOW_H = 0.55
-// Edge centres sit at angle k·60° (x = sin, z = cos); k = 0 is the open front.
-const edgeAngle = (k: number) => (k * Math.PI) / 3
-const cornerAngle = (k: number) => (k * Math.PI) / 3 + Math.PI / 6
-
-const EAVE_BULBS: V3[] = Array.from({ length: 6 }, (_, k) => {
-  const a0 = cornerAngle(k)
-  const a1 = cornerAngle(k + 1)
-  return Array.from({ length: 5 }, (_, i) => {
-    const t = i / 5
-    const r = ROOF_R - 0.05
-    return [
-      r * (Math.sin(a0) * (1 - t) + Math.sin(a1) * t),
-      WALL_H - 0.02,
-      r * (Math.cos(a0) * (1 - t) + Math.cos(a1) * t),
-    ] as V3
-  })
-}).flat()
-
-const POT: V3 = [-0.35, 0.96, APOTHEM - 0.32]
+// Hut-local frame: a walk-in cut-away cabin, footprint W x D, door in the +z wall at x = 0, floor at y = 0.
+// Counter, pot and shelf hug the back (-z) wall; a bench sits against the left wall; the right and front stay open.
+const W = 4.0
+const D = 3.8
+const WALL_H = 2.6
+const PITCH = 0.28
+const POT: V3 = [-0.5, 1.2, -1.3]
 const POT_H = 0.34
 const MUGS: Array<{ pos: V3; color: string }> = [
-  { pos: [0.15, 1.02, APOTHEM - 0.12], color: P.beige },
-  { pos: [0.35, 1.02, APOTHEM - 0.22], color: P.tangerine },
-  { pos: [0.52, 1.02, APOTHEM - 0.1], color: P.beige },
+  { pos: [0.1, 1.06, -1.22], color: P.beige },
+  { pos: [0.3, 1.06, -1.3], color: P.tangerine },
+  { pos: [0.5, 1.06, -1.2], color: P.beige },
 ]
 const PUFFS = 4
+const HUT_COLLIDERS: readonly (readonly [number, number, number])[] = [
+  // counter along the back wall, x -1.6..0.8
+  ...[-1.5, -1.0, -0.5, 0, 0.5].map((lx) => [lx, -1.25, 0.25] as const),
+  // the bench against the left wall
+  [-1.6, 0.45, 0.3],
+]
 
-/** Hexagonal hot-cocoa kiosk with a clay roof, eave bulbs and a steaming pot. */
+const EAVE_BULBS: V3[] = [-1, 1].flatMap((s) => Array.from({ length: 9 }, (_, i) => [s * (W / 2 + 0.2), WALL_H + 0.1, -1.6 + i * 0.4] as V3))
+
+/** Cosy hot-cocoa cabin: walk in through a swinging door to a counter with a steaming pot, a stove and a bench. */
 export function CocoaHut() {
   const { x, z, rotY } = LAYOUT.cocoaHut
-  const roofGeo = useMemo(() => new THREE.ConeGeometry(ROOF_R, ROOF_H, 6, 1, false, Math.PI / 6), [])
-  const snowGeo = useMemo(
-    () => new THREE.ConeGeometry((ROOF_R * SNOW_H) / ROOF_H + 0.04, SNOW_H, 6, 1, false, Math.PI / 6),
-    [],
+
+  const roof = (
+    <>
+      <Box size={[W - 0.1, 0.6, D - 0.1]} pos={[0, WALL_H + 0.3, 0]} color={P.cream} />
+      <Box size={[W + 0.5, 0.14, D * 0.62]} pos={[0, WALL_H + 0.34, D * 0.28]} rot={[PITCH, 0, 0]} color={P.clay} />
+      <Box size={[W + 0.5, 0.14, D * 0.62]} pos={[0, WALL_H + 0.34, -D * 0.28]} rot={[-PITCH, 0, 0]} color={P.clay} />
+      <Box size={[W + 0.35, 0.08, D * 0.58]} pos={[0, WALL_H + 0.45, D * 0.29]} rot={[PITCH, 0, 0]} color={P.snow} />
+      <Box size={[W + 0.35, 0.08, D * 0.58]} pos={[0, WALL_H + 0.45, -D * 0.29]} rot={[-PITCH, 0, 0]} color={P.snow} />
+      <Box size={[W + 0.4, 0.14, 0.12]} pos={[0, WALL_H - 0.04, D / 2 + 0.3]} color={P.woodDark} />
+      {/* stovepipe */}
+      <Cyl r={0.1} h={0.7} pos={[0.8, WALL_H + 0.8, -0.9]} color={P.iron} seg={8} />
+      <Cyl r={0.14} h={0.06} pos={[0.8, WALL_H + 1.18, -0.9]} color={P.iron} seg={8} />
+      {/* sign over the door: a mug on a cream board */}
+      <Box size={[1.1, 0.4, 0.05]} pos={[0, WALL_H + 0.02, D / 2 + 0.3]} color={P.woodDark} />
+      <Box size={[1.0, 0.32, 0.05]} pos={[0, WALL_H + 0.02, D / 2 + 0.33]} color={P.cream} />
+      <Cyl r={0.08} h={0.16} pos={[0, WALL_H + 0.02, D / 2 + 0.4]} rot={[Math.PI / 2, 0, 0]} color={P.cocoa} seg={8} />
+      <Dots points={EAVE_BULBS} material={glow(P.warmLight, 2.2)} radius={0.05} />
+    </>
   )
 
-  const colliders: Array<{ at: [number, number]; r: number }> = [
-    { at: localToWorld(x, z, rotY, 0, -0.35), r: 0.95 },
-    ...[-0.65, 0, 0.65].map((lx) => ({ at: localToWorld(x, z, rotY, lx, 0.8), r: 0.3 })),
-  ]
+  const interior = (
+    <>
+      <LocalColliders x={x} z={z} rotY={rotY} list={HUT_COLLIDERS} />
 
-  return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
-      <Cyl r={R + 0.1} h={0.1} pos={[0, 0.05, 0]} color={P.woodDark} seg={6} receive />
-
-      {/* full walls at the back, waist-high walls at the front corners, open counter in front */}
-      {[2, 3, 4].map((k) => (
-        <Box
-          key={k}
-          size={[R, WALL_H, 0.1]}
-          pos={[APOTHEM * Math.sin(edgeAngle(k)), WALL_H / 2, APOTHEM * Math.cos(edgeAngle(k))]}
-          rot={[0, edgeAngle(k), 0]}
-          color={P.cream}
-        />
-      ))}
-      {[1, 5].map((k) => (
-        <Box
-          key={k}
-          size={[R, 0.95, 0.1]}
-          pos={[APOTHEM * Math.sin(edgeAngle(k)), 0.475, APOTHEM * Math.cos(edgeAngle(k))]}
-          rot={[0, edgeAngle(k), 0]}
-          color={P.wood}
-        />
-      ))}
-      {Array.from({ length: 6 }, (_, k) => (
-        <Cyl
-          key={k}
-          r={0.06}
-          h={WALL_H}
-          pos={[R * Math.sin(cornerAngle(k)), WALL_H / 2, R * Math.cos(cornerAngle(k))]}
-          color={P.woodDark}
-          seg={6}
-        />
-      ))}
-
-      {/* counter */}
-      <Box size={[R, 0.9, 0.1]} pos={[0, 0.45, APOTHEM]} color={P.wood} />
-      <Box size={[R + 0.2, 0.07, 0.42]} pos={[0, 0.93, APOTHEM - 0.08]} color={P.woodDark} receive />
-      <StallShutter stallKey={stallKey(x, z)} width={1.18} height={1.115} topY={2.08} z={APOTHEM} depth={0.05} />
-
-      {/* clay hexagonal roof with a snow cap and a gold finial */}
-      <mesh geometry={roofGeo} material={pencil(P.clay)} position={[0, WALL_H + ROOF_H / 2, 0]} castShadow />
-      <mesh
-        geometry={snowGeo}
-        material={pencil(P.snow, { kind: 'snow' })}
-        position={[0, WALL_H + ROOF_H - SNOW_H / 2 + 0.03, 0]}
-        castShadow
-      />
-      <Cyl r={0.07} h={0.2} pos={[0, WALL_H + ROOF_H + 0.1, 0]} color={P.gold} seg={6} />
-      <Dots points={EAVE_BULBS} material={glow(P.warmLight, 2.2)} radius={0.05} />
-
-      {/* sign over the opening: a mug on a cream board */}
-      <Box size={[0.9, 0.32, 0.04]} pos={[0, 1.86, APOTHEM + 0.05]} color={P.woodDark} />
-      <Box size={[0.82, 0.25, 0.04]} pos={[0, 1.86, APOTHEM + 0.07]} color={P.cream} />
-      <Cyl r={0.07} h={0.14} pos={[0, 1.86, APOTHEM + 0.12]} rot={[Math.PI / 2, 0, 0]} color={P.cocoa} seg={8} />
-
-      {/* cocoa pot, mugs and a lantern-lit back shelf */}
-      <Cyl r={0.24} h={POT_H} pos={POT} color={P.iron} seg={12} />
-      <Cyl r={0.21} h={0.02} pos={[POT[0], POT[1] + POT_H / 2 + 0.005, POT[2]]} color={P.cocoa} seg={12} />
+      {/* counter, cocoa pot, mugs and a lantern-lit back shelf */}
+      <Box size={[2.4, 0.86, 0.5]} pos={[-0.4, 0.49, -1.25]} color={P.wood} receive />
+      <Box size={[2.5, 0.07, 0.6]} pos={[-0.4, 0.95, -1.25]} color={P.woodDark} />
+      <Cyl r={0.24} h={POT_H} pos={[POT[0], POT[1] - 0.2, POT[2]]} color={P.iron} seg={12} />
+      <Cyl r={0.21} h={0.02} pos={[POT[0], POT[1] - 0.03, POT[2]]} color={P.cocoa} seg={12} />
       {MUGS.map((m, i) => (
         <Cyl key={i} r={0.06} h={0.12} pos={m.pos} color={m.color} seg={8} />
       ))}
-      <Box size={[1.0, 0.05, 0.25]} pos={[0, 1.35, -APOTHEM + 0.2]} color={P.woodDark} />
-      <Box size={[0.16, 0.22, 0.16]} pos={[0.3, 1.49, -APOTHEM + 0.2]} lit={2.2} color={P.warmLight} />
-      <Steam from={[POT[0], POT[1] + POT_H / 2, POT[2]]} />
-
-      {colliders.map(({ at: [cx, cz], r }, i) => (
-        <Collide key={i} x={cx} z={cz} r={r} />
+      <Box size={[2.6, 0.05, 0.25]} pos={[-0.3, 1.5, -1.65]} color={P.woodDark} />
+      {[-1.3, -0.8, -0.3, 0.2, 0.7].map((jx, i) => (
+        <Cyl key={jx} r={0.08} h={0.22} pos={[jx, 1.64, -1.65]} color={[P.beige, P.tangerine, P.cream, P.clay, P.beige][i] ?? P.cream} seg={8} />
       ))}
-    </group>
+      <Box size={[0.16, 0.22, 0.16]} pos={[1.0, 1.65, -1.65]} lit={2.2} color={P.warmLight} />
+      <Steam from={[POT[0], POT[1] + POT_H / 2 - 0.2, POT[2]]} />
+
+      {/* small stove with a glowing grate in the back-right corner */}
+      <Box size={[0.6, 0.8, 0.6]} pos={[1.3, 0.45, -1.3]} color={P.iron} />
+      <Box size={[0.4, 0.03, 0.4]} pos={[1.3, 0.87, -1.3]} color={P.tangerine} lit={1.8} />
+
+      {/* bench with a cushion against the left wall */}
+      <Box size={[0.5, 0.1, 1.5]} pos={[-1.45, 0.45, 0.45]} color={P.wood} />
+      <Box size={[0.5, 0.4, 0.1]} pos={[-1.45, 0.2, -0.25]} color={P.woodDark} />
+      <Box size={[0.5, 0.4, 0.1]} pos={[-1.45, 0.2, 1.15]} color={P.woodDark} />
+      <Box size={[0.4, 0.06, 1.3]} pos={[-1.45, 0.53, 0.45]} color={P.clay} kind="paper" />
+    </>
+  )
+
+  return (
+    <Enterable
+      x={x}
+      z={z}
+      rotY={rotY}
+      W={W}
+      D={D}
+      wallH={WALL_H}
+      doorW={2.0}
+      wall={P.cream}
+      trim={P.woodDark}
+      plinth={P.stoneShade}
+      floor={P.floorWood}
+      windows={{ left: [0.2], right: [0] }}
+      flicker
+      door="swing"
+      doorColor={P.woodDark}
+      roof={roof}
+      interior={interior}
+    />
   )
 }
 

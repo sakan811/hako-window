@@ -246,10 +246,10 @@ export const LAYOUT = {
   konbini: { x: 33.0, z: 31.5, rotY: 0 },
   /** cut-away Tokyo tea pavilion (chashitsu) south-west of the konbini apron, 5 x 5 m; sliding shoji door faces +x (rotY PI/2) */
   teaPavilion: { x: 27.1, z: 38.0, rotY: Math.PI / 2 },
-  // hexagonal kiosk with barrel tables (sells amazake and cocoa)
-  cocoaHut: { x: 14.5, z: 2.5, rotY: Math.PI / 4 },
+  // walk-in cocoa cabin with barrel tables (sells amazake and cocoa)
+  cocoaHut: { x: 14.0, z: 3.0, rotY: 0 },
   standingTables: [
-    { x: 17.4, z: 2.0 },
+    { x: 18.4, z: 2.0 },
     { x: 17.2, z: 7.0 },
   ],
   // star-flyer swing tower ride (collider radius ~2.5 at the base)

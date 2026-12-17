@@ -23,7 +23,7 @@ const PUFFS = 6
 const EMBERS = 5
 
 const SMOKE: Source[] = [
-  { x: LAYOUT.cocoaHut.x, y: 3.0, z: LAYOUT.cocoaHut.z },
+  { x: LAYOUT.cocoaHut.x + 0.8, y: 3.9, z: LAYOUT.cocoaHut.z - 0.9 },
   { x: LAYOUT.warmingHut.x + 0.6, y: 2.8, z: LAYOUT.warmingHut.z, warmIds: ['warming-hut', 'warming-hut-bench'] },
   { x: LAYOUT.imagawayakiCart.x, y: 1.9, z: LAYOUT.imagawayakiCart.z },
   { x: LAYOUT.pub.x - 1.5, y: 6.4, z: LAYOUT.pub.z + 1, warmIds: ['pub-fire'] },
@@ -55,7 +55,7 @@ function isHearthStoked(src: Source): boolean {
 const EMBER_SRC: Source[] = [
   { x: LAYOUT.warmingHut.x + 0.6, y: 2.8, z: LAYOUT.warmingHut.z },
   { x: LAYOUT.pub.x - 1.5, y: 6.4, z: LAYOUT.pub.z + 1 },
-  { x: LAYOUT.cocoaHut.x, y: 3.0, z: LAYOUT.cocoaHut.z },
+  { x: LAYOUT.cocoaHut.x + 0.8, y: 3.9, z: LAYOUT.cocoaHut.z - 0.9 },
   { x: LAYOUT.imagawayakiCart.x, y: 1.9, z: LAYOUT.imagawayakiCart.z },
   { x: LAYOUT.firePit.x, y: 0.5, z: LAYOUT.firePit.z },
 ]

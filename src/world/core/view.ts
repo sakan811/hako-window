@@ -40,6 +40,8 @@ const INTERIORS: readonly InteriorDef[] = [
   { id: 'christmasHouse', kind: 'hearth', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z, range: CUTAWAY_RANGE },
   { id: 'warmingHut', kind: 'hearth', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, range: CUTAWAY_RANGE },
   { id: 'flagshipIzakaya', kind: 'tavern', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z, range: CUTAWAY_RANGE },
+  ...LAYOUT.izakayas.map((s, i) => ({ id: `izakaya-${i}`, kind: 'tavern' as const, x: s.x, z: s.z, range: CUTAWAY_RANGE })),
+  { id: 'cocoaHut', kind: 'hearth', x: LAYOUT.cocoaHut.x, z: LAYOUT.cocoaHut.z, range: CUTAWAY_RANGE },
   { id: 'doubleDecker', kind: 'tavern', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, range: CUTAWAY_RANGE },
   { id: 'marketHall', kind: 'hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, range: CUTAWAY_RANGE + 2 },
   ...(maybeTeaPavilion
