@@ -1250,7 +1250,7 @@ export const NPCS: readonly NpcDef[] = [
     outfit: { coat: P.clay, hat: P.clayDeep, scarf: P.snow, skin: P.skin, hair: P.snow, hatStyle: 'santa', build: 'adult' },
     // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
     route: { kind: 'idle', x: -12.6, z: 27.2, rotY: Math.PI / 4 },
-    schedule: [{ phase: 1, route: { kind: 'idle', x: -18.6, z: 33.0, rotY: Math.PI } }],
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -18.6, z: 33.0, rotY: Math.PI / 4 } }],
   },
   {
     id: 'choir-alto',
@@ -1262,7 +1262,7 @@ export const NPCS: readonly NpcDef[] = [
     outfit: { coat: P.tangerine, hat: P.clay, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'santa', build: 'adult' },
     // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
     route: { kind: 'idle', x: -11.2, z: 27.2, rotY: Math.PI / 4 },
-    schedule: [{ phase: 1, route: { kind: 'idle', x: -20.0, z: 33.0, rotY: Math.PI } }],
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -20.0, z: 33.0, rotY: Math.PI / 4 } }],
   },
   {
     id: 'choir-tenor',
@@ -1274,7 +1274,7 @@ export const NPCS: readonly NpcDef[] = [
     outfit: { coat: P.sage, hat: P.clayDeep, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'santa', build: 'adult' },
     // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
     route: { kind: 'idle', x: -9.8, z: 27.2, rotY: Math.PI / 4 },
-    schedule: [{ phase: 1, route: { kind: 'idle', x: -17.2, z: 33.0, rotY: Math.PI } }],
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -17.2, z: 33.0, rotY: Math.PI / 4 } }],
   },
   {
     id: 'choir-bass',
@@ -1286,7 +1286,7 @@ export const NPCS: readonly NpcDef[] = [
     outfit: { coat: P.clayDeep, hat: P.clay, scarf: P.sageMist, skin: P.skinTan, hair: P.woodDark, hatStyle: 'santa', build: 'adult' },
     // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
     route: { kind: 'idle', x: -12.6, z: 28.6, rotY: Math.PI / 4 },
-    schedule: [{ phase: 1, route: { kind: 'idle', x: -22.4, z: 33.0, rotY: Math.PI } }],
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -22.4, z: 33.0, rotY: Math.PI / 4 } }],
   },
   {
     id: 'choir-soprano',
@@ -1298,7 +1298,7 @@ export const NPCS: readonly NpcDef[] = [
     outfit: { coat: P.sageMist, hat: P.clay, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'adult' },
     // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
     route: { kind: 'idle', x: -11.2, z: 28.6, rotY: Math.PI / 4 },
-    schedule: [{ phase: 1, route: { kind: 'idle', x: -15.8, z: 33.0, rotY: Math.PI } }],
+    schedule: [{ phase: 1, route: { kind: 'idle', x: -15.8, z: 33.0, rotY: Math.PI / 4 } }],
   },
   {
     id: 'santa',
