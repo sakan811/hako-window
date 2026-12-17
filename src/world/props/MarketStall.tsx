@@ -4,6 +4,7 @@ import { glow, pencil } from '../core/materials'
 import { Box, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
 import type { V3 } from './parts'
 import { stallKey } from './shutterState'
+import { ChaletInterior } from './StallInterior'
 
 interface MarketStallProps {
   x: number
@@ -132,6 +133,7 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
         <Box key={y} size={[2.82, 0.03, 0.02]} pos={[0, y, 0.84]} color={P.woodDark} />
       ))}
 
+      <ChaletInterior kind={kind} />
       <Goods kind={kind} />
 
       {/* front beam, pine garland with berries, hanging sign */}

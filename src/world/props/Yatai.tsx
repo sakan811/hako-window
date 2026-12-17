@@ -5,6 +5,7 @@ import { pencil } from '../core/materials'
 import { Box, Chochin, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
 import type { V3 } from './parts'
 import { stallKey } from './shutterState'
+import { YataiInterior } from './StallInterior'
 
 type Kind = (typeof LAYOUT.yatai)[number]['kind']
 
@@ -59,6 +60,7 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       <Box size={[2.52, 0.03, 0.02]} pos={[0, 0.3, 0.97]} color={P.woodDark} />
       <StallShutter stallKey={stallKey(x, z)} width={2.42} height={1.19} topY={2.21} z={1.0} />
 
+      <YataiInterior kind={kind} />
       <Goods kind={kind} />
 
       {/* lanterns at the front corners, banner pole at the right */}
