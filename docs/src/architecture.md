@@ -43,7 +43,8 @@ src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (B
                             Bloom intensity eases down with zoom. Characters draw a soft contact-shadow disc (Character.tsx)
 src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, caption blips, a sparse generative music box that ducks while a caption plays); started on first key/click, M mutes
 src/world/fx/               also AmbientAudio (starts audio, mixes by the camera focus)
-src/world/scenery/DisplayCase.tsx  the map is a museum diorama: wooden plinth with a brass label, glass vitrine, table and gallery floor (bounds in
+src/world/scenery/FarBankRocks.tsx  instanced jittered low-poly boulders (snow caps) and faceted pines on the far bank (LAYOUT.farBank, tier-scaled)
+src/world/scenery/DisplayCase.tsx  (also draws thin soil strata bands on the plinth edge)  the map is a museum diorama: wooden plinth with a brass label, glass vitrine, table and gallery floor (bounds in
                             LAYOUT.diorama). Its backdrop writes stencil 1; Sky materials use insideCase() (displayCaseShared.ts) so the night sky only shows
                             through the glass. Camera-side panes fade in below zoom CASE_ZOOM_SHOW, where CameraRig also eases the view onto the case centre
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial)

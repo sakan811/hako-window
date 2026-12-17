@@ -257,6 +257,20 @@ export const LAYOUT = {
   // backdrops across the river, no colliders
   pagoda: { x: 14, z: -27 },
   tokyoTower: { x: 30, z: -31 },
+  /** low-poly boulders and faceted pines scattered on the far bank (north of the river); counts are tier-1 maxima, thinned by tier. */
+  farBank: {
+    rocks: 44,
+    pines: 22,
+    minX: -54,
+    maxX: 54,
+    minZ: -40.5,
+    maxZ: -23.5,
+    /** half-sizes of the backdrop footprints to keep clear (pagoda, Tokyo Tower) */
+    keepOut: [
+      { x: 14, z: -27, hx: 5.5, hz: 5.5 },
+      { x: 30, z: -31, hx: 9, hz: 9 },
+    ],
+  },
 
   // ---- extras added by the map-design pass ----
   /** Senso-ji-style votive plaques and a prayer bell, front faces +z */

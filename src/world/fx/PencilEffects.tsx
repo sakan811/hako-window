@@ -81,6 +81,12 @@ const DOF_AT_DEFAULT = 0.45
 const DOF_AT_CLOSE = 1
 /** sharp depth either side of the focus, as a share of the half visible height (orthographic world units) */
 const DOF_RANGE = 0.6
+// Screen-space tilt-shift band (soft top and bottom of the frame): full when the whole case is framed, gone by the
+// default zoom. Off at quality tier 0 and on touch devices, half at tier 1, full at tier 2.
+const BAND_ZOOM_FULL = 16
+const BAND_ZOOM_OFF = 34
+const BAND_TIER = [0, 0.5, 1] as const
+const COARSE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
 const _focusV = new Vector3()
 
 /** React wrapper for PencilEffect. The effect instance is created once per mount. */
@@ -105,6 +111,9 @@ const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_pro
     )
 
     const w = useWorld.getState()
+    const bandTier = COARSE ? 0 : (BAND_TIER[quality.level] ?? 0)
+    const bandZoom = 1 - MathUtils.smoothstep(z, BAND_ZOOM_FULL, BAND_ZOOM_OFF)
+    effect.setBand(w.photo ? bandTier * bandZoom * Math.min(1, w.photoTiltShift) : bandTier * bandZoom)
     const baseTilt =
       z <= DOF_ZOOM_DEFAULT
         ? DOF_AT_DEFAULT * MathUtils.smoothstep(z, DOF_ZOOM_OFF, DOF_ZOOM_DEFAULT)
