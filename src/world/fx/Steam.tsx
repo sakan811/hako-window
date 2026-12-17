@@ -43,7 +43,7 @@ export function Steam() {
     const iz = LAYOUT.flagshipIzakaya
     const [igx, igz] = localToWorld(iz.x, iz.z, iz.rotY, -1.75, -0.85)
     const emitters: Array<[number, number, number, number]> = [
-      [LAYOUT.cocoaHut.x, 3.05, LAYOUT.cocoaHut.z, 1.2],
+      [LAYOUT.cocoaHut.x + 0.8, 3.9, LAYOUT.cocoaHut.z - 0.9, 1.2],
       [LAYOUT.warmingHut.x + 0.8, 2.5, LAYOUT.warmingHut.z - 0.5, 1.1],
       [LAYOUT.pub.x - 1.5, 7.1, LAYOUT.pub.z, 1.5],
       [LAYOUT.christmasHouse.x + 2.5, 5.4, LAYOUT.christmasHouse.z - 1.5, 1.5],

@@ -64,7 +64,7 @@ export function LightPools() {
 
     add(LAYOUT.bigTree.x, LAYOUT.bigTree.z, 5.4, P.goldLight, 0.22)
     add(LAYOUT.lightTree.x, LAYOUT.lightTree.z, 4.0, P.goldLight, 0.2)
-    add(LAYOUT.cocoaHut.x + 1.2, LAYOUT.cocoaHut.z + 1.2, 3.0, P.warmLight, 0.24)
+    add(LAYOUT.cocoaHut.x, LAYOUT.cocoaHut.z + 2.8, 3.0, P.warmLight, 0.24)
     add(LAYOUT.pub.x + 3.2, LAYOUT.pub.z, 3.6, P.warmLight, 0.24)
     add(LAYOUT.shrine.x, LAYOUT.shrine.z + 2.8, 3.8, P.warmLight, 0.22)
     add(LAYOUT.konbini.x, LAYOUT.konbini.z + 2.8, 3.6, P.coolLight, 0.2)

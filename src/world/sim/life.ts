@@ -196,6 +196,8 @@ export function outdoors(p: { x: number; z: number }): boolean {
   if (Math.abs(p.x - christmasHouse.x) < christmasHouse.width / 2 + 0.2 && Math.abs(p.z - christmasHouse.z) < christmasHouse.depth / 2 + 0.2) return false
   if (Math.abs(p.x - warmingHut.x) < 2.6 && Math.abs(p.z - warmingHut.z) < 2.2) return false
   if (Math.abs(p.x - flagshipIzakaya.x) < 4.0 && Math.abs(p.z - flagshipIzakaya.z) < 2.4) return false
+  if (LAYOUT.izakayas.some((s) => Math.abs(p.x - s.x) < 2.2 && Math.abs(p.z - s.z) < 2.0)) return false
+  if (Math.abs(p.x - LAYOUT.cocoaHut.x) < 2.2 && Math.abs(p.z - LAYOUT.cocoaHut.z) < 2.1) return false
   if (Math.abs(p.x - teaPavilion.x) < 2.6 && Math.abs(p.z - teaPavilion.z) < 2.6) return false
   return true
 }

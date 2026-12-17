@@ -71,7 +71,7 @@ function buildSources(): WarmSource[] {
   add(LAYOUT.kaminarimon.x, 2.6, LAYOUT.kaminarimon.z, 4.0, P.tangerine, 0.8)
   const tun = LAYOUT.illuminationTunnel
   for (let i = 0; i < 3; i++) add(tun.x0 + ((i + 0.5) / 3) * (tun.x1 - tun.x0), 2.6, tun.z, 4.6, P.goldLight, 0.7)
-  add(LAYOUT.cocoaHut.x + 1.0, 1.9, LAYOUT.cocoaHut.z + 1.0, 3.6, P.warmLight, 0.9)
+  add(LAYOUT.cocoaHut.x, 1.9, LAYOUT.cocoaHut.z + 0.3, 3.6, P.warmLight, 0.9, 'cocoaHut')
   add(LAYOUT.shrine.x, 2.2, LAYOUT.shrine.z + 2.4, 4.2, P.warmLight, 0.8)
   add(LAYOUT.warmingHut.x, 1.8, LAYOUT.warmingHut.z, 3.8, P.ember, 0.85, 'warmingHut')
   // walk-in interiors: a pendant-height source in the room (walls facing away from it get no wash)

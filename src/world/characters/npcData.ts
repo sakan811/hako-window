@@ -667,7 +667,7 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.coatMustard, hat: P.cocoa, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'stout', wear: ['apron', 'beard'] },
-    route: { kind: 'idle', x: 14.5, z: 5.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 15.2, z: 2.3, rotY: Math.PI },
   },
   {
     id: 'cocoa-guest',
@@ -678,7 +678,7 @@ export const NPCS: readonly NpcDef[] = [
       'A stroll down Nakamise lane always feels warmer with a sweet rice cup in hand.',
     ],
     outfit: { coat: P.sage, hat: P.cream, scarf: P.scarf, skin: P.skin, hair: P.plum, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
-    route: { kind: 'idle', x: 18.8, z: 1.5, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 19.6, z: 1.4, rotY: Math.PI / 4 },
   },
   {
     id: 'star-operator',
