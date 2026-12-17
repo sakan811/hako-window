@@ -31,6 +31,8 @@ export const INTERIORS: readonly InteriorDef[] = [
   { id: 'cocoaHut', kind: 'hearth', name: 'the Cocoa Cabin', x: LAYOUT.cocoaHut.x, z: LAYOUT.cocoaHut.z, enterable: true },
   { id: 'doubleDecker', kind: 'tavern', name: 'the Double-decker Café', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, enterable: true },
   { id: 'marketHall', kind: 'hall', name: 'the Market Hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, enterable: true, seeThrough: true, roomZoom: 50 },
+  { id: 'elizabethTower', kind: 'hall', name: 'Elizabeth Tower', x: LAYOUT.elizabethTower.x, z: LAYOUT.elizabethTower.z, enterable: true },
+  { id: 'skateHire', kind: 'hearth', name: 'the Skate Hire', x: LAYOUT.skateHire.x, z: LAYOUT.skateHire.z, enterable: true },
   ...(maybeTeaPavilion
     ? [{ id: 'teaPavilion', kind: 'hearth' as const, name: 'the Tea Pavilion', x: maybeTeaPavilion.x, z: maybeTeaPavilion.z, enterable: true }]
     : []),
