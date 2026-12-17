@@ -117,3 +117,32 @@ export function ChristmasHouseAnnex() {
     </AnnexRoom>
   )
 }
+
+/** Double-decker café: the back-of-house yard behind the serving hatch — a tea urn counter, cake stand, milk crates, a bench and a patio heater (bus 9 x 2.5, +z side). */
+export function DoubleDeckerAnnex() {
+  return (
+    <AnnexRoom x0={-4.5} x1={4.5} z0={1.25} z1={5.6} floor={P.stone} wall={P.red} trim={P.cream} open={['z0']}>
+      <Box size={[4.2, 0.1, 0.8]} pos={[-1.8, 0.95, 4.9]} color={P.wood} receive />
+      <Box size={[4.1, 0.85, 0.7]} pos={[-1.8, 0.48, 4.9]} color={P.woodDark} />
+      <Cyl r={0.26} h={0.55} pos={[-3.2, 1.28, 4.9]} color={P.iron} seg={10} />
+      <Cyl r={0.06} h={0.14} pos={[-3.2, 1.62, 4.9]} color={P.gold} seg={6} />
+      <Cyl r={0.3} h={0.04} pos={[-1.7, 1.02, 4.9]} color={P.cream} seg={12} />
+      <Cyl r={0.2} h={0.18} pos={[-1.7, 1.13, 4.9]} color={P.clay} seg={10} />
+      {[0, 1, 2, 3].map((i) => (
+        <Cyl key={i} r={0.09} h={0.12} pos={[-0.7 + i * 0.28, 1.06, 4.9]} color={[P.cream, P.tangerine, P.teal, P.clay][i]!} seg={8} />
+      ))}
+      {[0, 1, 2].map((i) => (
+        <Box key={i} size={[0.55, 0.32, 0.45]} pos={[1.8 + i * 0.62, 0.22, 4.95]} color={P.kraft} />
+      ))}
+      <Box size={[0.5, 0.3, 0.4]} pos={[2.1, 0.54, 4.95]} color={P.kraft} />
+      <Box size={[2.2, 0.08, 0.55]} pos={[-1.4, 0.5, 2.3]} color={P.wood} />
+      {[-2.3, -0.5].map((bx) => (
+        <Box key={bx} size={[0.08, 0.42, 0.5]} pos={[bx, 0.27, 2.3]} color={P.woodDark} />
+      ))}
+      <Cyl r={0.05} h={1.7} pos={[2.6, 0.9, 2.5]} color={P.iron} seg={6} />
+      <Cyl r={0.3} h={0.1} pos={[2.6, 1.8, 2.5]} color={P.iron} seg={12} />
+      <Cyl r={0.18} h={0.06} pos={[2.6, 1.7, 2.5]} color={P.ember} lit={1.8} seg={10} />
+      <Cyl r={0.15} h={0.3} pos={[0.6, 2.2, 3.3]} color={P.warmLight} lit={1.8} seg={8} />
+    </AnnexRoom>
+  )
+}
