@@ -11,6 +11,8 @@ import { Box, Collide, Cyl, Dots, facesCamera, localToWorld } from './parts'
 import type { V3 } from './parts'
 import { easeTo } from '../core/math'
 import { InteriorDoor } from './InteriorDoor'
+import { DoubleDeckerAnnex } from './MoreAnnexes'
+import { useRabbit } from '../core/rabbit'
 import { registerFootprint } from '../core/interiors'
 
 // Bus-local frame: long axis along x (front of the bus at +x), the serving hatch faces +z.
@@ -455,6 +457,7 @@ function UpperInterior() {
 
 /** Red double-decker bus parked as a hot-drinks café: serving hatch on +z, cut-away upper-deck tea lounge inside. */
 export function DoubleDecker() {
+  const here = useRabbit((s) => s.inside === 'doubleDecker')
   const { x, z, rotY } = LAYOUT.doubleDecker
   const upperY = UPPER_Y
   const starMat = glow(P.gold, 2.8)
@@ -520,6 +523,7 @@ export function DoubleDecker() {
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'doubleDecker' }}>
       <InteriorDoor id="doubleDecker" W={L} D={W} H={4.2} />
+      {here && <DoubleDeckerAnnex />}
       {/* chassis and wheels */}
       <Box size={[L - 0.2, 0.3, W - 0.2]} pos={[0, 0.5, 0]} color={P.iron} />
       {[-2.9, 2.9].flatMap((wx) =>
