@@ -7,6 +7,7 @@ import { useWorld } from '../core/store'
 import { isCutaway, setCutawayShadow } from '../core/view'
 import { npcPoses } from '../characters/npcPoses'
 import { Box, Collide, Cyl, facesCamera, localToWorld } from './parts'
+import { easeTo } from '../core/math'
 
 // Generic cut-away building shell. Local frame: origin at the footprint centre on the ground,
 // +z is the front (door), +x east, footprint W (x) x D (z). rotY must be a multiple of PI/2.
@@ -158,12 +159,6 @@ function Curb({ length, gap, wall, trim, plinth }: { length: number; gap?: numbe
         [-1, 1].map((s) => <Box key={s} size={[0.16, LOW_WALL, WALL_T + 0.1]} pos={[(s * gap) / 2, LOW_WALL / 2, 0]} color={trim} />)}
     </group>
   )
-}
-
-/** Eases v toward t by fraction k, snapping once close. */
-const easeTo = (v: number, t: number, k: number) => {
-  const n = v + (t - v) * k
-  return Math.abs(t - n) < 0.003 ? t : n
 }
 
 function chain(ax: number, az: number, bx: number, bz: number, maxStep = 0.7): [number, number][] {

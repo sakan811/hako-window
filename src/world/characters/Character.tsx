@@ -10,6 +10,7 @@ import type { Build, Emote, Mood, Wear } from '../sim/types'
 import { Cane, Face, GEO, HeadWear, UpperWear } from './CharacterParts'
 import type { HatStyle } from './CharacterParts'
 import { GRIP, HeldItemModel, TWO_HANDED, type HeldKind } from './HeldItem'
+import { lerp } from '../core/math'
 
 export type { HatStyle } from './CharacterParts'
 
@@ -102,7 +103,6 @@ const sm = (a: number, b: number, x: number) => {
   const u = Math.min(1, Math.max(0, (x - a) / (b - a)))
   return u * u * (3 - 2 * u)
 }
-const lerp = (a: number, b: number, u: number) => a + (b - a) * u
 
 // pitch: shoulder pitch (negative = forward/up); out: roll away from the body (negative = in); elbow: negative = bends forward;
 // yawIn: swings a forward-pointing arm in across the chest.

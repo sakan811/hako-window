@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { clamp01 } from './math'
 
 /** Render scale: 'auto' lets App's PerformanceMonitor pick, a number fixes device pixels per CSS pixel. */
 export type Resolution = 'auto' | number
@@ -42,7 +43,7 @@ const DEFAULTS: Persisted = {
 const validUnit = (v: unknown, fallback: number): number =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1 ? v : fallback
 
-const clampUnit = (v: number): number => Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0))
+const clampUnit = (v: number): number => clamp01(Number.isFinite(v) ? v : 0)
 
 function load(): Persisted {
   try {

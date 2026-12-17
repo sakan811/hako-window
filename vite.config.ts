@@ -9,7 +9,7 @@ export default defineConfig({
     // three + react change rarely, the game code every release: separate chunks keep the big vendor file cached across deploys
     rolldownOptions: {
       output: {
-        advancedChunks: {
+        codeSplitting: {
           groups: [
             { name: 'three', test: /node_modules[\\/](three|postprocessing)[\\/]/ },
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|zustand)[\\/]/ },

@@ -9,6 +9,7 @@ import { useWorld } from '../core/store'
 import { isCutaway, setCutawayShadow } from '../core/view'
 import { Box, Collide, Cyl, Dots, facesCamera, localToWorld } from './parts'
 import type { V3 } from './parts'
+import { easeTo } from '../core/math'
 
 // Bus-local frame: long axis along x (front of the bus at +x), the serving hatch faces +z.
 const L = 9
@@ -74,11 +75,6 @@ const CHIBI_SCARF = new THREE.TorusGeometry(0.16, 0.044, 8, 16)
 const CHIBI_HAT_RIM = new THREE.TorusGeometry(0.194, 0.016, 6, 16)
 const CHIBI_HAT_DOME = new THREE.SphereGeometry(0.195, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)
 const CHIBI_SMILE = new THREE.TorusGeometry(0.036, 0.008, 4, 8, Math.PI).rotateZ(Math.PI)
-
-const easeTo = (v: number, t: number, k: number) => {
-  const n = v + (t - v) * k
-  return Math.abs(t - n) < 0.003 ? t : n
-}
 
 function CafeMug({ pos, color, rotY = 0, marshmallow = false }: { pos: V3; color: string; rotY?: number; marshmallow?: boolean }) {
   return (

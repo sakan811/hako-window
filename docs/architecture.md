@@ -51,6 +51,7 @@ src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
 src/world/core/camInput.ts  camera commands from the HUD (held zoom / orbit / tilt, reset, snap, cycle, zoomTo), read by CameraRig every frame
 src/world/core/view.ts      isCutaway(x, z, zoom): true when the camera zoom is past CUTAWAY_ZOOM (55) and the focus is within CUTAWAY_RANGE (12 m); walk-in buildings open up
+src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
 src/world/core/motion.ts    motion.reduced is prefers-reduced-motion or the "calm motion" setting (calms gusts, snow and rides, stops camera coasting; `calm-motion` class on <html> for CSS); App pauses the frameloop while the tab is hidden
@@ -75,8 +76,7 @@ src/world/interact/         activities.ts: ACTIVITIES, the one table of things p
                             with `hobbies` (npcData.ts, wanderers only) walk to free ones, do them for a while (emote, sound, burst) and carry on.
                             BurstEffects.tsx draws the bursts. Add new things to do there.
 src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
-                            Keys: WASD / arrows pan, + / - zoom, Q/R orbit, Z/X snap-orbit, PgUp/PgDn tilt, wheel zoom, Home reset, Esc stop following,
-                            1-6 postcard vantage points, [ / ] follow the previous / next person, P photo (Enter saves, Space pauses, Esc leaves), M mute, H hide the title card. Mouse: left-drag pans (so does middle), right- or Shift-drag orbits and tilts, double-click zooms in / out. Touch: one finger drags (with fling), pinch zooms, twist orbits, a two-finger vertical swipe tilts, double-tap zooms, tapping near a person follows them (all in CameraRig); Recenter and an optional zoom / orbit / tilt pad are fed through core/camInput.ts
+                            Controls: the table in `README.md` is the single list (input handling lives in CameraRig and Hud). Recenter and the touch zoom / orbit / tilt pad are fed through core/camInput.ts
 src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
                             of the followed NPC's overheard lines. Touch or narrow screens get a compact layout (bottom dock, bottom sheets,
                             one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more. The pamphlet has a "Now" tab (sim/happening.ts)

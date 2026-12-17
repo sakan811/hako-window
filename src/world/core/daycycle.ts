@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { P } from './palette'
 import { create } from 'zustand'
 import { rawMarketTime } from './phase'
+import { ease, lerp } from './math'
 
 /**
  * The one clock of light for the whole map. A full day is six phases of ten real minutes each (DAY_SECONDS):
@@ -225,8 +226,6 @@ export const day: DayState = {
   night: 1,
 }
 
-const ease = (x: number) => x * x * (3 - 2 * x)
-const lerp = (a: number, b: number, k: number) => a + (b - a) * k
 
 /** Shared uniform for every glow() material: 1 at night, near 0 by day, so all lamps, bulbs and lanterns switch together. */
 export const glowLevel = { value: 1 }

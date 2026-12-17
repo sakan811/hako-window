@@ -10,6 +10,7 @@ import { spawn } from '../interact/bursts'
 import { PEOPLE } from './people'
 import { NEEDS, type Emote, type HeldItem, type Mood, type Need, type Person } from './types'
 import type { RideKind } from '../props/rideState'
+import { clamp01 } from '../core/math'
 
 /**
  * The people simulation, headless: no React, no three.js. `director.ts` ticks it once per frame and `characters/Npcs.tsx`
@@ -129,7 +130,6 @@ const REACT_DIST = 5
 const SEP_DIST = 1.1
 
 export const rnd = (a: number, b: number) => a + Math.random() * (b - a)
-export const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
 export const yawTo = (from: Point, to: Point) => Math.atan2(to.x - from.x, to.z - from.z)
 
