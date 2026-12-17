@@ -1,0 +1,119 @@
+import { P } from '../core/palette'
+import { Box, Cyl } from './parts'
+import { AnnexRoom } from './Annex'
+
+// Annex rooms for the smaller buildings (see Annex.tsx). Each is in the building's local frame, beside its +x wall
+// (the near side at the default view for buildings with rotY 0) unless noted. Scenery only: no colliders, no activities.
+
+/** Warming hut: the woodshed — split logs, a chopping block with an axe, a kindling basket and folded blankets (hut 4.8 x 4.0, +x side). */
+export function WarmingHutAnnex() {
+  return (
+    <AnnexRoom x0={2.55} x1={7.2} z0={-2} z1={2} floor={P.woodDark} wall={P.wood} trim={P.woodDark} open={['x0']}>
+      {[0, 1, 2].map((row) =>
+        Array.from({ length: 5 - row }, (_, i) => (
+          <Cyl key={`${row}${i}`} r={0.17} h={1.5} pos={[4.0 + row * 0.18 + i * 0.36, 0.25 + row * 0.3, -1.5]} rot={[Math.PI / 2, 0, 0]} color={i % 2 ? P.wood : P.kraft} seg={8} />
+        )),
+      )}
+      <Cyl r={0.34} h={0.5} pos={[5.6, 0.31, 0.5]} color={P.wood} seg={10} />
+      <Box size={[0.06, 0.7, 0.06]} pos={[5.75, 0.8, 0.5]} color={P.woodDark} rot={[0, 0, 0.5]} />
+      <Box size={[0.3, 0.14, 0.05]} pos={[5.58, 1.08, 0.5]} color={P.iron} />
+      <Cyl r={0.3} h={0.35} pos={[6.4, 0.24, 1.3]} color={P.kraft} seg={10} />
+      <Box size={[1.0, 0.5, 0.7]} pos={[6.6, 0.31, -1.4]} color={P.wood} />
+      <Box size={[0.9, 0.12, 0.6]} pos={[6.6, 0.62, -1.4]} color={P.clay} />
+      <Box size={[0.9, 0.12, 0.6]} pos={[6.6, 0.74, -1.4]} color={P.sageMist} />
+      <Cyl r={0.15} h={0.22} pos={[4.4, 1.9, 0]} color={P.warmLight} lit={2} seg={8} />
+    </AnnexRoom>
+  )
+}
+
+/** Tea pavilion: the mizuya preparation room — a kettle on a charcoal brazier, tea tins, a water jar and a stone basin (pavilion 5 x 5, -x side). */
+export function TeaPavilionAnnex() {
+  return (
+    <AnnexRoom x0={-7.4} x1={-2.65} z0={-2.5} z1={2.5} floor={P.bamboo} wall={P.cream} trim={P.woodDark} open={['x1']}>
+      <Box size={[4.4, 0.12, 4.9]} pos={[-5.0, 0.12, 0]} color={P.sageMist} receive />
+      <Box size={[0.9, 0.35, 0.9]} pos={[-5.6, 0.3, -1.4]} color={P.iron} />
+      <Box size={[0.6, 0.04, 0.6]} pos={[-5.6, 0.5, -1.4]} color={P.ember} lit={1.6} />
+      <Cyl r={0.28} h={0.4} pos={[-5.6, 0.72, -1.4]} color={P.iron} seg={10} />
+      <Box size={[0.4, 1.3, 2.2]} pos={[-7.1, 0.75, 0.3]} color={P.woodDark} />
+      {[-0.6, 0, 0.6, 1.2].map((dz, i) => (
+        <Cyl key={dz} r={0.14} h={0.26} pos={[-6.85, 1.5, 0.3 + dz - 0.6]} color={[P.vermilion, P.pine, P.gold, P.indigo][i]!} seg={8} />
+      ))}
+      <Cyl r={0.35} h={0.5} pos={[-4.2, 0.43, 1.4]} color={P.teal} seg={10} />
+      <Cyl r={0.37} h={0.05} pos={[-4.2, 0.7, 1.4]} color={P.woodDark} seg={10} />
+      <Box size={[0.9, 0.35, 0.7]} pos={[-3.3, 0.3, -1.6]} color={P.stoneShade} />
+      <Box size={[0.6, 0.04, 0.4]} pos={[-3.3, 0.49, -1.6]} color={P.water} />
+      <Box size={[0.04, 1.2, 0.04]} pos={[-5.0, 1.8, 1.8]} color={P.bamboo} />
+      <Cyl r={0.15} h={0.3} pos={[-5.0, 1.15, 1.8]} color={P.warmLight} lit={1.8} seg={8} />
+    </AnnexRoom>
+  )
+}
+
+/** Cocoa cabin: the cocoa kitchen — a big pot over a stove, sacks, marshmallow jars and a shelf of mugs (cabin 4.0 x 3.8, +x side). */
+export function CocoaHutAnnex() {
+  return (
+    <AnnexRoom x0={2.15} x1={6.5} z0={-1.9} z1={1.9} floor={P.stone} wall={P.cream} trim={P.cocoa} open={['x0']}>
+      <Box size={[1.2, 0.8, 0.9]} pos={[5.2, 0.46, -1.2]} color={P.iron} />
+      <Box size={[0.4, 0.25, 0.04]} pos={[5.2, 0.4, -0.73]} color={P.ember} lit={2} />
+      <Cyl r={0.45} h={0.5} pos={[5.2, 1.1, -1.2]} color={P.carrot} seg={12} />
+      <Cyl r={0.4} h={0.04} pos={[5.2, 1.37, -1.2]} color={P.cocoa} seg={12} />
+      {[0, 1, 2].map((i) => (
+        <Cyl key={i} r={0.3} h={0.55} pos={[3.0 + i * 0.7, 0.34, 1.4 - (i % 2) * 0.3]} color={P.kraft} seg={8} />
+      ))}
+      <Box size={[0.2, 0.06, 1.6]} pos={[6.35, 1.4, 0.4]} color={P.woodDark} />
+      {[-0.5, -0.1, 0.3, 0.7].map((dz, i) => (
+        <Cyl key={dz} r={0.09} h={0.13} pos={[6.3, 1.5, 0.4 + dz]} color={[P.cream, P.tangerine, P.teal, P.clay][i]!} seg={8} />
+      ))}
+      {[0, 1].map((i) => (
+        <Cyl key={i} r={0.16} h={0.3} pos={[4.1 + i * 0.5, 0.88, 1.5]} color={P.snow} seg={8} />
+      ))}
+      <Box size={[1.5, 0.08, 0.6]} pos={[4.3, 0.7, 1.5]} color={P.wood} />
+    </AnnexRoom>
+  )
+}
+
+/** Izakaya row shop: a tiny kitchen — prep table, sink, veg crates and beer crates behind the bar (shop 4.0 x 3.6, +x side). */
+export function IzakayaShopAnnex({ variant = 0 }: { variant?: number }) {
+  const veg = [P.pineLight, P.carrot, P.tangerine, P.teaGreen][variant % 4]!
+  return (
+    <AnnexRoom x0={2.15} x1={6.4} z0={-1.8} z1={1.8} floor={P.woodDark} wall={P.wood} trim={P.woodDark} open={['x0']}>
+      <Box size={[1.8, 0.1, 0.8]} pos={[4.6, 0.93, -1.2]} color={P.stone} receive />
+      <Box size={[1.7, 0.83, 0.7]} pos={[4.6, 0.47, -1.2]} color={P.woodDark} />
+      <Box size={[0.5, 0.08, 0.4]} pos={[4.2, 1.02, -1.2]} color={P.stoneShade} />
+      <Box size={[0.4, 0.04, 0.25]} pos={[5.1, 1.0, -1.2]} color={P.kraft} />
+      <Cyl r={0.2} h={0.3} pos={[5.6, 1.13, -1.2]} color={P.snow} seg={10} />
+      {[0, 1].map((i) => (
+        <Box key={i} size={[0.6, 0.35, 0.5]} pos={[3.2 + i * 0.7, 0.24, 1.3]} color={P.kraft}>
+        </Box>
+      ))}
+      <Box size={[0.55, 0.1, 0.45]} pos={[3.2, 0.46, 1.3]} color={veg} />
+      <Box size={[0.55, 0.1, 0.45]} pos={[3.9, 0.46, 1.3]} color={P.teal} />
+      {[0, 1, 2].map((i) => (
+        <Box key={i} size={[0.5, 0.3, 0.4]} pos={[6.0, 0.21 + i * 0.32, 1.1]} color={[P.gold, P.redDeep, P.pine][i]!} />
+      ))}
+      <Cyl r={0.15} h={0.3} pos={[4.6, 1.9, 0]} color={P.warmLight} lit={1.8} seg={8} />
+    </AnnexRoom>
+  )
+}
+
+/** Christmas cottage: Santa's toy workshop — a workbench of half-built toys, a rocking horse, a shelf of gifts and a little tree (cottage 10 x 8, +x side, up to x 9). */
+export function ChristmasHouseAnnex() {
+  return (
+    <AnnexRoom x0={5.15} x1={9} z0={-3.9} z1={3.9} floor={P.floorWood} wall={P.cream} trim={P.woodDark} open={['x0']}>
+      <Box size={[1.0, 0.1, 2.6]} pos={[8.3, 0.95, -1.8]} color={P.wood} receive />
+      {[-1, 1].map((s) => (
+        <Box key={s} size={[0.9, 0.9, 0.1]} pos={[8.3, 0.5, -1.8 + s * 1.2]} color={P.woodDark} />
+      ))}
+      {[P.red, P.pine, P.gold, P.teal].map((c, i) => (
+        <Box key={i} size={[0.3, 0.3, 0.3]} pos={[8.3, 1.16, -2.7 + i * 0.6]} color={c} rot={[0, i * 0.4, 0]} />
+      ))}
+      <Box size={[0.7, 0.3, 0.3]} pos={[6.4, 0.5, 0.8]} color={P.carrot} />
+      <Box size={[0.25, 0.4, 0.25]} pos={[6.95, 0.75, 0.8]} color={P.carrot} rot={[0, 0, -0.3]} />
+      <Box size={[0.9, 0.06, 0.2]} pos={[6.5, 0.2, 0.8]} color={P.woodDark} rot={[0, 0, 0.08]} />
+      <Box size={[0.3, 1.8, 2.0]} pos={[8.7, 1.0, 2.5]} color={P.woodDark} />
+      {[0.5, 1.1, 1.7].flatMap((y) => [1.8, 2.5, 3.2].map((z, i) => <Box key={`${y}${z}`} size={[0.3, 0.3, 0.4]} pos={[8.45, y, z]} color={[P.red, P.gold, P.pine][(i + Math.round(y * 3)) % 3]!} />))}
+      <Cyl r={0.45} h={0.7} pos={[6.2, 0.45, -2.9]} color={P.pine} seg={8} />
+      <Cyl r={0.12} h={0.14} pos={[6.2, 0.9, -2.9]} color={P.goldLight} lit={2.2} seg={6} />
+      <Cyl r={0.2} h={0.3} pos={[7.2, 2.2, -0.5]} color={P.warmLight} lit={2} seg={8} />
+    </AnnexRoom>
+  )
+}

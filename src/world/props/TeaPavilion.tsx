@@ -4,6 +4,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import { Box, Chochin, Cyl } from './parts'
+import { TeaPavilionAnnex } from './MoreAnnexes'
 import { Enterable } from './Enterable'
 import { TeaPavilionInterior } from './TeaPavilionInterior'
 
@@ -127,6 +128,7 @@ export function TeaPavilion() {
       doorColor={P.beige}
       roof={roof}
       interior={<TeaPavilionInterior x={x} z={z} rotY={rotY} />}
+      annex={<TeaPavilionAnnex />}
     >
       {/* tatami mat grid with clay-deep brocade edging, >= 10 mm per layer above the 0.06 base floor */}
       <Box size={[4.34, 0.011, 4.34]} pos={[0, 0.0655, 0]} color={P.clayDeep} receive />

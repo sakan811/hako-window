@@ -14,6 +14,8 @@ import { Box, boxGeo, Collide, Dots, facesCamera } from './parts'
 import type { V3 } from './parts'
 import { ChristmasHouseInterior } from './ChristmasHouseInterior'
 import { InteriorDoor } from './InteriorDoor'
+import { ChristmasHouseAnnex } from './MoreAnnexes'
+import { useRabbit } from '../core/rabbit'
 import { registerFootprint } from '../core/interiors'
 
 // Local frame: origin at the house centre on the ground, +z is the front (door), +x east.
@@ -266,6 +268,7 @@ export function ChristmasHouse() {
     })
   }, [x, z, halfW, halfD, doorWidth])
 
+  const here = useRabbit((s) => s.inside === 'christmasHouse')
   useEffect(() => registerFootprint('christmasHouse', x, z, 0, W, D), [x, z, W, D])
 
   useFrame(({ clock, camera }, delta) => {
@@ -370,6 +373,7 @@ export function ChristmasHouse() {
     <>
       <group position={[x, 0, z]} userData={{ interiorId: 'christmasHouse' }}>
         <InteriorDoor id="christmasHouse" W={W} D={D} H={7} />
+        {here && <ChristmasHouseAnnex />}
         {/* floor */}
         <Box size={[W - T, FLOOR_TOP, D - T]} pos={[0, FLOOR_TOP / 2, 0]} color={P.wood} receive />
         <Box size={[doorWidth + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
