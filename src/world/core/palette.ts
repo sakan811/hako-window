@@ -59,7 +59,7 @@ export const P = {
   sage: '#8fae8a',
   fur: '#d9904f',
   kraft: '#c9a679',
-  // Pastel Comfort (see docs/palette-pastel-comfort.md)
+  // Pastel Comfort (see docs/visuals/palette-pastel-comfort.md)
   teaGreen: '#D4E09B',
   beige: '#F6F4D2',
   sageMist: '#CBDFBD',

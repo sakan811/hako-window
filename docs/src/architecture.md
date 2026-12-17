@@ -1,6 +1,6 @@
 # Architecture and file map
 
-Read on demand, not every session. Core rules live in [`CLAUDE.md`](../CLAUDE.md).
+Read on demand, not every session. Core rules live in [`CLAUDE.md`](../../CLAUDE.md).
 
 ```
 src/App.tsx                 Canvas (orthographic, iso camera at +x+y+z), composes everything

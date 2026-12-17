@@ -74,7 +74,7 @@ Other scripts:
 - **Zustand** for world state
 - **React 19**, **TypeScript**, **Vite 8**
 
-See [CLAUDE.md](./CLAUDE.md) for the rules and [docs/architecture.md](./docs/architecture.md) for the file map. Release notes are on the [GitHub Releases](../../releases) page.
+See [CLAUDE.md](./CLAUDE.md) for the rules and [docs/src/architecture.md](./docs/src/architecture.md) for the file map. Release notes are on the [GitHub Releases](../../releases) page.
 
 ## License
 
