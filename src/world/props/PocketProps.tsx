@@ -48,16 +48,73 @@ export function PocketBench({ x, z, rotY, cups, solid = true }: { x: number; z: 
   )
 }
 
-/** A clay planter with a snow cap and a clipped evergreen. */
-function Planter({ x, z }: { x: number; z: number }) {
+/** A snow-capped planter; `v` (the list index) picks one of four looks so a row never reads as clones: clay box with a clipped evergreen, round stone tub with a sage shrub, wooden barrel with a young fir, teal glazed pot with tall grasses and berries. */
+function Planter({ x, z, v }: { x: number; z: number; v: number }) {
+  const k = ((v % 4) + 4) % 4
   return (
-    <group position={[x, 0, z]}>
-      <Box size={[0.9, 0.5, 0.9]} pos={[0, 0.25, 0]} color={P.clay} />
-      <Box size={[0.98, 0.07, 0.98]} pos={[0, 0.53, 0]} color={P.clayLight} />
-      <Box size={[0.8, 0.05, 0.8]} pos={[0, 0.58, 0]} color={P.snow} />
-      <Cyl r={0.34} h={0.4} pos={[0, 0.8, 0]} color={P.pine} kind="foliage" seg={8} />
-      <Cyl r={0.22} h={0.3} pos={[0, 1.12, 0]} color={P.pineLight} kind="foliage" seg={8} />
-      <Cyl r={0.2} h={0.06} pos={[0, 1.3, 0]} color={P.snow} seg={8} />
+    <group position={[x, 0, z]} rotation={[0, v * 0.7, 0]}>
+      {k === 0 && (
+        <>
+          <Box size={[0.9, 0.5, 0.9]} pos={[0, 0.25, 0]} color={P.clay} />
+          <Box size={[0.98, 0.07, 0.98]} pos={[0, 0.53, 0]} color={P.clayLight} />
+          <Box size={[0.8, 0.05, 0.8]} pos={[0, 0.58, 0]} color={P.snow} />
+          <Cyl r={0.34} h={0.4} pos={[0, 0.8, 0]} color={P.pine} kind="foliage" seg={8} />
+          <Cyl r={0.22} h={0.3} pos={[0, 1.12, 0]} color={P.pineLight} kind="foliage" seg={8} />
+          <Cyl r={0.2} h={0.06} pos={[0, 1.3, 0]} color={P.snow} seg={8} />
+        </>
+      )}
+      {k === 1 && (
+        <>
+          <Cyl r={0.46} h={0.42} pos={[0, 0.21, 0]} color={P.stoneShade} seg={10} />
+          <Cyl r={0.5} h={0.06} pos={[0, 0.45, 0]} color={P.stone} seg={10} />
+          <Cyl r={0.4} h={0.04} pos={[0, 0.5, 0]} color={P.snow} seg={10} />
+          {[[0, 0.82, 0, 0.36], [0.22, 0.7, 0.12, 0.24], [-0.2, 0.72, -0.1, 0.26]].map(([sx, sy, sz, sr], i) => (
+            <mesh key={i} position={[sx ?? 0, sy ?? 0, sz ?? 0]} material={pencil(i === 0 ? P.sage : P.sageMist, { kind: 'foliage' })} castShadow>
+              <sphereGeometry args={[sr ?? 0.3, 8, 6]} />
+            </mesh>
+          ))}
+          <Cyl r={0.18} h={0.04} pos={[0, 1.17, 0]} color={P.snow} seg={8} />
+        </>
+      )}
+      {k === 2 && (
+        <>
+          <Cyl r={0.4} h={0.6} pos={[0, 0.3, 0]} color={P.wood} seg={10} />
+          <Cyl r={0.42} h={0.05} pos={[0, 0.18, 0]} color={P.iron} seg={10} />
+          <Cyl r={0.42} h={0.05} pos={[0, 0.46, 0]} color={P.iron} seg={10} />
+          <Cyl r={0.34} h={0.04} pos={[0, 0.62, 0]} color={P.snow} seg={10} />
+          <mesh position={[0, 1.05, 0]} material={pencil(P.pine, { kind: 'foliage' })} castShadow>
+            <coneGeometry args={[0.34, 0.85, 7]} />
+          </mesh>
+          <mesh position={[0, 1.35, 0]} material={pencil(P.pineLight, { kind: 'foliage' })}>
+            <coneGeometry args={[0.22, 0.5, 7]} />
+          </mesh>
+          <mesh position={[0, 1.66, 0]} material={glow(P.goldLight, 1.2)}>
+            <sphereGeometry args={[0.06, 6, 4]} />
+          </mesh>
+        </>
+      )}
+      {k === 3 && (
+        <>
+          <Cyl r={0.36} h={0.38} pos={[0, 0.19, 0]} color={P.teal} seg={8} />
+          <Cyl r={0.42} h={0.06} pos={[0, 0.41, 0]} color={P.sageMist} seg={8} />
+          <Cyl r={0.32} h={0.04} pos={[0, 0.46, 0]} color={P.snow} seg={8} />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <mesh
+              key={i}
+              position={[Math.cos(i * 1.26) * 0.14, 0.78 + (i % 2) * 0.1, Math.sin(i * 1.26) * 0.14]}
+              rotation={[Math.sin(i * 1.26) * 0.25, 0, -Math.cos(i * 1.26) * 0.25]}
+              material={pencil(P.bamboo, { kind: 'foliage' })}
+            >
+              <coneGeometry args={[0.05, 0.7 + (i % 3) * 0.12, 4]} />
+            </mesh>
+          ))}
+          {[0, 1, 2].map((i) => (
+            <mesh key={`b${i}`} position={[Math.cos(i * 2.1) * 0.22, 0.55, Math.sin(i * 2.1) * 0.22]} material={pencil(P.clay)}>
+              <sphereGeometry args={[0.05, 6, 4]} />
+            </mesh>
+          ))}
+        </>
+      )}
       <Collide x={x} z={z} r={0.45} />
     </group>
   )
@@ -94,7 +151,7 @@ export function PocketProps() {
         <PocketBench key={i} {...b} />
       ))}
       {K.planters.map((p, i) => (
-        <Planter key={i} x={p.x} z={p.z} />
+        <Planter key={i} x={p.x} z={p.z} v={i} />
       ))}
       {K.snowKids.map((k, i) => (
         <SnowmanFigure key={i} x={k.x} z={k.z} s={k.s} scarf={SCARVES[k.scarf]} hat={k.hat} r={0.4 * (k.s / 0.62) + 0.1} />

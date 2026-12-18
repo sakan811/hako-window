@@ -1566,6 +1566,42 @@ const HAND_NPCS: readonly NpcDef[] = [
     route: { kind: 'idle', x: 39.3, z: 33.1, rotY: Math.PI / 2 },
     hobbies: ['wish', 'admire', 'watch', 'sit', 'sip'],
   },
+  {
+    id: 'sledge-wren',
+    name: 'Wren',
+    lines: [
+      'The clay sledge in the middle is mine. The runners squeak and I love it.',
+      'I pull my scarf up and stand here till the lamp gets its glow back.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.clay, skin: P.skinTan, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    // west strip inside the fence, north of Ivy; looking out over the sledges (viewing spot -39.3, 30.0)
+    route: { kind: 'idle', x: -39.3, z: 28.0, rotY: -Math.PI / 2 },
+    hobbies: ['admire', 'watch', 'sit', 'warm'],
+  },
+  {
+    id: 'bamboo-kaito',
+    name: 'Kaito',
+    lines: [
+      'The bamboo fence on the lawn leans a little more every winter. I like it that way.',
+      'Stepping stones in the snow, one, two, three. I count them every time.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['glasses'] },
+    // east strip inside the fence, south of Haru; viewing spots at z 31.9 and 34.3
+    route: { kind: 'idle', x: 38.0, z: 36.0, rotY: Math.PI / 2 },
+    hobbies: ['admire', 'wish', 'sit', 'sip'],
+  },
+  {
+    id: 'lantern-nori',
+    name: 'Nori',
+    lines: [
+      'Two stone lanterns and a torii the size of a doorframe. That is my kind of shrine.',
+      'I leave a coin on the offering box every time I pass. It has never complained.',
+    ],
+    outfit: { coat: P.plum, hat: P.tangerine, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    // east strip inside the fence, north of Haru, looking out at the bamboo path and the jizo row
+    route: { kind: 'idle', x: 39.3, z: 29.3, rotY: Math.PI / 2 },
+    hobbies: ['wish', 'admire', 'watch', 'sip'],
+  },
 ]
 
 /** Everyone: the hand-written people above, then a shopkeeper for every stall (staffData.ts). */

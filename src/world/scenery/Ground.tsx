@@ -64,7 +64,7 @@ const PATHS: Seg[] = [
   { ax: 30.5, az: 7.4, bx: 33.0, bz: 7.4, w: 1.4 }, // spur to the mochitsuki corner
   { ax: 34.2, az: 26.0, bx: 35.4, bz: 26.0, w: 1.4 }, // stub to the ashiyu foot bath
   { ax: 5, az: 10.5, bx: 28, bz: 10.5, w: 2.6 },
-  { ax: 28, az: 10.5, bx: 33.5, bz: 12.0, w: 1.8 }, // spur to the star flyer
+  { ax: 28, az: 10.5, bx: 34.6, bz: 13.2, w: 1.8 }, // spur to the star flyer
   { ax: 5, az: 5.0, bx: 21, bz: 5.0, w: 2.2 },
   { ax: 24, az: 5.0, bx: 30.5, bz: 5.0, w: 1.8 }, // continue east from koi pond bridge
   { ax: 30.5, az: 5.0, bx: 30.5, bz: 10.8, w: 1.8 }, // link south to the flyer spur

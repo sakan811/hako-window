@@ -51,7 +51,7 @@ function choose(a: Agent): Idea | null {
     if (isCross && Math.random() > 0.35) continue
     // encourage stepping inside warm buildings from the snow, and heading back outside once thawed
     const sOut = outdoors(spot)
-    const bias = (aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1) * (isCross ? 1.45 : isStageSpot ? 1.2 : spot.id === 'omikuji' ? 1.85 : 1)
+    const bias = (aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1) * (isCross ? 1.45 : isStageSpot ? 1.2 : spot.id === 'omikuji' ? 1.85 : spot.id.startsWith('lawn-') ? 2.8 : 1)
     const dEff = isCross ? Math.min(d, 14) : d
     offer(gain(a, FILLS[spot.kind]) * bias, dEff, () => {
       if (isCross) {

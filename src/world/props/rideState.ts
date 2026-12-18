@@ -28,7 +28,7 @@ const WHEEL_GONDOLA_SEAT_Y = -1.0
 
 // StarFlyer constants (must match StarFlyer.tsx)
 const FLYER_RIM_R = 2.2
-const FLYER_CHAIN_L = 8.6
+const FLYER_CHAIN_L = 6.0
 const FLYER_CROWN_DROP = 0.6
 const FLYER_TILT = 0.35
 

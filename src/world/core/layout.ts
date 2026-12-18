@@ -321,9 +321,9 @@ export const LAYOUT = {
     { x: 18.4, z: 2.0 },
     { x: 17.2, z: 7.0 },
   ],
-  // star-flyer swing tower ride (collider radius ~2.5 at the base). Stands on the south-east green, clear of the Nakamise lane:
-  // its crown sits ~10 m up-screen of the base, so anything north of z ~ 12 would hide the lane and the taiyaki queue from the default camera.
-  starFlyer: { x: 36.5, z: 12.5, height: 12 },
+  // star-flyer swing tower ride (collider radius ~2.5 at the base, 9.5 m mast). Stands on the south-east green, clear of the Nakamise lane and koi pond:
+  // its crown sits ~9 m up-screen of the base, so a lower mast and a base near z 13.5 keep the lane and the taiyaki queue in view.
+  starFlyer: { x: 37.0, z: 13.5, height: 9.5 },
   // backdrops across the river, no colliders
   pagoda: { x: 14, z: -27 },
   tokyoTower: { x: 30, z: -31 },
