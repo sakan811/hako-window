@@ -2,7 +2,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { bermY } from '../scenery/util'
-import { Box, Cyl } from './parts'
+import { Box, Chochin, Cyl } from './parts'
 import { PocketBench } from './PocketProps'
 
 const K = LAYOUT.lawnScenes
@@ -97,6 +97,95 @@ function Stepping({ x0, z0, x1, z1, n }: { x0: number; z0: number; x1: number; z
   )
 }
 
+/** A small snowman in a clay scarf and tangerine bobble hat, so the lawn has a warm spot of colour. */
+function LawnSnowman({ x, z, s = 1 }: { x: number; z: number; s?: number }) {
+  return (
+    <group position={[x, 0, z]} scale={s}>
+      <mesh position={[0, 0.32, 0]} material={pencil(P.snow)} castShadow>
+        <sphereGeometry args={[0.34, 10, 8]} />
+      </mesh>
+      <mesh position={[0, 0.82, 0]} material={pencil(P.snow)} castShadow>
+        <sphereGeometry args={[0.24, 10, 8]} />
+      </mesh>
+      <Cyl r={0.26} h={0.07} pos={[0, 0.64, 0]} color={P.clay} kind="paper" seg={10} />
+      <Box size={[0.07, 0.3, 0.05]} pos={[0.2, 0.5, 0.18]} color={P.clay} kind="paper" />
+      <Cyl r={0.2} h={0.1} pos={[0, 1.06, 0]} color={P.tangerine} kind="paper" seg={8} />
+      <mesh position={[0, 1.18, 0]} material={pencil(P.tangerine, { kind: 'paper' })}>
+        <sphereGeometry args={[0.07, 6, 4]} />
+      </mesh>
+      <Box size={[0.04, 0.04, 0.14]} pos={[0, 0.83, 0.27]} color={P.tangerine} />
+    </group>
+  )
+}
+
+/** A tall pole with a clay pennant and a tangerine tail, visible from the default camera over the pines. */
+function Pennant({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <Cyl r={0.04} h={2.6} pos={[0, 1.3, 0]} color={P.woodDark} seg={6} />
+      <Box size={[0.7, 0.4, 0.03]} pos={[0.37, 2.3, 0]} color={P.clay} kind="paper" />
+      <Box size={[0.5, 0.18, 0.03]} pos={[0.95, 2.3, 0]} color={P.tangerine} kind="paper" />
+      <Cyl r={0.08} h={0.06} pos={[0, 2.62, 0]} color={P.snow} seg={6} />
+    </group>
+  )
+}
+
+/** A tangerine paper parasol on a pole, leaning over the picnic rug. */
+function Parasol({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <Cyl r={0.03} h={1.5} pos={[0, 0.75, 0]} color={P.bamboo} seg={6} />
+      <mesh position={[0, 1.55, 0]} material={pencil(P.tangerine, { kind: 'paper' })} castShadow>
+        <coneGeometry args={[0.85, 0.35, 10]} />
+      </mesh>
+      <mesh position={[0, 1.68, 0]} material={pencil(P.clay, { kind: 'paper' })}>
+        <sphereGeometry args={[0.07, 6, 4]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** A miniature clay-red torii (two posts, a kasagi beam and a nuki bar) standing behind the jizo row as their backdrop. */
+function MiniTorii({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      {[-0.65, 0.65].map((dx) => (
+        <Cyl key={dx} r={0.07} h={1.6} pos={[dx, 0.8, 0]} color={P.clay} seg={8} />
+      ))}
+      <Box size={[1.7, 0.1, 0.16]} pos={[0, 1.68, 0]} color={P.clay} />
+      <Box size={[1.4, 0.08, 0.1]} pos={[0, 1.32, 0]} color={P.clayDeep} />
+      <Box size={[1.8, 0.04, 0.2]} pos={[0, 1.75, 0]} color={P.snow} />
+    </group>
+  )
+}
+
+/** A pole hung with two paper lanterns (chochin) in tangerine that glow warm. */
+function LanternPole({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      <Cyl r={0.045} h={2.0} pos={[0, 1.0, 0]} color={P.woodDark} seg={6} />
+      <Box size={[0.9, 0.05, 0.05]} pos={[0, 1.95, 0]} color={P.woodDark} />
+      <Chochin pos={[-0.35, 1.7, 0]} />
+      <Chochin pos={[0.35, 1.7, 0]} />
+    </group>
+  )
+}
+
+/** Two pinwheels (kazaguruma) in tangerine and clay, standing in the snow. */
+function Pinwheels({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0, z]}>
+      {[0, 1].map((i) => (
+        <group key={i} position={[i * 0.45, 0, i * 0.15]}>
+          <Cyl r={0.02} h={0.8} pos={[0, 0.4, 0]} color={P.bamboo} seg={5} />
+          <Box size={[0.34, 0.34, 0.02]} pos={[0, 0.85, 0.02]} rot={[0, 0, i * 0.5]} color={i ? P.clay : P.tangerine} kind="paper" />
+          <Box size={[0.34, 0.34, 0.02]} pos={[0, 0.85, 0.04]} rot={[0, 0, Math.PI / 4 + i * 0.5]} color={i ? P.tangerine : P.clay} kind="paper" />
+        </group>
+      ))}
+    </group>
+  )
+}
+
 /** A snowy picnic spot: a clay and cream rug, a bench behind it, a basket and a lantern post. */
 function Picnic({ x, z }: { x: number; z: number }) {
   return (
@@ -119,6 +208,8 @@ function Picnic({ x, z }: { x: number; z: number }) {
       <Crate x={x + 1.45} z={z + 0.7} rotY={0.1} band={P.tangerine} h={0.3} />
       <StoneLantern x={x - 1.3} z={z + 1.2} s={0.8} />
       <Stepping x0={x - 0.5} z0={z + 2.4} x1={x + 0.4} z1={z + 1.2} n={3} />
+      <Parasol x={x - 0.9} z={z + 0.1} />
+      <LawnSnowman x={x + 1.9} z={z + 1.6} s={0.9} />
     </OnLawn>
   )
 }
@@ -144,6 +235,7 @@ function Sledges({ x, z }: { x: number; z: number }) {
       <HandCart x={x + 0.2} z={z + 1.5} />
       <Crate x={x - 1.3} z={z + 1.2} rotY={-0.3} band={P.clay} />
       <StoneLantern x={x + 2.6} z={z + 0.8} s={0.75} />
+      <Pennant x={x - 1.4} z={z + 0.4} />
     </OnLawn>
   )
 }
@@ -199,6 +291,9 @@ function Jizo({ x, z }: { x: number; z: number }) {
       <Shrub x={x + 1.6} z={z - 0.9} s={0.8} />
       <Box size={[0.5, 0.35, 0.3]} pos={[x + 1.5, 0.18, z + 1.4]} color={P.wood} />
       <Box size={[0.54, 0.06, 0.34]} pos={[x + 1.5, 0.38, z + 1.4]} color={P.red} kind="paper" />
+      <MiniTorii x={x} z={z - 1.5} />
+      <LanternPole x={x - 1.9} z={z + 1.7} />
+      <Pinwheels x={x + 2.4} z={z + 1.9} />
     </OnLawn>
   )
 }

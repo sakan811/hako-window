@@ -31,13 +31,13 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'skater-elsie': { role: 'visitor', friends: ['skater', 'skate-hire'], drain: { fun: 0.6, warmth: 1.3, company: 1.1 } },
   'cab-driver': { role: 'visitor', roams: true, friends: ['bobby', 'bus-cafe', 'pub-regular'], drain: { food: 1.5, rest: 1.3, fun: 0.8 }, crossStrip: ['oden', 'konbini-oden', 'tea-sip'] },
   bobby: { role: 'visitor', roams: true, friends: ['cab-driver', 'pub-landlord', 'market-kid'], drain: { warmth: 1.2, company: 0.7, rest: 0.8 }, crossStrip: ['konbini-oden', 'tea-brazier', 'oden'] },
-  'cottage-baker': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'warm gingerbread' }, friends: ['cottage-traveller', 'snow-kid'], drain: { rest: 1.2, company: 1.5 } },
-  'cottage-traveller': { role: 'visitor', roams: true, friends: ['cottage-baker', 'snow-kid', 'market-kid'], drain: { rest: 1.5, food: 1.1 }, crossStrip: ['tea-brazier', 'tea-sip', 'oden'] },
+  'cottage-baker': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'warm gingerbread' }, friends: ['cottage-traveller', 'snow-kid', 'lawn-ivy'], drain: { rest: 1.2, company: 1.5 } },
+  'cottage-traveller': { role: 'visitor', roams: true, friends: ['cottage-baker', 'snow-kid', 'market-kid', 'roaster-percy'], drain: { rest: 1.5, food: 1.1 }, crossStrip: ['tea-brazier', 'tea-sip', 'oden'] },
   'pub-regular': { role: 'visitor', roams: true, friends: ['pub-landlord', 'cab-driver', 'salaryman'], drain: { fun: 1.4, warmth: 0.7, company: 1.2 }, crossStrip: ['oden', 'konbini-oden', 'tea-brazier', 'tea-sip'] },
 
   // ---- east: Tokyo ----
   'konbini-shopper': { role: 'visitor', roams: true, friends: ['konbini-clerk', 'cocoa-guest'], drain: { food: 1.7, fun: 1.0, company: 0.8 }, crossStrip: ['mulled-wine', 'gingerbread', 'chestnut', 'pub-pint'] },
-  miko: { role: 'staff', prop: 'broom', friends: ['sando-kid', 'oden', 'stroller-ken'], drain: { warmth: 1.3, company: 0.9 } },
+  miko: { role: 'staff', prop: 'broom', friends: ['sando-kid', 'oden', 'stroller-ken', 'tea-bench-ume'], drain: { warmth: 1.3, company: 0.9 } },
   'sando-kid': { role: 'kid', roams: true, friends: ['alley-kid', 'hall-kid', 'miko'], drain: { fun: 1.9, food: 1.3, rest: 0.7 }, crossStrip: ['gingerbread', 'chestnut', 'scarves'] },
   takoyaki: { role: 'vendor', prop: 'skewer', sells: { item: 'skewer', need: 'food', what: 'takoyaki' }, friends: ['yakitori', 'oden', 'izakaya-master', 'alley-kid'], drain: { rest: 1.3 } },
   yakitori: { role: 'vendor', prop: 'skewer', sells: { item: 'skewer', need: 'food', what: 'yakitori' }, friends: ['takoyaki', 'oden', 'izakaya-master'], drain: { company: 1.2, fun: 1.1 } },
@@ -53,7 +53,12 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
 
   // ---- strollers ----
   'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
-  'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },
+  'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko', 'jizo-haru'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },
+  // ---- lawn and bench regulars (spots: chestnut roaster, tea bench, lawn viewpoints) ----
+  'roaster-percy': { role: 'visitor', roams: true, friends: ['lawn-ivy', 'cottage-traveller'], drain: { warmth: 1.5, food: 1.0, company: 1.1 } },
+  'lawn-ivy': { role: 'visitor', roams: true, friends: ['roaster-percy', 'cottage-baker'], drain: { fun: 1.3, warmth: 1.1, company: 0.8 } },
+  'tea-bench-ume': { role: 'visitor', roams: true, friends: ['jizo-haru', 'miko'], drain: { rest: 1.4, warmth: 1.3, food: 0.8 } },
+  'jizo-haru': { role: 'visitor', roams: true, friends: ['tea-bench-ume', 'stroller-ken'], drain: { fun: 1.2, company: 1.2, rest: 0.9 } },
   'stroller-mia': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-ken', 'star-operator', 'waiting'], drain: { fun: 1.3, company: 1.4, warmth: 0.8 } },
   // ---- more residents ----
   'organ-grinder': { role: 'staff', friends: ['fir-seller', 'carol-walker'], drain: { company: 1.3, warmth: 1.0 } },
@@ -347,6 +352,28 @@ export const TALKS: readonly Talk[] = [
     [1, 'Ren, you have just made my night. The creak and the screams, please.'],
     [0, 'The screams are free. I only charge for the creak.'],
     [1, 'Deal. I will pay you in one very good pigeon sound.'],
+  ] },
+
+  // ---------------- lawn and bench regulars ----------------
+  { who: ['roaster-percy', 'lawn-ivy'], kind: 'chat', lines: [
+    [0, 'Ivy, a hot chestnut for the sketching hand. Cold fingers draw wobbly sledges.'],
+    [1, 'Percy, my sledges are only wobbly because the lamp keeps flickering.'],
+    [0, 'Blame the lamp, never the artist. That is the first rule of the lane.'],
+    [1, 'Then I shall draw it a very small, very flattering halo.'],
+  ] },
+  { who: ['tea-bench-ume', 'jizo-haru'], kind: 'chat', lines: [
+    [0, 'Haru, did you bow to the jizo again? Their bibs look newly knitted.'],
+    [1, 'Ume, somebody ties a fresh knot every winter. I would love to meet them.'],
+    [0, 'They do not wait around. They leave tea and a very neat bow.'],
+    [1, 'Then I shall leave the bench to you and keep watch for the knitter.'],
+  ] },
+  { who: ['lawn-ivy', 'cottage-baker'], kind: 'chat', lines: [
+    [0, 'Your gingerbread house window made it into my sketchbook, with the icing.'],
+    [1, 'Ivy, draw me a second chimney and I will bake you one to match.'],
+  ] },
+  { who: ['jizo-haru', 'stroller-ken'], kind: 'chat', lines: [
+    [0, 'Ken, stand here a minute. The lawn looks like a snow globe from this strip.'],
+    [1, 'Haru, that is the first quiet view I have found all week. I am staying put.'],
   ] },
 
   // ---------------- new residents and visitors ----------------

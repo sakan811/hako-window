@@ -209,8 +209,13 @@ const PM_FRAG = /* glsl */ `
   #if PM_KIND == 2
     // Foliage: blotchy dapple at two scales, like stippled leaf clusters.
     float pmLeafN = 0.65 * pmNoise(vPmWorld.xz * 2.6 + vPmWorld.y * 1.9) + 0.35 * pmNoise(vPmWorld.xy * 7.0 + vPmWorld.z * 3.1);
-    pmCol *= mix(1.0, 0.75 + 0.5 * pmLeafN, uPmLeaf);
-    pmToothK *= 0.7;
+    pmCol *= mix(1.0, 0.7 + 0.6 * pmLeafN, uPmLeaf * 1.4);
+    // Lift the moon-shadow side toward its own albedo so conifers keep readable green instead of near-black.
+    pmCol = mix(pmCol, diffuseColor.rgb * vec3(1.0, 1.08, 0.9) * 0.85, (1.0 - pmT) * 0.65);
+    // Warm-cool ramp up the crown: sunlit-feeling tips, cooler base, plus a few paler leaf flecks.
+    pmCol *= mix(vec3(0.94, 0.98, 1.02), vec3(1.08, 1.04, 0.92), smoothstep(0.2, 4.0, vPmWorld.y));
+    pmCol += diffuseColor.rgb * step(0.78, pmNoise(vPmWorld.xz * 13.0 + vPmWorld.y * 9.0)) * 0.1;
+    pmToothK *= 0.9;
     pmDustK = 0.0;
   #endif
   // Pencil tooth in world space: paper specks show through the pigment.

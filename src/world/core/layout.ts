@@ -10,7 +10,7 @@
 //      x = -40                    -5      0      5                      40
 // z -11 ┌─ river walk ────────────────────────────────────────────────────┐
 //       │ Elizabeth Tower  pub   bus cafe │ ░ big tree ░ │ KAMINARIMON → NAKAMISE lane → shrine
-//       │ carousel   London Eye   cabs    │ ░ (0,-3)   ░ │ cocoa hut   koi pond   star flyer
+//       │ carousel   London Eye   cabs    │ ░ (0,-3)   ░ │ cocoa hut   koi pond   (flyer SE green)
 //       │ ice rink + igloo                │ ░ statue   ░ │ illumination tunnel (z 10.5)
 //       │ chalet street ← arch            │ ░ light tree░│ izakaya alley ← torii
 //       │ XMAS COTTAGE+fire pit, bandstand│ ░ ░ ░ ░ ░ ░  │ vending machines, konbini
@@ -216,6 +216,8 @@ export const LAYOUT = {
       { x: 39.6, z: 40.4, s: 0.8 },
     ],
     gardenBench: { x: 35.4, z: 37.9, rotY: Math.PI / 2 },
+    /** stone water basin on the south edge of the garden lawn; kept east of the tea pavilion door / kotatsu pocket so it does not seal them off from the nav grid */
+    gardenBasin: { x: 31.0, z: 39.6 },
     bikeRack: { x: 39.2, z: 30.6, rotY: Math.PI / 2 },
     gardenSnowman: { x: 39.3, z: 37.6 },
     benches: [
@@ -319,8 +321,9 @@ export const LAYOUT = {
     { x: 18.4, z: 2.0 },
     { x: 17.2, z: 7.0 },
   ],
-  // star-flyer swing tower ride (collider radius ~2.5 at the base)
-  starFlyer: { x: 34, z: 9.5, height: 12 },
+  // star-flyer swing tower ride (collider radius ~2.5 at the base). Stands on the south-east green, clear of the Nakamise lane:
+  // its crown sits ~10 m up-screen of the base, so anything north of z ~ 12 would hide the lane and the taiyaki queue from the default camera.
+  starFlyer: { x: 36.5, z: 12.5, height: 12 },
   // backdrops across the river, no colliders
   pagoda: { x: 14, z: -27 },
   tokyoTower: { x: 30, z: -31 },
@@ -372,10 +375,10 @@ export const LAYOUT = {
   warmingHut: { x: -12.0, z: 13.6, rotY: 0 },
   /** glowing lantern posts that lead the way to the star flyer, plus a pair inside the hallway at the south-plaza kerb gaps (|x| 3.9, clear of the gaps and the axis) */
   pathLanterns: [
-    { x: 28.0, z: 11.1 },
-    { x: 28.0, z: 8.2 },
-    { x: 29.5, z: 11.1 },
-    { x: 29.5, z: 8.2 },
+    { x: 28.0, z: 9.2 },
+    { x: 28.0, z: 11.8 },
+    { x: 30.0, z: 12.5 },
+    { x: 31.9, z: 9.3 },
     { x: -3.9, z: 29.6 },
     { x: 3.9, z: 29.6 },
   ],
@@ -409,16 +412,15 @@ export const LAYOUT = {
 
   // ---- winter-market extras ----
   /** London barrel organ cart on the wheel square, front (crank side) faces +z; stand at z + 1.4 */
-  barrelOrgan: { x: -12.0, z: 1.4, rotY: 0 },
+  barrelOrgan: { x: -13.4, z: 2.9, rotY: 0 },
   /** Christmas fir lot by the west fence, south of the igloo (west of the chalets so they do not hide it): a rail of cut firs along local x, front faces +x (rotY PI/2); stand at x + 2.1 */
   treeLot: { x: -36.6, z: 16.2, rotY: Math.PI / 2 },
   /** omikuji fortune rack by the tunnel exit, west of the izakaya row so the camera sees it over nothing; front faces +z; stand at z + 1.5 */
   omikuji: { x: 7.6, z: 15.2, rotY: 0 },
   /** low kotatsu terrace south of the konbini apron; seats at (x - 1.6, z) and (x, z - 1.6), just off the cushions */
   kotatsu: { x: 32.5, z: 38.6 },
-  /** mochitsuki (rice-cake pounding) corner on the star flyer green, front faces +z; stand at z - 1.4 behind the mortar.
-   *  Kept south-west of the x 38.5 bamboo grove's sight line (x - z > 21.5) so the grove does not hide it from the camera. */
-  mochitsuki: { x: 36.0, z: 13.4, rotY: 0 },
+  /** mochitsuki (rice-cake pounding) corner on the green west of the star flyer, front faces +z; stand at z - 1.4 behind the mortar. */
+  mochitsuki: { x: 33.0, z: 8.8, rotY: 0 },
 
   // ---- things to watch and do (fire pit, skate hire, chestnuts, kumade) ----
   /** Carol Green fire pit: stone ring (r) with embers, between the cottage's east wall (x -27.9) and the snowman-family spur.
@@ -431,7 +433,7 @@ export const LAYOUT = {
    *  (further west the bus hides it from the default camera); front faces +z, buyers stand at its +x end where the drum is */
   chestnutCart: { x: -11.6, z: -10.1, rotY: 0 },
   /** kumade (lucky bamboo rake) year-end stall north of the koi-pond path (z 5), ~3 x 1.6 m, front faces +z; stand at z + 1.7.
-   *  Kept east of x 31 so the star flyer's mast (34, 9.5) does not stand on the default camera's line to it. */
+   *  Kept east of x 31 so the star flyer's mast does not stand on the default camera's line to it. */
   kumadeStall: { x: 31.4, z: 2.9, rotY: 0 },
   /** joya-no-kane New Year's Eve temple bell (bonsho in a small timber belfry, ~1.9 x 1.2 m), on the riverside grass north of the shrine (back wall z -8.9),
    *  front faces +z; ringers stand east of it at (x + 1.5, z + 0.6), clear of the river lamp (33, -10.5) and the shrine geta vignette. */
@@ -530,12 +532,10 @@ export const LAYOUT = {
     { x: -38.9, z: 39.5 },
     { x: -9, z: 40 },
     { x: 9, z: 40 },
-    { x: 38.9, z: 39.5 },
+    { x: 38.4, z: 40.5 },
     { x: 38.9, z: 28 },
-    { x: 38.9, z: 14 },
     { x: 39.0, z: 1.5 },
-    { x: 39.0, z: 9.0 },
-    { x: 39.0, z: 12.0 },
+    { x: 39.0, z: 8.0 },
   ],
   /**
    * Named areas for the HUD title. Rectangles in world x/z; the FIRST match wins, so list small areas

@@ -200,6 +200,10 @@ function BareTree({ x, z, seed }: { x: number; z: number; seed: number }) {
   )
 }
 
+/** Half-extents of the pine-free clearing round each corner lawn scene (the scenes are drawn at 1.4x, ~3.5 m out from their centre). */
+const LAWN_CLEAR_X = 5.2
+const LAWN_CLEAR_Z = 4.6
+
 /** Perimeter conifers are about 55% of their full height so the iso camera sees over them. */
 const EDGE_PINE_SCALE = 0.55
 
@@ -214,10 +218,15 @@ function BackdropPines() {
     const r = rng(777)
     const darkMs: THREE.Matrix4[] = []
     const lightMs: THREE.Matrix4[] = []
+    // the corner lawn scenes (props/LawnScenes.tsx) get a wide clearing so no pine hides them from the default camera
+    const lawnClear = (x: number, z: number) =>
+      Object.values(LAYOUT.lawnScenes).some((l) => Math.abs(x - l.x) < LAWN_CLEAR_X && Math.abs(z - l.z) < LAWN_CLEAR_Z)
     const add = (x: number, z: number) => {
       const s = 0.5 + r() * 0.4
       const m = xf(x, 0, z, { s, ry: r() * Math.PI })
-      ;(r() < 0.5 ? darkMs : lightMs).push(m)
+      const isDark = r() < 0.5
+      if (lawnClear(x, z)) return
+      ;(isDark ? darkMs : lightMs).push(m)
     }
     for (let z = -12; z <= 44; z += 3) add(41.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
     // skip the domed hall's z span plus 1 m each side
@@ -236,7 +245,7 @@ function BackdropPines() {
       { x: LAYOUT.domedHall.x, z: LAYOUT.domedHall.z, hx: 5, hz: LAYOUT.domedHall.length / 2 + 1.5 },
       { x: LAYOUT.pagoda.x, z: LAYOUT.pagoda.z, hx: 5, hz: 5 },
       { x: LAYOUT.tokyoTower.x, z: LAYOUT.tokyoTower.z, hx: 8.5, hz: 8.5 },
-      ...Object.values(LAYOUT.lawnScenes).map((l) => ({ x: l.x, z: l.z, hx: 3.2, hz: 3.2 })), // corner lawn scenes
+      ...Object.values(LAYOUT.lawnScenes).map((l) => ({ x: l.x, z: l.z, hx: 3.2, hz: 3.2 })), // corner lawn scenes (the wider LAWN_CLEAR is applied after the draws so the random stream, and the far bank, stay as they were)
     ]
     const clump = (x0: number, x1: number, z0: number, z1: number, want: number) => {
       let n = 0
@@ -249,7 +258,9 @@ function BackdropPines() {
         if (placed.some(([px, pz]) => Math.hypot(px - x, pz - z) < 2.1)) continue
         placed.push([x, z])
         const s = 0.55 + r() * 0.5
-        ;(r() < 0.5 ? darkMs : lightMs).push(xf(x, bermY(x, z) - 0.15, z, { s, ry: r() * Math.PI })) // sunk a little so slopes never show a gap
+        const isDark = r() < 0.5
+        const m = xf(x, bermY(x, z) - 0.15, z, { s, ry: r() * Math.PI }) // sunk a little so slopes never show a gap
+        if (!lawnClear(x, z)) (isDark ? darkMs : lightMs).push(m)
         n++
       }
     }

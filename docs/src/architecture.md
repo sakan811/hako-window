@@ -18,7 +18,7 @@ src/world/scenery/          ground/paths, river and embankment, twin-tower bridg
                             trees, bare trees, yukitsuri pines, bamboo groves, pagoda + Tokyo Tower + domed hall
                             backdrops, gold-lit trees, snow
 src/world/props/            shared: glass market hall, sleigh, bells, benches, statue, spiral light tree, pavilions,
-                            cocoa hut + standing tables, star flyer
+                            cocoa hut + standing tables, star flyer (36.5, 12.5: south-east green, clear of the Nakamise lane's sight line)
                             west (London): Elizabeth Tower, chalets (MarketStall), pub, double-decker café, black cabs,
                             phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
                             east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
@@ -71,7 +71,7 @@ src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp
 src/world/fx/WarmLights.tsx fake warm lamp light: picks the nearest lamps/lanterns/interiors (from LAYOUT) to the camera focus each frame
                             and feeds them to the pencil surface pass (uPmLight* in core/materials.ts); no real pointLights
 src/world/props/PocketProps.tsx  small fillers on formerly empty grass (LAYOUT.pockets): park benches (Tokyo one with tea cups), snow-capped planters, kid snowmen, a chestnut roaster and an east snowman; benches and the roaster are ACTIVITIES
-src/world/props/LawnScenes.tsx  six themed corner-lawn scenes on the base-board margin beyond the fence (LAYOUT.lawnScenes): SW London picnic, sledge pile, woodpile; SE Tokyo jizo row with red bibs, bamboo fence and stepping stones, tea bench + stone lantern. Not walkable; Trees.tsx keeps pines out of them
+src/world/props/LawnScenes.tsx  six themed corner-lawn scenes on the base-board margin beyond the fence (LAYOUT.lawnScenes): SW London picnic, sledge pile, woodpile; SE Tokyo jizo row with red bibs, bamboo fence and stepping stones, tea bench + stone lantern. Each scene also carries accent props (parasol, pennant pole, snowman; mini torii, lantern pole, pinwheels). Not walkable; Trees.tsx clears pines 5.2 x 4.6 m round them (`LAWN_CLEAR_*`); people look at them from viewing spots just inside the fence (`lawn-*` in `interact/activities.ts`)
 src/world/props/Vignettes.tsx  tiny hidden scenes (LAYOUT.vignettes) placed out of the default view, to reward zooming and orbiting
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
