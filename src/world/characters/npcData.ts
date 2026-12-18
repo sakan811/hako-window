@@ -1321,6 +1321,99 @@ const HAND_NPCS: readonly NpcDef[] = [
     // waits by the sleigh; now and then he walks the chalet aisle ringing his bell (sim/scenes.ts santaWalk)
     route: { kind: 'idle', x: -6.6, z: 31.4, rotY: Math.PI / 4 },
   },
+  // ---------------- group vignettes ----------------
+  // Rink skaters: a trio that never leaves the ice (no hobbies), looping the boards in both directions and the middle
+  {
+    id: 'skater-ravi',
+    name: 'Ravi',
+    lines: [
+      'Outside edge, inside edge, outside edge. Say it fast and you almost skate.',
+      'Noor says I look like a heron on a frozen puddle. She is not wrong.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.tangerine, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'tall', wear: [] },
+    route: {
+      kind: 'wander',
+      speed: 1.35,
+      // outer lap, clockwise from the north-west corner (rink x -30..-16, z 7..16, kept ~1.4 m in from the boards)
+      points: [
+        { x: -28.6, z: 8.4 },
+        { x: -17.6, z: 8.4 },
+        { x: -17.6, z: 14.6 },
+        { x: -28.6, z: 14.6 },
+      ],
+    },
+  },
+  {
+    id: 'skater-noor',
+    name: 'Noor',
+    lines: [
+      'Race you to the far boards, Ravi. Loser carries the skates home.',
+      'Arms out, chin up, and pretend the whole rink is yours.',
+    ],
+    outfit: { coat: P.plum, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    route: {
+      kind: 'wander',
+      speed: 1.25,
+      // outer lap the other way round
+      points: [
+        { x: -17.6, z: 14.6 },
+        { x: -17.6, z: 8.4 },
+        { x: -28.6, z: 8.4 },
+        { x: -28.6, z: 14.6 },
+      ],
+    },
+  },
+  {
+    id: 'skater-pip',
+    name: 'Pip',
+    lines: [
+      'I can go backwards now! Only for three seconds, but it counts.',
+      'Noor lets me hold her scarf on the corners. It is not cheating, it is teamwork.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.snow, scarf: P.indigo, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    route: {
+      kind: 'wander',
+      speed: 0.95,
+      // wobbly figure round the middle of the ice
+      points: [
+        { x: -25.4, z: 10.2 },
+        { x: -22.4, z: 12.9 },
+        { x: -20.2, z: 10.2 },
+        { x: -22.4, z: 9.4 },
+      ],
+    },
+  },
+  // Nakamise queue at the taiyaki yatai (LAYOUT.yatai[4], stand spot (22.2, -5.5)): three friends queued along the lane waiting their turn
+  {
+    id: 'queue-aiko',
+    name: 'Aiko',
+    lines: [
+      'Three people ahead of me and I can already smell the red bean.',
+      'The queue is part of the taiyaki. Nobody warns you about that.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.clay, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    route: { kind: 'idle', x: 23.1, z: -5.6, rotY: -1.46 },
+  },
+  {
+    id: 'queue-sota',
+    name: 'Sota',
+    lines: [
+      'Aiko always picks the stall with the longest line. She says it means it is good.',
+      'My hands are so cold I could hold the taiyaki like a hot water bottle.',
+    ],
+    outfit: { coat: P.teal, hat: P.snow, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'tall', wear: ['earmuffs'] },
+    route: { kind: 'idle', x: 24.0, z: -5.1, rotY: -2.07 },
+  },
+  {
+    id: 'queue-mina',
+    name: 'Mina',
+    lines: [
+      'Custard for me, red bean for them. We split and nobody argues.',
+      'I counted. There are seven taiyaki on the plate and four people in front of us.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.snow, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    route: { kind: 'idle', x: 24.9, z: -4.6, rotY: -2.07 },
+  },
 ]
 
 /** Everyone: the hand-written people above, then a shopkeeper for every stall (staffData.ts). */

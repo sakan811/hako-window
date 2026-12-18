@@ -74,6 +74,7 @@ const ROOMS = {
 const Q = Math.PI / 2
 // name: [x, z, zoom?, yaw?] -> __hako.look(x, z, zoom, yaw). The camera centres on (x, z).
 const STOPS = {
+  'chestnut-roaster': [-32.6, 15.6, 14], 'taiyaki-queue': [23.8, -5.2, 14], 'tokyo-bench': [35.5, 16.2, 14], 'snow-kids': [-36, 6.7, 14],
   'advent-stall': [-21.5, 28, 14], 'snow-globe-maker': [-4.6, 37.4, 12],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],

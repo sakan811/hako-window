@@ -208,6 +208,16 @@ function build(): Activity[] {
   const rk = LAYOUT.iceRink
   add({ id: 'rink', kind: 'watch', x: rk.x + 4, z: rk.z + rk.depth / 2 + 1.2, tx: rk.x + 4, tz: rk.z, label: 'watch the skaters', secs: 8, sound: chord([440, 659.25]) })
 
+  // ---- pocket fillers (props/PocketProps.tsx) ----
+  LAYOUT.pockets.benches.forEach((b, i) => {
+    const [sx, sz] = localToWorld(b.x, b.z, b.rotY, 0, 0.08)
+    const [ex, ez] = localToWorld(b.x, b.z, b.rotY, 0, 1.0)
+    add({ id: `pocket-bench-${i}`, kind: 'sit', x: ex, z: ez, tx: b.x, tz: b.z, label: b.cups ? 'sip hot tea on the bench' : 'rest on the bench', secs: 12, sound: tone([261.63]), seat: { x: sx, y: 0.44, z: sz, rotY: b.rotY } })
+  })
+  const rr = LAYOUT.pockets.chestnutRoaster
+  const [rrx, rrz] = localToWorld(rr.x, rr.z, rr.rotY, 0, 1.3)
+  add({ id: 'chestnut-roaster', kind: 'warm', x: rrx, z: rrz, tx: rr.x, tz: rr.z, label: 'warm hands at the chestnut roaster', secs: 8, sound: tone([196, 261.63]), fx: { kind: 'ember', x: rr.x, y: 0.95, z: rr.z } })
+
   // ---- winter-market extras ----
   const org = LAYOUT.barrelOrgan
   const [ogx, ogz] = localToWorld(org.x, org.z, org.rotY, 0, 1.4)
