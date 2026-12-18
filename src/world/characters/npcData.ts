@@ -386,10 +386,10 @@ const HAND_NPCS: readonly NpcDef[] = [
       speed: 1.1,
       // inside the rink, kept 1.2 m in from the boards (rink x -30..-16, z 7..16)
       points: [
-        { x: -26.0, z: 9.2 },
-        { x: -19.0, z: 9.2 },
-        { x: -19.0, z: 13.8 },
-        { x: -26.0, z: 13.8 },
+        { x: -23.0, z: 9.0 },
+        { x: -18.5, z: 11.5 },
+        { x: -23.0, z: 14.0 },
+        { x: -27.5, z: 11.5 },
       ],
     },
   },
@@ -405,12 +405,12 @@ const HAND_NPCS: readonly NpcDef[] = [
     route: {
       kind: 'wander',
       speed: 0.9,
-      // a smaller loop inside Kasper's, so the two glide past each other
+      // a smaller diamond inside Kasper's, starting on the opposite side of the ice
       points: [
-        { x: -21.0, z: 10.6 },
-        { x: -27.0, z: 10.6 },
-        { x: -27.0, z: 12.6 },
-        { x: -21.0, z: 12.6 },
+        { x: -20.5, z: 11.5 },
+        { x: -23.0, z: 13.0 },
+        { x: -25.5, z: 11.5 },
+        { x: -23.0, z: 10.0 },
       ],
     },
   },
@@ -1376,10 +1376,10 @@ const HAND_NPCS: readonly NpcDef[] = [
       speed: 0.95,
       // wobbly figure round the middle of the ice
       points: [
-        { x: -25.4, z: 10.2 },
-        { x: -22.4, z: 12.9 },
-        { x: -20.2, z: 10.2 },
-        { x: -22.4, z: 9.4 },
+        { x: -23.4, z: 13.6 },
+        { x: -25.4, z: 11.2 },
+        { x: -22.0, z: 10.8 },
+        { x: -20.6, z: 13.2 },
       ],
     },
   },
@@ -1396,10 +1396,10 @@ const HAND_NPCS: readonly NpcDef[] = [
       kind: 'wander',
       speed: 1.15,
       points: [
+        { x: -26.6, z: 12.8 },
         { x: -26.6, z: 10.4 },
         { x: -20.2, z: 10.4 },
         { x: -20.2, z: 12.8 },
-        { x: -26.6, z: 12.8 },
       ],
     },
   },
@@ -1415,10 +1415,10 @@ const HAND_NPCS: readonly NpcDef[] = [
       kind: 'wander',
       speed: 1.3,
       points: [
-        { x: -27.2, z: 9.2 },
-        { x: -19.0, z: 13.4 },
-        { x: -27.2, z: 13.4 },
         { x: -19.0, z: 9.2 },
+        { x: -27.2, z: 13.4 },
+        { x: -19.0, z: 13.4 },
+        { x: -27.2, z: 9.2 },
       ],
     },
   },

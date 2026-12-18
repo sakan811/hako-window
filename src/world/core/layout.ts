@@ -153,10 +153,10 @@ export const LAYOUT = {
   elizabethTower: { x: -35, z: -6.8 },
   pub: { x: -27, z: -4.2, rotY: Math.PI / 2 },
   doubleDecker: { x: -15, z: -7.2, rotY: 0 },
-  // black cabs (long axis along local x, front at +x) parked along the south side of the pub lane
+  // black cabs (long axis along local x, front at +x) parked along the south side of the pub lane, west of the wheel
   blackCabs: [
-    { x: -9.4, z: -2.0, rotY: 0 },
-    { x: -14.0, z: -2.0, rotY: 0 },
+    { x: -15.6, z: -2.0, rotY: 0 },
+    { x: -20.4, z: -2.0, rotY: 0 },
   ],
   phoneBoxes: [
     { x: -7.6, z: -9.5, rotY: 0 },
@@ -164,7 +164,7 @@ export const LAYOUT = {
   ],
   pillarBoxes: [{ x: -7.4, z: 13 }],
   // the London Eye-style wheel
-  ferrisWheel: { x: -20, z: -0.5 },
+  ferrisWheel: { x: -10.5, z: -2 },
   carousel: { x: -33.2, z: 2.2 },
   iceRink: { x: -23, z: 11.5, width: 14, depth: 9 },
   igloo: { x: -34.8, z: 11.5, r: 1.9 },
@@ -477,7 +477,7 @@ export const LAYOUT = {
     benches: [
       { x: -11.5, z: 38.6, rotY: 0, cups: false },
       { x: -8.8, z: 33.6, rotY: 0, cups: false },
-      { x: 35.5, z: 16.2, rotY: 0, cups: true },
+      { x: 35.6, z: 22.3, rotY: 0, cups: true },
     ],
     /** snow-capped planters with a clipped evergreen */
     planters: [
@@ -491,8 +491,8 @@ export const LAYOUT = {
       { x: -36.5, z: 6.5, s: 0.62, scarf: 'tangerine', hat: 'bobble' },
       { x: -35.5, z: 6.9, s: 0.46, scarf: 'indigo', hat: 'none' },
     ] as ReadonlyArray<{ x: number; z: number; s: number; scarf: 'tangerine' | 'indigo' | 'gold'; hat: 'top' | 'bobble' | 'none' }>,
-    /** a chestnut roasting drum on a stand with glowing coals, west of the chalet street fence */
-    chestnutRoaster: { x: -32.6, z: 15.6, rotY: 0 },
+    /** a chestnut roasting drum on a stand with glowing coals, on the carol lane just south of the chalet row (open ground, clear of the gable roofs) */
+    chestnutRoaster: { x: -26.2, z: 27.9, rotY: 0 },
     /** a snowman with a bobble hat on the east edge, north of the ashiyu */
     eastSnowman: { x: 38.8, z: 22.4, s: 0.8 },
   },
