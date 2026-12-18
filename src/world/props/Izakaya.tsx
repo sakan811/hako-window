@@ -5,6 +5,7 @@ import { P } from '../core/palette'
 import { Box, Chochin, Collide, Cyl, localToWorld } from './parts'
 import type { V3 } from './parts'
 import { Enterable } from './Enterable'
+import { useRabbit } from '../core/rabbit'
 import { IzakayaInterior } from './IzakayaInterior'
 import { IzakayaShopInterior } from './IzakayaShopInterior'
 
@@ -41,6 +42,7 @@ function BarrelTable({ pos }: { pos: V3 }) {
 
 /** One Omoide-yokocho style bar, now walk-in: a small cut-away shopfront with a counter, stool and bottle shelf inside. */
 function Izakaya({ x, z, rotY, variant, index }: Shop & { index: number }) {
+  const here = useRabbit((s) => s.inside === `izakaya-${index}`)
   const v = variant % 4
   const wall = WALLS[v] ?? P.wood
   const noren = NORENS[v] ?? P.indigo
@@ -95,8 +97,8 @@ function Izakaya({ x, z, rotY, variant, index }: Shop & { index: number }) {
       annex={<IzakayaShopAnnex variant={variant} />}
     >
       {/* outside seating */}
-      <Stool pos={[-1.6, 0, 2.8]} />
-      <BarrelTable pos={[1.7, 0, 2.9]} />
+      {!here && <Stool pos={[-1.6, 0, 2.8]} />}
+      {!here && <BarrelTable pos={[1.7, 0, 2.9]} />}
       {outside.map(({ at: [cx, cz], r }, i) => (
         <Collide key={i} x={cx} z={cz} r={r} />
       ))}

@@ -56,6 +56,7 @@ const HAPPENING_ZOOM = 48
 /** Touch and narrow screens get the dock-and-sheets layout (TouchHud.tsx); everything else the desktop cards. */
 /** On compact screens the title chip shrinks to one line this soon. */
 const COMPACT_TITLE_IDLE_MS = 2000
+const HINT_STORAGE_KEY = 'hako-window.hint.dismissed'
 const COACH_STORAGE_KEY = 'hako-window.coach.dismissed'
 
 /** Bare modifier presses (e.g. Shift for a fast pan) do not count as interaction. */
@@ -1399,6 +1400,7 @@ export function Hud() {
   const togglePanel = (next: 'pamphlet' | 'settings') => setPanel((p) => (p === next ? null : next))
   const [legendOpen, setLegendOpen] = useState(() => !readDismissed(LEGEND_STORAGE_KEY))
   const [coachOpen, setCoachOpen] = useState(() => !readDismissed(COACH_STORAGE_KEY))
+  const [hintOpen, setHintOpen] = useState(() => !readDismissed(HINT_STORAGE_KEY))
   const isTouch = useIsTouch()
 
   // not while something is being read or framed
@@ -1468,6 +1470,18 @@ export function Hud() {
       return next
     })
   }
+
+  const hintShown = !compact && hintOpen && !watched && !panel && !insideRoom && !photo
+  const dismissHint = () => {
+    setHintOpen(false)
+    writeDismissed(HINT_STORAGE_KEY, true)
+  }
+  useEffect(() => {
+    if (compact || !hintOpen) return
+    const t = window.setTimeout(dismissHint, 16000)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact, hintOpen])
 
   if (compact) {
     const coachShown = coachOpen && !watched && !panel && !insideRoom
@@ -1596,8 +1610,16 @@ export function Hud() {
   }
 
   return (
-    <div className={photo ? 'hud is-photo' : 'hud'}>
+    <div className={`hud${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
       {liveRegion}
+      {hintShown && (
+        <aside className="hud-card hud-hint" aria-label="Getting started">
+          <span>drag to look around · click a building to go inside · click a person to follow</span>
+          <button type="button" className="hud-close-btn" aria-label="Dismiss hint" onClick={dismissHint}>
+            ×
+          </button>
+        </aside>
+      )}
       <div className="hud-actions">
         <button
           type="button"
@@ -1607,9 +1629,11 @@ export function Hud() {
             setMuted(!muted)
           }}
           aria-pressed={muted}
+          aria-label={muted ? 'Sound off' : 'Sound on'}
+          title={muted ? 'Sound off (M)' : 'Sound on (M)'}
         >
           <SoundIcon muted={muted} />
-          {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
+          <kbd>M</kbd>
         </button>
 
         {(inside.near || inside.on) && (
@@ -1628,30 +1652,32 @@ export function Hud() {
 
         <button
           type="button"
-          className="hud-card hud-action hud-pamphlet-toggle"
+          className="hud-card hud-action hud-action-icon hud-pamphlet-toggle"
           onClick={(e) => {
             blurOnPointer(e)
             togglePanel('pamphlet')
           }}
           aria-pressed={pamphletOpen}
           aria-expanded={pamphletOpen}
+          aria-label="Museum pamphlet"
+          title="Museum pamphlet"
         >
           <PamphletIcon />
-          pamphlet
         </button>
 
         <button
           type="button"
-          className="hud-card hud-action hud-settings-toggle"
+          className="hud-card hud-action hud-action-icon hud-settings-toggle"
           onClick={(e) => {
             blurOnPointer(e)
             togglePanel('settings')
           }}
           aria-pressed={settingsOpen}
           aria-expanded={settingsOpen}
+          aria-label="Settings"
+          title="Settings"
         >
           <SettingsIcon />
-          settings
         </button>
 
         <button

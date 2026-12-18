@@ -198,6 +198,61 @@ export const LAYOUT = {
     { x: 35.5, z: 40.0 },
     { x: 31.5, z: 40.0 },
   ],
+  /** snow garden + London riverside furniture + far-bank set pieces (props/Streetscape.tsx) */
+  streetscape: {
+    /** raked-gravel bed south-east of the konbini apron (centre, 3.4 x 2.2 m) */
+    gravel: { x: 36.2, z: 36.2 },
+    steppingStones: [
+      { x: 33.9, z: 34.0 },
+      { x: 35.0, z: 35.4 },
+      { x: 35.9, z: 34.4 },
+      { x: 37.6, z: 37.6 },
+      { x: 38.0, z: 38.6 },
+    ],
+    gardenRocks: [
+      { x: 38.0, z: 34.6, s: 0.8 },
+    ],
+    gardenShrubs: [
+      { x: 39.6, z: 40.4, s: 0.8 },
+    ],
+    gardenBench: { x: 35.4, z: 37.9, rotY: Math.PI / 2 },
+    bikeRack: { x: 39.2, z: 30.6, rotY: Math.PI / 2 },
+    gardenSnowman: { x: 39.3, z: 37.6 },
+    benches: [
+      { x: -23.0, z: -9.6, rotY: 0 },
+      { x: -31.2, z: -9.6, rotY: 0 },
+    ],
+    newsStand: { x: -19.6, z: -8.9, rotY: 0 },
+    bins: [
+      { x: -25.6, z: -9.7 },
+      { x: -29.0, z: -9.7 },
+      { x: -10.0, z: -4.6 },
+    ],
+    busker: { x: -30.8, z: -7.6, rotY: 0 },
+    snowPiles: [
+      { x: -38.0, z: -9.4, s: 1.2 },
+      { x: -24.4, z: -7.6, s: 0.9 },
+      { x: -9.8, z: -6.3, s: 1 },
+      { x: -37.8, z: -3.0, s: 0.8 },
+    ],
+    /** far bank: lamp row (z) with xs, small lit cottages and extra snowy pines (all north of WORLD, no colliders) */
+    farLampZ: -22.6,
+    farLampXs: [-52, -48, -44, -40, -36, -32, -4, 0, 4, 40, 44, 48, 52],
+    farCottages: [
+      { x: -46, z: -26 },
+      { x: -20, z: -24.6 },
+      { x: -6, z: -25.5 },
+      { x: 50, z: -27 },
+    ],
+    farPines: [
+      { x: -50, z: -31, s: 1.3 },
+      { x: -45, z: -34, s: 1.0 },
+      { x: -40, z: -26, s: 1.1 },
+      { x: 4, z: -28, s: 1.2 },
+      { x: 8, z: -36, s: 1.0 },
+      { x: 52, z: -33, s: 1.2 },
+    ],
+  },
   stoneLanterns: [
     // flank the lane end symmetrically (lane centre z = -4.5)
     { x: 32.4, z: -6.9 },

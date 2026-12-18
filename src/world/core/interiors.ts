@@ -23,7 +23,7 @@ const maybeTeaPavilion = (LAYOUT as { teaPavilion?: { x: number; z: number } }).
 /** Every building with an inside. Enterable ones are rabbit holes: click one (or press I near it) to go in. */
 export const INTERIORS: readonly InteriorDef[] = [
   { id: 'pub', kind: 'tavern', name: 'the Pub', x: LAYOUT.pub.x, z: LAYOUT.pub.z, enterable: true },
-  { id: 'konbini', kind: 'shop', name: 'the Konbini', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, enterable: true },
+  { id: 'konbini', kind: 'shop', name: 'the Konbini', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, enterable: true, roomZoom: 64 },
   { id: 'christmasHouse', kind: 'hearth', name: 'the Christmas Cottage', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z, enterable: true, roomZoom: 56 },
   { id: 'warmingHut', kind: 'hearth', name: 'the Warming Hut', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, enterable: true },
   { id: 'flagshipIzakaya', kind: 'tavern', name: 'the Izakaya', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z, enterable: true },
@@ -32,7 +32,7 @@ export const INTERIORS: readonly InteriorDef[] = [
   { id: 'doubleDecker', kind: 'tavern', name: 'the Double-decker Café', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, enterable: true, roomZoom: 64 },
   { id: 'marketHall', kind: 'hall', name: 'the Market Hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, enterable: true, seeThrough: true, roomZoom: 50 },
   { id: 'elizabethTower', kind: 'hall', name: 'Elizabeth Tower', x: LAYOUT.elizabethTower.x, z: LAYOUT.elizabethTower.z, enterable: true, roomZoom: 64 },
-  { id: 'skateHire', kind: 'hearth', name: 'the Skate Hire', x: LAYOUT.skateHire.x, z: LAYOUT.skateHire.z, enterable: true },
+  { id: 'skateHire', kind: 'hearth', name: 'the Skate Hire', x: LAYOUT.skateHire.x, z: LAYOUT.skateHire.z, enterable: true, roomZoom: 90 },
   { id: 'shrine', kind: 'hall', name: 'the Shrine', x: LAYOUT.shrine.x, z: LAYOUT.shrine.z, enterable: true },
   ...(maybeTeaPavilion
     ? [{ id: 'teaPavilion', kind: 'hearth' as const, name: 'the Tea Pavilion', x: maybeTeaPavilion.x, z: maybeTeaPavilion.z, enterable: true }]

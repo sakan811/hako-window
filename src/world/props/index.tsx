@@ -40,6 +40,7 @@ import { WarmingHut } from './WarmingHut'
 import { PathLanterns } from './PathLanterns'
 import { Pergola } from './Pergola'
 import { SnowmanFamily } from './SnowmanFamily'
+import { Streetscape } from './Streetscape'
 import { ChristmasHouse } from './ChristmasHouse'
 import { Temizuya } from './Temizuya'
 import { BrazierCart } from './BrazierCart'
@@ -108,6 +109,7 @@ export function Props() {
       <PathLanterns />
       <Pergola />
       <SnowmanFamily />
+      <Streetscape />
       <ChristmasHouse />
       <Temizuya />
       <BrazierCart />

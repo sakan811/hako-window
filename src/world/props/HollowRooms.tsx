@@ -132,7 +132,8 @@ export function ElizabethTowerAnnex() {
         <Box key={dx} size={[0.05, 0.3 + (i % 2) * 0.1, 0.04]} pos={[5.0 + dx, 1.35, -2.5]} color={i % 2 ? P.gold : P.iron} />
       ))}
 
-      {/* the spare bell on a timber frame, with its clapper */}
+      {/* the spare bell on a timber frame, with its clapper (shifted off the room caption) */}
+      <group position={[0.4, 0, 1.0]}>
       {[-0.7, 0.7].map((dx) => (
         <Box key={dx} size={[0.16, 2.2, 0.16]} pos={[6.2 + dx * 0.55, 1.15, 0.6]} color={P.woodDark} />
       ))}
@@ -140,6 +141,7 @@ export function ElizabethTowerAnnex() {
       <Cyl r={0.55} h={0.6} pos={[6.2, 1.45, 0.6]} color={P.gold} seg={14} />
       <Cyl r={0.4} h={0.4} pos={[6.2, 1.9, 0.6]} color={P.goldLight} seg={12} />
       <Cyl r={0.08} h={0.4} pos={[6.2, 1.0, 0.6]} color={P.iron} seg={8} />
+      </group>
 
       {/* stove, kettle and two cups for the keepers */}
       <Box size={[0.8, 0.8, 0.8]} pos={[3.1, 0.46, 1.9]} color={P.iron} />

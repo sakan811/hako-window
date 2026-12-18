@@ -27,12 +27,12 @@ export function ShrineRoom() {
   return (
     <AnnexRoom x0={-2.6} x1={2.6} z0={-2.4} z1={2.4} floor={P.floorWood} wall={P.wood} trim={P.vermilion} open={['x1']}>
       {/* glowing back panel, a high altar with the bronze mirror, sakaki vases and offering trays */}
-      <Box size={[4.6, 2.2, 0.1]} pos={[0, 1.1, -2.3]} color={P.wood} />
-      <Box size={[3.2, 1.5, 0.05]} pos={[0, 1.6, -2.2]} color={P.warmLight} lit={1.3} />
+      <Box size={[4.6, 1.8, 0.1]} pos={[0, 0.9, -2.3]} color={P.wood} />
+      <Box size={[3.2, 1.0, 0.05]} pos={[0, 1.2, -2.2]} color={P.warmLight} lit={1.3} />
       <Box size={[2.4, 0.5, 0.9]} pos={[0, 0.3, -1.7]} color={P.woodDark} />
       <Box size={[2.5, 0.06, 1.0]} pos={[0, 0.58, -1.7]} color={P.wood} />
-      <Cyl r={0.34} h={0.04} pos={[0, 1.7, -2.15]} rot={[Math.PI / 2, 0, 0]} color={P.goldLight} lit={1.2} seg={18} />
-      <Box size={[0.08, 0.6, 0.08]} pos={[0, 1.3, -2.15]} color={P.woodDark} />
+      <Cyl r={0.34} h={0.04} pos={[0, 1.3, -2.15]} rot={[Math.PI / 2, 0, 0]} color={P.goldLight} lit={1.2} seg={18} />
+      <Box size={[0.08, 0.5, 0.08]} pos={[0, 0.95, -2.15]} color={P.woodDark} />
       {[-0.9, 0.9].map((dx) => (
         <group key={dx}>
           <Cyl r={0.1} h={0.24} pos={[dx, 0.74, -1.7]} color={P.clay} seg={8} />
@@ -67,7 +67,7 @@ export function ShrineRoom() {
 export function ShrineAnnex() {
   const charms = [P.vermilion, P.tangerine, P.sageMist, P.clay, P.cream]
   return (
-    <AnnexRoom x0={2.6} x1={7.6} z0={-2.6} z1={2.6} floor={P.wood} wall={P.cream} trim={P.woodDark} open={['x0']}>
+    <AnnexRoom x0={2.6} x1={7.6} z0={-2.6} z1={2.6} floor={P.bamboo} wall={P.cream} trim={P.woodDark} open={['x0']}>
       {/* charm counter along the back with a wall of omamori on pegs */}
       <Box size={[0.1, 2.1, 4.8]} pos={[7.5, 1.05, 0]} color={P.wood} />
       <Box size={[0.9, 0.9, 4.0]} pos={[6.7, 0.45, 0]} color={P.woodDark} />
@@ -86,7 +86,7 @@ export function ShrineAnnex() {
       <Box size={[4.0, 0.08, 0.1]} pos={[5.0, 1.9, -2.5]} color={P.woodDark} />
       <Box size={[4.0, 0.08, 0.1]} pos={[5.0, 0.7, -2.5]} color={P.woodDark} />
       {[0.9, 1.4].map((y, row) =>
-        Array.from({ length: 8 }, (_, i) => (
+        Array.from({ length: 8 }, (_, i) => i === 3 || i === 4 ? null : (
           <Box key={`${row}${i}`} size={[0.34, 0.28, 0.03]} pos={[3.3 + i * 0.47, y, -2.45]} rot={[0, 0, ((i * 7 + row * 3) % 5) * 0.03 - 0.06]} color={i % 3 ? P.kraft : P.beige} />
         )),
       )}
@@ -137,14 +137,16 @@ export function ShrineAnnex() {
       <Box size={[0.05, 1.3, 0.05]} pos={[3.0, 0.7, 2.2]} color={P.bamboo} rot={[0, 0, 0.2]} />
       <Box size={[0.3, 0.3, 0.05]} pos={[2.85, 0.1, 2.2]} color={P.kraft} />
       <Box size={[0.4, 0.3, 0.04]} pos={[3.2, 0.3, -2.45]} color={P.iron} rot={[0.2, 0, 0.3]} />
-      {/* the shrine crest and two hanging scrolls on the back wall */}
-      <Cyl r={0.5} h={0.05} pos={[7.42, 1.4, 0]} rot={[0, 0, Math.PI / 2]} color={P.vermilion} seg={20} />
-      <Cyl r={0.32} h={0.06} pos={[7.38, 1.4, 0]} rot={[0, 0, Math.PI / 2]} color={P.goldLight} seg={20} />
-      {[-1.5, 1.5].map((sz) => (
+      {/* the shrine crest on the north wall, between the ema, where the camera sees it */}
+      <Cyl r={0.46} h={0.05} pos={[4.95, 1.4, -2.47]} rot={[Math.PI / 2, 0, 0]} color={P.vermilion} seg={20} />
+      <Cyl r={0.34} h={0.06} pos={[4.95, 1.4, -2.45]} rot={[Math.PI / 2, 0, 0]} color={P.goldLight} seg={20} />
+      <Cyl r={0.14} h={0.07} pos={[4.95, 1.4, -2.43]} rot={[Math.PI / 2, 0, 0]} color={P.vermilion} seg={12} />
+      {/* a hanging scroll either side of the doorway to the sanctuary, and a bamboo-mat runner */}
+      {[-0.9, 0.9].map((sz) => (
         <group key={sz}>
-          <Box size={[0.03, 1.1, 0.4]} pos={[7.42, 1.3, sz]} color={P.cream} kind="paper" />
-          <Box size={[0.06, 0.05, 0.5]} pos={[7.4, 1.86, sz]} color={P.woodDark} />
-          <Box size={[0.06, 0.05, 0.5]} pos={[7.4, 0.74, sz]} color={P.woodDark} />
+          <Box size={[0.03, 1.0, 0.4]} pos={[2.68, 1.2, sz]} color={P.cream} kind="paper" />
+          <Box size={[0.06, 0.05, 0.5]} pos={[2.68, 1.74, sz]} color={P.woodDark} />
+          <Box size={[0.06, 0.05, 0.5]} pos={[2.68, 0.68, sz]} color={P.woodDark} />
         </group>
       ))}
     </AnnexRoom>

@@ -146,7 +146,7 @@ export function CocoaHutAnnex() {
 export function IzakayaShopAnnex({ variant = 0 }: { variant?: number }) {
   const veg = [P.pineLight, P.carrot, P.tangerine, P.teaGreen][variant % 4]!
   return (
-    <AnnexRoom x0={2.15} x1={6.4} z0={-1.8} z1={1.8} floor={P.woodDark} wall={P.wood} trim={P.woodDark} open={['x0']}>
+    <AnnexRoom x0={2.15} x1={6.4} z0={-1.8} z1={1.8} floor={P.stone} wall={P.wood} trim={P.woodDark} open={['x0']}>
       <Box size={[1.8, 0.1, 0.8]} pos={[4.6, 0.93, -1.2]} color={P.stone} receive />
       <Box size={[1.7, 0.83, 0.7]} pos={[4.6, 0.47, -1.2]} color={P.woodDark} />
       <Box size={[0.5, 0.08, 0.4]} pos={[4.2, 1.02, -1.2]} color={P.stoneShade} />

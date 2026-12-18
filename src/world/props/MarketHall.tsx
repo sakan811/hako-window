@@ -196,7 +196,7 @@ export function MarketHall() {
       {LANTERNS.map(([x, , z]) => (
         <Lantern key={`${x},${z}`} x={x} z={z} />
       ))}
-      <InteriorFestoons />
+      {!here && <InteriorFestoons />}
 
       {/* indoor craft booths along the south and east interior edges */}
       {BOOTHS.map((b, i) => (
