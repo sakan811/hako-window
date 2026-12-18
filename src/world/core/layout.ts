@@ -195,8 +195,8 @@ export const LAYOUT = {
     // flank the lane end symmetrically (lane centre z = -4.5)
     { x: 32.4, z: -6.9 },
     { x: 32.4, z: -2.1 },
-    { x: 39.3, z: -4.9 },
-    { x: 39.3, z: -2.5 },
+    { x: 39.3, z: -5.7 },
+    { x: 39.3, z: -3.3 },
   ],
   // the shrine faces south onto the lane's end, so the default camera sees its front
   shrine: { x: 36.2, z: -7.2, rotY: 0 },
@@ -257,6 +257,13 @@ export const LAYOUT = {
   // backdrops across the river, no colliders
   pagoda: { x: 14, z: -27 },
   tokyoTower: { x: 30, z: -31 },
+  /** far-bank skyline backdrops (no colliders): London terrace, cathedral and Shard (west/centre), Mount Fuji (east) */
+  farSkyline: {
+    terrace: { x: -34, z: -28 },
+    cathedral: { x: -14, z: -32 },
+    shard: { x: -2, z: -33 },
+    fuji: { x: 46, z: -35 },
+  },
   /** low-poly boulders and faceted pines scattered on the far bank (north of the river); counts are tier-1 maxima, thinned by tier. */
   farBank: {
     rocks: 44,
@@ -269,6 +276,10 @@ export const LAYOUT = {
     keepOut: [
       { x: 14, z: -27, hx: 5.5, hz: 5.5 },
       { x: 30, z: -31, hx: 9, hz: 9 },
+      { x: -29, z: -28, hx: 7, hz: 3 },
+      { x: -14, z: -32, hx: 7, hz: 4 },
+      { x: -2, z: -33, hx: 3, hz: 3 },
+      { x: 46, z: -35, hx: 9, hz: 8 },
     ],
   },
 
@@ -386,7 +397,7 @@ export const LAYOUT = {
     /** a tiny secret snowman tucked behind the far-west north chalet (-30, 19.2), facing north */
     secretSnowman: { x: -30.2, z: 17.65, rotY: Math.PI },
     /** a pair of wooden geta sandals and a small floor lantern tucked behind the west-back edge of the shrine */
-    shrineGeta: { x: 34.4, z: -9.65, rotY: Math.PI - 0.25 },
+    shrineGeta: { x: 34.4, z: -10.0, rotY: Math.PI - 0.25 },
     /** cosy cat bowls and a folded umbrella tucked behind the east-most Row A izakaya (30.8, 17.8) */
     alleyCatCorner: { x: 31.3, z: 15.65, rotY: Math.PI },
     /** stacked river pebbles and a message-in-a-bottle on the north ledge of the east bridge pier, under the arch */

@@ -29,7 +29,7 @@ export function Shrine() {
   // a rabbit hole: from outside the open sanctuary, inside a bigger hall and a shrine-office annex (props/ShrineRooms.tsx).
   // The registered floor is just the sanctuary, so people at the offering box still count as outdoors.
   const here = useRabbit((s) => s.inside === 'shrine')
-  useEffect(() => registerFootprint('shrine', x, z, rotY, 3.6, 2.4), [x, z, rotY])
+  useEffect(() => registerFootprint('shrine', x, z, rotY, 3.6, 3.4), [x, z, rotY])
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'shrine' }}>
       <InteriorDoor id="shrine" W={5.4} D={5.6} H={5} />

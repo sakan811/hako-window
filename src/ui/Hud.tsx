@@ -1434,6 +1434,18 @@ export function Hud() {
     writeDismissed(LEGEND_STORAGE_KEY, true)
   }, [])
 
+  // the legend is first-visit help, not furniture: once the visitor starts moving the camera (wheel, drag) or 15 s pass, it gets out of the scene's way
+  useEffect(() => {
+    if (!legendOpen) return
+    const t = window.setTimeout(dismissLegend, 15000)
+    const onWheel = () => dismissLegend()
+    window.addEventListener('wheel', onWheel, { passive: true, once: true })
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('wheel', onWheel)
+    }
+  }, [legendOpen, dismissLegend])
+
   const toggleLegend = (e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
     setLegendOpen((prev) => {

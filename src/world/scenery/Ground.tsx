@@ -61,6 +61,8 @@ const PATHS: Seg[] = [
   // east (Tokyo): Nakamise lane (pale gravel) to the shrine, tunnel lane, cocoa lane, alley, south plaza
   { ax: 5, az: -4.5, bx: 36, bz: -4.5, w: 3.2, color: P.stone },
   { ax: 35, az: -4.5, bx: 35, bz: -6.5, w: 2.4, color: P.stone }, // forecourt in front of the shrine steps
+  { ax: 31, az: 11.0, bx: 36, bz: 12.0, w: 1.4 }, // spur to the mochitsuki corner
+  { ax: 34.2, az: 26.0, bx: 35.4, bz: 26.0, w: 1.4 }, // stub to the ashiyu foot bath
   { ax: 5, az: 10.5, bx: 28, bz: 10.5, w: 2.6 },
   { ax: 28, az: 10.5, bx: 31, bz: 9.5, w: 1.8 }, // spur to the star flyer
   { ax: 5, az: 5.0, bx: 21, bz: 5.0, w: 2.2 },
