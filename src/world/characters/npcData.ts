@@ -937,7 +937,7 @@ const HAND_NPCS: readonly NpcDef[] = [
       'The monkey is retired. He lives in a cupboard and sends his regards.',
     ],
     outfit: { coat: P.plum, hat: P.gold, scarf: P.scarf, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'stout', wear: ['flat-cap', 'moustache'] },
-    // beside the barrel organ cart (-12, 1.4), off its crank spot at z 2.8
+    // beside the barrel organ cart (-13.4, 2.9), off its crank spot at z 4.3
     route: { kind: 'idle', x: -10.4, z: 3.2, rotY: Math.PI / 4 },
     idle: 'sway',
   },
@@ -1514,6 +1514,57 @@ const HAND_NPCS: readonly NpcDef[] = [
     ],
     outfit: { coat: P.coatRed, hat: P.cream, scarf: P.snow, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
     route: { kind: 'idle', x: 24.9, z: -4.6, rotY: -2.07 },
+  },
+  {
+    id: 'roaster-percy',
+    name: 'Percy',
+    lines: [
+      'Chestnuts want patience. Shake the drum, count to ten, shake it again.',
+      'The drum on the lane is the warmest spot on this side of the river.',
+      'One burnt chestnut per batch. That one is my payment.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.clay, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'beanie', build: 'stout', wear: ['flat-cap', 'moustache'] },
+    // beside the chestnut roaster (-26.2, 27.9), west of its stand spot (-26.2, 29.2)
+    route: { kind: 'idle', x: -27.3, z: 27.0, rotY: 0.9 },
+    idle: 'sway',
+    hobbies: ['warm', 'sip', 'sit', 'watch', 'admire'],
+  },
+  {
+    id: 'lawn-ivy',
+    name: 'Ivy',
+    lines: [
+      'The picnic rug out on the lawn is the best splash of red in the whole market.',
+      'I sketch the sledges first. They never move and they never complain.',
+    ],
+    outfit: { coat: P.teal, hat: P.tangerine, scarf: P.snow, skin: P.skinTan, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    // on the open strip inside the west fence, looking out over the lawn scenes; viewing spots at z 30.0 and 35.0
+    route: { kind: 'idle', x: -39.3, z: 32.6, rotY: -Math.PI / 2 },
+    hobbies: ['admire', 'watch', 'sit', 'warm', 'sip'],
+  },
+  {
+    id: 'tea-bench-ume',
+    name: 'Ume',
+    lines: [
+      'This bench catches the last of the lantern light. I save it for my tea.',
+      'Hot tea in both hands and the ashiyu steaming next door. That is a whole evening.',
+    ],
+    outfit: { coat: P.plum, hat: P.cream, scarf: P.clay, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair', 'earmuffs'] },
+    // beside the hot-tea bench (35.6, 22.3), off its seat exit at z 23.3
+    route: { kind: 'idle', x: 34.1, z: 23.6, rotY: 2.3 },
+    idle: 'look',
+    hobbies: ['sit', 'sip', 'warm', 'admire', 'watch'],
+  },
+  {
+    id: 'jizo-haru',
+    name: 'Haru',
+    lines: [
+      'Three little jizo out there in their red bibs. Somebody knits them new ones every winter.',
+      'I bow to them on the way past. It costs nothing and the evening feels lighter.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'tall', wear: ['earmuffs'] },
+    // on the open strip inside the east fence, facing the jizo and bamboo path beyond it; viewing spots at z 31.9 and 34.3
+    route: { kind: 'idle', x: 39.3, z: 33.1, rotY: Math.PI / 2 },
+    hobbies: ['wish', 'admire', 'watch', 'sit', 'sip'],
   },
 ]
 

@@ -279,6 +279,14 @@ function build(): Activity[] {
   const [kmx, kmz] = localToWorld(km.x, km.z, km.rotY, 0.3, 1.7)
   add({ id: 'kumade', kind: 'wish', x: kmx, z: kmz, tx: km.x, tz: km.z, label: 'buy a hagoita for luck', secs: 7, sound: chord([523.25, 659.25, 880.0]), fx: { kind: 'note', x: km.x, y: 2.0, z: km.z + 0.4 } })
 
+  // corner lawn scenes (props/LawnScenes.tsx) sit beyond the fence, off the walkable ground: people look out at them from the
+  // open strips just inside it (x -39.3 west, 39.3 east), clear of the cottage fence and the bike rack
+  const ls = LAYOUT.lawnScenes
+  add({ id: 'lawn-sledges', kind: 'admire', x: -39.3, z: 30.0, tx: ls.sledges.x, tz: ls.sledges.z, label: 'admire the sledges waiting on the snow', secs: 7, sound: tone([261.63, 329.63]), fx: { kind: 'sparkle', x: -39.3, y: 1.5, z: 30.0 } })
+  add({ id: 'lawn-picnic', kind: 'admire', x: -39.3, z: 35.0, tx: ls.picnic.x, tz: ls.picnic.z, label: 'look out at the snowy picnic rug', secs: 8, sound: tone([293.66, 392.0]), fx: { kind: 'sparkle', x: -39.3, y: 1.5, z: 35.0 } })
+  add({ id: 'lawn-bamboo', kind: 'admire', x: 39.3, z: 31.9, tx: ls.bambooPath.x, tz: ls.bambooPath.z, label: 'admire the bamboo fence path', secs: 7, sound: tone([329.63, 392.0]), fx: { kind: 'sparkle', x: 39.3, y: 1.5, z: 31.9 } })
+  add({ id: 'lawn-jizo', kind: 'wish', x: 39.3, z: 34.3, tx: ls.jizo.x, tz: ls.jizo.z, label: 'bow to the three jizo across the fence', secs: 7, sound: chord([523.25, 659.25]), fx: { kind: 'sparkle', x: 39.3, y: 1.5, z: 34.3 } })
+
   // joya-no-kane: ring the New Year's Eve temple bell (a low bronze boom, then its overtone)
   const jb = LAYOUT.joyaBell
   add({ id: 'joya-bell', kind: 'ring', x: jb.x + 1.5, z: jb.z + 0.6, tx: jb.x, tz: jb.z, label: 'ring the joya-no-kane', secs: 6, sound: (au) => { strikeBonsho(); if (au) { softTone(98, 2.4); softTone(196, 1.6) } }, fx: { kind: 'sparkle', x: jb.x, y: 1.6, z: jb.z + 0.6 } })
