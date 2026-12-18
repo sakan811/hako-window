@@ -470,14 +470,14 @@ export function DisplayCase() {
       {[1, -1].map((s) => (
         <group key={`x${s}`}>
           {/* north & south full-height rim sections */}
-          <mesh position={[CX + s * (W / 2 + T / 2), D.tableY + plinthH / 2, northRimCZ]} material={pencil(P.woodDark)} castShadow receiveShadow>
+          <mesh position={[CX + s * (W / 2 + T / 2), D.tableY + plinthH / 2, northRimCZ]} material={pencil(P.wood)} castShadow receiveShadow>
             <boxGeometry args={[T, plinthH, northRimLen]} />
           </mesh>
-          <mesh position={[CX + s * (W / 2 + T / 2), D.tableY + plinthH / 2, southRimCZ]} material={pencil(P.woodDark)} castShadow receiveShadow>
+          <mesh position={[CX + s * (W / 2 + T / 2), D.tableY + plinthH / 2, southRimCZ]} material={pencil(P.wood)} castShadow receiveShadow>
             <boxGeometry args={[T, plinthH, southRimLen]} />
           </mesh>
           {/* solid wooden plinth below the river cross-section cutaway */}
-          <mesh position={[CX + s * (W / 2 + T / 2), belowRivCY, RIV_CZ]} material={pencil(P.woodDark)} castShadow receiveShadow>
+          <mesh position={[CX + s * (W / 2 + T / 2), belowRivCY, RIV_CZ]} material={pencil(P.wood)} castShadow receiveShadow>
             <boxGeometry args={[T, belowRivH, RIV_LEN]} />
           </mesh>
 
@@ -532,7 +532,7 @@ export function DisplayCase() {
         </group>
       ))}
       {[1, -1].map((s) => (
-        <mesh key={`z${s}`} position={[CX, D.tableY + plinthH / 2, CZ + s * (DEP / 2 + T / 2)]} material={pencil(P.woodDark)} castShadow receiveShadow>
+        <mesh key={`z${s}`} position={[CX, D.tableY + plinthH / 2, CZ + s * (DEP / 2 + T / 2)]} material={pencil(P.wood)} castShadow receiveShadow>
           <boxGeometry args={[W, plinthH, T]} />
         </mesh>
       ))}

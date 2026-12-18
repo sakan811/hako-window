@@ -328,8 +328,8 @@ export const LAYOUT = {
   },
   /** low-poly boulders and faceted pines scattered on the far bank (north of the river); counts are tier-1 maxima, thinned by tier. */
   farBank: {
-    rocks: 44,
-    pines: 22,
+    rocks: 60,
+    pines: 36,
     minX: -54,
     maxX: 54,
     minZ: -40.5,

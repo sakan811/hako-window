@@ -9,7 +9,7 @@ import { AnnexRoom } from './Annex'
 // Rooms for the shrine's rabbit hole (see Shrine.tsx). Shrine-local frame: the offering box and steps face +z, and the annex
 // lies on +x, the camera side at the default view. Scenery only: no colliders, no activities.
 
-const SHIDE: V3[] = Array.from({ length: 7 }, (_, i) => [-1.8 + i * 0.6, 2.0, 1.9] as V3)
+const SHIDE: V3[] = Array.from({ length: 7 }, (_, i) => [-1.8 + i * 0.6, 1.95, 1.9] as V3)
 
 /** One omamori charm: a small brocade pouch with a cord. */
 function Omamori({ pos, color }: { pos: V3; color: string }) {
@@ -47,7 +47,10 @@ export function ShrineRoom() {
       <Box size={[0.8, 0.5, 0.6]} pos={[-1.7, 0.25, -0.6]} color={P.woodDark} />
       <Cyl r={0.4} h={0.55} pos={[-1.7, 0.78, -0.6]} rot={[0, 0, Math.PI / 2]} color={P.vermilion} seg={16} />
       <Cyl r={0.34} h={0.04} pos={[-1.4, 0.78, -0.6]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={16} />
-      <Cyl r={0.07} h={4.6} pos={[0, 2.1, 1.9]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={8} />
+      {[-2.1, 2.1].map((px) => (
+        <Box key={px} size={[0.16, 2.3, 0.16]} pos={[px, 1.15, 1.9]} color={P.vermilion} />
+      ))}
+      <Cyl r={0.07} h={4.1} pos={[0, 2.1, 1.9]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={8} />
       <Dots points={SHIDE} material={pencil(P.snow, { kind: 'paper' })} radius={0.11} />
       <mesh geometry={bellGeo} material={pencil(P.gold)} position={[0.4, 1.6, 1.9]} />
       <Cyl r={0.03} h={1.4} pos={[0.4, 0.85, 1.9]} color={P.vermilion} seg={6} />

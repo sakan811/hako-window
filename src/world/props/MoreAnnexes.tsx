@@ -22,7 +22,7 @@ export function WarmingHutAnnex() {
       <Box size={[0.9, 0.12, 0.6]} pos={[6.6, 0.62, -1.4]} color={P.clay} />
       <Box size={[0.9, 0.12, 0.6]} pos={[6.6, 0.74, -1.4]} color={P.sageMist} />
       <Cyl r={0.15} h={0.22} pos={[4.4, 1.9, 0]} color={P.warmLight} lit={2} seg={8} />
-      {/* a rag rug by the door, a sled and a snow shovel leaning on the wall, a water barrel and a wheelbarrow of kindling */}
+      {/* a rag rug by the door, a sled and a snow shovel leaning on the wall, a water barrel */}
       <Box size={[1.8, 0.02, 1.2]} pos={[3.7, 0.08, 0.9]} color={P.clay} receive />
       <Box size={[1.4, 0.02, 0.8]} pos={[3.7, 0.1, 0.9]} color={P.cream} />
       <Box size={[0.5, 0.05, 1.5]} pos={[6.9, 0.7, 0.2]} color={P.wood} rot={[0, 0, 0.9]} />
@@ -34,11 +34,6 @@ export function WarmingHutAnnex() {
       <Cyl r={0.38} h={0.8} pos={[4.0, 0.46, -0.4]} color={P.woodDark} seg={12} />
       <Cyl r={0.4} h={0.05} pos={[4.0, 0.88, -0.4]} color={P.iron} seg={12} />
       <Cyl r={0.4} h={0.05} pos={[4.0, 0.5, -0.4]} color={P.iron} seg={12} />
-      <Box size={[0.8, 0.3, 0.55]} pos={[5.3, 0.3, 1.5]} color={P.wood} />
-      <Cyl r={0.2} h={0.1} pos={[5.0, 0.12, 1.85]} rot={[0, 0, Math.PI / 2]} color={P.iron} seg={8} />
-      {[0, 1, 2, 3].map((i) => (
-        <Cyl key={i} r={0.06} h={0.55} pos={[5.1 + i * 0.12, 0.55, 1.5]} rot={[Math.PI / 2, 0, i * 0.2]} color={P.kraft} seg={6} />
-      ))}
       {/* a post of hooks hung with mittens, a scarf and a lantern */}
       <Box size={[0.08, 1.5, 0.08]} pos={[3.2, 0.8, -1.8]} color={P.woodDark} />
       <Box size={[0.5, 0.05, 0.05]} pos={[3.2, 1.4, -1.8]} color={P.woodDark} />

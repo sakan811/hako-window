@@ -155,13 +155,13 @@ function Pebbles() {
       const len = Math.hypot(dx, dz)
       const nx = -dz / len
       const nz = dx / len
-      const n = Math.round(len * Math.max(4, s.w * 2.2))
+      const n = Math.round(len * Math.max(1.5, s.w * 0.8))
       for (let k = 0; k < n; k++) {
         const t = r()
         const off = (r() - 0.5) * s.w * 0.9
         const x = s.ax + dx * t + nx * off
         const z = s.az + dz * t + nz * off
-        pathMs.push(xf(x, 0.035, z, { ry: r() * Math.PI, sx: 0.7 + r() * 0.6, sz: 0.7 + r() * 0.5 }))
+        pathMs.push(xf(x, 0.035, z, { ry: r() * Math.PI, sx: 0.7 + r() * 0.5, sz: 0.7 + r() * 0.4 }))
       }
     }
     const plazaMs: THREE.Matrix4[] = []
@@ -199,7 +199,7 @@ function Pebbles() {
       }
     }
     return {
-      paths: instanced(new THREE.BoxGeometry(0.2, 0.03, 0.14), pencil(P.pathDark), pathMs),
+      paths: instanced(new THREE.BoxGeometry(0.12, 0.02, 0.09), pencil(P.path), pathMs),
       plaza: instanced(new THREE.BoxGeometry(0.22, 0.04, 0.16), pencil(P.stoneShade), [...plazaMs, ...rinkMs]),
     }
   }, [])
@@ -210,6 +210,8 @@ function Pebbles() {
     </>
   )
 }
+
+const SOFT_SNOW = '#' + new THREE.Color(P.snow).lerp(new THREE.Color(P.grass), 0.3).getHexString()
 
 function Snowdrifts() {
   const { snow, dark } = useMemo(() => {
@@ -246,7 +248,7 @@ function Snowdrifts() {
     const disc = new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2)
     const discDark = new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2)
     return {
-      snow: instanced(disc, pencil(P.snow, { kind: 'snow' }), snowMs),
+      snow: instanced(disc, pencil(SOFT_SNOW, { kind: 'snow' }), snowMs),
       dark: instanced(discDark, pencil(P.grassDark), darkMs),
     }
   }, [])

@@ -172,6 +172,20 @@ export function Streetscape() {
       {S.gardenShrubs.map((r, i) => (
         <Shrub key={i} {...r} />
       ))}
+      {/* stone basin and a low bamboo fence run along the south edge of the lawn */}
+      <group position={[31.4, 0, 37.6]}>
+        <Cyl r={0.5} h={0.34} pos={[0, 0.17, 0]} color={P.stoneShade} seg={8} />
+        <Cyl r={0.38} h={0.05} pos={[0, 0.34, 0]} color={P.water} seg={8} />
+        <Cyl r={0.5} h={0.06} pos={[0, 0.37, 0]} color={P.snow} seg={8} />
+      </group>
+      <Collide x={31.4} z={37.6} r={0.55} />
+      {[30, 30.8, 31.6, 32.4, 33.2, 34, 34.8, 35.6].map((x) => (
+        <group key={x}>
+          <Cyl r={0.05} h={0.9} pos={[x, 0.45, 40.4]} color={P.cream} seg={5} />
+          <Collide x={x} z={40.4} r={0.3} />
+        </group>
+      ))}
+      <Box size={[6, 0.05, 0.06]} pos={[32.8, 0.7, 40.4]} color={P.wood} />
       <Bench {...S.gardenBench} />
       <BikeRack {...S.bikeRack} />
       <SnowmanFigure x={S.gardenSnowman.x} z={S.gardenSnowman.z} s={0.8} hat="bobble" scarf={P.clay} r={0.45} />
