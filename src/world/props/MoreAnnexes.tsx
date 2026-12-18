@@ -314,6 +314,15 @@ export function MarketHallAnnex() {
           <Box key={y} size={[1.5, 0.08, 0.45]} pos={[-1.2, y + 0.1, 3.5]} color={[P.kraft, P.tangerine, P.clay][i]!} />
         ))}
         <Cyl r={0.17} h={0.3} pos={[-3.5, 2.3, 6.0]} color={P.warmLight} lit={2} seg={8} />
+        {/* a woven rug runner and tubs of winter pansies along the open side */}
+        <Box size={[3.6, 0.02, 1.6]} pos={[-3.4, 0.08, 5.4]} color={P.clay} receive />
+        <Box size={[3.3, 0.02, 1.3]} pos={[-3.4, 0.1, 5.4]} color={P.cream} />
+        {[-6.4, -0.6].map((px) => (
+          <group key={px}>
+            <Cyl r={0.3} h={0.35} pos={[px, 0.2, 3.5]} color={P.clay} seg={10} />
+            {[0, 1, 2].map((i) => <Cyl key={i} r={0.07} h={0.07} pos={[px - 0.12 + i * 0.12, 0.42, 3.5]} color={[P.tangerine, P.cream, P.indigo][i]!} seg={6} />)}
+          </group>
+        ))}
       </AnnexRoom>
       <AnnexRoom x0={0} x1={7} z0={3} z1={8.4} floor={P.woodDark} wall={P.cream} trim={P.red} open={['z0']}>
         <Box size={[0.5, 1.8, 3.4]} pos={[6.7, 1.0, 5.6]} color={P.woodDark} />
@@ -333,6 +342,12 @@ export function MarketHallAnnex() {
         <Box size={[1.7, 0.85, 0.8]} pos={[3.6, 0.48, 4.6]} color={P.woodDark} />
         <Box size={[0.3, 0.2, 0.3]} pos={[3.2, 1.1, 4.6]} color={P.gold} />
         <Cyl r={0.15} h={0.3} pos={[3.6, 2.2, 5.5]} color={P.warmLight} lit={2} seg={8} />
+        <Box size={[3.4, 0.02, 1.5]} pos={[3.8, 0.08, 6.2]} color={P.indigo} receive />
+        <Box size={[3.1, 0.02, 1.2]} pos={[3.8, 0.1, 6.2]} color={P.cream} />
+        {[0, 1, 2].map((i) => (
+          <Cyl key={i} r={0.2} h={0.4} pos={[5.5 + i * 0.5, 0.25, 7.6]} color={[P.clay, P.teal, P.kraft][i]!} seg={10} />
+        ))}
+        <Box size={[1.2, 0.05, 0.4]} pos={[1.0, 1.55, 3.3]} color={P.woodDark} />
       </AnnexRoom>
     </group>
   )

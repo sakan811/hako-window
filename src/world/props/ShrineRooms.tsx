@@ -112,6 +112,31 @@ export function ShrineAnnex() {
       {/* paper lantern light over the counter */}
       <Box size={[0.03, 0.6, 0.03]} pos={[5.6, 2.3, 0]} color={P.iron} />
       <Cyl r={0.22} h={0.3} pos={[5.6, 1.88, 0]} color={P.warmLight} lit={2} seg={10} />
+      {/* goshuin stamp table: brush, ink stone, stamp and a stack of shrine books; a rack of hamaya arrows */}
+      <Box size={[1.2, 0.08, 0.7]} pos={[3.6, 0.85, -0.2]} color={P.woodDark} />
+      {[-0.5, 0.5].map((dx) => <Box key={dx} size={[0.08, 0.8, 0.6]} pos={[3.6 + dx, 0.45, -0.2]} color={P.wood} />)}
+      <Box size={[0.3, 0.05, 0.2]} pos={[3.3, 0.92, -0.2]} color={P.iron} />
+      <Box size={[0.04, 0.04, 0.3]} pos={[3.55, 0.92, -0.1]} color={P.bamboo} />
+      <Box size={[0.22, 0.16, 0.16]} pos={[3.9, 0.95, -0.3]} color={P.cream} kind="paper" />
+      <Box size={[0.12, 0.12, 0.12]} pos={[3.95, 0.93, 0.05]} color={P.vermilion} />
+      <Box size={[0.08, 1.6, 0.08]} pos={[4.6, 0.8, 1.1]} color={P.woodDark} />
+      {[-0.3, 0, 0.3].map((dz) => (
+        <group key={dz}>
+          <Box size={[0.04, 0.9, 0.04]} pos={[4.6, 1.2, 1.1 + dz]} color={P.bamboo} />
+          <Box size={[0.1, 0.2, 0.04]} pos={[4.6, 1.7, 1.1 + dz]} color={P.vermilion} />
+        </group>
+      ))}
+      {/* a stack of kazaridaru sake barrels with a straw rope, a rug runner and a broom and snow shovel */}
+      {[0, 1].map((i) => (
+        <Cyl key={i} r={0.42} h={0.6} pos={[7.0, 0.36, 1.2 - i * 0.9]} color={P.wood} seg={12} />
+      ))}
+      <Cyl r={0.42} h={0.6} pos={[7.0, 0.96, 0.75]} color={P.wood} seg={12} />
+      <Cyl r={0.44} h={0.05} pos={[7.0, 0.66, 0.75]} color={P.cream} seg={12} />
+      <Box size={[3.4, 0.02, 0.9]} pos={[5.0, 0.08, 0.4]} color={P.vermilion} receive />
+      <Box size={[3.2, 0.02, 0.7]} pos={[5.0, 0.1, 0.4]} color={P.cream} />
+      <Box size={[0.05, 1.3, 0.05]} pos={[3.0, 0.7, 2.2]} color={P.bamboo} rot={[0, 0, 0.2]} />
+      <Box size={[0.3, 0.3, 0.05]} pos={[2.85, 0.1, 2.2]} color={P.kraft} />
+      <Box size={[0.4, 0.3, 0.04]} pos={[3.2, 0.3, -2.45]} color={P.iron} rot={[0.2, 0, 0.3]} />
     </AnnexRoom>
   )
 }

@@ -103,3 +103,32 @@ export function doorFront(id: string, out = 3): { x: number; z: number } | null 
   // local (0, d) turned by rotY: x = sin, z = cos (matches parts.ts localToWorld)
   return { x: f.x + Math.sin(f.rotY) * d, z: f.z + Math.cos(f.rotY) * d }
 }
+
+/** Where each building's annex lies, as a local-frame centre (building-local x / z): the camera drops in a little toward it so the extra room is on screen at once. */
+const ANNEX_AT: Record<string, [number, number]> = {
+  pub: [-6.7, 0],
+  konbini: [-6.7, 0],
+  flagshipIzakaya: [-6.1, 0],
+  warmingHut: [4.9, 0],
+  teaPavilion: [-5, 0],
+  cocoaHut: [4.3, 0],
+  christmasHouse: [7.1, 0],
+  doubleDecker: [0, 3.4],
+  marketHall: [0, 5.7],
+  elizabethTower: [4.7, 0],
+  skateHire: [-4.2, 0],
+  shrine: [5.1, 0],
+}
+
+/** The ground point the camera frames when you step into building `id`: its centre, nudged 35% of the way to its annex. */
+export function roomFocus(id: string): { x: number; z: number } | undefined {
+  const def = BY_ID.get(id)
+  if (!def) return undefined
+  const a = ANNEX_AT[id] ?? (id.startsWith('izakaya-') ? ([4.3, 0] as [number, number]) : undefined)
+  const f = footprints.get(id)
+  if (!a || !f) return { x: def.x, z: def.z }
+  const c = Math.cos(f.rotY)
+  const s = Math.sin(f.rotY)
+  const k = 0.35
+  return { x: def.x + (a[0] * c + a[1] * s) * k, z: def.z + (-a[0] * s + a[1] * c) * k }
+}

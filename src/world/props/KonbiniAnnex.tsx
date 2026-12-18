@@ -50,6 +50,26 @@ export function KonbiniAnnex() {
       <Cyl r={0.2} h={0.3} pos={[-9.0, 0.21, -1.0]} color={P.teal} seg={10} />
       <Box size={[0.05, 1.5, 0.05]} pos={[-9.0, 0.85, -1.0]} color={P.woodDark} rot={[0, 0, 0.1]} />
       <Box size={[1.6, 0.06, 0.12]} pos={[-6.9, 2.4, 0.2]} color={P.coolLight} lit={2.1} />
+      {/* a free-standing snack aisle with boxed biscuits, a rice-sack stack and a shipping label printer */}
+      <Box size={[0.5, 1.3, 2.0]} pos={[-7.4, 0.7, 1.6]} color={P.iron} />
+      {[0.4, 0.8, 1.2].flatMap((y, row) =>
+        [0.9, 1.5, 2.1].map((z, i) => <Box key={`${y}${z}`} size={[0.4, 0.22, 0.38]} pos={[-7.4, y + 0.1, z - 0.3]} color={CARTONS[(i + row) % CARTONS.length]!} />),
+      )}
+      {[0, 1].map((i) => (
+        <Cyl key={i} r={0.3} h={0.6} pos={[-5.7 + i * 0.65, 0.36, -1.6]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={10} />
+      ))}
+      <Cyl r={0.3} h={0.6} pos={[-5.4, 0.96, -1.6]} rot={[0, 0, Math.PI / 2]} color={P.beige} seg={10} />
+      <Box size={[0.7, 0.9, 0.5]} pos={[-4.8, 0.48, -0.4]} color={P.woodDark} />
+      <Box size={[0.4, 0.18, 0.3]} pos={[-4.8, 1.02, -0.4]} color={P.cream} />
+      <Box size={[0.3, 0.04, 0.2]} pos={[-4.8, 1.14, -0.2]} color={P.snow} />
+      {/* staff lockers, a wall clock and a ladder */}
+      {[0, 1, 2].map((i) => (
+        <Box key={i} size={[0.5, 1.3, 0.4]} pos={[-8.7 + i * 0.55, 0.7, -0.2]} color={[P.teal, P.coolLight, P.teal][i]!} />
+      ))}
+      <Cyl r={0.22} h={0.05} pos={[-8.2, 1.6, -0.2]} rot={[Math.PI / 2, 0, 0]} color={P.cream} seg={14} />
+      <Box size={[0.06, 1.7, 0.4]} pos={[-5.0, 0.9, 1.2]} color={P.woodDark} rot={[0.12, 0, 0]} />
+      <Box size={[0.06, 1.7, 0.4]} pos={[-4.7, 0.9, 1.2]} color={P.woodDark} rot={[0.12, 0, 0]} />
+      {[0.4, 0.8, 1.2].map((y) => <Box key={y} size={[0.4, 0.04, 0.06]} pos={[-4.85, y, 1.2]} color={P.wood} />)}
     </AnnexRoom>
   )
 }
