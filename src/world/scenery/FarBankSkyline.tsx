@@ -86,7 +86,7 @@ function Fuji({ x, z }: { x: number; z: number }) {
   )
   return (
     <group position={[x, 0, z]}>
-      <mesh geometry={base} material={pencil(P.indigo)} position={[0, 7, 0]} castShadow />
+      <mesh geometry={base} material={pencil(P.sageMist)} position={[0, 7, 0]} castShadow />
       <mesh geometry={cap} material={pencil(P.snow, { kind: 'snow' })} position={[0, 11, 0]} />
     </group>
   )

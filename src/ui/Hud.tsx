@@ -27,6 +27,7 @@ import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/n
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
 import { enterInterior, useRabbit } from '../world/core/rabbit'
+import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
 import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
@@ -1404,6 +1405,9 @@ export function Hud() {
   const touring = useIdleTour(useSettings((s) => s.idleTour) && !photo && !panel && !(compact && coachOpen))
 
   const region = useRegion()
+  // inside a building the title names the room you are in, not the street outside
+  const insideRoom = useRabbit((st) => st.inside)
+  const roomName = insideRoom ? interiorDef(insideRoom)?.name.replace(/^the /, 'The ').replace(/^an /, 'An ') : undefined
   const phase = usePhase()
   const watched = watching ? findNpc(watching) : undefined
   const hoveredNpc = hovered && hovered !== watching ? findNpc(hovered) : undefined
@@ -1446,6 +1450,16 @@ export function Hud() {
     }
   }, [legendOpen, dismissLegend])
 
+  // on a phone the first-visit coach sheet covers much of the model: it folds away on its own after 12 s
+  useEffect(() => {
+    if (!compact || !coachOpen) return
+    const t = window.setTimeout(() => {
+      setCoachOpen(false)
+      writeDismissed(COACH_STORAGE_KEY, true)
+    }, 12000)
+    return () => window.clearTimeout(t)
+  }, [compact, coachOpen])
+
   const toggleLegend = (e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
     setLegendOpen((prev) => {
@@ -1456,7 +1470,7 @@ export function Hud() {
   }
 
   if (compact) {
-    const coachShown = coachOpen && !watched && !panel
+    const coachShown = coachOpen && !watched && !panel && !insideRoom
     return (
       <div className={`hud is-compact${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
         {liveRegion}
@@ -1464,7 +1478,7 @@ export function Hud() {
           <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
             <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
             <div className="hud-title-row">
-              <h1 key={region.id}>{region.name}</h1>
+              <h1 key={roomName ?? region.id}>{roomName ?? region.name}</h1>
               <PhaseEmblem />
             </div>
           </div>
@@ -1697,7 +1711,7 @@ export function Hud() {
                 <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
                 <PhaseEmblem />
               </div>
-              <h1 key={region.id}>{region.name}</h1>
+              <h1 key={roomName ?? region.id}>{roomName ?? region.name}</h1>
             </div>
           </div>
           <p className="hud-title-note">Miniature museum diorama under glass · H compacts</p>
