@@ -259,7 +259,7 @@
 
 .hud-legend-keys {
   flex-shrink: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--p-clay-deep);
   background: var(--p-cream);
   border: 1.5px solid var(--p-border);
@@ -269,7 +269,6 @@
 
 .hud-legend-desc {
   color: var(--p-ink);
-  opacity: 0.88;
 }
 
 /* hover prompt & overheard caption */

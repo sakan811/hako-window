@@ -191,6 +191,13 @@ export const LAYOUT = {
     { x: 9.5, z: 22, rotY: Math.PI / 2, span: 5.2 },
   ],
   // stone lanterns (tōrō) flanking the shrine forecourt at the end of the Nakamise lane (z = -4.5)
+  /** stone lanterns lighting the south-east garden path (Tokyo, south of the konbini plaza) */
+  gardenLanterns: [
+    { x: 39.0, z: 36.0 },
+    { x: 39.0, z: 39.5 },
+    { x: 35.5, z: 40.0 },
+    { x: 31.5, z: 40.0 },
+  ],
   stoneLanterns: [
     // flank the lane end symmetrically (lane centre z = -4.5)
     { x: 32.4, z: -6.9 },

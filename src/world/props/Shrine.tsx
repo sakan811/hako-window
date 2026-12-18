@@ -145,6 +145,9 @@ export function ShrineQuarter() {
       {LAYOUT.stoneLanterns.map((l, i) => (
         <StoneLantern key={i} x={l.x} z={l.z} />
       ))}
+      {LAYOUT.gardenLanterns.map((l, i) => (
+        <StoneLantern key={`g${i}`} x={l.x} z={l.z} />
+      ))}
     </>
   )
 }

@@ -84,7 +84,7 @@ function Windows({ xs, y, wallH, color, baseY, pane, flicker, seed }: { xs: numb
       {xs.map((wx) => (
         <group key={wx} position={[wx, y - baseY, 0]}>
           <Box size={[1.3, 1.2, WALL_T + 0.1]} pos={[0, 0, 0]} color={color} />
-          <Box size={[1.05, 0.95, WALL_T + 0.14]} pos={[0, 0, 0]} color={pane} lit={1.7} />
+          <Box size={[1.05, 0.95, WALL_T + 0.14]} pos={[0, 0, 0]} color={pane} lit={1.35} />
           <Box size={[0.07, 0.95, WALL_T + 0.18]} pos={[0, 0, 0]} color={color} />
           <Box size={[1.05, 0.07, WALL_T + 0.18]} pos={[0, 0, 0]} color={color} />
           <Box size={[1.5, 0.1, 0.34]} pos={[0, -0.65, WALL_T / 2 + 0.1]} color={P.snow} />
