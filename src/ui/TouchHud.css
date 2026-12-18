@@ -250,11 +250,11 @@
 .hud.is-compact .hud-coach {
   position: absolute;
   left: 50%;
-  top: 50%;
+  bottom: 84px;
   z-index: 5;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   width: min(330px, calc(100% - 24px));
-  max-height: calc(100% - 16px);
+  max-height: min(46%, calc(100% - 100px));
   overflow-y: auto;
   box-sizing: border-box;
   padding: 12px 14px;

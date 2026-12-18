@@ -27,6 +27,7 @@ import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/n
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
 import { enterInterior, useRabbit } from '../world/core/rabbit'
+import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
 import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
@@ -55,6 +56,7 @@ const HAPPENING_ZOOM = 48
 /** Touch and narrow screens get the dock-and-sheets layout (TouchHud.tsx); everything else the desktop cards. */
 /** On compact screens the title chip shrinks to one line this soon. */
 const COMPACT_TITLE_IDLE_MS = 2000
+const HINT_STORAGE_KEY = 'hako-window.hint.dismissed'
 const COACH_STORAGE_KEY = 'hako-window.coach.dismissed'
 
 /** Bare modifier presses (e.g. Shift for a fast pan) do not count as interaction. */
@@ -1398,12 +1400,16 @@ export function Hud() {
   const togglePanel = (next: 'pamphlet' | 'settings') => setPanel((p) => (p === next ? null : next))
   const [legendOpen, setLegendOpen] = useState(() => !readDismissed(LEGEND_STORAGE_KEY))
   const [coachOpen, setCoachOpen] = useState(() => !readDismissed(COACH_STORAGE_KEY))
+  const [hintOpen, setHintOpen] = useState(() => !readDismissed(HINT_STORAGE_KEY))
   const isTouch = useIsTouch()
 
   // not while something is being read or framed
   const touring = useIdleTour(useSettings((s) => s.idleTour) && !photo && !panel && !(compact && coachOpen))
 
   const region = useRegion()
+  // inside a building the title names the room you are in, not the street outside
+  const insideRoom = useRabbit((st) => st.inside)
+  const roomName = insideRoom ? interiorDef(insideRoom)?.name.replace(/^the /, 'The ').replace(/^an /, 'An ') : undefined
   const phase = usePhase()
   const watched = watching ? findNpc(watching) : undefined
   const hoveredNpc = hovered && hovered !== watching ? findNpc(hovered) : undefined
@@ -1434,6 +1440,28 @@ export function Hud() {
     writeDismissed(LEGEND_STORAGE_KEY, true)
   }, [])
 
+  // the legend is first-visit help, not furniture: once the visitor starts moving the camera (wheel, drag) or 15 s pass, it gets out of the scene's way
+  useEffect(() => {
+    if (!legendOpen) return
+    const t = window.setTimeout(dismissLegend, 15000)
+    const onWheel = () => dismissLegend()
+    window.addEventListener('wheel', onWheel, { passive: true, once: true })
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('wheel', onWheel)
+    }
+  }, [legendOpen, dismissLegend])
+
+  // on a phone the first-visit coach sheet covers much of the model: it folds away on its own after 12 s
+  useEffect(() => {
+    if (!compact || !coachOpen) return
+    const t = window.setTimeout(() => {
+      setCoachOpen(false)
+      writeDismissed(COACH_STORAGE_KEY, true)
+    }, 12000)
+    return () => window.clearTimeout(t)
+  }, [compact, coachOpen])
+
   const toggleLegend = (e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
     setLegendOpen((prev) => {
@@ -1443,8 +1471,20 @@ export function Hud() {
     })
   }
 
+  const hintShown = !compact && hintOpen && !watched && !panel && !insideRoom && !photo
+  const dismissHint = () => {
+    setHintOpen(false)
+    writeDismissed(HINT_STORAGE_KEY, true)
+  }
+  useEffect(() => {
+    if (compact || !hintOpen) return
+    const t = window.setTimeout(dismissHint, 16000)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact, hintOpen])
+
   if (compact) {
-    const coachShown = coachOpen && !watched && !panel
+    const coachShown = coachOpen && !watched && !panel && !insideRoom
     return (
       <div className={`hud is-compact${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
         {liveRegion}
@@ -1452,7 +1492,7 @@ export function Hud() {
           <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
             <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
             <div className="hud-title-row">
-              <h1 key={region.id}>{region.name}</h1>
+              <h1 key={roomName ?? region.id}>{roomName ?? region.name}</h1>
               <PhaseEmblem />
             </div>
           </div>
@@ -1570,8 +1610,16 @@ export function Hud() {
   }
 
   return (
-    <div className={photo ? 'hud is-photo' : 'hud'}>
+    <div className={`hud${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
       {liveRegion}
+      {hintShown && (
+        <aside className="hud-card hud-hint" aria-label="Getting started">
+          <span>drag to look around · click a building to go inside · click a person to follow</span>
+          <button type="button" className="hud-close-btn" aria-label="Dismiss hint" onClick={dismissHint}>
+            ×
+          </button>
+        </aside>
+      )}
       <div className="hud-actions">
         <button
           type="button"
@@ -1581,9 +1629,11 @@ export function Hud() {
             setMuted(!muted)
           }}
           aria-pressed={muted}
+          aria-label={muted ? 'Sound off' : 'Sound on'}
+          title={muted ? 'Sound off (M)' : 'Sound on (M)'}
         >
           <SoundIcon muted={muted} />
-          {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
+          <kbd>M</kbd>
         </button>
 
         {(inside.near || inside.on) && (
@@ -1602,30 +1652,32 @@ export function Hud() {
 
         <button
           type="button"
-          className="hud-card hud-action hud-pamphlet-toggle"
+          className="hud-card hud-action hud-action-icon hud-pamphlet-toggle"
           onClick={(e) => {
             blurOnPointer(e)
             togglePanel('pamphlet')
           }}
           aria-pressed={pamphletOpen}
           aria-expanded={pamphletOpen}
+          aria-label="Museum pamphlet"
+          title="Museum pamphlet"
         >
           <PamphletIcon />
-          pamphlet
         </button>
 
         <button
           type="button"
-          className="hud-card hud-action hud-settings-toggle"
+          className="hud-card hud-action hud-action-icon hud-settings-toggle"
           onClick={(e) => {
             blurOnPointer(e)
             togglePanel('settings')
           }}
           aria-pressed={settingsOpen}
           aria-expanded={settingsOpen}
+          aria-label="Settings"
+          title="Settings"
         >
           <SettingsIcon />
-          settings
         </button>
 
         <button
@@ -1685,7 +1737,7 @@ export function Hud() {
                 <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
                 <PhaseEmblem />
               </div>
-              <h1 key={region.id}>{region.name}</h1>
+              <h1 key={roomName ?? region.id}>{roomName ?? region.name}</h1>
             </div>
           </div>
           <p className="hud-title-note">Miniature museum diorama under glass · H compacts</p>

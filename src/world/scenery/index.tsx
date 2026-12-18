@@ -14,6 +14,7 @@ import { YukitsuriPines } from './YukitsuriPines'
 import { BambooGroves } from './BambooGroves'
 import { TokyoTower } from './TokyoTower'
 import { FarBankRocks } from './FarBankRocks'
+import { FarBankSkyline } from './FarBankSkyline'
 import { GoldTrees } from './GoldTrees'
 import { Fireflies } from './Fireflies'
 import { Sparkle } from './Sparkle'
@@ -42,6 +43,7 @@ export function Scenery() {
       <YukitsuriPines />
       <BambooGroves />
       <FarBankRocks />
+      <FarBankSkyline />
       <GoldTrees />
       <Trees />
       <Boundary />

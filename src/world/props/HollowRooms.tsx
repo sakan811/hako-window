@@ -55,7 +55,7 @@ function Pendulum({ pos, len }: { pos: [number, number, number]; len: number }) 
 /** Elizabeth Tower, ground floor: the clock's movement room (tower-local, shaft half-width 2.1). */
 export function ElizabethTowerRoom() {
   return (
-    <AnnexRoom x0={-2.1} x1={2.1} z0={-2.1} z1={2.1} floor={P.stone} wall={P.stone} trim={P.stoneShade} open={['x1', 'z1']}>
+    <AnnexRoom x0={-2.1} x1={2.1} z0={-2.1} z1={2.1} floor={P.floorWood} wall={P.stone} trim={P.stoneShade} open={['x1', 'z1']}>
       {/* brass inlay ring in the flagstones */}
       <Cyl r={1.3} h={0.02} pos={[0.1, 0.07, 0.3]} color={P.gold} seg={28} />
       <Cyl r={1.18} h={0.02} pos={[0.1, 0.08, 0.3]} color={P.stoneShade} seg={28} />
@@ -98,6 +98,30 @@ export function ElizabethTowerRoom() {
       <Cyl r={0.08} h={0.16} pos={[-0.35, 0.14, 1.0]} color={P.carrot} seg={8} />
       <Cyl r={0.07} h={0.03} pos={[-0.9, 0.48, 0.9]} color={P.goldLight} seg={10} />
 
+      {/* clockmaker's corner on the left: rug, bench with clock parts, spare dials, tool rack, a case clock */}
+      <Box size={[1.6, 0.02, 1.3]} pos={[-1.0, 0.11, 1.0]} color={P.clay} kind="paper" receive />
+      <Box size={[1.2, 0.02, 0.9]} pos={[-1.0, 0.13, 1.0]} color={P.tangerine} kind="paper" />
+      <Box size={[0.6, 0.08, 1.3]} pos={[-1.72, 0.82, 1.15]} color={P.wood} receive />
+      {[0.6, 1.7].map((bz) => (
+        <Box key={bz} size={[0.5, 0.78, 0.08]} pos={[-1.72, 0.4, bz]} color={P.woodDark} />
+      ))}
+      <Cyl r={0.2} h={0.05} pos={[-1.7, 0.89, 0.8]} color={P.cream} lit={1.1} seg={14} />
+      <Cyl r={0.14} h={0.04} pos={[-1.7, 0.93, 1.3]} color={P.gold} seg={12} />
+      <Cyl r={0.09} h={0.04} pos={[-1.6, 0.93, 1.55]} color={P.goldLight} seg={10} />
+      <Box size={[0.2, 0.12, 0.2]} pos={[-1.85, 0.92, 1.05]} color={P.iron} />
+      {[0.35, 0.95, 1.55].map((dz, i) => (
+        <group key={dz}>
+          <Cyl r={0.24 - i * 0.03} h={0.05} pos={[-2.05, 1.9, dz]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={14} />
+          <Box size={[0.03, 0.16, 0.03]} pos={[-2.0, 1.93, dz]} rot={[i, 0, 0]} color={P.iron} />
+        </group>
+      ))}
+      <Box size={[0.06, 0.06, 1.2]} pos={[-2.05, 1.4, 1.15]} color={P.iron} />
+      {[0.7, 0.95, 1.2, 1.45, 1.7].map((tz, i) => (
+        <Box key={tz} size={[0.04, 0.28 + (i % 2) * 0.1, 0.04]} pos={[-2.02, 1.22, tz]} color={i % 2 ? P.gold : P.woodDark} />
+      ))}
+      <Box size={[0.45, 1.5, 0.35]} pos={[-0.35, 0.8, 1.85]} color={P.woodDark} />
+      <Cyl r={0.15} h={0.04} pos={[-0.35, 1.3, 1.67]} rot={[Math.PI / 2, 0, 0]} color={P.cream} lit={1.2} seg={14} />
+
       {/* a lamp hung from the vault */}
       <Box size={[0.03, 1.0, 0.03]} pos={[0.1, 2.2, 0.4]} color={P.iron} />
       <Cyl r={0.2} h={0.26} pos={[0.1, 1.6, 0.4]} color={P.warmLight} lit={2} seg={10} />
@@ -132,7 +156,8 @@ export function ElizabethTowerAnnex() {
         <Box key={dx} size={[0.05, 0.3 + (i % 2) * 0.1, 0.04]} pos={[5.0 + dx, 1.35, -2.5]} color={i % 2 ? P.gold : P.iron} />
       ))}
 
-      {/* the spare bell on a timber frame, with its clapper */}
+      {/* the spare bell on a timber frame, with its clapper (shifted off the room caption) */}
+      <group position={[0.4, 0, 1.0]}>
       {[-0.7, 0.7].map((dx) => (
         <Box key={dx} size={[0.16, 2.2, 0.16]} pos={[6.2 + dx * 0.55, 1.15, 0.6]} color={P.woodDark} />
       ))}
@@ -140,6 +165,7 @@ export function ElizabethTowerAnnex() {
       <Cyl r={0.55} h={0.6} pos={[6.2, 1.45, 0.6]} color={P.gold} seg={14} />
       <Cyl r={0.4} h={0.4} pos={[6.2, 1.9, 0.6]} color={P.goldLight} seg={12} />
       <Cyl r={0.08} h={0.4} pos={[6.2, 1.0, 0.6]} color={P.iron} seg={8} />
+      </group>
 
       {/* stove, kettle and two cups for the keepers */}
       <Box size={[0.8, 0.8, 0.8]} pos={[3.1, 0.46, 1.9]} color={P.iron} />
@@ -216,6 +242,23 @@ export function SkateHireRoom() {
       <Box size={[0.2, 0.06, 0.16]} pos={[-1.05, 0.48, 0.4]} color={P.clay} />
       <Cyl r={0.06} h={0.22} pos={[-0.6, 0.58, 0.4]} color={P.teal} seg={8} />
 
+      {/* a row of rental lockers, a rental sign and a waiting bench */}
+      <Box size={[0.4, 1.5, 1.0]} pos={[-1.65, 0.75, -0.55]} color={P.teal} />
+      {[-0.85, -0.55, -0.25].map((lz) => (
+        <Box key={lz} size={[0.03, 1.3, 0.02]} pos={[-1.44, 0.75, lz + 0.15]} color={P.iron} />
+      ))}
+      {[0.4, 1.0].map((ly) => (
+        <Box key={ly} size={[0.03, 0.12, 0.2]} pos={[-1.44, ly + 0.2, -0.55]} color={P.cream} />
+      ))}
+      <Box size={[0.06, 0.4, 1.2]} pos={[1.85, 1.6, 0.7]} color={P.pine} />
+      <Box size={[0.04, 0.28, 1.0]} pos={[1.8, 1.6, 0.7]} color={P.cream} />
+      <Box size={[1.0, 0.08, 0.34]} pos={[0.0, 0.4, 0.8]} color={P.wood} />
+      {[-0.4, 0.4].map((bx) => (
+        <Box key={bx} size={[0.08, 0.36, 0.3]} pos={[bx, 0.18, 0.8]} color={P.woodDark} />
+      ))}
+      <Boot pos={[0.2, 0.48, 0.8]} color={P.tangerine} />
+      <Box size={[0.05, 0.05, 1.0]} pos={[1.85, 1.15, -0.8]} color={P.iron} />
+
       {/* a warm lamp from the rafters */}
       <Box size={[0.03, 0.6, 0.03]} pos={[0, 2.3, 0]} color={P.iron} />
       <Cyl r={0.18} h={0.22} pos={[0, 1.95, 0]} color={P.warmLight} lit={2} seg={10} />
@@ -241,7 +284,8 @@ export function SkateHireAnnex() {
   return (
     <AnnexRoom x0={-6.6} x1={-1.9} z0={-2.2} z1={2.2} floor={P.woodDark} wall={P.wood} trim={P.woodDark} open={['x1']}>
       {/* two tiers of boot racks on a timber back panel along the far wall, sizes chalked on a board */}
-      <Box size={[0.1, 2.1, 4.2]} pos={[-6.5, 1.05, 0]} color={P.wood} />
+      <Box size={[0.1, 0.45, 4.2]} pos={[-6.5, 0.225, 0]} color={P.wood} />
+      {[-1.9, 1.9].map((pz) => <Box key={pz} size={[0.08, 1.6, 0.08]} pos={[-6.45, 0.8, pz]} color={P.woodDark} />)}
       {[0.5, 1.1].map((y, row) => (
         <group key={y}>
           <Box size={[0.45, 0.05, 3.6]} pos={[-6.35, y, 0]} color={P.woodDark} />
@@ -250,8 +294,8 @@ export function SkateHireAnnex() {
           ))}
         </group>
       ))}
-      <Box size={[0.06, 0.7, 1.2]} pos={[-6.4, 1.85, 0]} color={P.pine} />
-      <Box size={[0.04, 0.5, 1.0]} pos={[-6.36, 1.85, 0]} color={P.cream} />
+      <Box size={[0.06, 0.4, 1.4]} pos={[-6.4, 1.42, 0]} color={P.pine} />
+      <Box size={[0.04, 0.28, 1.2]} pos={[-6.36, 1.42, 0]} color={P.cream} />
 
       {/* the penguin aids, queued up by the door */}
       {[-1.4, -0.7, 0, 0.7].map((pz, i) => (
@@ -278,6 +322,10 @@ export function SkateHireAnnex() {
       {/* work lamp */}
       <Box size={[0.03, 0.8, 0.03]} pos={[-4.4, 2.3, 0]} color={P.iron} />
       <Cyl r={0.2} h={0.24} pos={[-4.4, 1.85, 0]} color={P.warmLight} lit={2} seg={10} />
+      {/* a woven rug, and a stack of spare-skate crates */}
+      <Box size={[2.4, 0.02, 2.6]} pos={[-4.4, 0.08, 0.3]} color={P.indigo} receive />
+      <Box size={[2.1, 0.02, 2.3]} pos={[-4.4, 0.1, 0.3]} color={P.cream} />
+      {[0, 1].map((i) => <Box key={i} size={[0.7, 0.35, 0.5]} pos={[-5.4, 0.24 + i * 0.36, -1.9]} color={P.kraft} rot={[0, i * 0.2, 0]} />)}
     </AnnexRoom>
   )
 }

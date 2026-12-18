@@ -379,7 +379,7 @@ export function ChristmasHouse() {
         <Box size={[doorWidth + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
 
         {/* chimney breast on the north wall; squashes to a stub with that wall when cut away */}
-        <group ref={chimneyRef}>
+        <group ref={chimneyRef} visible={!here}>
           <Box size={[1.1, 5.4, 0.8]} pos={[chimneyX, 2.7, chimneyZ]} color={P.stoneShade} />
           <Box size={[1.3, 0.18, 1.0]} pos={[chimneyX, 5.45, chimneyZ]} color={P.stone} />
           <Box size={[0.6, 0.06, 0.4]} pos={[chimneyX, 5.55, chimneyZ]} color={P.warmLight} lit={2.2} />

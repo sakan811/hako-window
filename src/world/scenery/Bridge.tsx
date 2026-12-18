@@ -76,8 +76,8 @@ function Walkways() {
       {[5.4, 8.4].map((y) => (
         <group key={y} position={[cx, y, BZ]}>
           <mesh geometry={slab} material={pencil(P.coolLight)} castShadow receiveShadow />
-          <mesh geometry={strip} material={glow(P.coolLight, 1.6)} position={[0, 0.13, 0.6]} />
-          <mesh geometry={strip} material={glow(P.coolLight, 1.6)} position={[0, 0.13, -0.6]} />
+          <mesh geometry={strip} material={glow(P.coolLight, 0.95)} position={[0, 0.13, 0.6]} />
+          <mesh geometry={strip} material={glow(P.coolLight, 0.95)} position={[0, 0.13, -0.6]} />
         </group>
       ))}
     </>

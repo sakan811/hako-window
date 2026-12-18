@@ -186,7 +186,7 @@ export function MarketHall() {
 
       {/* cream iron columns front and back hold up the vault; the front (-Z) is open */}
       {COLUMN_XS.map((x) => (
-        <HallColumn key={x} x={x} z={-2.8} solid={Math.abs(x) > 1.5} />
+        <HallColumn key={x} x={x} z={-2.8} solid={Math.abs(x) > 1.5} hide={here} />
       ))}
       {COLUMN_XS.map((x) => (
         <HallColumn key={`b${x}`} x={x} z={2.6} solid={false} />
@@ -196,7 +196,7 @@ export function MarketHall() {
       {LANTERNS.map(([x, , z]) => (
         <Lantern key={`${x},${z}`} x={x} z={z} />
       ))}
-      <InteriorFestoons />
+      {!here && <InteriorFestoons />}
 
       {/* indoor craft booths along the south and east interior edges */}
       {BOOTHS.map((b, i) => (
@@ -222,14 +222,18 @@ export function MarketHall() {
   )
 }
 
-function HallColumn({ x, z, solid = true }: { x: number; z: number; solid?: boolean }) {
+function HallColumn({ x, z, solid = true, hide = false }: { x: number; z: number; solid?: boolean; hide?: boolean }) {
   const top = archY(x) - GLASS_T
   const shaft = top - 0.35
   return (
     <>
-      <Box size={[0.6, 0.2, 0.6]} pos={[x, 0.1, z]} color={P.cream} />
-      <Cyl r={0.22} h={shaft} pos={[x, 0.2 + shaft / 2, z]} color={P.cream} seg={10} />
-      <Box size={[0.56, 0.22, 0.56]} pos={[x, top - 0.15, z]} color={P.cream} />
+      {!hide && (
+        <>
+          <Box size={[0.6, 0.2, 0.6]} pos={[x, 0.1, z]} color={P.cream} />
+          <Cyl r={0.22} h={shaft} pos={[x, 0.2 + shaft / 2, z]} color={P.cream} seg={10} />
+          <Box size={[0.56, 0.22, 0.56]} pos={[x, top - 0.15, z]} color={P.cream} />
+        </>
+      )}
       {solid && <Collide x={HX + x} z={HZ + z} r={0.3} />}
     </>
   )

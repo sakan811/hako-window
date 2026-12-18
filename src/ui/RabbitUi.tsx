@@ -1,12 +1,10 @@
 import { interiorDef } from '../world/core/interiors'
-import { leaveInterior, useRabbit } from '../world/core/rabbit'
+import { useRabbit } from '../world/core/rabbit'
 import './RabbitUi.css'
-
-const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 /**
  * The rabbit-hole overlay (world/core/rabbit.ts): the paper "loading" card that wipes over the screen as you go into or
- * out of a building, the "click to go inside" hint over a hovered building, and the name plate with a way out while inside.
+ * out of a building, the "click to go inside" hint over a hovered building. The way out while inside is the HUD's "step outside" button and Esc.
  */
 export function RabbitUi() {
   const veil = useRabbit((s) => s.veil)
@@ -35,14 +33,6 @@ export function RabbitUi() {
         {veil ? label : insideName ? `Inside ${insideName}. Press Escape to step back outside.` : ''}
       </p>
       {hoverName && !inside && !veil && <div className="hud-card rabbit-hint">click to go inside {hoverName}</div>}
-      {insideName && (
-        <div className="hud-card rabbit-plate">
-          <span>{capital(insideName)}</span>
-          <button type="button" onClick={() => leaveInterior()}>
-            step outside <kbd>Esc</kbd>
-          </button>
-        </div>
-      )}
     </div>
   )
 }

@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Object3D, Scene } from 'three'
 import { camInput } from './camInput'
-import { doorFront, footprintOf, insideFootprint, interiorDef, nearestInterior } from './interiors'
+import { doorFront, footprintOf, insideFootprint, interiorDef, nearestInterior, roomFocus } from './interiors'
 import { easeTo } from './math'
 import { motion } from './motion'
 import { sim } from '../sim/core'
@@ -136,7 +136,8 @@ function swap(scene: Scene) {
     if (!def || !isolate(scene, next)) return
     rabbit.id = next
     useRabbit.setState({ inside: next })
-    camInput.jump = { x: def.x, z: def.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0 }
+    const at = roomFocus(next) ?? def
+    camInput.jump = { x: at.x, z: at.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0 }
   } else {
     const from = rabbit.id
     restore()

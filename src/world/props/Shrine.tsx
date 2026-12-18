@@ -1,8 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { registerFootprint } from '../core/interiors'
+import { useRabbit } from '../core/rabbit'
+import { InteriorDoor } from './InteriorDoor'
+import { ShrineAnnex, ShrineRoom } from './ShrineRooms'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
 
@@ -22,8 +26,20 @@ export function Shrine() {
     ...[-1.4, 0, 1.4].map((lx) => [...localToWorld(x, z, rotY, lx, -0.3), 1.35] as const),
     ...[-2.3, 2.3].map((lx) => [...localToWorld(x, z, rotY, lx, 0.9), 0.5] as const),
   ]
+  // a rabbit hole: from outside the open sanctuary, inside a bigger hall and a shrine-office annex (props/ShrineRooms.tsx).
+  // The registered floor is just the sanctuary, so people at the offering box still count as outdoors.
+  const here = useRabbit((s) => s.inside === 'shrine')
+  useEffect(() => registerFootprint('shrine', x, z, rotY, 3.6, 3.4), [x, z, rotY])
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'shrine' }}>
+      <InteriorDoor id="shrine" W={5.4} D={5.6} H={5} />
+      {here && (
+        <>
+          <ShrineRoom />
+          <ShrineAnnex />
+        </>
+      )}
+      <group visible={!here}>
       {/* stone platform and steps */}
       <Box size={[5.4, PLAT_H, 4.4]} pos={[0, PLAT_H / 2, 0]} color={P.stoneShade} receive />
       <Box size={[5.5, 0.05, 4.5]} pos={[0, PLAT_H + 0.01, 0]} color={P.snow} />
@@ -90,6 +106,7 @@ export function Shrine() {
       ))}
       <Box size={[1.6, 0.05, 0.6]} pos={[0, 0.93, 2.0]} color={P.snow} />
 
+      </group>
       {colliders.map(([cx, cz, r], i) => (
         <Collide key={i} x={cx} z={cz} r={r} />
       ))}
@@ -127,6 +144,9 @@ export function ShrineQuarter() {
       <Shrine />
       {LAYOUT.stoneLanterns.map((l, i) => (
         <StoneLantern key={i} x={l.x} z={l.z} />
+      ))}
+      {LAYOUT.gardenLanterns.map((l, i) => (
+        <StoneLantern key={`g${i}`} x={l.x} z={l.z} />
       ))}
     </>
   )

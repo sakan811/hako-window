@@ -59,6 +59,31 @@ export function PubAnnex() {
       {/* a warm hanging lamp over the table */}
       <Box size={[0.04, 0.7, 0.04]} pos={[-7.3, 2.3, -0.9]} color={P.iron} />
       <Cyl r={0.2} h={0.24} pos={[-7.3, 1.85, -0.9]} color={P.warmLight} lit={2} seg={10} />
+      {/* a staff table set for supper with stools, a deck of cards and a pie, a dartboard and a basket of firewood */}
+      <Cyl r={0.5} h={0.07} pos={[-6.2, 0.75, 0.3]} color={P.wood} seg={14} />
+      <Cyl r={0.06} h={0.7} pos={[-6.2, 0.38, 0.3]} color={P.woodDark} seg={6} />
+      {[[-6.9, 0.3], [-5.5, 0.4], [-6.2, 1.0]].map(([sx = 0, sz = 0]) => (
+        <group key={`${sx}${sz}`}>
+          <Cyl r={0.2} h={0.06} pos={[sx, 0.5, sz]} color={P.woodDark} seg={8} />
+          <Cyl r={0.04} h={0.46} pos={[sx, 0.25, sz]} color={P.woodDark} seg={6} />
+        </group>
+      ))}
+      <Cyl r={0.2} h={0.1} pos={[-6.2, 0.84, 0.3]} color={P.kraft} seg={10} />
+      <Box size={[0.14, 0.02, 0.1]} pos={[-6.5, 0.8, 0.5]} color={P.cream} rot={[0, 0.3, 0]} />
+      <Box size={[0.14, 0.02, 0.1]} pos={[-6.4, 0.81, 0.55]} color={P.red} rot={[0, -0.2, 0]} />
+      <Cyl r={0.3} h={0.04} pos={[-9.05, 1.4, -1.8]} rot={[0, 0, Math.PI / 2]} color={P.iron} seg={16} />
+      <Cyl r={0.2} h={0.05} pos={[-9.0, 1.4, -1.8]} rot={[0, 0, Math.PI / 2]} color={P.red} seg={16} />
+      <Cyl r={0.06} h={0.06} pos={[-8.95, 1.4, -1.8]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={8} />
+      <Cyl r={0.3} h={0.35} pos={[-4.7, 0.2, 1.2]} color={P.kraft} seg={10} />
+      {[0, 1, 2, 3].map((i) => (
+        <Cyl key={i} r={0.06} h={0.6} pos={[-4.8 + i * 0.1, 0.5, 1.2]} rot={[0.2, 0, i * 0.3]} color={P.wood} seg={6} />
+      ))}
+      {/* drying herbs and a string of onions from the beam, and a sack of potatoes */}
+      <Box size={[1.6, 0.05, 0.05]} pos={[-4.7, 1.8, -2.0]} color={P.woodDark} />
+      {[0, 1, 2, 3].map((i) => (
+        <Cyl key={i} r={0.07} h={0.3} pos={[-5.2 + i * 0.35, 1.6, -2.0]} color={[P.pineLight, P.tangerine, P.pine, P.beige][i]!} seg={6} />
+      ))}
+      <Cyl r={0.3} h={0.5} pos={[-9.0, 0.3, -2.5]} color={P.kraft} seg={10} />
     </AnnexRoom>
   )
 }

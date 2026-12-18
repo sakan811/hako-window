@@ -23,16 +23,17 @@ const maybeTeaPavilion = (LAYOUT as { teaPavilion?: { x: number; z: number } }).
 /** Every building with an inside. Enterable ones are rabbit holes: click one (or press I near it) to go in. */
 export const INTERIORS: readonly InteriorDef[] = [
   { id: 'pub', kind: 'tavern', name: 'the Pub', x: LAYOUT.pub.x, z: LAYOUT.pub.z, enterable: true },
-  { id: 'konbini', kind: 'shop', name: 'the Konbini', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, enterable: true },
-  { id: 'christmasHouse', kind: 'hearth', name: 'the Christmas Cottage', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z, enterable: true },
+  { id: 'konbini', kind: 'shop', name: 'the Konbini', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, enterable: true, roomZoom: 64 },
+  { id: 'christmasHouse', kind: 'hearth', name: 'the Christmas Cottage', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z, enterable: true, roomZoom: 56 },
   { id: 'warmingHut', kind: 'hearth', name: 'the Warming Hut', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, enterable: true },
   { id: 'flagshipIzakaya', kind: 'tavern', name: 'the Izakaya', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z, enterable: true },
   ...LAYOUT.izakayas.map((s, i) => ({ id: `izakaya-${i}`, kind: 'tavern' as const, name: 'an Izakaya bar', x: s.x, z: s.z, enterable: true })),
   { id: 'cocoaHut', kind: 'hearth', name: 'the Cocoa Cabin', x: LAYOUT.cocoaHut.x, z: LAYOUT.cocoaHut.z, enterable: true },
-  { id: 'doubleDecker', kind: 'tavern', name: 'the Double-decker Café', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, enterable: true },
+  { id: 'doubleDecker', kind: 'tavern', name: 'the Double-decker Café', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, enterable: true, roomZoom: 64 },
   { id: 'marketHall', kind: 'hall', name: 'the Market Hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, enterable: true, seeThrough: true, roomZoom: 50 },
-  { id: 'elizabethTower', kind: 'hall', name: 'Elizabeth Tower', x: LAYOUT.elizabethTower.x, z: LAYOUT.elizabethTower.z, enterable: true },
-  { id: 'skateHire', kind: 'hearth', name: 'the Skate Hire', x: LAYOUT.skateHire.x, z: LAYOUT.skateHire.z, enterable: true },
+  { id: 'elizabethTower', kind: 'hall', name: 'Elizabeth Tower', x: LAYOUT.elizabethTower.x, z: LAYOUT.elizabethTower.z, enterable: true, roomZoom: 64 },
+  { id: 'skateHire', kind: 'hearth', name: 'the Skate Hire', x: LAYOUT.skateHire.x, z: LAYOUT.skateHire.z, enterable: true, roomZoom: 90 },
+  { id: 'shrine', kind: 'hall', name: 'the Shrine', x: LAYOUT.shrine.x, z: LAYOUT.shrine.z, enterable: true },
   ...(maybeTeaPavilion
     ? [{ id: 'teaPavilion', kind: 'hearth' as const, name: 'the Tea Pavilion', x: maybeTeaPavilion.x, z: maybeTeaPavilion.z, enterable: true }]
     : []),
@@ -101,4 +102,33 @@ export function doorFront(id: string, out = 3): { x: number; z: number } | null 
   const d = f.hd + out
   // local (0, d) turned by rotY: x = sin, z = cos (matches parts.ts localToWorld)
   return { x: f.x + Math.sin(f.rotY) * d, z: f.z + Math.cos(f.rotY) * d }
+}
+
+/** Where each building's annex lies, as a local-frame centre (building-local x / z): the camera drops in a little toward it so the extra room is on screen at once. */
+const ANNEX_AT: Record<string, [number, number]> = {
+  pub: [-6.7, 0],
+  konbini: [-6.7, 0],
+  flagshipIzakaya: [-6.1, 0],
+  warmingHut: [4.9, 0],
+  teaPavilion: [-5, 0],
+  cocoaHut: [4.3, 0],
+  christmasHouse: [7.1, 0],
+  doubleDecker: [0, 3.4],
+  marketHall: [0, 5.7],
+  elizabethTower: [4.7, 0],
+  skateHire: [-4.2, 0],
+  shrine: [5.1, 0],
+}
+
+/** The ground point the camera frames when you step into building `id`: its centre, nudged 35% of the way to its annex. */
+export function roomFocus(id: string): { x: number; z: number } | undefined {
+  const def = BY_ID.get(id)
+  if (!def) return undefined
+  const a = ANNEX_AT[id] ?? (id.startsWith('izakaya-') ? ([4.3, 0] as [number, number]) : undefined)
+  const f = footprints.get(id)
+  if (!a || !f) return { x: def.x, z: def.z }
+  const c = Math.cos(f.rotY)
+  const s = Math.sin(f.rotY)
+  const k = 0.35
+  return { x: def.x + (a[0] * c + a[1] * s) * k, z: def.z + (-a[0] * s + a[1] * c) * k }
 }

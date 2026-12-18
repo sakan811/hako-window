@@ -53,7 +53,7 @@ src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
 src/world/core/camInput.ts  camera commands from the HUD (held zoom / orbit / tilt, reset, snap, cycle, zoomTo), read by CameraRig every frame
 src/world/core/view.ts      isCutaway(x, z): true for the building you have gone into (walk-in buildings open up only then); activeInteriorAt() feeds interior light and audio (only while you are inside a room)
-src/world/core/rabbit.ts    the rabbit hole: enterInterior / leaveInterior / toggleInterior, the veil timeline (tickRabbit, from CameraRig), isolate() / restore() of the scene, ROOM_ZOOM / ROOM_PAN; useRabbit store for the HUD (ui/RabbitUi.tsx: loading card, hover hint, name plate)
+src/world/core/rabbit.ts    the rabbit hole: enterInterior / leaveInterior / toggleInterior, the veil timeline (tickRabbit, from CameraRig), isolate() / restore() of the scene, ROOM_ZOOM / ROOM_PAN; useRabbit store for the HUD (ui/RabbitUi.tsx: loading card, hover hint)
 src/world/core/interiors.ts INTERIORS (ids, names, kinds), the floor-plan registry (registerFootprint, interiorAt, insideFootprint, doorFront, nearestInterior)
 src/world/scenery/RoomStage.tsx  the round table a room stands on while you are inside
 src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)

@@ -40,6 +40,11 @@ export function IzakayaShopInterior({ x, z, rotY, variant }: { x: number; z: num
         </group>
       ))}
 
+      {/* a woven rug before the counter */}
+      <Box size={[1.7, 0.02, 1.1]} pos={[0.2, 0.08, 0.5]} color={P.indigo} receive />
+      <Box size={[1.4, 0.02, 0.8]} pos={[0.2, 0.1, 0.5]} color={P.cream} />
+      <Box size={[0.6, 0.02, 0.4]} pos={[0.2, 0.12, 0.5]} color={P.vermilion} />
+
       {/* counter stool */}
       <Cyl r={0.2} h={0.1} pos={[-0.9, 0.5, -0.5]} color={P.woodDark} seg={10} />
       <Cyl r={0.04} h={0.44} pos={[-0.9, 0.23, -0.5]} color={P.iron} seg={5} />

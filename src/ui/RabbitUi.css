@@ -1,4 +1,4 @@
-/* the rabbit-hole overlay: paper loading card, hover hint and the name plate shown inside a building */
+/* the rabbit-hole overlay: paper loading card, hover hint */
 .rabbit-ui {
   position: fixed;
   inset: 0;
@@ -87,8 +87,7 @@
   }
 }
 
-.rabbit-hint,
-.rabbit-plate {
+.rabbit-hint {
   position: absolute;
   top: 86px;
   left: 50%;
@@ -98,30 +97,7 @@
   white-space: nowrap;
   max-width: calc(100vw - 24px);
 }
-.rabbit-plate {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  pointer-events: auto;
-}
-.rabbit-plate button {
-  font: inherit;
-  color: inherit;
-  background: var(--p-tea-green);
-  border: 2px solid var(--p-ink);
-  border-radius: 12px;
-  padding: 3px 12px;
-  cursor: pointer;
-}
-.rabbit-plate button:hover,
-.rabbit-plate button:focus-visible {
-  background: var(--p-sage-mist);
-}
-.rabbit-plate kbd {
-  font: inherit;
-  font-size: 0.85em;
-  opacity: 0.7;
-}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -132,46 +108,8 @@
 }
 
 @media (max-width: 720px), (pointer: coarse) {
-  .rabbit-plate {
+  .rabbit-hint {
     top: 70px;
     font-size: 1rem;
   }
-  .rabbit-plate kbd {
-    display: none;
-  }
-  .rabbit-plate button {
-    min-height: 44px;
-  }
-}
-
-/* calm motion / reduced motion: a plain fade, no spinning or growing hole */
-@media (prefers-reduced-motion: reduce) {
-  .rabbit-veil,
-  .rabbit-veil.is-closed,
-  .rabbit-veil:not(.is-closed) {
-    clip-path: none;
-    opacity: 0;
-    transition: opacity 0.25s ease, visibility 0s linear 0.25s;
-  }
-  .rabbit-veil.is-closed {
-    opacity: 1;
-    transition: opacity 0.25s ease;
-  }
-  .rabbit-ring {
-    animation: none;
-  }
-}
-.calm-motion .rabbit-veil,
-.calm-motion .rabbit-veil.is-closed,
-.calm-motion .rabbit-veil:not(.is-closed) {
-  clip-path: none;
-  opacity: 0;
-  transition: opacity 0.25s ease, visibility 0s linear 0.25s;
-}
-.calm-motion .rabbit-veil.is-closed {
-  opacity: 1;
-  transition: opacity 0.25s ease;
-}
-.calm-motion .rabbit-ring {
-  animation: none;
 }
