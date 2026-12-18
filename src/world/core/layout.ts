@@ -259,6 +259,9 @@ export const LAYOUT = {
     { x: 32.4, z: -2.1 },
     { x: 39.3, z: -5.7 },
     { x: 39.3, z: -3.3 },
+    // pocket fillers: a pair flanking the star flyer path, on open grass east of the koi pond (props/PocketProps.tsx)
+    { x: 35.0, z: 4.8 },
+    { x: 37.5, z: 7.0 },
   ],
   // the shrine faces south onto the lane's end, so the default camera sees its front
   shrine: { x: 36.2, z: -7.2, rotY: 0 },
@@ -273,6 +276,8 @@ export const LAYOUT = {
     { x: 38.5, z: 19, r: 1.3 },
     { x: 13.2, z: -9.6, r: 0.6 },
     { x: 24.0, z: -9.4, r: 0.45 },
+    // pocket filler: a small stand west of the star flyer, off the lantern path
+    { x: 30.8, z: 13.6, r: 0.7 },
   ],
   // pines wrapped in snow-ropes (yukitsuri)
   yukitsuriPines: [
@@ -464,6 +469,32 @@ export const LAYOUT = {
     alleyCatCorner: { x: 31.3, z: 15.65, rotY: Math.PI },
     /** stacked river pebbles and a message-in-a-bottle on the north ledge of the east bridge pier, under the arch */
     riverBottle: { x: 7.8, y: 0.8, z: -17.86, rotY: Math.PI + 0.2 },
+  },
+
+  // ---- pocket fillers (props/PocketProps.tsx): small set pieces on formerly empty grass; fronts face +z ----
+  pockets: {
+    /** benches with a snowy seat; `cups` puts two steaming paper cups on the seat (the Tokyo hot-drink bench) */
+    benches: [
+      { x: -11.5, z: 38.6, rotY: 0, cups: false },
+      { x: -8.8, z: 33.6, rotY: 0, cups: false },
+      { x: 35.5, z: 16.2, rotY: 0, cups: true },
+    ],
+    /** snow-capped planters with a clipped evergreen */
+    planters: [
+      { x: -13.5, z: 38.6 },
+      { x: -9.5, z: 38.6 },
+      { x: -10.7, z: 33.6 },
+      { x: -8.1, z: 1.6 },
+    ],
+    /** two small snowmen (kids) west of the carousel green, behind the igloo's north side */
+    snowKids: [
+      { x: -36.5, z: 6.5, s: 0.62, scarf: 'tangerine', hat: 'bobble' },
+      { x: -35.5, z: 6.9, s: 0.46, scarf: 'indigo', hat: 'none' },
+    ] as ReadonlyArray<{ x: number; z: number; s: number; scarf: 'tangerine' | 'indigo' | 'gold'; hat: 'top' | 'bobble' | 'none' }>,
+    /** a chestnut roasting drum on a stand with glowing coals, west of the chalet street fence */
+    chestnutRoaster: { x: -32.6, z: 15.6, rotY: 0 },
+    /** a snowman with a bobble hat on the east edge, north of the ashiyu */
+    eastSnowman: { x: 38.8, z: 22.4, s: 0.8 },
   },
 
   // ---- shared ----

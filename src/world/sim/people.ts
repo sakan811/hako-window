@@ -78,6 +78,13 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'visitor-fitz': { role: 'visitor', roams: true, friends: ['visitor-hollis', 'visitor-odette', 'visitor-dev', 'hall-sweeper'], drain: { rest: 1.7, warmth: 1.3, fun: 0.7 } },
   'visitor-saki': { role: 'visitor', roams: true, friends: ['visitor-aiko', 'visitor-dev', 'visitor-ben'], drain: { food: 1.5, fun: 1.2, rest: 1.0 }, crossStrip: ['pub-fire', 'mulled-wine', 'gingerbread'] },
   'visitor-jun': { role: 'visitor', roams: true, friends: ['visitor-hollis', 'visitor-dev', 'visitor-ben'], drain: { food: 1.4, warmth: 1.2, fun: 1.0 }, crossStrip: ['chestnuts', 'mulled-cider', 'oden'] },
+  // group vignettes: a skating trio on the rink and a queue at the Nakamise taiyaki yatai
+  'skater-ravi': { role: 'visitor', friends: ['skater-noor', 'skater-pip'], drain: { fun: 0.5, food: 1.3, rest: 1.1 } },
+  'skater-noor': { role: 'visitor', friends: ['skater-ravi', 'skater-pip'], drain: { fun: 0.6, warmth: 1.2, company: 1.0 } },
+  'skater-pip': { role: 'kid', friends: ['skater-ravi', 'skater-noor'], drain: { fun: 0.7, food: 1.5, warmth: 1.1 } },
+  'queue-aiko': { role: 'visitor', friends: ['queue-sota', 'queue-mina'], drain: { food: 1.6, warmth: 1.1, company: 0.8 } },
+  'queue-sota': { role: 'visitor', friends: ['queue-aiko', 'queue-mina'], drain: { food: 1.5, warmth: 1.3, fun: 0.9 } },
+  'queue-mina': { role: 'kid', friends: ['queue-aiko', 'queue-sota'], drain: { food: 1.7, fun: 1.2, warmth: 1.0 } },
   // shopkeepers of every stall, generated with their NPCs (characters/staffData.ts)
   ...STAFF_PEOPLE,
 }
@@ -90,6 +97,18 @@ export const TALKS: readonly Talk[] = [
     [0, 'Corner coming up. Knees soft, eyes forward.'],
     [1, 'Eyes shut is more fun. Oh! That was a wobble. A tasteful wobble.'],
     [0, 'Mince pie after this lap. Loser buys.'],
+  ] },
+  { who: ['skater-ravi', 'skater-noor'], kind: 'chat', lines: [
+    [0, 'Noor, you cut the corner again. I saw that.'],
+    [1, 'It was a shortcut. The ice is shared, Ravi.'],
+    [0, 'Pip is catching up. Slow down so she can hold on.'],
+    [1, 'Fine. Heron on the left, hummingbird on the right.'],
+  ] },
+  { who: ['queue-aiko', 'queue-sota'], kind: 'chat', lines: [
+    [0, 'Two more and we are at the counter. Stay in line, Sota.'],
+    [1, 'I am not leaving. I can feel my fingers again just from the smell.'],
+    [0, 'Red bean for me. And a custard for Mina, she asked twice.'],
+    [1, 'Then I will have one of each and call it research.'],
   ] },
   { who: ['skater', 'skate-hire'], kind: 'chat', lines: [
     [0, 'Ingrid, the left skate is a size too kind. My toes have started a rebellion.'],
