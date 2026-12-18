@@ -497,6 +497,17 @@ export const LAYOUT = {
     eastSnowman: { x: 38.8, z: 22.4, s: 0.8 },
   },
 
+  // ---- corner lawn scenes (props/LawnScenes.tsx): themed set pieces on the base-board margin beyond the fence (not walkable);
+  //      SW = London picnic / sledges / woodpile, SE = Tokyo jizo / bamboo path / tea bench. Fronts face +z. Trees keep out of them. ----
+  lawnScenes: {
+    picnic: { x: -48.5, z: 36.5 },
+    sledges: { x: -46.0, z: 29.5 },
+    woodpile: { x: -51.5, z: 31.5 },
+    jizo: { x: 49.0, z: 36.0 },
+    bambooPath: { x: 48.5, z: 30.5 },
+    teaCorner: { x: 47.5, z: 41.0 },
+  },
+
   // ---- shared ----
   // cream canopy tents, one per side, beside the market hall
   pavilions: [

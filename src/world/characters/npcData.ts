@@ -1383,6 +1383,107 @@ const HAND_NPCS: readonly NpcDef[] = [
       ],
     },
   },
+  // Two more rink skaters: a pair weaving the inner ice and the diagonals, away from the trio's boards loop
+  {
+    id: 'skater-mei',
+    name: 'Mei',
+    lines: [
+      'Inner ring is mine today. Ravi keeps the boards, I keep the middle.',
+      'The ice sounds different at night. Softer, like a held breath.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    route: {
+      kind: 'wander',
+      speed: 1.15,
+      points: [
+        { x: -26.6, z: 10.4 },
+        { x: -20.2, z: 10.4 },
+        { x: -20.2, z: 12.8 },
+        { x: -26.6, z: 12.8 },
+      ],
+    },
+  },
+  {
+    id: 'skater-oskar',
+    name: 'Oskar',
+    lines: [
+      'Diagonals only. It confuses the other skaters and delights me.',
+      'Mei says I carve like a man signing a cheque. I say it is elegant.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.snow, scarf: P.indigo, skin: P.skinTan, hair: P.cocoa, hatStyle: 'bobble', build: 'tall', wear: [] },
+    route: {
+      kind: 'wander',
+      speed: 1.3,
+      points: [
+        { x: -27.2, z: 9.2 },
+        { x: -19.0, z: 13.4 },
+        { x: -27.2, z: 13.4 },
+        { x: -19.0, z: 9.2 },
+      ],
+    },
+  },
+  // Two more background walkers on the London chalet street (aisle z 22, lamps at x -14.25, -21.25 and -28.25)
+  {
+    id: 'chalet-dora',
+    name: 'Dora',
+    lines: [
+      'Every chalet smells of something different. This one is clove and that one is toast.',
+      'I came for a scarf and I am leaving with a bag of fudge. Sensible enough.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    hobbies: ['sip', 'watch', 'warm'],
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: -17.5, z: 22.0 },
+        { x: -24.5, z: 22.2 },
+        { x: -27.4, z: 22.0 },
+        { x: -20.4, z: 21.8 },
+      ],
+    },
+  },
+  {
+    id: 'chalet-leo',
+    name: 'Leo',
+    lines: [
+      'Dora walks the aisle slowly. I walk it twice as slowly and look at everything.',
+      'Someone hung bunting over the gingerbread chalet. Very patriotic, very sticky.',
+    ],
+    outfit: { coat: P.plum, hat: P.snow, scarf: P.tangerine, skin: P.skinTan, hair: P.iron, hatStyle: 'bobble', build: 'tall', wear: ['earmuffs'] },
+    hobbies: ['sip', 'watch'],
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: -26.2, z: 22.1 },
+        { x: -19.0, z: 22.0 },
+        { x: -16.4, z: 22.3 },
+        { x: -23.0, z: 21.9 },
+      ],
+    },
+  },
+  // Two browsers at the Nakamise yatai rows (lane centre z -4.5, lantern poles at x 15 / 29.5 z -6.2 and (22, -2.8))
+  {
+    id: 'browse-kenji',
+    name: 'Kenji',
+    lines: [
+      'Takoyaki or yakitori. I have been deciding for ten minutes. The lane is patient.',
+      'The lanterns make everything look like it has already been cooked just right.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.cream, scarf: P.vermilion, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: [] },
+    route: { kind: 'idle', x: 17.2, z: -4.3, rotY: Math.PI },
+  },
+  {
+    id: 'browse-yui',
+    name: 'Yui',
+    lines: [
+      'That oden stall has a daikon the size of my fist. I am being brave about it.',
+      'One stall facing each side, and my feet keep wanting to turn both ways.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.pink, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    route: { kind: 'idle', x: 27.4, z: -4.1, rotY: 0 },
+  },
   // Nakamise queue at the taiyaki yatai (LAYOUT.yatai[4], stand spot (22.2, -5.5)): three friends queued along the lane waiting their turn
   {
     id: 'queue-aiko',

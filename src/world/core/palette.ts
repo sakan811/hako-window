@@ -6,8 +6,8 @@ export const P = {
   nightDeep: '#2c3b36',
   dusk: '#8aa58f',
   // ground
-  grass: '#86a865',
-  grassDark: '#668a52',
+  grass: '#92aa78',
+  grassDark: '#718b5f',
   path: '#c9b38f',
   pathDark: '#a8946f',
   cobble: '#9c8f86',

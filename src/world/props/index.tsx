@@ -60,6 +60,7 @@ import { JoyaBell } from './JoyaBell'
 import { AdventStall } from './AdventStall'
 import { SnowGlobeMaker } from './SnowGlobeMaker'
 import { PocketProps } from './PocketProps'
+import { LawnScenes } from './LawnScenes'
 import { Vignettes } from './Vignettes'
 import { BurstEffects } from '../interact/BurstEffects'
 
@@ -130,6 +131,7 @@ export function Props() {
       <KumadeStall />
       <JoyaBell />
       <PocketProps />
+      <LawnScenes />
       <Vignettes />
       <BurstEffects />
     </group>

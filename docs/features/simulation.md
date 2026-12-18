@@ -11,6 +11,9 @@ Read on demand. Core rules live in [`CLAUDE.md`](../../CLAUDE.md).
 - **Testing:** `node .claude/skills/playtest/sim.mjs [--verbose]` fast-forwards two evenings without drawing and checks what people did. In the console: `__hako.ff(secs)`, `__hako.simReport()`.
 
 
+## Crowd and set pieces
+There are about 80 hand-placed NPCs plus the generated shopkeepers. The latest crowd pass added two more rink skaters (`skater-mei`, `skater-oskar`, inner ring and diagonals), two chalet-street walkers (`chalet-dora`, `chalet-leo`) and two Nakamise browsers (`browse-kenji`, `browse-yui`), each with `PEOPLE` friends and a `Talk`. `props/PocketProps.tsx` (benches, planters, kid snowmen, chestnut roaster; registered in `interact/activities.ts`) and `props/LawnScenes.tsx` (six scenes on the corner lawns) fill formerly empty grass.
+
 ## Adding an NPC
 Add an entry to `src/world/characters/npcData.ts` (name, outfit, `lines` and optional `repeat` conversations, optional `schedule` per phase, optional `hobbies` for wanderers, either a fixed spot or waypoints). Lines are **overheard**: when the visitor clicks the NPC, the camera follows them and the HUD caption types their lines out in a loop, so write them as small talk to a companion or neighbour, never addressed to the visitor; there are no questions or choices. Every NPC also needs a `PEOPLE` entry in `src/world/sim/people.ts` (role, friends, needs; what a vendor sells), and friends deserve a `Talk` of their own there. NPCs then chat, shop, watch buskers, play and walk off to activities by themselves. Keep waypoints off colliders and out of the river. Shopkeepers for stalls, carts and shopfronts are generated in `characters/staffData.ts` instead (see `docs/features/enterable-buildings.md`, "Staff"). Full rules are in the `add-npc` skill.
 
