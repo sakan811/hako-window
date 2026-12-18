@@ -16,8 +16,8 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
 
   // ---- west: London ----
   chestnut: { role: 'vendor', sells: { item: 'bag', need: 'food', what: 'hot chestnuts' }, friends: ['mulled-cider', 'scarves'], drain: { warmth: 0.5, company: 1.2 } },
-  scarves: { role: 'vendor', sells: { item: 'bag', need: 'warmth', what: 'a knitted scarf' }, friends: ['chestnut', 'bus-cafe'], drain: { company: 1.3 } },
-  'mulled-cider': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'mulled cider' }, friends: ['chestnut', 'pub-landlord'], drain: { fun: 1.2 } },
+  scarves: { role: 'vendor', sells: { item: 'bag', need: 'warmth', what: 'a knitted scarf' }, friends: ['chestnut', 'bus-cafe', 'chalet-dora'], drain: { company: 1.3 } },
+  'mulled-cider': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'mulled cider' }, friends: ['chestnut', 'pub-landlord', 'chalet-leo'], drain: { fun: 1.2 } },
   'pub-landlord': { role: 'vendor', sells: { item: 'cup', need: 'fun', what: 'a pint of ale', grownUps: true }, friends: ['mulled-cider', 'pub-regular', 'bobby'], drain: { rest: 1.3 } },
   'bus-cafe': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'hot chocolate' }, friends: ['scarves', 'cab-driver', 'porter'], drain: { rest: 1.2, company: 1.1 } },
   'skate-hire': { role: 'vendor', sells: { item: 'bag', need: 'fun', what: 'a pair of hire skates' }, friends: ['skater', 'skater-elsie'], drain: { warmth: 1.4 } },
@@ -79,11 +79,17 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'visitor-saki': { role: 'visitor', roams: true, friends: ['visitor-aiko', 'visitor-dev', 'visitor-ben'], drain: { food: 1.5, fun: 1.2, rest: 1.0 }, crossStrip: ['pub-fire', 'mulled-wine', 'gingerbread'] },
   'visitor-jun': { role: 'visitor', roams: true, friends: ['visitor-hollis', 'visitor-dev', 'visitor-ben'], drain: { food: 1.4, warmth: 1.2, fun: 1.0 }, crossStrip: ['chestnuts', 'mulled-cider', 'oden'] },
   // group vignettes: a skating trio on the rink and a queue at the Nakamise taiyaki yatai
-  'skater-ravi': { role: 'visitor', friends: ['skater-noor', 'skater-pip'], drain: { fun: 0.5, food: 1.3, rest: 1.1 } },
-  'skater-noor': { role: 'visitor', friends: ['skater-ravi', 'skater-pip'], drain: { fun: 0.6, warmth: 1.2, company: 1.0 } },
+  'skater-ravi': { role: 'visitor', friends: ['skater-noor', 'skater-pip', 'skater-mei'], drain: { fun: 0.5, food: 1.3, rest: 1.1 } },
+  'skater-noor': { role: 'visitor', friends: ['skater-ravi', 'skater-pip', 'skater-oskar'], drain: { fun: 0.6, warmth: 1.2, company: 1.0 } },
   'skater-pip': { role: 'kid', friends: ['skater-ravi', 'skater-noor'], drain: { fun: 0.7, food: 1.5, warmth: 1.1 } },
-  'queue-aiko': { role: 'visitor', friends: ['queue-sota', 'queue-mina'], drain: { food: 1.6, warmth: 1.1, company: 0.8 } },
-  'queue-sota': { role: 'visitor', friends: ['queue-aiko', 'queue-mina'], drain: { food: 1.5, warmth: 1.3, fun: 0.9 } },
+  'queue-aiko': { role: 'visitor', friends: ['queue-sota', 'queue-mina', 'browse-kenji'], drain: { food: 1.6, warmth: 1.1, company: 0.8 } },
+  'queue-sota': { role: 'visitor', friends: ['queue-aiko', 'queue-mina', 'browse-yui'], drain: { food: 1.5, warmth: 1.3, fun: 0.9 } },
+  'skater-mei': { role: 'visitor', friends: ['skater-oskar', 'skater-ravi'], drain: { fun: 0.6, warmth: 1.2, company: 1.0 } },
+  'skater-oskar': { role: 'visitor', friends: ['skater-mei', 'skater-noor'], drain: { fun: 0.5, food: 1.3, rest: 1.1 } },
+  'chalet-dora': { role: 'visitor', roams: true, friends: ['chalet-leo', 'scarves'], drain: { food: 1.4, warmth: 1.0, company: 0.9 } },
+  'chalet-leo': { role: 'visitor', roams: true, friends: ['chalet-dora', 'mulled-cider'], drain: { food: 1.2, fun: 1.1, rest: 0.9 } },
+  'browse-kenji': { role: 'visitor', friends: ['browse-yui', 'queue-aiko'], drain: { food: 1.6, warmth: 1.0, fun: 0.8 } },
+  'browse-yui': { role: 'visitor', friends: ['browse-kenji', 'queue-sota'], drain: { food: 1.5, company: 1.0, warmth: 1.1 } },
   'queue-mina': { role: 'kid', friends: ['queue-aiko', 'queue-sota'], drain: { food: 1.7, fun: 1.2, warmth: 1.0 } },
   // shopkeepers of every stall, generated with their NPCs (characters/staffData.ts)
   ...STAFF_PEOPLE,
@@ -103,6 +109,24 @@ export const TALKS: readonly Talk[] = [
     [1, 'It was a shortcut. The ice is shared, Ravi.'],
     [0, 'Pip is catching up. Slow down so she can hold on.'],
     [1, 'Fine. Heron on the left, hummingbird on the right.'],
+  ] },
+  { who: ['skater-mei', 'skater-oskar'], kind: 'chat', lines: [
+    [0, 'Oskar, you crossed my ring again. Diagonals go on the outside.'],
+    [1, 'The ice has no outside. It is a very democratic surface.'],
+    [0, 'Then democratically move over. Ravi is coming round the boards.'],
+    [1, 'Fine. One more diagonal and I retire undefeated.'],
+  ] },
+  { who: ['chalet-dora', 'chalet-leo'], kind: 'chat', lines: [
+    [0, 'Leo, you have walked this aisle three times without buying anything.'],
+    [1, 'Research. The fudge chalet is winning on smell alone.'],
+    [0, 'Then fudge it is. Scarf stall next, my ears are going numb.'],
+    [1, 'Lead on. I will carry the bags and the opinions.'],
+  ] },
+  { who: ['browse-kenji', 'browse-yui'], kind: 'chat', lines: [
+    [0, 'Yui, I have decided. Yakitori. No, wait, takoyaki.'],
+    [1, 'Get both. The lane is only this long once an evening.'],
+    [0, 'Wise. You take the oden, I take the skewers, we trade halfway.'],
+    [1, 'Deal. Careful with the sauce, that is my good scarf.'],
   ] },
   { who: ['queue-aiko', 'queue-sota'], kind: 'chat', lines: [
     [0, 'Two more and we are at the counter. Stay in line, Sota.'],

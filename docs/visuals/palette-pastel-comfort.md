@@ -19,4 +19,6 @@ Soft sage, pale cream, dusty green, peachy orange and clay: warm, nostalgic cozi
 - **Derived shades:** if a darker or lighter variant is needed, add a named token to `P` (e.g. `clayDeep`) instead of inlining a hex.
 
 ## Status
+Ground greens were desaturated so the big lawns read calmer: `P.grass` is `#92aa78` and `P.grassDark` is `#718b5f` (the drift and far-bank discs use them).
+
 Applied map-wide by retargeting the values of the existing `P` tokens (night and sky to dusty green, reds to the clay family, blues and iron to warm dusty green-greys, snow beige-tinged). Extra tokens: `clayDeep`, `clayLight`, `dustyGreen`. Per-prop retargeting of red/white awnings, trims, bunting and lanterns to tangerine, beige and clay is done, and the HUD colours live in `:root` CSS custom properties (`--p-*` in `src/ui/Hud.css`, `src/index.css`). Those variables are hand-aligned to `P`, so resync them when `P` changes.

@@ -19,7 +19,7 @@ const CHESTNUTS: V3[] = [
 ]
 
 /** A park bench with a snowy seat; the Tokyo one carries two paper cups of hot tea. Fronts face local +z. */
-function PocketBench({ x, z, rotY, cups }: { x: number; z: number; rotY: number; cups: boolean }) {
+export function PocketBench({ x, z, rotY, cups, solid = true }: { x: number; z: number; rotY: number; cups: boolean; solid?: boolean }) {
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
       {[-0.75, 0.75].map((lx) => (
@@ -39,10 +39,11 @@ function PocketBench({ x, z, rotY, cups }: { x: number; z: number; rotY: number;
       ) : (
         <Box size={[1.5, 0.05, 0.4]} pos={[0.1, 0.52, 0.02]} color={P.snow} />
       )}
-      {[-0.45, 0.45].map((lx) => {
-        const [cx, cz] = localToWorld(x, z, rotY, lx, 0)
-        return <Collide key={lx} x={cx} z={cz} r={0.45} />
-      })}
+      {solid &&
+        [-0.45, 0.45].map((lx) => {
+          const [cx, cz] = localToWorld(x, z, rotY, lx, 0)
+          return <Collide key={lx} x={cx} z={cz} r={0.45} />
+        })}
     </group>
   )
 }

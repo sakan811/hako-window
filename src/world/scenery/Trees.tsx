@@ -236,6 +236,7 @@ function BackdropPines() {
       { x: LAYOUT.domedHall.x, z: LAYOUT.domedHall.z, hx: 5, hz: LAYOUT.domedHall.length / 2 + 1.5 },
       { x: LAYOUT.pagoda.x, z: LAYOUT.pagoda.z, hx: 5, hz: 5 },
       { x: LAYOUT.tokyoTower.x, z: LAYOUT.tokyoTower.z, hx: 8.5, hz: 8.5 },
+      ...Object.values(LAYOUT.lawnScenes).map((l) => ({ x: l.x, z: l.z, hx: 3.2, hz: 3.2 })), // corner lawn scenes
     ]
     const clump = (x0: number, x1: number, z0: number, z1: number, want: number) => {
       let n = 0

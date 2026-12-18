@@ -70,6 +70,8 @@ src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp
                             tickEvents(t) per frame, fx/EventFx.tsx draws them. Dev: __hako.fireBeat(id), skipToPhase, pinPhase, holdEvents
 src/world/fx/WarmLights.tsx fake warm lamp light: picks the nearest lamps/lanterns/interiors (from LAYOUT) to the camera focus each frame
                             and feeds them to the pencil surface pass (uPmLight* in core/materials.ts); no real pointLights
+src/world/props/PocketProps.tsx  small fillers on formerly empty grass (LAYOUT.pockets): park benches (Tokyo one with tea cups), snow-capped planters, kid snowmen, a chestnut roaster and an east snowman; benches and the roaster are ACTIVITIES
+src/world/props/LawnScenes.tsx  six themed corner-lawn scenes on the base-board margin beyond the fence (LAYOUT.lawnScenes): SW London picnic, sledge pile, woodpile; SE Tokyo jizo row with red bibs, bamboo fence and stepping stones, tea bench + stone lantern. Not walkable; Trees.tsx keeps pines out of them
 src/world/props/Vignettes.tsx  tiny hidden scenes (LAYOUT.vignettes) placed out of the default view, to reward zooming and orbiting
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
