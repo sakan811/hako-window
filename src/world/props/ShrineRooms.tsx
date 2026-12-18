@@ -137,6 +137,16 @@ export function ShrineAnnex() {
       <Box size={[0.05, 1.3, 0.05]} pos={[3.0, 0.7, 2.2]} color={P.bamboo} rot={[0, 0, 0.2]} />
       <Box size={[0.3, 0.3, 0.05]} pos={[2.85, 0.1, 2.2]} color={P.kraft} />
       <Box size={[0.4, 0.3, 0.04]} pos={[3.2, 0.3, -2.45]} color={P.iron} rot={[0.2, 0, 0.3]} />
+      {/* the shrine crest and two hanging scrolls on the back wall */}
+      <Cyl r={0.5} h={0.05} pos={[7.42, 1.4, 0]} rot={[0, 0, Math.PI / 2]} color={P.vermilion} seg={20} />
+      <Cyl r={0.32} h={0.06} pos={[7.38, 1.4, 0]} rot={[0, 0, Math.PI / 2]} color={P.goldLight} seg={20} />
+      {[-1.5, 1.5].map((sz) => (
+        <group key={sz}>
+          <Box size={[0.03, 1.1, 0.4]} pos={[7.42, 1.3, sz]} color={P.cream} kind="paper" />
+          <Box size={[0.06, 0.05, 0.5]} pos={[7.4, 1.86, sz]} color={P.woodDark} />
+          <Box size={[0.06, 0.05, 0.5]} pos={[7.4, 0.74, sz]} color={P.woodDark} />
+        </group>
+      ))}
     </AnnexRoom>
   )
 }

@@ -278,6 +278,10 @@ export function SkateHireAnnex() {
       {/* work lamp */}
       <Box size={[0.03, 0.8, 0.03]} pos={[-4.4, 2.3, 0]} color={P.iron} />
       <Cyl r={0.2} h={0.24} pos={[-4.4, 1.85, 0]} color={P.warmLight} lit={2} seg={10} />
+      {/* a woven rug, and a stack of spare-skate crates */}
+      <Box size={[2.4, 0.02, 2.6]} pos={[-4.4, 0.08, 0.3]} color={P.indigo} receive />
+      <Box size={[2.1, 0.02, 2.3]} pos={[-4.4, 0.1, 0.3]} color={P.cream} />
+      {[0, 1].map((i) => <Box key={i} size={[0.7, 0.35, 0.5]} pos={[-5.4, 0.24 + i * 0.36, -1.9]} color={P.kraft} rot={[0, i * 0.2, 0]} />)}
     </AnnexRoom>
   )
 }

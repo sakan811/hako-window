@@ -183,6 +183,8 @@ export function IzakayaShopAnnex({ variant = 0 }: { variant?: number }) {
       ))}
       <Cyl r={0.2} h={0.45} pos={[4.0, 0.3, 1.6]} color={P.vermilion} kind="paper" seg={10} />
       <Cyl r={0.2} h={0.05} pos={[4.0, 0.55, 1.6]} color={P.woodDark} seg={10} />
+      <Box size={[1.8, 0.02, 1.0]} pos={[4.3, 0.08, 0.2]} color={P.clay} receive />
+      <Box size={[1.5, 0.02, 0.7]} pos={[4.3, 0.1, 0.2]} color={P.cream} />
     </AnnexRoom>
   )
 }

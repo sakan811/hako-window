@@ -70,6 +70,8 @@ export function KonbiniAnnex() {
       <Box size={[0.06, 1.7, 0.4]} pos={[-5.0, 0.9, 1.2]} color={P.woodDark} rot={[0.12, 0, 0]} />
       <Box size={[0.06, 1.7, 0.4]} pos={[-4.7, 0.9, 1.2]} color={P.woodDark} rot={[0.12, 0, 0]} />
       {[0.4, 0.8, 1.2].map((y) => <Box key={y} size={[0.4, 0.04, 0.06]} pos={[-4.85, y, 1.2]} color={P.wood} />)}
+      {/* the fluorescent tube hangs from two chains */}
+      {[-7.6, -6.2].map((cx) => <Box key={cx} size={[0.03, 0.6, 0.03]} pos={[cx, 2.7, 0.2]} color={P.iron} />)}
     </AnnexRoom>
   )
 }
