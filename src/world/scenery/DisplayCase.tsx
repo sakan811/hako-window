@@ -294,7 +294,7 @@ export function DisplayCase() {
           color: P.sageMist,
           map: glare,
           transparent: true,
-          opacity: face === 'top' ? 0.1 : 0.16,
+          opacity: face === 'top' ? 0.05 : 0.08,
           depthWrite: false,
           side: THREE.DoubleSide,
           fog: false,
@@ -325,7 +325,7 @@ export function DisplayCase() {
     const cutGlassMat = new THREE.MeshBasicMaterial({
       color: P.sageMist,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.08,
       depthWrite: false,
       side: THREE.DoubleSide,
       fog: false,
@@ -410,7 +410,7 @@ export function DisplayCase() {
       const m = paneRefs.current[face]
       if (!m) continue
       m.visible = a[face] > 0.01
-      ;(m.material as THREE.MeshBasicMaterial).opacity = (face === 'top' ? 0.1 : 0.16) * a[face]
+      ;(m.material as THREE.MeshBasicMaterial).opacity = (face === 'top' ? 0.05 : 0.08) * a[face]
     }
     for (const face of ['px', 'nx', 'pz', 'nz'] as const) {
       const g = bevelRefs.current[face]

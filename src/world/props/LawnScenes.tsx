@@ -17,16 +17,47 @@ function OnLawn({ x, z, children }: { x: number; z: number; children: React.Reac
 }
 
 
-/** A round evergreen shrub under a snow cap (foliage surface), optionally with a clay berry ring. */
+/** A snow-capped shrub; the look (layered round, cone, wide sage mound) and size follow the position so neighbours differ; optionally with a clay berry ring. */
 function Shrub({ x, z, s = 1, berries = false }: { x: number; z: number; s?: number; berries?: boolean }) {
+  const v = Math.floor(Math.abs(x * 3.7 + z * 5.3)) % 3
+  const sx = 0.9 + ((Math.floor(Math.abs(x * 11 + z * 7)) % 5) * 0.08)
   return (
-    <group position={[x, 0, z]} scale={s}>
-      <Cyl r={0.42} h={0.45} pos={[0, 0.22, 0]} color={P.pine} kind="foliage" seg={8} />
-      <Cyl r={0.3} h={0.35} pos={[0, 0.6, 0]} color={P.pineLight} kind="foliage" seg={8} />
-      <Cyl r={0.26} h={0.06} pos={[0, 0.8, 0]} color={P.snow} seg={8} />
+    <group position={[x, 0, z]} scale={[s * sx, s * (1.35 - sx * 0.3), s * sx]} rotation={[0, x + z, 0]}>
+      {v === 0 && (
+        <>
+          <mesh position={[0, 0.3, 0]} material={pencil(P.pine, { kind: 'foliage' })} castShadow>
+            <coneGeometry args={[0.5, 0.6, 8]} />
+          </mesh>
+          <mesh position={[0, 0.62, 0]} material={pencil(P.pineLight, { kind: 'foliage' })}>
+            <coneGeometry args={[0.34, 0.5, 8]} />
+          </mesh>
+          <Cyl r={0.14} h={0.05} pos={[0, 0.88, 0]} color={P.snow} seg={8} />
+        </>
+      )}
+      {v === 1 && (
+        <>
+          <mesh position={[0, 0.5, 0]} material={pencil(P.pine, { kind: 'foliage' })} castShadow>
+            <coneGeometry args={[0.4, 1.0, 7]} />
+          </mesh>
+          <mesh position={[0, 0.9, 0]} material={pencil(P.snow, { kind: 'snow' })}>
+            <coneGeometry args={[0.2, 0.3, 7]} />
+          </mesh>
+        </>
+      )}
+      {v === 2 && (
+        <>
+          <mesh position={[0, 0.3, 0]} material={pencil(P.sage, { kind: 'foliage' })} scale={[1, 0.7, 1]} castShadow>
+            <sphereGeometry args={[0.5, 8, 6]} />
+          </mesh>
+          <mesh position={[0.2, 0.55, 0.05]} material={pencil(P.sageMist, { kind: 'foliage' })}>
+            <sphereGeometry args={[0.26, 7, 5]} />
+          </mesh>
+          <Cyl r={0.22} h={0.05} pos={[-0.1, 0.62, 0]} color={P.snow} seg={8} />
+        </>
+      )}
       {berries &&
         [0, 1, 2, 3, 4].map((i) => (
-          <mesh key={i} position={[Math.cos(i * 1.26) * 0.36, 0.3 + (i % 2) * 0.12, Math.sin(i * 1.26) * 0.36]} material={pencil(P.clay)}>
+          <mesh key={i} position={[Math.cos(i * 1.26) * 0.36, 0.3 + (i % 2) * 0.12, Math.sin(i * 1.26) * 0.36]} material={pencil(i % 2 ? P.clay : P.tangerine)}>
             <sphereGeometry args={[0.05, 6, 4]} />
           </mesh>
         ))}
@@ -195,6 +226,18 @@ function Picnic({ x, z }: { x: number; z: number }) {
       <Box size={[0.5, 0.2, 0.36]} pos={[x + 0.35, 0.18, z + 0.4]} color={P.kraft} />
       <Box size={[0.54, 0.04, 0.4]} pos={[x + 0.35, 0.3, z + 0.4]} color={P.snow} />
       <Cyl r={0.08} h={0.12} pos={[x - 0.4, 0.14, z + 0.2]} color={P.tangerine} seg={8} />
+      {/* tea things on the rug: two cups, a thermos with a clay cap, a cushion and a folded blanket */}
+      {[0.12, 0.34].map((dx, i) => (
+        <group key={i}>
+          <Cyl r={0.055} h={0.08} pos={[x - 0.1 + dx, 0.12, z + 0.62]} color={P.cream} seg={8} />
+          <Cyl r={0.045} h={0.01} pos={[x - 0.1 + dx, 0.165, z + 0.62]} color={P.clay} seg={8} />
+        </group>
+      ))}
+      <Cyl r={0.07} h={0.3} pos={[x - 0.72, 0.23, z + 0.05]} color={P.teal} seg={8} />
+      <Cyl r={0.075} h={0.06} pos={[x - 0.72, 0.41, z + 0.05]} color={P.clay} seg={8} />
+      <Box size={[0.46, 0.12, 0.42]} pos={[x - 0.2, 0.14, z + 0.95]} rot={[0, 0.4, 0]} color={P.tangerine} kind="paper" />
+      <Box size={[0.4, 0.04, 0.36]} pos={[x - 0.2, 0.21, z + 0.95]} rot={[0, 0.4, 0]} color={P.cream} kind="paper" />
+      <Box size={[0.5, 0.07, 0.34]} pos={[x + 0.8, 0.1, z + 0.75]} rot={[0, -0.25, 0]} color={P.sage} kind="paper" />
       <PocketBench x={x} z={z - 0.9} rotY={0} cups={false} solid={false} />
       {/* lantern post */}
       <Cyl r={0.05} h={1.7} pos={[x + 1.6, 0.85, z - 0.9]} color={P.iron} seg={6} />
@@ -222,8 +265,21 @@ function Sledges({ x, z }: { x: number; z: number }) {
       {[0, 1, 2].map((i) => (
         <group key={i} position={[x - 0.6 + i * 0.6, 0.5, z]} rotation={[-0.9, 0, 0]}>
           <Box size={[0.42, 0.05, 1.3]} pos={[0, 0, 0]} color={i === 1 ? P.clay : P.wood} />
-          <Box size={[0.05, 0.06, 1.4]} pos={[-0.18, -0.07, 0]} color={P.iron} />
-          <Box size={[0.05, 0.06, 1.4]} pos={[0.18, -0.07, 0]} color={P.iron} />
+          {[-0.14, 0, 0.14].map((px) => (
+            <Box key={px} size={[0.02, 0.02, 1.24]} pos={[px, 0.035, 0]} color={P.woodDark} />
+          ))}
+          {/* iron runners with curled tips and two struts to the deck */}
+          {[-0.18, 0.18].map((px) => (
+            <group key={px}>
+              <Box size={[0.04, 0.05, 1.4]} pos={[px, -0.1, 0]} color={P.iron} />
+              <Box size={[0.04, 0.05, 0.2]} pos={[px, -0.04, 0.74]} rot={[0.7, 0, 0]} color={P.iron} />
+              {[-0.45, 0.45].map((pz) => (
+                <Box key={pz} size={[0.03, 0.08, 0.03]} pos={[px, -0.04, pz]} color={P.woodDark} />
+              ))}
+            </group>
+          ))}
+          {/* pull rope */}
+          <Box size={[0.03, 0.03, 0.55]} pos={[0, 0.02, 0.95]} rot={[0.15, 0, 0]} color={i === 1 ? P.cream : P.tangerine} kind="paper" />
         </group>
       ))}
       <Box size={[2.2, 0.06, 0.08]} pos={[x, 0.85, z - 0.55]} color={P.woodDark} />
@@ -267,11 +323,17 @@ function Woodpile({ x, z }: { x: number; z: number }) {
 function Jizo({ x, z }: { x: number; z: number }) {
   return (
     <OnLawn x={x} z={z}>
-      <Box size={[3.0, 0.14, 0.9]} pos={[x, 0.07, z]} color={P.stoneShade} />
+      {/* stone plinth: a wide footing, a stepped course and a snow-dusted top, so the row sits on real masonry */}
+      <Box size={[3.5, 0.1, 1.15]} pos={[x, 0.05, z + 0.02]} color={P.stoneShade} />
+      <Box size={[3.1, 0.1, 0.95]} pos={[x, 0.15, z + 0.02]} color={P.stone} />
+      {[-1.5, -0.5, 0.5, 1.5].map((dx) => (
+        <Box key={dx} size={[0.02, 0.1, 0.96]} pos={[x + dx, 0.15, z + 0.02]} color={P.stoneShade} />
+      ))}
+      <Box size={[3.0, 0.03, 0.85]} pos={[x, 0.215, z]} color={P.snow} />
       {[-1, 0, 1].map((i) => {
         const s = i === 0 ? 1 : 0.8
         return (
-          <group key={i} position={[x + i * 0.95, 0.14, z + 0.05]} scale={s}>
+          <group key={i} position={[x + i * 0.95, 0.23, z + 0.05]} scale={s}>
             <Cyl r={0.25} h={0.5} pos={[0, 0.25, 0]} color={P.stone} seg={8} />
             <Cyl r={0.19} h={0.05} pos={[0, 0.52, 0]} color={P.red} seg={8} kind="paper" />
             <Cyl r={0.15} h={0.3} pos={[0, 0.72, 0]} color={P.stone} seg={8} />
@@ -280,8 +342,8 @@ function Jizo({ x, z }: { x: number; z: number }) {
           </group>
         )
       })}
-      <Cyl r={0.07} h={0.08} pos={[x - 0.45, 0.18, z + 0.3]} color={P.cream} seg={8} />
-      <Cyl r={0.07} h={0.08} pos={[x + 0.45, 0.18, z + 0.3]} color={P.cream} seg={8} />
+      <Cyl r={0.07} h={0.08} pos={[x - 0.45, 0.27, z + 0.3]} color={P.cream} seg={8} />
+      <Cyl r={0.07} h={0.08} pos={[x + 0.45, 0.27, z + 0.3]} color={P.cream} seg={8} />
       {/* approach path of stepping stones, a red-banded offering box and flanking lanterns and shrubs */}
       <Stepping x0={x - 0.2} z0={z + 2.8} x1={x} z1={z + 0.8} n={5} />
       <StoneLantern x={x - 2.0} z={z + 0.5} />

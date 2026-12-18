@@ -56,9 +56,12 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko', 'jizo-haru'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },
   // ---- lawn and bench regulars (spots: chestnut roaster, tea bench, lawn viewpoints) ----
   'roaster-percy': { role: 'visitor', roams: true, friends: ['lawn-ivy', 'cottage-traveller'], drain: { warmth: 1.5, food: 1.0, company: 1.1 } },
-  'lawn-ivy': { role: 'visitor', roams: true, friends: ['roaster-percy', 'cottage-baker'], drain: { fun: 1.3, warmth: 1.1, company: 0.8 } },
-  'tea-bench-ume': { role: 'visitor', roams: true, friends: ['jizo-haru', 'miko'], drain: { rest: 1.4, warmth: 1.3, food: 0.8 } },
-  'jizo-haru': { role: 'visitor', roams: true, friends: ['tea-bench-ume', 'stroller-ken'], drain: { fun: 1.2, company: 1.2, rest: 0.9 } },
+  'lawn-ivy': { role: 'visitor', roams: true, friends: ['roaster-percy', 'cottage-baker', 'sledge-wren'], drain: { fun: 1.3, warmth: 1.1, company: 0.8 } },
+  'tea-bench-ume': { role: 'visitor', roams: true, friends: ['jizo-haru', 'miko', 'lantern-nori'], drain: { rest: 1.4, warmth: 1.3, food: 0.8 } },
+  'jizo-haru': { role: 'visitor', roams: true, friends: ['tea-bench-ume', 'stroller-ken', 'bamboo-kaito', 'lantern-nori'], drain: { fun: 1.2, company: 1.2, rest: 0.9 } },
+  'sledge-wren': { role: 'kid', roams: true, friends: ['lawn-ivy', 'kid', 'snow-kid'], drain: { fun: 1.7, warmth: 1.2, company: 1.0 } },
+  'bamboo-kaito': { role: 'visitor', roams: true, friends: ['jizo-haru', 'lantern-nori'], drain: { fun: 1.2, rest: 1.1, company: 0.9 } },
+  'lantern-nori': { role: 'visitor', roams: true, friends: ['bamboo-kaito', 'jizo-haru', 'tea-bench-ume'], drain: { warmth: 1.2, fun: 1.0, food: 0.9 } },
   'stroller-mia': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-ken', 'star-operator', 'waiting'], drain: { fun: 1.3, company: 1.4, warmth: 0.8 } },
   // ---- more residents ----
   'organ-grinder': { role: 'staff', friends: ['fir-seller', 'carol-walker'], drain: { company: 1.3, warmth: 1.0 } },
@@ -366,6 +369,21 @@ export const TALKS: readonly Talk[] = [
     [1, 'Ume, somebody ties a fresh knot every winter. I would love to meet them.'],
     [0, 'They do not wait around. They leave tea and a very neat bow.'],
     [1, 'Then I shall leave the bench to you and keep watch for the knitter.'],
+  ] },
+  { who: ['sledge-wren', 'lawn-ivy'], kind: 'chat', lines: [
+    [0, 'Ivy, do you draw the sledges with the ropes on? The rope is my favourite bit.'],
+    [1, 'Wren, a sledge without its rope is a sad plank. I always draw the rope.'],
+    [0, 'Then draw mine with the clay stripe, and put me in the corner holding it.'],
+    [1, 'Agreed. You can pose, but only if you promise not to wobble.'],
+  ] },
+  { who: ['bamboo-kaito', 'jizo-haru'], kind: 'chat', lines: [
+    [0, 'Haru, I counted the stepping stones on the lawn. Five, and one is secretly a crate.'],
+    [1, 'Kaito, the crate is the sixth. It hides in the snow and pretends.'],
+    [0, 'Then the path is longer than it looks. I am keeping that fact.'],
+  ] },
+  { who: ['lantern-nori', 'tea-bench-ume'], kind: 'chat', lines: [
+    [0, 'Ume, both lanterns by the jizo are lit tonight. Somebody trimmed the wicks.'],
+    [1, 'Nori, the lantern light and a hot cup is all a bench ever asks for.'],
   ] },
   { who: ['lawn-ivy', 'cottage-baker'], kind: 'chat', lines: [
     [0, 'Your gingerbread house window made it into my sketchbook, with the icing.'],

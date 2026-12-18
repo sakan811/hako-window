@@ -5,6 +5,7 @@ import { LAYOUT } from '../core/layout'
 import { day } from '../core/daycycle'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
+import { bermY } from './util'
 
 interface PoolDef {
   x: number
@@ -70,6 +71,18 @@ export function LightPools() {
     add(LAYOUT.konbini.x, LAYOUT.konbini.z + 2.8, 3.6, P.coolLight, 0.2)
     add(LAYOUT.warmingHut.x, LAYOUT.warmingHut.z + 2.0, 2.8, P.ember, 0.22)
 
+    // corner lawn scenes (props/LawnScenes.tsx, scaled 1.4 about their anchor): a pool under each lantern
+    const K = LAYOUT.lawnScenes
+    const lawn = (dx: number, dz: number, k: { x: number; z: number }, color: string) =>
+      add(k.x + 1.4 * dx, k.z + 1.4 * dz, 3.0, color, 0.3)
+    lawn(-1.3, 1.2, K.picnic, P.warmLight)
+    lawn(1.6, -0.9, K.picnic, P.warmLight)
+    lawn(2.6, 0.8, K.sledges, P.warmLight)
+    lawn(-2.0, 0.5, K.jizo, P.warmLight)
+    lawn(2.0, 0.5, K.jizo, P.warmLight)
+    lawn(-1.9, 1.7, K.jizo, P.ember)
+    lawn(-2.6, 0.6, K.teaCorner, P.warmLight)
+
     const baseColors = list.map((p) => new THREE.Color(p.color).multiplyScalar(p.strength))
     const geometry = new THREE.PlaneGeometry(1, 1)
     geometry.rotateX(-Math.PI / 2)
@@ -89,7 +102,7 @@ export function LightPools() {
     const scale = new THREE.Vector3()
     pools.forEach((p, i) => {
       // above every ground decal it can overlap (path strips 0.018, snow 0.032, cobbles 0.05, plaza stones 0.08) by >= 10 mm
-      pos.set(p.x, 0.09, p.z)
+      pos.set(p.x, 0.09 + bermY(p.x, p.z) + (bermY(p.x, p.z) > 0 ? 0.12 : 0), p.z)
       scale.set(p.r * 2, 1, p.r * 2)
       m.compose(pos, quat, scale)
       mesh.setMatrixAt(i, m)

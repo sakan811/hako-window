@@ -18,7 +18,7 @@ src/world/scenery/          ground/paths, river and embankment, twin-tower bridg
                             trees, bare trees, yukitsuri pines, bamboo groves, pagoda + Tokyo Tower + domed hall
                             backdrops, gold-lit trees, snow
 src/world/props/            shared: glass market hall, sleigh, bells, benches, statue, spiral light tree, pavilions,
-                            cocoa hut + standing tables, star flyer (36.5, 12.5: south-east green, clear of the Nakamise lane's sight line)
+                            cocoa hut + standing tables, star flyer (37.0, 13.5, 9.5 m mast: south-east green, clear of the Nakamise lane's sight line)
                             west (London): Elizabeth Tower, chalets (MarketStall), pub, double-decker café, black cabs,
                             phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
                             east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
