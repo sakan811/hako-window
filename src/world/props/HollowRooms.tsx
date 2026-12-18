@@ -241,7 +241,8 @@ export function SkateHireAnnex() {
   return (
     <AnnexRoom x0={-6.6} x1={-1.9} z0={-2.2} z1={2.2} floor={P.woodDark} wall={P.wood} trim={P.woodDark} open={['x1']}>
       {/* two tiers of boot racks on a timber back panel along the far wall, sizes chalked on a board */}
-      <Box size={[0.1, 2.1, 4.2]} pos={[-6.5, 1.05, 0]} color={P.wood} />
+      <Box size={[0.1, 0.45, 4.2]} pos={[-6.5, 0.225, 0]} color={P.wood} />
+      {[-1.9, 1.9].map((pz) => <Box key={pz} size={[0.08, 1.6, 0.08]} pos={[-6.45, 0.8, pz]} color={P.woodDark} />)}
       {[0.5, 1.1].map((y, row) => (
         <group key={y}>
           <Box size={[0.45, 0.05, 3.6]} pos={[-6.35, y, 0]} color={P.woodDark} />
@@ -250,8 +251,8 @@ export function SkateHireAnnex() {
           ))}
         </group>
       ))}
-      <Box size={[0.06, 0.7, 1.2]} pos={[-6.4, 1.85, 0]} color={P.pine} />
-      <Box size={[0.04, 0.5, 1.0]} pos={[-6.36, 1.85, 0]} color={P.cream} />
+      <Box size={[0.06, 0.4, 1.4]} pos={[-6.4, 1.42, 0]} color={P.pine} />
+      <Box size={[0.04, 0.28, 1.2]} pos={[-6.36, 1.42, 0]} color={P.cream} />
 
       {/* the penguin aids, queued up by the door */}
       {[-1.4, -0.7, 0, 0.7].map((pz, i) => (

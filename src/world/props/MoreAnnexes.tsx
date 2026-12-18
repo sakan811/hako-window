@@ -65,8 +65,8 @@ export function TeaPavilionAnnex() {
       <Cyl r={0.37} h={0.05} pos={[-4.2, 0.7, 1.4]} color={P.woodDark} seg={10} />
       <Box size={[0.9, 0.35, 0.7]} pos={[-3.3, 0.3, -1.6]} color={P.stoneShade} />
       <Box size={[0.6, 0.04, 0.4]} pos={[-3.3, 0.49, -1.6]} color={P.water} />
-      <Box size={[0.04, 1.2, 0.04]} pos={[-5.0, 1.8, 1.8]} color={P.bamboo} />
-      <Cyl r={0.15} h={0.3} pos={[-5.0, 1.15, 1.8]} color={P.warmLight} lit={1.8} seg={8} />
+      <Box size={[0.04, 1.2, 0.04]} pos={[-3.4, 1.8, 2.2]} color={P.bamboo} />
+      <Cyl r={0.15} h={0.3} pos={[-3.4, 1.15, 2.2]} color={P.warmLight} lit={1.8} seg={8} />
       {/* a low table with a lacquer tray of bowls, a whisk rack and a box of wagashi sweets */}
       <Box size={[1.2, 0.05, 0.8]} pos={[-5.8, 0.42, 0.9]} color={P.woodDark} />
       {[-0.5, 0.5].map((dx) => [-0.3, 0.3].map((dz) => <Box key={`${dx}${dz}`} size={[0.06, 0.36, 0.06]} pos={[-5.8 + dx, 0.22, 0.9 + dz]} color={P.woodDark} />))}
@@ -266,6 +266,10 @@ export function DoubleDeckerAnnex() {
       <Cyl r={0.3} h={0.1} pos={[2.6, 1.8, 2.5]} color={P.iron} seg={12} />
       <Cyl r={0.18} h={0.06} pos={[2.6, 1.7, 2.5]} color={P.ember} lit={1.8} seg={10} />
       <Cyl r={0.15} h={0.3} pos={[0.6, 2.2, 3.3]} color={P.warmLight} lit={1.8} seg={8} />
+      {/* the yard's own enamel sign over the hatch, and a string of bulbs along the back wall */}
+      <Box size={[1.6, 0.4, 0.05]} pos={[-1.8, 1.9, 5.55]} color={P.cream} />
+      <Box size={[1.4, 0.2, 0.03]} pos={[-1.8, 1.9, 5.5]} color={P.red} />
+      {Array.from({ length: 8 }, (_, i) => <Cyl key={i} r={0.07} h={0.1} pos={[-3.6 + i * 1.0, 2.35 - Math.sin((i / 7) * Math.PI) * 0.15, 5.5]} color={P.warmLight} lit={1.8} seg={6} />)}
       {/* a washing line of tea towels between two poles, an A-frame chalkboard and two bins */}
       {[-3.4, 0.6].map((px) => <Cyl key={px} r={0.04} h={1.8} pos={[px, 0.9, 1.7]} color={P.iron} seg={6} />)}
       <Box size={[4.0, 0.02, 0.02]} pos={[-1.4, 1.75, 1.7]} color={P.iron} />
