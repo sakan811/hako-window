@@ -224,13 +224,15 @@ export function MarketHall() {
 
 function HallColumn({ x, z, solid = true, hide = false }: { x: number; z: number; solid?: boolean; hide?: boolean }) {
   const top = archY(x) - GLASS_T
-  const shaft = top - 0.35
+  // walk-through columns (not solid) get a low plinth so an NPC crossing it does not step up 0.2 m
+  const base = solid ? 0.2 : 0.09
+  const shaft = top - 0.15 - base
   return (
     <>
       {!hide && (
         <>
-          <Box size={[0.6, 0.2, 0.6]} pos={[x, 0.1, z]} color={P.cream} />
-          <Cyl r={0.22} h={shaft} pos={[x, 0.2 + shaft / 2, z]} color={P.cream} seg={10} />
+          <Box size={[0.6, base, 0.6]} pos={[x, base / 2, z]} color={P.cream} />
+          <Cyl r={0.22} h={shaft} pos={[x, base + shaft / 2, z]} color={P.cream} seg={10} />
           <Box size={[0.56, 0.22, 0.56]} pos={[x, top - 0.15, z]} color={P.cream} />
         </>
       )}

@@ -138,7 +138,7 @@ const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_pro
 // Bloom strength by camera zoom. Bloom spreads over a share of the screen, so a lamp that fills 3x more pixels
 // when zoomed in throws 3x the glare: at close-up zooms a pendant lamp or a passing wheel bulb turned into a white
 // flash. Ease the intensity down from the overview to the close-up.
-const BLOOM_FAR = 1.2
+const BLOOM_FAR = 1.5
 const BLOOM_NEAR = 0.55
 const BLOOM_ZOOM_FROM = 45
 const BLOOM_ZOOM_TO = 110

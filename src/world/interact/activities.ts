@@ -166,7 +166,7 @@ function build(): Activity[] {
   add({ id: 'statue', kind: 'admire', x: st.x, z: st.z + 2.4, tx: st.x, tz: st.z, label: 'read the statue plaque', secs: 6, sound: tone([293.66]) })
 
   const fw = LAYOUT.ferrisWheel
-  add({ id: 'ferris', kind: 'watch', x: fw.x, z: fw.z + 4.5, tx: fw.x, tz: fw.z, label: 'watch the wheel turn', secs: 8, sound: chord([523.25, 783.99]) })
+  add({ id: 'ferris', kind: 'watch', x: fw.x + 1.8, z: fw.z + 5.4, tx: fw.x, tz: fw.z, label: 'watch the wheel turn', secs: 8, sound: chord([523.25, 783.99]) })
 
   LAYOUT.vendingMachines.forEach((v, i) => {
     const [vx, vz] = localToWorld(v.x, v.z, v.rotY, 0, 1.2)
