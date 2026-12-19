@@ -339,6 +339,79 @@ function build(): Activity[] {
   const [adx, adz] = localToWorld(ad.x, ad.z, ad.rotY, 0, 1.6)
   add({ id: 'advent-stall', kind: 'wish', x: adx, z: adz, tx: ad.x, tz: ad.z, label: 'open an advent door', secs: 6, sound: chord([523.25, 659.25]), fx: { kind: 'note', x: ad.x, y: 2.0, z: ad.z + 0.4 } })
 
+  // ---- inside the walk-in buildings: seats to take, shelves to browse, a bar to lean on ----
+  // A seat's exit spot is a step toward the middle of the room; the sitter faces what they sit at.
+  const facing = (sx: number, sz: number, tx: number, tz: number) => Math.atan2(tx - sx, tz - sz)
+  const stepIn = (sx: number, sz: number, cx: number, cz: number, d: number): [number, number] => {
+    const len = Math.hypot(cx - sx, cz - sz) || 1
+    return [sx + ((cx - sx) / len) * d, sz + ((cz - sz) / len) * d]
+  }
+
+  // pub: two stools at the round tables (match PubInterior's Table: three stools at radius 0.9)
+  ;[
+    { tx: -2.7, tz: 1.9, a: 0.7 },
+    { tx: 2.5, tz: 1.6, a: 2.4 },
+  ].forEach((t, i) => {
+    const [sx, sz] = localToWorld(pub.x, pub.z, pub.rotY, t.tx + Math.cos(t.a) * 0.9, t.tz + Math.sin(t.a) * 0.9)
+    const [tx, tz] = localToWorld(pub.x, pub.z, pub.rotY, t.tx, t.tz)
+    const [cx, cz] = localToWorld(pub.x, pub.z, pub.rotY, 0, 0.8)
+    const [ex, ez] = stepIn(sx, sz, cx, cz, 0.9)
+    add({ id: `pub-stool-${i}`, kind: 'sit', x: ex, z: ez, tx, tz, label: 'pull up a stool at the pub table', secs: 13, sound: tone([261.63, 329.63]), seat: { x: sx, y: 0.5, z: sz, rotY: facing(sx, sz, tx, tz) } })
+  })
+
+  // konbini: shelves, the drinks cooler between the gondolas, the magazine bin
+  ;[
+    { id: 'konbini-snacks', lx: -1.0, lz: 0.8, fx: -1.0, fz: -0.5, label: 'browse the snack shelves' },
+    { id: 'konbini-shelf-2', lx: 1.8, lz: 0.85, fx: 1.8, fz: -0.5, label: 'compare instant noodles' },
+    { id: 'konbini-cooler', lx: 0.05, lz: -1.2, fx: 0.05, fz: -2.35, label: 'pick a drink from the cooler' },
+    { id: 'konbini-mags', lx: 2.2, lz: 0.45, fx: 3.35, fz: 0.4, label: 'flip through a magazine' },
+  ].forEach((s) => {
+    const [x, z] = localToWorld(kb.x, kb.z, kb.rotY, s.lx, s.lz)
+    const [tx, tz] = localToWorld(kb.x, kb.z, kb.rotY, s.fx, s.fz)
+    add({ id: s.id, kind: 'admire', x, z, tx, tz, label: s.label, secs: 6, sound: tone([523.25, 659.25]), fx: s.id === 'konbini-cooler' ? undefined : { kind: 'note', x, y: 1.7, z } })
+  })
+
+  // izakaya: the two other counter stools (the first is `izakaya-seat`)
+  ;[
+    { lx: -2.1, ex: -2.1, ez: 0.85 },
+    { lx: 0.5, ex: 1.2, ez: 0.85 },
+  ].forEach((s, i) => {
+    const [sx, sz] = localToWorld(iz.x, iz.z, iz.rotY, s.lx, -0.15)
+    const [ex, ez] = localToWorld(iz.x, iz.z, iz.rotY, s.ex, s.ez)
+    add({ id: `izakaya-seat-${i + 1}`, kind: 'sit', x: ex, z: ez, tx: sx, tz: sz - 0.8, label: 'take a stool at the izakaya', secs: 12, sound: chord([293.66, 392.0]), seat: { x: sx, y: 0.5, z: sz, rotY: iz.rotY + Math.PI } })
+  })
+
+  // tea pavilion: the two zabuton cushions round the chabudai
+  ;[
+    { sx: 0.25, sz: 0.45, ex: -0.2, ez: 1.15 },
+    { sx: 0.95, sz: -0.25, ex: 0.9, ez: -1.0 },
+  ].forEach((s, i) => {
+    const [cx, cz] = localToWorld(tp.x, tp.z, tp.rotY, s.sx, s.sz)
+    const [ex, ez] = localToWorld(tp.x, tp.z, tp.rotY, s.ex, s.ez)
+    const [tx, tz] = localToWorld(tp.x, tp.z, tp.rotY, 0.95, 0.45)
+    add({ id: `tea-cushion-${i}`, kind: 'sit', x: ex, z: ez, tx, tz, label: 'kneel at the chabudai for tea', secs: 14, sound: chord([392.0, 493.88]), fx: { kind: 'steam', x: tx, y: 0.75, z: tz }, seat: { x: cx, y: 0.16, z: cz, rotY: facing(cx, cz, tx, tz) } })
+  })
+
+  // warming lodge: the cocoa table against the back wall
+  {
+    const [hx, hz] = localToWorld(wh.x, wh.z, wh.rotY, -0.4, -0.85)
+    const [htx, htz] = localToWorld(wh.x, wh.z, wh.rotY, -1.35, -1.55)
+    add({ id: 'hut-cocoa', kind: 'sip', x: hx, z: hz, tx: htx, tz: htz, label: 'ladle a mug of cocoa at the lodge', secs: 7, sound: tone([196, 261.63]), fx: { kind: 'steam', x: htx, y: 1.1, z: htz } })
+  }
+
+  // christmas cottage: the sofa, the little tree, the kitchen counter
+  {
+    const [sx, sz] = localToWorld(house.x, house.z, 0, -4.3, -0.5)
+    const [ex, ez] = localToWorld(house.x, house.z, 0, -3.2, -0.3)
+    add({ id: 'cottage-sofa', kind: 'sit', x: ex, z: ez, tx: house.x, tz: house.z - 0.5, label: 'sink into the cottage sofa', secs: 14, sound: tone([261.63, 329.63]), seat: { x: sx, y: 0.45, z: sz, rotY: Math.PI / 2 } })
+    const [gx, gz] = localToWorld(house.x, house.z, 0, -2.0, -1.3)
+    const [gtx, gtz] = localToWorld(house.x, house.z, 0, -3.3, -2.4)
+    add({ id: 'cottage-tree', kind: 'admire', x: gx, z: gz, tx: gtx, tz: gtz, label: 'peek at the presents under the tree', secs: 7, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: gtx, y: 1.5, z: gtz } })
+    const [kx, kz] = localToWorld(house.x, house.z, 0, 3.4, 2.4)
+    const [ktx, ktz] = localToWorld(house.x, house.z, 0, 4.45, 2.4)
+    add({ id: 'cottage-kitchen', kind: 'sip', x: kx, z: kz, tx: ktx, tz: ktz, label: 'sneak a gingerbread man from the kitchen', secs: 6, sound: chord([587.33, 739.99]), fx: { kind: 'heart', x: kx, y: 1.6, z: kz } })
+  }
+
   return out
 }
 

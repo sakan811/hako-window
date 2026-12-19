@@ -31,7 +31,7 @@ function face(a: Agent, p: Point): void {
 // ---------------- doing things alone ----------------
 
 const SNACK_ACTIVITIES = new Set(['imagawayaki', 'chestnuts', 'gingerbread', 'yakitori'])
-const CUP_ACTIVITIES = new Set(['cocoa', 'pub-pint', 'tea-sip', 'vending-0', 'vending-1', 'table-0', 'table-1', 'mulled-wine', 'izakaya-sake', 'konbini-oden'])
+const CUP_ACTIVITIES = new Set(['cocoa', 'pub-pint', 'tea-sip', 'vending-0', 'vending-1', 'table-0', 'table-1', 'mulled-wine', 'izakaya-sake', 'konbini-oden', 'hut-cocoa'])
 
 function grantActivityProp(a: Agent, spot: Activity): void {
   if (spot.id === 'omikuji') giveCarry(a, 'omikuji', rnd(22, 36))

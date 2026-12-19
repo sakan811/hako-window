@@ -38,6 +38,7 @@ function choose(a: Agent): Idea | null {
   }
 
   const aOut = outdoors(a)
+  const reach = a.person.homebody ?? Infinity
   const hobbies = a.def.hobbies ?? DEFAULT_HOBBIES
   const cross = a.person.crossStrip
   const canCross = !!cross?.length && sim.t >= (crossCooldown.get(a.id) ?? 0)
@@ -47,7 +48,7 @@ function choose(a: Agent): Idea | null {
     const isStageSpot = spot.id === 'barrel-organ' || spot.id === 'bandstand'
     if (!hobbies.includes(spot.kind) && !isCross && !(isStageSpot && sim.stages.size === 0 && Math.random() < 0.35)) continue
     const d = dist(a, spot)
-    if (d > (isCross ? 85 : isStageSpot ? 26 : RANGE) || d < 1) continue
+    if (d > Math.min(reach, isCross ? 85 : isStageSpot ? 26 : RANGE) || d < 1) continue
     if (isCross && Math.random() > 0.35) continue
     // encourage stepping inside warm buildings from the snow, and heading back outside once thawed
     const sOut = outdoors(spot)
@@ -75,7 +76,7 @@ function choose(a: Agent): Idea | null {
   for (const st of sim.stages.values()) {
     if (st.performer === a || st.audience.size >= SEATS) continue
     const d = dist(a, st)
-    if (d > RANGE) continue
+    if (d > Math.min(reach, RANGE)) continue
     const crowdBoost = st.audience.size < 2 ? 1.25 : 1
     offer(((0.65 + 0.1 * st.audience.size) * urge(a, 'fun') + 0.1 * urge(a, 'company')) * crowdBoost, d, () => run('audience', [a], () => watchShow(a, st)), () => sim.stages.has(st.id) && st.audience.size < SEATS)
   }
@@ -84,7 +85,7 @@ function choose(a: Agent): Idea | null {
     if (b === a || b.gone) continue
     const d = dist(a, b)
     const isCross = canCross && cross!.includes(b.id)
-    if (d > (isCross ? 85 : RANGE)) continue
+    if (d > Math.min(reach, isCross ? 85 : RANGE)) continue
     const { sells, plays } = b.person
     if (sells && !b.closed && !(sells.grownUps && isKid(a)) && b.queue.length < QUEUE_MAX && (b.def.route.kind !== 'idle' || dist(b, b.def.route) < 1.5)) {
       if (!isCross || Math.random() < 0.35) {
@@ -121,7 +122,7 @@ function choose(a: Agent): Idea | null {
   for (const kind of ['carousel', 'wheel', 'flyer'] as const) {
     if (rideQueues[kind].length >= 4) continue
     const d = dist(a, RIDE_CENTER[kind])
-    if (d > RANGE) continue
+    if (d > Math.min(reach, RANGE)) continue
     offer(1.1 * urge(a, 'fun'), d, () => run('ride', [a], () => ride(a, kind)), () => rideQueues[kind].length < 4)
   }
 

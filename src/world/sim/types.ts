@@ -44,6 +44,8 @@ export type Person = {
   friends: readonly string[]
   /** Leaves their idle spot to do things and returns. Never for vendors, performers or staff. */
   roams?: boolean
+  /** Roamers only: how far (m) from where they are they will go for an errand. A regular of a walk-in building uses a small one so the room stays lived in. */
+  homebody?: number
   /** Vendors: what they hand over, and what need it fills. */
   sells?: { item: HeldItem; need: Need; what: string; /** Not for children. */ grownUps?: true }
   /** Performers: how they play. */

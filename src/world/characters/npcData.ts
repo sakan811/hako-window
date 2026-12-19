@@ -1321,6 +1321,198 @@ const HAND_NPCS: readonly NpcDef[] = [
     // waits by the sleigh; now and then he walks the chalet aisle ringing his bell (sim/scenes.ts santaWalk)
     route: { kind: 'idle', x: -6.6, z: 31.4, rotY: Math.PI / 4 },
   },
+
+  // ---------------- inside the walk-in buildings: regulars who keep them busy ----------------
+  // pub (centre -27, -4.2, rotated: world = (x + lz, z - lx))
+  {
+    id: 'pub-marge',
+    name: 'Marge',
+    lines: [
+      'Stan has told the one about the horse three times. I counted, and I kept the change.',
+      'Hot pie, cold feet, warm company. Do not let anyone tell you the order matters.',
+      'I come for the fire and stay for the gossip. The fire is the lesser draw.',
+    ],
+    outfit: { coat: P.plum, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['glasses', 'bun-hair'] },
+    // between the bar and the front table, local (-0.8, 1.7)
+    route: { kind: 'idle', x: -25.3, z: -3.4, rotY: Math.PI / 4 },
+    idle: 'sway',
+    hobbies: ['sit', 'sip', 'warm'],
+  },
+  {
+    id: 'pub-cyril',
+    name: 'Cyril',
+    lines: [
+      'Twelve years on the same stool and Reg still asks what I am having.',
+      'A quiz night is only fun if someone cheats. Tonight it is Marge, and I am watching her hands.',
+      'Last orders is a rumour. Reg has not said it once.',
+    ],
+    outfit: { coat: P.indigo, hat: P.iron, scarf: P.red, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['flat-cap'] },
+    // local (0.9, 0.7), open floor on the hearth side
+    route: { kind: 'idle', x: -26.3, z: -5.1, rotY: Math.PI / 4 },
+    idle: 'look',
+    hobbies: ['sit', 'sip', 'warm'],
+  },
+
+  // konbini (centre 33, 31.5, unrotated)
+  {
+    id: 'konbini-haruka',
+    name: 'Haruka',
+    lines: [
+      'Night shift, last train missed, hot coffee in a can. A very good Tuesday.',
+      'I only came in for tissues. I am leaving with oden, a magazine and a small plush frog.',
+      'The warm shelf is the best invention of the century. I would marry the warm shelf.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['headphones', 'long-hair'] },
+    // by the checkout, local (-0.8, 1.3)
+    route: { kind: 'idle', x: 32.2, z: 32.8, rotY: Math.PI / 4 },
+    idle: 'look',
+    hobbies: ['admire', 'sip', 'sit'],
+  },
+  {
+    id: 'konbini-itsuki',
+    name: 'Itsuki',
+    lines: [
+      'Every night I tell myself one onigiri. Every night the freezer has other plans.',
+      'Ice cream in winter is a very honest pleasure. Nobody judges you under these lights.',
+      'Study break, they said. I have been standing at this shelf for forty minutes.',
+    ],
+    outfit: { coat: P.roof, hat: P.snow, scarf: P.sage, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'glasses'] },
+    // back right of the shop, local (2.8, 2.2)
+    route: { kind: 'idle', x: 35.8, z: 33.7, rotY: Math.PI / 4 },
+    idle: 'sway',
+    hobbies: ['admire', 'sip', 'sit'],
+  },
+
+  // flagship izakaya (centre 20.3, 17.8, unrotated)
+  {
+    id: 'izakaya-daisuke',
+    name: 'Daisuke',
+    lines: [
+      'Second round, and the grilled chicken skin is still the best part of the week.',
+      'Masaru remembers everyone\'s order. He does not remember my name. We both prefer it that way.',
+      'Kampai first, complain about work second. That is the rule here.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.iron, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'stout', wear: ['happi'] },
+    // beside the west counter stool, local (-2.1, 0.85)
+    route: { kind: 'idle', x: 18.2, z: 18.65, rotY: 0 },
+    idle: 'sway',
+    hobbies: ['sit', 'sip', 'warm'],
+  },
+  {
+    id: 'izakaya-toru',
+    name: 'Toru',
+    lines: [
+      'Just one cup, I said, three cups ago. Masaru pours as if the bottle has a mind of its own.',
+      'A good counter always has room for one more. That is how you tell.',
+      'Salted edamame is the only honest snack. Everything else is an excuse for more sake.',
+    ],
+    outfit: { coat: P.dustyGreen, hat: P.cream, scarf: P.redDeep, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['glasses', 'moustache'] },
+    // east end of the counter, local (1.5, 0.9)
+    route: { kind: 'idle', x: 21.8, z: 18.7, rotY: 0 },
+    idle: 'look',
+    hobbies: ['sit', 'sip', 'warm'],
+  },
+  {
+    id: 'izakaya-emi',
+    name: 'Emi',
+    lines: [
+      'The grill smoke gets in your hair and you do not mind one bit.',
+      'Whoever said winter is quiet never sat at this counter on a Friday.',
+      'I come for the stories. The sake is just the ticket.',
+    ],
+    outfit: { coat: P.plum, hat: P.snow, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    // by the sake-barrel end, local (2.9, 0.6)
+    route: { kind: 'idle', x: 23.2, z: 18.4, rotY: 0 },
+    idle: 'sway',
+    hobbies: ['sit', 'sip', 'warm'],
+  },
+
+  // tea pavilion (centre 27.1, 38, rotated: world = (x + lz, z - lx))
+  {
+    id: 'tea-sachiko',
+    name: 'Sachiko',
+    lines: [
+      'Whisk, rest, offer the bowl. Nothing else matters in the next five minutes.',
+      'The coals want patience. So do guests. So do I.',
+      'A tea room this small hears everything. That is why I keep the conversation light.',
+    ],
+    outfit: { coat: P.cocoa, hat: P.cream, scarf: P.sage, skin: P.skin, hair: P.woodDark, hatStyle: 'none', build: 'elder', wear: ['bun-hair', 'apron'] },
+    // host's corner on the camera side, clear of the doorway route, local (-1.7, -0.2)
+    route: { kind: 'idle', x: 26.9, z: 39.7, rotY: Math.PI / 2 },
+  },
+  {
+    id: 'tea-oliver',
+    name: 'Oliver',
+    lines: [
+      'Nobody told me you turn the bowl twice. I turned it three times. I think it still counts.',
+      'The tea tastes like a very green garden after rain. I am not ready to leave.',
+      'Sitting on the floor is an art. My knees have filed a complaint.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.pink, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'bobble', build: 'adult', wear: ['satchel'] },
+    // on the porch just outside the sliding door; he comes in for tea
+    route: { kind: 'idle', x: 30.8, z: 36.8, rotY: Math.PI / 4 },
+    idle: 'look',
+    hobbies: ['sit', 'sip', 'warm'],
+  },
+
+  // warming lodge (centre -12, 13.6, unrotated)
+  {
+    id: 'hut-gus',
+    name: 'Gus',
+    lines: [
+      'Stove is stoked, cocoa is hot, and the boots by the door are not mine.',
+      'Twenty winters keeping this lodge. The kettle still beats me to the whistle.',
+      'Come in, stamp your boots, sit by the stove. The rules are short here.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.clay, scarf: P.cream, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie', build: 'stout', wear: ['beard', 'apron'] },
+    // by the stove end, local (1.6, 0.6)
+    route: { kind: 'idle', x: -10.4, z: 14.2, rotY: Math.PI / 4 },
+    idle: 'sway',
+  },
+  {
+    id: 'hut-astrid',
+    name: 'Astrid',
+    lines: [
+      'Fingers back, finally. I could kiss this stove. I will not, but I could.',
+      'Skated four laps and sat down for twenty minutes. Perfect ratio.',
+      'There is a very serious dog outside who judges everyone who comes in for cocoa.',
+    ],
+    outfit: { coat: P.red, hat: P.snow, scarf: P.gold, skin: P.skin, hair: P.cobble, hatStyle: 'beanie', build: 'adult', wear: ['earmuffs', 'long-hair'] },
+    // local (0.4, 0.7)
+    route: { kind: 'idle', x: -11.6, z: 14.3, rotY: Math.PI / 4 },
+    idle: 'look',
+    hobbies: ['sit', 'sip', 'warm'],
+  },
+
+  // christmas cottage (centre -32.9, 32.6, unrotated)
+  {
+    id: 'cottage-nils',
+    name: 'Nils',
+    lines: [
+      'I am not peeking. I am inspecting. For the family.',
+      'The big one with the green bow is mine. I can tell by how it rattles.',
+      'Grandpa says Santa only comes if the biscuits are the good ones. Edith, are these the good ones?',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.red, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid' },
+    // by the rug, local (-1.2, 0.3)
+    route: { kind: 'idle', x: -34.1, z: 32.9, rotY: Math.PI / 4 },
+    idle: 'look',
+    hobbies: ['admire', 'sip', 'warm', 'sit'],
+  },
+  {
+    id: 'cottage-bjorn',
+    name: 'Bjorn',
+    lines: [
+      'A grandfather\'s duty: pretend not to see the biscuit crumbs on a very guilty chin.',
+      'Edith, a second cup, if the kettle is willing. Then the story of the winter the river froze.',
+      'There is nothing wrong with dozing in an armchair on a snowy night. Nothing at all.',
+    ],
+    outfit: { coat: P.cocoa, hat: P.beige, scarf: P.red, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['cane', 'glasses', 'moustache'] },
+    // near the kitchen end, local (2.6, 1.6)
+    route: { kind: 'idle', x: -30.3, z: 34.2, rotY: Math.PI / 4 },
+    idle: 'sway',
+    hobbies: ['sit', 'warm', 'sip'],
+  },
   // ---------------- group vignettes ----------------
   // Rink skaters: a trio that never leaves the ice (no hobbies), looping the boards in both directions and the middle
   {

@@ -63,7 +63,7 @@ function onPhase(): void {
 }
 
 const isAvailableRoamer = (a: Agent) =>
-  a.free && !a.gone && canRoam(a) && !sim.reserved.has(a.id) && !a.closed && a.id !== 'skater' && a.id !== 'skater-elsie'
+  a.free && !a.gone && canRoam(a) && a.person.homebody === undefined && !sim.reserved.has(a.id) && !a.closed && a.id !== 'skater' && a.id !== 'skater-elsie'
 
 function pickNear(p: { x: number; z: number }, maxDist: number, maxCount: number, preferCold = false): Agent[] {
   const pool = [...sim.agents.values()]
