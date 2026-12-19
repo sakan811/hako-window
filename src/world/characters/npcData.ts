@@ -1450,7 +1450,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     ],
     outfit: { coat: P.coatGreen, hat: P.pink, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'bobble', build: 'adult', wear: ['satchel'] },
     // on the porch just outside the sliding door; he comes in for tea
-    route: { kind: 'idle', x: 31.0, z: 39.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 30.8, z: 36.8, rotY: Math.PI / 4 },
     idle: 'look',
     hobbies: ['sit', 'sip', 'warm'],
   },
