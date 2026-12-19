@@ -304,7 +304,7 @@ try {
         const bb = o.geometry.boundingBox.clone().applyMatrix4(mat)
         const h = bb.max.y - bb.min.y
         const m = Array.isArray(o.material) ? o.material[0] : o.material
-        if (!m || m.transparent || m.depthWrite === false || m.depthTest === false) return
+        if (!m || m.transparent || m.visible === false || m.depthWrite === false || m.depthTest === false) return
         if (h > 0.2 || bb.max.y > 0.6) return // only low flat things near the ground
         const ex = bb.max.x - bb.min.x, ez = bb.max.z - bb.min.z
         if (ex < 0.05 || ez < 0.05 || ex > 90) return
@@ -373,7 +373,7 @@ try {
         // and people, the cat and the porter's cart, which move about
         for (let n = o; n; n = n.parent) if (!n.visible || n.name === 'character' || n.name === 'animated') return
         const m = Array.isArray(o.material) ? o.material[0] : o.material
-        if (!m || m.transparent || m.depthWrite === false) return
+        if (!m || m.transparent || m.visible === false || m.depthWrite === false) return
         o.geometry.computeBoundingBox(); o.geometry.computeBoundingSphere?.()
         meshes.push(o)
       })
@@ -510,7 +510,7 @@ try {
         if (!o.isMesh || !o.geometry) return
         for (let n = o; n; n = n.parent) if (!n.visible || n.name === 'character' || n.name === 'animated') return
         const m = Array.isArray(o.material) ? o.material[0] : o.material
-        if (m && (m.transparent || m.depthWrite === false)) return
+        if (m && (m.transparent || m.visible === false || m.depthWrite === false)) return
         o.geometry.computeBoundingBox()
         if (o.isInstancedMesh) {
           const M = o.matrixWorld.constructor, t = new M(), m = new M()

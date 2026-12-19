@@ -191,8 +191,10 @@ function react(a: Agent): boolean {
 
 /** Not under the roof of a walk-in building. */
 export function outdoors(p: { x: number; z: number }): boolean {
-  const { pub, konbini, christmasHouse, warmingHut, flagshipIzakaya, teaPavilion } = LAYOUT
+  const { pub, konbini, christmasHouse, warmingHut, flagshipIzakaya, teaPavilion, marketHall } = LAYOUT
   if (Math.abs(p.x - pub.x) < 3.4 && Math.abs(p.z - pub.z) < 4.4) return false
+  // the glass hall's booth keepers are boxed in behind their counters: they are already sheltering, so no closing-time walk
+  if (Math.abs(p.x - marketHall.x) < marketHall.width / 2 + 0.2 && Math.abs(p.z - marketHall.z) < marketHall.depth / 2 + 0.2) return false
   if (Math.abs(p.x - konbini.x) < 4.4 && Math.abs(p.z - konbini.z) < 3.4) return false
   if (Math.abs(p.x - christmasHouse.x) < christmasHouse.width / 2 + 0.2 && Math.abs(p.z - christmasHouse.z) < christmasHouse.depth / 2 + 0.2) return false
   if (Math.abs(p.x - warmingHut.x) < 2.6 && Math.abs(p.z - warmingHut.z) < 2.2) return false

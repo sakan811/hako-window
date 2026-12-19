@@ -396,6 +396,13 @@ export function* invite(s: Script, a: Agent, b: Agent, spot: Activity): Gen {
 
 // ---------------- buying ----------------
 
+/** True when nav can walk from the hallway to (x, z): a free cell can still be a sealed pocket. */
+function reachableFromHallway(x: number, z: number): boolean {
+  const path = findPath(0, 29, x, z)
+  const last = path[path.length - 1]
+  return !!last && Math.hypot(last.x - x, last.z - z) < 0.35
+}
+
 const counters = new Map<string, { x: number; z: number; dx: number; dz: number }>()
 /** Where customers stand: the first open direction around the vendor, starting in front. */
 function counterOf(v: Agent): { x: number; z: number; dx: number; dz: number } {
@@ -407,7 +414,9 @@ function counterOf(v: Agent): { x: number; z: number; dx: number; dz: number } {
     for (const off of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
       const x = v.x + Math.sin(base + off) * R
       const z = v.z + Math.cos(base + off) * R
-      if (isFree(x, z) && isFree(x + Math.sin(base + off), z + Math.cos(base + off))) {
+      // the cell must also be reachable on foot: booth keepers stand in a pocket, and a customer spot that is
+      // free but sealed off by booth and nook colliders would make every purchase give up
+      if (isFree(x, z) && isFree(x + Math.sin(base + off), z + Math.cos(base + off)) && reachableFromHallway(x, z)) {
         ang = base + off
         break
       }
@@ -473,7 +482,7 @@ export function* buy(s: Script, a: Agent, v: Agent): Gen {
     a.status = `enjoying ${sells.what}`
     const side = { x: c.x + c.dz * 2.2 + c.dx, z: c.z - c.dx * 2.2 + c.dz }
     const other = { x: c.x - c.dz * 2.2 + c.dx, z: c.z + c.dx * 2.2 + c.dz }
-    const to = isFree(side.x, side.z) ? side : isFree(other.x, other.z) ? other : null
+    const to = isFree(side.x, side.z) && reachableFromHallway(side.x, side.z) ? side : isFree(other.x, other.z) && reachableFromHallway(other.x, other.z) ? other : null
     if (to) yield* goTo(a, to.x, to.z, 0.8)
     const drinks = sells.item === 'cup'
     const eats = sells.item === 'skewer' || sells.item === 'bun'

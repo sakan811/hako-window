@@ -1452,13 +1452,13 @@ export function Hud() {
     }
   }, [legendOpen, dismissLegend])
 
-  // on a phone the first-visit coach sheet covers much of the model: it folds away on its own after 12 s
+  // on a phone the first-visit coach sheet covers much of the model: it folds away on its own after 20 s (six gestures take a moment to read)
   useEffect(() => {
     if (!compact || !coachOpen) return
     const t = window.setTimeout(() => {
       setCoachOpen(false)
       writeDismissed(COACH_STORAGE_KEY, true)
-    }, 12000)
+    }, 20000)
     return () => window.clearTimeout(t)
   }, [compact, coachOpen])
 

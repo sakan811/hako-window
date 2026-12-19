@@ -254,10 +254,10 @@
   z-index: 5;
   transform: translateX(-50%);
   width: min(330px, calc(100% - 24px));
-  max-height: min(46%, calc(100% - 100px));
+  max-height: min(62%, calc(100% - 100px));
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 12px 14px;
+  padding: 12px 14px 0;
   background: var(--p-snow);
   font-size: 15px;
   pointer-events: auto;
@@ -291,6 +291,11 @@
 
 .hud.is-compact .hud-coach-ok {
   margin-top: 8px;
+  /* the card scrolls on short phones: keep the dismiss button pinned so it can never slip under the dock */
+  position: sticky;
+  bottom: 0;
+  margin-bottom: 0;
+  box-shadow: 0 12px 0 var(--p-snow), 0 -8px 8px var(--p-snow);
 }
 
 /* ---- sheets ---- */
