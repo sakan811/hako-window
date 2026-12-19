@@ -89,8 +89,8 @@ export function Sleigh() {
         <Box size={[0.46, 0.03, 0.02]} pos={[0, 0.45, 0.05]} color={P.beige} />
       </group>
 
-      <Collide x={x - 0.8} z={z} r={1.0} />
-      <Collide x={x + 0.8} z={z} r={1.0} />
+      <Collide x={x - 0.5} z={z} r={0.68} />
+      <Collide x={x + 0.5} z={z} r={0.68} />
     </group>
   )
 }

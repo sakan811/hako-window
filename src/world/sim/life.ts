@@ -189,12 +189,16 @@ function react(a: Agent): boolean {
   return true
 }
 
+/** A keeper standing inside the glass hall: boxed in behind their booth counter and already under cover. */
+function hallKeeper(a: Agent): boolean {
+  const { marketHall } = LAYOUT
+  return !!a.person.sells && Math.abs(a.x - marketHall.x) < marketHall.width / 2 + 0.2 && Math.abs(a.z - marketHall.z) < marketHall.depth / 2 + 0.2
+}
+
 /** Not under the roof of a walk-in building. */
 export function outdoors(p: { x: number; z: number }): boolean {
-  const { pub, konbini, christmasHouse, warmingHut, flagshipIzakaya, teaPavilion, marketHall } = LAYOUT
+  const { pub, konbini, christmasHouse, warmingHut, flagshipIzakaya, teaPavilion } = LAYOUT
   if (Math.abs(p.x - pub.x) < 3.4 && Math.abs(p.z - pub.z) < 4.4) return false
-  // the glass hall's booth keepers are boxed in behind their counters: they are already sheltering, so no closing-time walk
-  if (Math.abs(p.x - marketHall.x) < marketHall.width / 2 + 0.2 && Math.abs(p.z - marketHall.z) < marketHall.depth / 2 + 0.2) return false
   if (Math.abs(p.x - konbini.x) < 4.4 && Math.abs(p.z - konbini.z) < 3.4) return false
   if (Math.abs(p.x - christmasHouse.x) < christmasHouse.width / 2 + 0.2 && Math.abs(p.z - christmasHouse.z) < christmasHouse.depth / 2 + 0.2) return false
   if (Math.abs(p.x - warmingHut.x) < 2.6 && Math.abs(p.z - warmingHut.z) < 2.2) return false
@@ -214,7 +218,7 @@ export function* life(a: Agent): Gen {
       continue
     }
     // staff shut inside their booth (def.serveDist) stay put once the stall is tidied: the counter ring has no way out
-    if (isClosing() && !sim.reserved.has(a.id) && !a.def.serveDist && (a.closed || (canRoam(a) && outdoors(a)))) {
+    if (isClosing() && !sim.reserved.has(a.id) && !a.def.serveDist && !hallKeeper(a) && (a.closed || (canRoam(a) && outdoors(a)))) {
       const spot = hallSpotFor(a)
       if (dist(a, LAYOUT.marketHall) > 9 && !a.closed) {
         a.free = true

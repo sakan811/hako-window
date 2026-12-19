@@ -39,11 +39,18 @@ function grantActivityProp(a: Agent, spot: Activity): void {
   else if (CUP_ACTIVITIES.has(spot.id)) giveCarry(a, 'cup', rnd(22, 38))
 }
 
+/** Someone else already holds this spot (two scripts picked it in the same tick): the late one gives up instead of overwriting the claim. */
+function heldByOther(a: Agent, spotId: string): boolean {
+  const holder = occupied.get(spotId)
+  return holder !== undefined && holder !== a.id
+}
+
 export function* doActivity(a: Agent, spot: Activity): Gen {
   if (spot.id === 'barrel-organ' || spot.id === 'bandstand') {
     yield* performAtStage(a, spot)
     return
   }
+  if (heldByOther(a, spot.id)) return
   occupied.set(spot.id, a.id)
   try {
     a.status = `off to ${spot.label}`
@@ -74,6 +81,7 @@ function* enjoy(a: Agent, spot: Activity): Gen {
 
 /** Play at the barrel organ or bandstand, opening a live stage so passers-by gather in a semi-circle. */
 export function* performAtStage(a: Agent, spot: Activity): Gen {
+  if (heldByOther(a, spot.id)) return
   occupied.set(spot.id, a.id)
   clearCarry(a)
   const kind: PerformanceKind = spot.id === 'barrel-organ' ? 'organ' : 'carol'
