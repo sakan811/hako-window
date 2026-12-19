@@ -2,9 +2,10 @@ import { Sway } from './Motion'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
-import { Box, Chochin, Collide, Cyl, Dots, localToWorld, StallShutter } from './parts'
+import { BOOTH_R, Box, boothRing, Chochin, Collide, Cyl, Dots, StallShutter } from './parts'
 import type { V3 } from './parts'
 import { stallKey } from './shutterState'
+import { YataiInterior } from './StallInterior'
 
 type Kind = (typeof LAYOUT.yatai)[number]['kind']
 
@@ -23,12 +24,21 @@ const LUCKY_A: V3[] = [[-0.9, 1.2, 0.5], [-0.3, 1.2, 0.5], [0.3, 1.2, 0.5]]
 const LUCKY_B: V3[] = [[-0.6, 1.17, 0.62], [0.0, 1.17, 0.62], [-0.6, 1.17, 0.4]]
 const LUCKY_C: V3[] = [[-0.9, 1.4, 0.5], [-0.3, 1.4, 0.5], [0.3, 1.38, 0.52]]
 const LUCKY_TIES: V3[] = [...LUCKY_A, ...LUCKY_C].map(([x, y, z]) => [x, y + 0.17, z] as V3)
+const VALANCE: Record<Kind, string> = {
+  takoyaki: P.tangerine,
+  yakitori: P.clay,
+  taiyaki: P.sageMist,
+  oden: P.clayLight,
+  mochi: P.teaGreen,
+  fukubukuro: P.vermilion,
+}
 const NOREN_X =[-1.05, -0.35, 0.35, 1.05]
 const NOREN_COLORS = [P.indigo, P.indigo, P.indigo, P.indigo]
 
 /** Street-food stall: wooden cart under a snowy roof, indigo noren curtain, tangerine lanterns and a banner. */
 function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind: Kind }) {
-  const colliders = [-0.8, 0, 0.8].map((lx) => localToWorld(x, z, rotY, lx, 0))
+  // ring round the counter, back wall and posts: the cook stands inside (local (0, 0.05)), see characters/staffData.ts
+  const colliders = boothRing(x, z, rotY, 1.3, 0.95, -0.88)
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
       <Box size={[2.7, 0.12, 1.9]} pos={[0, 0.06, 0]} color={P.woodDark} receive />
@@ -45,6 +55,8 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       <Box size={[2.9, 0.08, 2.1]} pos={[0, 2.52, 0.05]} color={P.snow} />
       <Box size={[3.1, 0.18, 0.12]} pos={[0, 2.3, 1.2]} color={P.woodDark} />
 
+      {/* roof valance, tinted per stall so the rows read differently */}
+      <Box size={[1.9, 0.14, 0.03]} pos={[0, 2.2, 1.27]} color={VALANCE[kind]} kind="paper" />
       {/* indigo noren curtain: four panels with a pale mark */}
       {NOREN_X.map((nx, i) => (
         <Sway key={nx} pivot={[nx, 2.26, 1.12]} rx={0.05} gustRx={0.3} speed={1.7} phase={i * 0.8}>
@@ -59,6 +71,7 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       <Box size={[2.52, 0.03, 0.02]} pos={[0, 0.3, 0.97]} color={P.woodDark} />
       <StallShutter stallKey={stallKey(x, z)} width={2.42} height={1.19} topY={2.21} z={1.0} />
 
+      <YataiInterior kind={kind} />
       <Goods kind={kind} />
 
       {/* lanterns at the front corners, banner pole at the right */}
@@ -73,7 +86,7 @@ function Yatai({ x, z, rotY, kind }: { x: number; z: number; rotY: number; kind:
       <Box size={[0.05, 0.9, 0.2]} pos={[1.55, 1.9, 1.2]} color={P.beige} kind="paper" />
 
       {colliders.map(([cx, cz], i) => (
-        <Collide key={i} x={cx} z={cz} r={0.85} />
+        <Collide key={i} x={cx} z={cz} r={BOOTH_R} />
       ))}
     </group>
   )

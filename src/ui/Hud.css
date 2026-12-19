@@ -259,7 +259,7 @@
 
 .hud-legend-keys {
   flex-shrink: 0;
-  font-size: 13.5px;
+  font-size: 14.5px;
   color: var(--p-clay-deep);
   background: var(--p-cream);
   border: 1.5px solid var(--p-border);
@@ -269,7 +269,6 @@
 
 .hud-legend-desc {
   color: var(--p-ink);
-  opacity: 0.88;
 }
 
 /* hover prompt & overheard caption */
@@ -300,6 +299,8 @@ kbd {
 }
 
 .hud-caption {
+  font-weight: 600;
+  -webkit-text-stroke: 0.2px var(--p-ink);
   position: absolute;
   left: 50%;
   bottom: 24px;
@@ -380,7 +381,8 @@ kbd {
   margin-top: 6px;
   text-align: right;
   font-size: 15px;
-  opacity: 0.68;
+  color: var(--p-wood-dark);
+  opacity: 1;
 }
 
 .hud-caption.is-large .hud-next {
@@ -679,8 +681,13 @@ kbd {
   cursor: pointer;
 }
 
+.hud-dir-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 @media (hover: hover) {
-  .hud-dir-item:hover {
+  .hud-dir-item:not(:disabled):hover {
     background: var(--p-cream);
     border-color: var(--p-clay);
   }
@@ -1071,4 +1078,34 @@ kbd {
     animation: none;
     transform: none;
   }
+}
+
+/* caption clear of the title plate: while following, the plate drops its tagline */
+.hud.is-following .hud-title-note {
+  display: none;
+}
+@media (max-height: 760px) {
+  .hud.is-following .hud-top-left {
+    opacity: 0.0;
+    pointer-events: none;
+  }
+}
+
+/* first-visit hint (desktop) */
+.hud-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  z-index: 3;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 8px 12px 8px 18px;
+  font-size: 17px;
+  color: var(--p-ink);
+  background: var(--p-snow);
+  pointer-events: auto;
+  animation: hud-whisper-in 0.5s ease both;
 }

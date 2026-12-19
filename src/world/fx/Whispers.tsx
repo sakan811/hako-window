@@ -56,8 +56,12 @@ export function Whispers() {
         whiteSpace: 'nowrap',
         fontFamily: "'Patrick Hand', 'Comic Neue', 'Segoe Print', system-ui, sans-serif",
         fontSize: '17px',
-        color: P.cream,
-        textShadow: `0 1px 3px ${P.nightDeep}`,
+        color: P.nightDeep,
+        background: P.cream,
+        border: `1.5px solid ${P.woodDark}`,
+        borderRadius: '6px 9px 7px 10px',
+        padding: '1px 8px 2px',
+        boxShadow: `0 2px 4px rgba(0,0,0,0.35)`,
         fontStyle: 'italic',
       })
       root.appendChild(el)
@@ -91,8 +95,17 @@ export function Whispers() {
           el.style.opacity = '0'
           el.dataset.o = '0.00'
         } else {
-          const sx = (v.x * 0.5 + 0.5) * size.width
-          const sy = (-v.y * 0.5 + 0.5) * size.height
+          let sx = (v.x * 0.5 + 0.5) * size.width
+          let sy = (-v.y * 0.5 + 0.5) * size.height
+          // keep clear of the HUD: title plate (top-left) and button row (top-right)
+          const hw = el.offsetWidth / 2 + 4
+          const hh = el.offsetHeight / 2 + 4
+          sx = Math.min(Math.max(sx, hw), size.width - hw)
+          sy = Math.min(Math.max(sy, hh), size.height - hh)
+          if (sy < 100) {
+            if (sx - hw < 350) sx = 350 + hw
+            else if (sx + hw > size.width - 460) sy = 100
+          }
           el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`
         }
       }

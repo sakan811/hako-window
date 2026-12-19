@@ -52,7 +52,7 @@ function choose(a: Agent): Idea | null {
     if (isCross && Math.random() > 0.35) continue
     // encourage stepping inside warm buildings from the snow, and heading back outside once thawed
     const sOut = outdoors(spot)
-    const bias = (aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1) * (isCross ? 1.45 : isStageSpot ? 1.2 : spot.id === 'omikuji' ? 1.85 : 1)
+    const bias = (aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1) * (isCross ? 1.45 : isStageSpot ? 1.2 : spot.id === 'omikuji' ? 1.85 : spot.id.startsWith('lawn-') ? 2.8 : 1)
     const dEff = isCross ? Math.min(d, 14) : d
     offer(gain(a, FILLS[spot.kind]) * bias, dEff, () => {
       if (isCross) {
@@ -197,6 +197,8 @@ export function outdoors(p: { x: number; z: number }): boolean {
   if (Math.abs(p.x - christmasHouse.x) < christmasHouse.width / 2 + 0.2 && Math.abs(p.z - christmasHouse.z) < christmasHouse.depth / 2 + 0.2) return false
   if (Math.abs(p.x - warmingHut.x) < 2.6 && Math.abs(p.z - warmingHut.z) < 2.2) return false
   if (Math.abs(p.x - flagshipIzakaya.x) < 4.0 && Math.abs(p.z - flagshipIzakaya.z) < 2.4) return false
+  if (LAYOUT.izakayas.some((s) => Math.abs(p.x - s.x) < 2.2 && Math.abs(p.z - s.z) < 2.0)) return false
+  if (Math.abs(p.x - LAYOUT.cocoaHut.x) < 2.2 && Math.abs(p.z - LAYOUT.cocoaHut.z) < 2.1) return false
   if (Math.abs(p.x - teaPavilion.x) < 2.6 && Math.abs(p.z - teaPavilion.z) < 2.6) return false
   return true
 }
@@ -209,7 +211,8 @@ export function* life(a: Agent): Gen {
       yield* tidyStall(a)
       continue
     }
-    if (isClosing() && !sim.reserved.has(a.id) && (a.closed || (canRoam(a) && outdoors(a)))) {
+    // staff shut inside their booth (def.serveDist) stay put once the stall is tidied: the counter ring has no way out
+    if (isClosing() && !sim.reserved.has(a.id) && !a.def.serveDist && (a.closed || (canRoam(a) && outdoors(a)))) {
       const spot = hallSpotFor(a)
       if (dist(a, LAYOUT.marketHall) > 9 && !a.closed) {
         a.free = true

@@ -25,6 +25,9 @@ import {
 import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/core/store'
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
+import { INTERIORS, type InteriorKind } from '../world/core/interiors'
+import { enterInterior, useRabbit } from '../world/core/rabbit'
+import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
 import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
@@ -48,12 +51,12 @@ const TITLE_DELAY_MS = 3000
 /** The title card collapses to its small form this long after the delay, or on the first key press. */
 const TITLE_IDLE_MS = 8000
 const LEGEND_STORAGE_KEY = 'hako-window.legend.dismissed'
-const INTERIOR_GLIDE_ZOOM = 84
 /** Picking something from the "Now" list zooms to this. */
 const HAPPENING_ZOOM = 48
 /** Touch and narrow screens get the dock-and-sheets layout (TouchHud.tsx); everything else the desktop cards. */
 /** On compact screens the title chip shrinks to one line this soon. */
 const COMPACT_TITLE_IDLE_MS = 2000
+const HINT_STORAGE_KEY = 'hako-window.hint.dismissed'
 const COACH_STORAGE_KEY = 'hako-window.coach.dismissed'
 
 /** Bare modifier presses (e.g. Shift for a fast pan) do not count as interaction. */
@@ -85,7 +88,7 @@ const CAPTION_SIZE_OPTIONS: ReadonlyArray<{ value: CaptionSize; label: string }>
 
 const TOUCH_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag', desc: 'pan around' },
-  { keys: 'Pinch · double-tap', desc: 'zoom (in for interiors)' },
+  { keys: 'Pinch · double-tap', desc: 'zoom (out to the whole case)' },
   { keys: 'Twist · side buttons', desc: 'orbit, tilt, reset' },
   { keys: 'Tap person', desc: 'follow & overhear' },
 ]
@@ -95,7 +98,7 @@ const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag / WASD', desc: 'pan view' },
   { keys: 'Right- or Shift-drag / Q·R', desc: 'orbit & tilt' },
   { keys: 'Wheel / + − / double-click', desc: 'zoom' },
-  { keys: 'I', desc: 'look inside the nearest building' },
+  { keys: 'Click a building / I', desc: 'go inside · Esc steps back out' },
   { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
   { keys: 'Home · Esc', desc: 'reset view · stop following' },
   { keys: 'M · H', desc: 'mute · hide title' },
@@ -121,6 +124,7 @@ const STRIP_SUMMARIES: Record<StripKind, { title: string; subtitle: string; zoom
 
 interface InteriorEntry {
   id: string
+  kind: InteriorKind
   name: string
   strip: StripKind
   x: number
@@ -174,16 +178,23 @@ function buildStripEntries(): readonly StripEntry[] {
 
 const STRIP_ENTRIES = buildStripEntries()
 
-const INTERIOR_ENTRIES: readonly InteriorEntry[] = [
-  { id: 'pub', name: 'The Pub', strip: 'London', x: LAYOUT.pub.x, z: LAYOUT.pub.z },
-  { id: 'double-decker', name: 'Double-Decker Café', strip: 'London', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z },
-  { id: 'warming-hut', name: 'Warming Hut', strip: 'London', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z },
-  { id: 'christmas-house', name: 'Christmas Cottage', strip: 'London', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z },
-  { id: 'market-hall', name: 'Glass Market Hall', strip: 'Hallway', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z },
-  { id: 'flagship-izakaya', name: 'Flagship Izakaya', strip: 'Tokyo', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z },
-  { id: 'tea-pavilion', name: 'Tokyo Tea Pavilion', strip: 'Tokyo', x: LAYOUT.teaPavilion.x, z: LAYOUT.teaPavilion.z },
-  { id: 'konbini', name: 'Konbini', strip: 'Tokyo', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z },
-]
+/** Every building you can go into (core/interiors.ts), listed west to east; the strip comes from where it stands. */
+const INTERIOR_BLURB: Record<InteriorKind, string> = {
+  hearth: 'A warm hearth room',
+  tavern: 'Counter, stools and lamplight',
+  shop: 'Shelves and a till',
+  hall: 'A big room of its own',
+}
+
+const INTERIOR_ENTRIES: readonly InteriorEntry[] = INTERIORS.filter((d) => d.enterable)
+  .map((d, _i, all) => {
+    const row = d.id.startsWith('izakaya-') ? Number(d.id.slice(8)) + 1 : 0
+    const rows = all.filter((o) => o.id.startsWith('izakaya-')).length
+    const name = row ? `Izakaya Row shop ${row} of ${rows}` : d.name.replace(/^the /i, '')
+    const strip: StripKind = d.x < -LAYOUT.hallway.halfWidth ? 'London' : d.x > LAYOUT.hallway.halfWidth ? 'Tokyo' : 'Hallway'
+    return { id: d.id, kind: d.kind, name: name.charAt(0).toUpperCase() + name.slice(1), strip, x: d.x, z: d.z }
+  })
+  .sort((a, b) => a.x - b.x)
 
 function hexToRgba(hex: string, alpha: number): string {
   const clean = hex.replace('#', '')
@@ -828,13 +839,14 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
   )
 }
 
-/** Optional museum pamphlet drawer: strips, cut-away interiors, residents, and what is happening right now. */
+/** Optional museum pamphlet drawer: strips, rooms you can go inside, residents, and what is happening right now. */
 function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
   const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
   const [happenings, setHappenings] = useState(listHappenings)
   const watching = useWorld((s) => s.watching)
+  const insideId = useRabbit((s) => s.inside)
   const ref = useRef<HTMLDivElement>(null)
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-pamphlet-toggle', onClose)
@@ -948,15 +960,20 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
 
         {tab === 'interiors' && (
           <>
-            <p className="hud-pamphlet-note">Zoom past 55× or choose a model below to open its walls and roof.</p>
+            <p className="hud-pamphlet-note">
+              {insideId
+                ? 'You are inside a room. Step outside (Esc) to pick another building.'
+                : 'Every building is a closed box from outside. Click one, or choose it here, to step into its room.'}
+            </p>
             {INTERIOR_ENTRIES.map((b) => (
               <button
                 key={b.id}
                 type="button"
                 className="hud-dir-item"
+                disabled={!!insideId}
                 onClick={(e) => {
                   blurOnPointer(e)
-                  useWorld.getState().glideTo({ x: b.x, z: b.z, zoom: INTERIOR_GLIDE_ZOOM })
+                  enterInterior(b.id)
                   closeOnCompactScreen()
                 }}
               >
@@ -964,7 +981,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
                   <span className="hud-dir-name">{b.name}</span>
                   <span className="hud-dir-tag">{b.strip}</span>
                 </div>
-                <span className="hud-dir-sub">Glide inside ({INTERIOR_GLIDE_ZOOM}× cut-away view)</span>
+                <span className="hud-dir-sub">{INTERIOR_BLURB[b.kind]} · with an annex room</span>
               </button>
             ))}
           </>
@@ -1383,12 +1400,16 @@ export function Hud() {
   const togglePanel = (next: 'pamphlet' | 'settings') => setPanel((p) => (p === next ? null : next))
   const [legendOpen, setLegendOpen] = useState(() => !readDismissed(LEGEND_STORAGE_KEY))
   const [coachOpen, setCoachOpen] = useState(() => !readDismissed(COACH_STORAGE_KEY))
+  const [hintOpen, setHintOpen] = useState(() => !readDismissed(HINT_STORAGE_KEY))
   const isTouch = useIsTouch()
 
   // not while something is being read or framed
   const touring = useIdleTour(useSettings((s) => s.idleTour) && !photo && !panel && !(compact && coachOpen))
 
   const region = useRegion()
+  // inside a building the title names the room you are in, not the street outside
+  const insideRoom = useRabbit((st) => st.inside)
+  const roomName = insideRoom ? interiorDef(insideRoom)?.name.replace(/^the /, 'The ').replace(/^an /, 'An ') : undefined
   const phase = usePhase()
   const watched = watching ? findNpc(watching) : undefined
   const hoveredNpc = hovered && hovered !== watching ? findNpc(hovered) : undefined
@@ -1419,6 +1440,28 @@ export function Hud() {
     writeDismissed(LEGEND_STORAGE_KEY, true)
   }, [])
 
+  // the legend is first-visit help, not furniture: once the visitor starts moving the camera (wheel, drag) or 15 s pass, it gets out of the scene's way
+  useEffect(() => {
+    if (!legendOpen) return
+    const t = window.setTimeout(dismissLegend, 15000)
+    const onWheel = () => dismissLegend()
+    window.addEventListener('wheel', onWheel, { passive: true, once: true })
+    return () => {
+      window.clearTimeout(t)
+      window.removeEventListener('wheel', onWheel)
+    }
+  }, [legendOpen, dismissLegend])
+
+  // on a phone the first-visit coach sheet covers much of the model: it folds away on its own after 12 s
+  useEffect(() => {
+    if (!compact || !coachOpen) return
+    const t = window.setTimeout(() => {
+      setCoachOpen(false)
+      writeDismissed(COACH_STORAGE_KEY, true)
+    }, 12000)
+    return () => window.clearTimeout(t)
+  }, [compact, coachOpen])
+
   const toggleLegend = (e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
     setLegendOpen((prev) => {
@@ -1428,8 +1471,20 @@ export function Hud() {
     })
   }
 
+  const hintShown = !compact && hintOpen && !watched && !panel && !insideRoom && !photo
+  const dismissHint = () => {
+    setHintOpen(false)
+    writeDismissed(HINT_STORAGE_KEY, true)
+  }
+  useEffect(() => {
+    if (compact || !hintOpen) return
+    const t = window.setTimeout(dismissHint, 16000)
+    return () => window.clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [compact, hintOpen])
+
   if (compact) {
-    const coachShown = coachOpen && !watched && !panel
+    const coachShown = coachOpen && !watched && !panel && !insideRoom
     return (
       <div className={`hud is-compact${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
         {liveRegion}
@@ -1437,7 +1492,7 @@ export function Hud() {
           <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
             <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
             <div className="hud-title-row">
-              <h1 key={region.id}>{region.name}</h1>
+              <h1 key={roomName ?? region.id}>{roomName ?? region.name}</h1>
               <PhaseEmblem />
             </div>
           </div>
@@ -1555,8 +1610,16 @@ export function Hud() {
   }
 
   return (
-    <div className={photo ? 'hud is-photo' : 'hud'}>
+    <div className={`hud${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
       {liveRegion}
+      {hintShown && (
+        <aside className="hud-card hud-hint" aria-label="Getting started">
+          <span>drag to look around · click a building to go inside · click a person to follow</span>
+          <button type="button" className="hud-close-btn" aria-label="Dismiss hint" onClick={dismissHint}>
+            ×
+          </button>
+        </aside>
+      )}
       <div className="hud-actions">
         <button
           type="button"
@@ -1566,9 +1629,11 @@ export function Hud() {
             setMuted(!muted)
           }}
           aria-pressed={muted}
+          aria-label={muted ? 'Sound off' : 'Sound on'}
+          title={muted ? 'Sound off (M)' : 'Sound on (M)'}
         >
           <SoundIcon muted={muted} />
-          {muted ? 'sound off' : 'sound on'} <kbd>M</kbd>
+          <kbd>M</kbd>
         </button>
 
         {(inside.near || inside.on) && (
@@ -1581,36 +1646,38 @@ export function Hud() {
             }}
             aria-pressed={inside.on}
           >
-            {inside.on ? 'close interior' : 'look inside'} <kbd>I</kbd>
+            {inside.on ? 'step outside' : 'go inside'} <kbd>I</kbd>
           </button>
         )}
 
         <button
           type="button"
-          className="hud-card hud-action hud-pamphlet-toggle"
+          className="hud-card hud-action hud-action-icon hud-pamphlet-toggle"
           onClick={(e) => {
             blurOnPointer(e)
             togglePanel('pamphlet')
           }}
           aria-pressed={pamphletOpen}
           aria-expanded={pamphletOpen}
+          aria-label="Museum pamphlet"
+          title="Museum pamphlet"
         >
           <PamphletIcon />
-          pamphlet
         </button>
 
         <button
           type="button"
-          className="hud-card hud-action hud-settings-toggle"
+          className="hud-card hud-action hud-action-icon hud-settings-toggle"
           onClick={(e) => {
             blurOnPointer(e)
             togglePanel('settings')
           }}
           aria-pressed={settingsOpen}
           aria-expanded={settingsOpen}
+          aria-label="Settings"
+          title="Settings"
         >
           <SettingsIcon />
-          settings
         </button>
 
         <button
@@ -1670,7 +1737,7 @@ export function Hud() {
                 <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
                 <PhaseEmblem />
               </div>
-              <h1 key={region.id}>{region.name}</h1>
+              <h1 key={roomName ?? region.id}>{roomName ?? region.name}</h1>
             </div>
           </div>
           <p className="hud-title-note">Miniature museum diorama under glass · H compacts</p>

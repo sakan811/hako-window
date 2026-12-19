@@ -33,7 +33,7 @@ Shared plumbing (dev server, chromium, page setup, frame waits) lives in `harnes
 It relies on the dev-only hook `window.__hako` (`src/world/core/debug.ts`: store, layout, findPath,
 `resolveMovement`, `npcs`, `npcPoses`, `activities`, `look(x, z, zoom?, yaw?, pitch?)`, `selectNpc(id)`, `camera()`,
 `debug.frames`, `debug.scene`). Stops are the `STOPS` table in the script (`name: [x, z, zoom?, yaw?]`): add one when you
-add a landmark, and an `-inside` stop at zoom 90 (past `CUTAWAY_ZOOM`) for every walk-in building. Zoomed-in stops wait
+add a landmark, and an `-inside` stop at zoom 78 for every walk-in building (list it in `ROOMS`: the stop goes into the building first via `__hako.enter(id)`, waits for the loading card to finish, and climbs out again at the next outdoor stop). Zoomed-in stops wait
 16 frames so the cut-away walls have dropped.
 Use the `screenshotter` agent only for a single custom look; use this for sweeps.
 
@@ -58,8 +58,8 @@ See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hun
   reachable with `findPath` from the hallway. Every activity stand spot is reachable the same way (also in `report.checks.unreachable`).
 - **Camera** (`--logic`): W / arrows pan screen-relative at several yaws, the focus stays inside `LAYOUT.diorama`,
   zooming far out frames the case, Home resets. **Watching**: `selectNpc` converges the focus on the NPC, the HUD caption
-  shows their name and lines, Esc / a pan key release. **Cut-away**: pub, konbini and Xmas cottage drop their camera-side
-  walls (counted as opaque meshes above 2.3 m on the camera side of the footprint) at zoom 100 and stand again at zoom 30.
+  shows their name and lines, Esc / a pan key release. **Rabbit holes** (`rabbit:` tests): buildings stay closed from outside at any zoom; going in hides the rest of the world, drops the camera-side
+  walls (counted as opaque meshes above 2.3 m on the camera side of the footprint), stepping out shows the world and the building again, I / Esc go in and out, and the camera stays on the room table.
   **Console**: the run ends with no console error.
 - Needs `window.__hako.debug.scene` (set by `SceneProbe` in `App.tsx`, dev only).
 - Add a rule here whenever a bug class is fixed, so it cannot come back: "be wild in the goal, boring in the check".

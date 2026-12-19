@@ -7,7 +7,8 @@ import { LAYOUT } from '../core/layout'
 import { camInput } from '../core/camInput'
 import { debug } from '../core/debug'
 import { motion } from '../core/motion'
-import { isCutaway, peek, togglePeek, updatePeek } from '../core/view'
+import { interiorAt, interiorDef } from '../core/interiors'
+import { ROOM_MIN_ZOOM, ROOM_PAN, ROOM_ZOOM, leaveInterior, rabbit, tickRabbit, toggleInterior } from '../core/rabbit'
 import { rideSeatPose } from '../props/rideState'
 import { sim } from '../sim/core'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW, setCaseZoomScale } from '../scenery/displayCaseShared'
@@ -21,8 +22,6 @@ const PITCH_MIN = MathUtils.degToRad(15)
 const PITCH_MAX = MathUtils.degToRad(80)
 const PITCH_KEY_SPEED = 0.9 // rad/s while PageUp / PageDown is held
 const ZOOM_DEFAULT = 38
-/** Zoom level when following an NPC inside an enterable building (past CUTAWAY_ZOOM = 55). */
-const FOLLOW_INDOOR_ZOOM = 78
 /** Low enough to pull back and see the whole display case on its table. */
 const MIN_ZOOM = 6
 /** Close-up at about figure height. */
@@ -71,8 +70,6 @@ const FLING_DECAY_MOUSE = 7.5
 const CASE_SPAN = (LAYOUT.diorama.maxX - LAYOUT.diorama.minX + LAYOUT.diorama.maxZ - LAYOUT.diorama.minZ) * Math.SQRT1_2
 const CASE_FIT_W = CASE_SPAN * 1.06
 const CASE_FIT_H = (CASE_SPAN * Math.sin(PITCH_DEFAULT) + (LAYOUT.diorama.glassTop - LAYOUT.diorama.tableY) * Math.cos(PITCH_DEFAULT)) * 1.06
-/** Buildings that hide the people inside until the camera cuts them away. */
-const CUTAWAY_IDS = new Set(['pub', 'konbini', 'christmasHouse'])
 const projected = new Vector3()
 /** Two fingers must slide this far (px) together before they let go of the person being followed. */
 const PINCH_PAN_RELEASE_PX = 24
@@ -113,44 +110,7 @@ const SOCIAL_SCRIPTS = new Set([
   'skateFall',
 ])
 
-const ENTERABLE_BUILDINGS = [
-  { id: 'pub', x: LAYOUT.pub.x, z: LAYOUT.pub.z, rotY: LAYOUT.pub.rotY, hw: 4.0, hd: 3.0 },
-  { id: 'konbini', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, rotY: LAYOUT.konbini.rotY, hw: 4.0, hd: 3.0 },
-  {
-    id: 'christmasHouse',
-    x: LAYOUT.christmasHouse.x,
-    z: LAYOUT.christmasHouse.z,
-    rotY: 0,
-    hw: LAYOUT.christmasHouse.width / 2,
-    hd: LAYOUT.christmasHouse.depth / 2,
-  },
-  { id: 'warmingHut', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, rotY: LAYOUT.warmingHut.rotY, hw: 2.4, hd: 2.0 },
-  {
-    id: 'flagshipIzakaya',
-    x: LAYOUT.flagshipIzakaya.x,
-    z: LAYOUT.flagshipIzakaya.z,
-    rotY: LAYOUT.flagshipIzakaya.rotY,
-    hw: 3.8,
-    hd: 2.2,
-  },
-  { id: 'teaPavilion', x: LAYOUT.teaPavilion.x, z: LAYOUT.teaPavilion.z, rotY: LAYOUT.teaPavilion.rotY, hw: 2.5, hd: 2.5 },
-] as const
-
 const held = (k: Set<string>, a: string, b: string) => k.has(a) || k.has(b)
-
-function findEnterableAt(px: number, pz: number): string | null {
-  for (let i = 0; i < ENTERABLE_BUILDINGS.length; i++) {
-    const b = ENTERABLE_BUILDINGS[i]!
-    const dx = px - b.x
-    const dz = pz - b.z
-    const cr = Math.cos(b.rotY)
-    const sr = Math.sin(b.rotY)
-    const lx = dx * cr - dz * sr
-    const lz = dx * sr + dz * cr
-    if (Math.abs(lx) < b.hw && Math.abs(lz) < b.hd) return b.id
-  }
-  return null
-}
 
 function buildCycleList(watchingId: string | null, fx: number, fz: number): string[] {
   const seen = new Set<string>()
@@ -233,8 +193,8 @@ function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number
       y = pose.y
       z = pose.z
     } else {
-      const inside = findEnterableAt(x, z)
-      if (inside && CUTAWAY_IDS.has(inside) && !isCutaway(x, z, camera.zoom)) continue
+      // people on a building's floor can only be tapped from inside that building (the rest is hidden or walled off)
+      if (interiorAt(x, z, 0.2, !rabbit.id) !== (rabbit.id || null)) continue
     }
     const d = tapDistance(camera, x, y, z, w, h, px, py)
     if (d < bestD) {
@@ -275,7 +235,6 @@ export function CameraRig() {
   const rotVel = useRef({ yaw: 0, pitch: 0 })
   const prevGlide = useRef<GlideTarget | null>(null)
   const prevWatching = useRef<string | null>(null)
-  const autoIndoor = useRef<string | null>(null)
   const cycleCache = useRef<{ list: string[]; lastId: string | null; builtAt: number }>({
     list: [],
     lastId: null,
@@ -291,7 +250,6 @@ export function CameraRig() {
 
   /** Home / the touch reset button: back to the default framing. Only touches refs and the store, so one copy serves both. */
   const resetView = () => {
-    peek.on = false
     const w = useWorld.getState()
     if (w.watching) w.setWatching(null)
     if (w.glideTarget) w.clearGlide()
@@ -304,6 +262,12 @@ export function CameraRig() {
     zoomTarget.current = view.current.homeZoom
     gesture.current.pending = false
     anchor.current.until = 0
+    if (rabbit.id) {
+      // inside a room, "home" means the room's own framing
+      const def = interiorDef(rabbit.id)
+      if (def) camInput.jump = { x: def.x, z: def.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0, pitch: PITCH_DEFAULT }
+      return
+    }
     target.current.x = LAYOUT.cameraStart.x
     target.current.z = LAYOUT.cameraStart.z
   }
@@ -767,6 +731,8 @@ export function CameraRig() {
       }
       if (e.repeat) return
       if (e.code === 'Escape') {
+        // Esc lets go of a followed person first, then climbs back out of a room
+        if (!useWorld.getState().watching && !useWorld.getState().glideTarget) leaveInterior()
         releaseFollow()
         cancelGlide()
         clearVel()
@@ -774,7 +740,7 @@ export function CameraRig() {
       const mod = e.ctrlKey || e.metaKey || e.altKey
       if (e.code === 'KeyI' && !inInput && !mod) {
         releaseFollow()
-        togglePeek()
+        toggleInterior()
       }
       if (e.code === 'Home') {
         clearVel()
@@ -887,13 +853,13 @@ export function CameraRig() {
     // reset indoor tracking when the watched person changes
     if (world.watching !== prevWatching.current) {
       prevWatching.current = world.watching
-      autoIndoor.current = null
     }
 
     // a scripted look (dev hook) snaps the camera without easing
-    const look = debug.look
+    const look = debug.look ?? camInput.jump
     if (look) {
       debug.look = null
+      camInput.jump = null
       if (world.glideTarget) world.clearGlide()
       prevGlide.current = null
       panVel.current.x = 0
@@ -1044,7 +1010,7 @@ export function CameraRig() {
     // a screen-up pixel covers 1 / sin(pitch) of ground
     const upScale = 1 / Math.max(0.2, Math.sin(pitch.current))
 
-    updatePeek(cam.zoom)
+    tickRabbit(Math.min(delta, 0.3), state.scene)
     // zoom eases from wherever it is; wheel / pinch keeps the point under the cursor in place
     const zoom0 = cam.zoom
     const zoom1 = zoom0 + (zoomTarget.current - zoom0) * (1 - Math.exp(-zoomRate * dt))
@@ -1151,19 +1117,25 @@ export function CameraRig() {
         const kf = 1 - Math.exp(-followRate * dt)
         tg.x += (tx - tg.x) * kf
         tg.z += (tz - tg.z) * kf
-
-        const indoorId = findEnterableAt(pose.x, pose.z)
-        if (indoorId && indoorId !== autoIndoor.current) {
-          autoIndoor.current = indoorId
-          if (zoomTarget.current < FOLLOW_INDOOR_ZOOM) zoomTarget.current = FOLLOW_INDOOR_ZOOM
-        } else if (!indoorId) {
-          autoIndoor.current = null
-        }
       }
     }
 
     tg.x = MathUtils.clamp(tg.x, minX, maxX)
     tg.z = MathUtils.clamp(tg.z, minZ, maxZ)
+    // inside a room the camera stays on its table: it cannot wander off into the hidden world
+    if (rabbit.id) {
+      const def = interiorDef(rabbit.id)
+      if (def) {
+        const dx = tg.x - def.x
+        const dz = tg.z - def.z
+        const d = Math.hypot(dx, dz)
+        if (d > ROOM_PAN) {
+          tg.x = def.x + (dx / d) * ROOM_PAN
+          tg.z = def.z + (dz / d) * ROOM_PAN
+        }
+      }
+      if (zoomTarget.current < ROOM_MIN_ZOOM) zoomTarget.current = ROOM_MIN_ZOOM
+    }
 
     // zoomed far out, frame the whole display case instead of the focus
     const fx = tg.x + (CASE_X - tg.x) * frame

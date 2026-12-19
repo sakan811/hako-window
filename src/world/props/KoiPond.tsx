@@ -12,7 +12,10 @@ const ROCKS = 16
 const KOI = [
   { a: 0.5, rx: 1.15, rz: 0.85, freq: 1.0, c: P.carrot },
   { a: 2.4, rx: 0.8, rz: 1.1, freq: -0.85, c: P.cream },
-  { a: 4.1, rx: 1.35, rz: 1.05, freq: 0.72, c: P.red },
+  { a: 4.1, rx: 1.35, rz: 1.05, freq: 0.72, c: P.tangerine },
+  { a: 1.4, rx: 0.55, rz: 0.6, freq: -1.1, c: P.clay },
+  { a: 5.2, rx: 1.5, rz: 0.7, freq: 0.9, c: P.cream },
+  { a: 3.3, rx: 0.95, rz: 1.35, freq: -0.6, c: P.carrot },
 ]
 const RIPPLE_COUNT = 3
 
@@ -34,7 +37,8 @@ export function KoiPond() {
     return { mesh: instanced(new THREE.IcosahedronGeometry(1, 0), pencil(P.stoneShade), rockMs), blockers }
   }, [r])
   const iceGeo = useMemo(() => new THREE.CylinderGeometry(r, r, 0.08, 24), [r])
-  const sheenGeo = useMemo(() => new THREE.CylinderGeometry(r - 0.25, r - 0.25, 0.01, 24), [r])
+  const sheenGeo = useMemo(() => new THREE.CylinderGeometry(r - 0.28, r - 0.28, 0.012, 24), [r])
+  const iceSheetGeo = useMemo(() => new THREE.CylinderGeometry(0.5, 0.5, 0.012, 7).scale(1, 1, 0.6), [])
   const fishGeo = useMemo(() => new THREE.SphereGeometry(1, 8, 5), [])
   const tailGeo = useMemo(() => new THREE.ConeGeometry(0.16, 0.32, 3).rotateZ(Math.PI / 2).scale(1, 0.18, 1), [])
   const rippleGeo = useMemo(() => new THREE.RingGeometry(0.18, 0.24, 24).rotateX(-Math.PI / 2), [])
@@ -49,13 +53,14 @@ export function KoiPond() {
       rocks.mesh.geometry.dispose()
       iceGeo.dispose()
       sheenGeo.dispose()
+      iceSheetGeo.dispose()
       fishGeo.dispose()
       tailGeo.dispose()
       rippleGeo.dispose()
       rippleMat.dispose()
       snowGeo.dispose()
     },
-    [rocks, iceGeo, sheenGeo, fishGeo, tailGeo, rippleGeo, rippleMat, snowGeo],
+    [rocks, iceGeo, sheenGeo, iceSheetGeo, fishGeo, tailGeo, rippleGeo, rippleMat, snowGeo],
   )
 
   const koiRefs = useRef<Array<THREE.Group | null>>([])
@@ -77,7 +82,7 @@ export function KoiPond() {
       const a2 = k.a + (t + dt) * k.freq
       const nx = Math.cos(a2) * k.rx + Math.sin(a2 * 2.0 + i) * 0.18
       const nz = Math.sin(a2) * k.rz + Math.cos(a2 * 1.5 + i) * 0.15
-      grp.position.set(px, 0.095, pz)
+      grp.position.set(px, 0.125 + i * 0.012, pz)
       grp.rotation.y = -Math.atan2(nz - pz, nx - px)
       const tail = tailRefs.current[i]
       if (tail) tail.rotation.y = Math.sin(rawT * (motion.reduced ? 2.0 : 7.5) + i * 2.1) * 0.42
@@ -91,7 +96,7 @@ export function KoiPond() {
       const k = KOI[i % KOI.length]
       if (k) {
         const a = k.a + Math.floor(rawT * 0.35 + i / RIPPLE_COUNT) * 1.7
-        rm.position.set(Math.cos(a) * k.rx * 0.7, 0.096, Math.sin(a) * k.rz * 0.7)
+        rm.position.set(Math.cos(a) * k.rx * 0.7, 0.128, Math.sin(a) * k.rz * 0.7)
       }
     }
   })
@@ -99,17 +104,26 @@ export function KoiPond() {
   return (
     <group position={[x, 0, z]}>
       <mesh geometry={iceGeo} material={pencil(P.coolLight)} position={[0, 0.04, 0]} receiveShadow />
-      <mesh geometry={sheenGeo} material={glow(P.coolLight, 0.8)} position={[0, 0.085, 0]} />
+      {/* open water under thin ice: a sage-teal disc with a few pale ice sheets drifting on it */}
+      <mesh geometry={sheenGeo} material={pencil(P.water)} position={[0, 0.092, 0]} receiveShadow />
+      {[
+        [-1.1, -0.9, 0.5],
+        [1.2, 0.95, 0.4],
+        [0.2, 1.45, 0.35],
+        [-1.5, 0.6, 0.3],
+      ].map(([sx, sz, ss], i) => (
+        <mesh key={i} geometry={iceSheetGeo} material={glow(P.coolLight, 0.5)} position={[sx ?? 0, 0.11, sz ?? 0]} scale={[ss ?? 0.4, 1, ss ?? 0.4]} rotation={[0, i * 1.3, 0]} />
+      ))}
       {KOI.map((k, i) => (
         <group
           key={i}
           ref={(el) => {
             koiRefs.current[i] = el
           }}
-          position={[Math.cos(k.a) * k.rx, 0.095, Math.sin(k.a) * k.rz]}
+          position={[Math.cos(k.a) * k.rx, 0.125 + i * 0.012, Math.sin(k.a) * k.rz]}
           rotation={[0, -k.a, 0]}
         >
-          <mesh geometry={fishGeo} material={pencil(k.c)} scale={[0.38, 0.03, 0.15]} />
+          <mesh geometry={fishGeo} material={pencil(k.c)} scale={[0.4, 0.05, 0.16]} />
           <mesh
             ref={(el) => {
               tailRefs.current[i] = el
@@ -128,7 +142,7 @@ export function KoiPond() {
           }}
           geometry={rippleGeo}
           material={rippleMat}
-          position={[0, 0.096, 0]}
+          position={[0, 0.128, 0]}
         />
       ))}
       <primitive object={rocks.mesh} />

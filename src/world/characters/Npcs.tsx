@@ -6,6 +6,8 @@ import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { useWorld } from '../core/store'
+import { interiorAt } from '../core/interiors'
+import { inRoom, rabbit } from '../core/rabbit'
 import { useCollider } from '../core/useCollider'
 import { CrateCart } from '../props/CrateCart'
 import { rideSeatPose } from '../props/rideState'
@@ -38,18 +40,25 @@ const BALL_GEO = new SphereGeometry(0.11, 8, 6)
 const BUBBLE_GEO = new PlaneGeometry(0.4, 0.4)
 const _billboardQ = new Quaternion()
 
+/** Inside a room only its own people can be picked; outside, nobody standing on a building's floor (behind its walls). */
+function pickable(id: string): boolean {
+  const a = sim.agents.get(id)
+  if (!a || a.gone) return false
+  return rabbit.id ? inRoom(a.x, a.z) : interiorAt(a.x, a.z, 0.2, true) === null
+}
+
 function onPick(id: string) {
   return {
     onClick: (e: ThreeEvent<MouseEvent>) => {
       // touch taps are picked in screen space by CameraRig (fingers need a bigger target than the capsule)
       if ((e.nativeEvent as PointerEvent).pointerType === 'touch') return
-      if (e.delta > CLICK_PX || sim.agents.get(id)?.gone) return
+      if (e.delta > CLICK_PX || !pickable(id)) return
       e.stopPropagation()
       useWorld.getState().setWatching(id)
     },
     onPointerOver: (e: ThreeEvent<PointerEvent>) => {
       // no hover on touch screens: the name label would stick after the finger lifts
-      if (e.nativeEvent.pointerType === 'touch' || sim.agents.get(id)?.gone) return
+      if (e.nativeEvent.pointerType === 'touch' || !pickable(id)) return
       e.stopPropagation()
       useWorld.getState().setHovered(id)
       document.body.style.cursor = 'pointer'
@@ -97,7 +106,8 @@ function Person({ agent }: { agent: Agent }) {
     const w = useWorld.getState()
     if (w.photoPaused) return
     const g = root.current
-    if (g) g.visible = !agent.gone
+    // inside a room only the people on its floor are drawn (the rest of the world is hidden)
+    if (g) g.visible = !agent.gone && (!rabbit.id || inRoom(agent.x, agent.z))
     if (agent.gone) {
       if (ring.current) ring.current.visible = false
       if (bark.current) bark.current.visible = false
@@ -155,7 +165,7 @@ function Person({ agent }: { agent: Agent }) {
     <>
       <group ref={root} position={[agent.x, 0, agent.z]}>
         <Character {...def.outfit} walking={look.walking} emote={look.emote} held={look.held} mood={look.mood} paused={photoPaused} lookRef={agent.look} />
-        <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} {...pick} />
+        <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} userData={{ pickNpc: true }} {...pick} />
         {/* follow / hover ring: above the walk-in floors (top 0.06) and >= 10 mm clear of ground decals (~0.03), so it never hides or flickers */}
         <mesh ref={ring} geometry={RING_GEO} material={RING_MAT} position={[0, 0.075, 0]} visible={false} />
         <mesh ref={bark} geometry={BUBBLE_GEO} material={bubbleMaterial('♪')} position={[0, 1.85, 0]} visible={false} />

@@ -89,9 +89,14 @@ function build(): Activity[] {
   })
 
   const hut = LAYOUT.cocoaHut
-  const [cx, cz] = localToWorld(hut.x, hut.z, hut.rotY, 0, 1.9)
-  const [cpx, cpz] = localToWorld(hut.x, hut.z, hut.rotY, -0.35, 1.0)
-  add({ id: 'cocoa', kind: 'sip', x: cx, z: cz, tx: hut.x, tz: hut.z, label: 'get a hot cocoa', secs: 7, sound: tone([196, 247]), fx: { kind: 'steam', x: cpx, y: 1.3, z: cpz } })
+  const [cx, cz] = localToWorld(hut.x, hut.z, hut.rotY, -0.5, -0.45)
+  const [cpx, cpz] = localToWorld(hut.x, hut.z, hut.rotY, -0.5, -1.3)
+  add({ id: 'cocoa', kind: 'sip', x: cx, z: cz, tx: cpx, tz: cpz, label: 'get a hot cocoa inside the hut', secs: 7, sound: tone([196, 247]), fx: { kind: 'steam', x: cpx, y: 1.3, z: cpz } })
+  const [hbx, hbz] = localToWorld(hut.x, hut.z, hut.rotY, -1.45, 0.45)
+  const [hex, hez] = localToWorld(hut.x, hut.z, hut.rotY, -0.45, 0.45)
+  add({ id: 'cocoa-bench', kind: 'sit', x: hex, z: hez, tx: cpx, tz: cpz, label: 'sit on the cocoa hut bench', secs: 12, sound: tone([261.63]), seat: { x: hbx, y: 0.5, z: hbz, rotY: hut.rotY + Math.PI / 2 } })
+  const [hsx, hsz] = localToWorld(hut.x, hut.z, hut.rotY, 1.3, -1.3)
+  add({ id: 'cocoa-stove', kind: 'warm', x: localToWorld(hut.x, hut.z, hut.rotY, 0.9, -0.45)[0], z: localToWorld(hut.x, hut.z, hut.rotY, 0.9, -0.45)[1], tx: hsx, tz: hsz, label: 'warm up by the cocoa hut stove', secs: 9, sound: tone([196, 261.63]), fx: { kind: 'ember', x: hsx, y: 1.0, z: hsz } })
 
   const shrine = LAYOUT.shrine
   const [shx, shz] = localToWorld(shrine.x, shrine.z, shrine.rotY, 0, 2.3)
@@ -161,7 +166,7 @@ function build(): Activity[] {
   add({ id: 'statue', kind: 'admire', x: st.x, z: st.z + 2.4, tx: st.x, tz: st.z, label: 'read the statue plaque', secs: 6, sound: tone([293.66]) })
 
   const fw = LAYOUT.ferrisWheel
-  add({ id: 'ferris', kind: 'watch', x: fw.x, z: fw.z + 4.5, tx: fw.x, tz: fw.z, label: 'watch the wheel turn', secs: 8, sound: chord([523.25, 783.99]) })
+  add({ id: 'ferris', kind: 'watch', x: fw.x + 1.8, z: fw.z + 5.4, tx: fw.x, tz: fw.z, label: 'watch the wheel turn', secs: 8, sound: chord([523.25, 783.99]) })
 
   LAYOUT.vendingMachines.forEach((v, i) => {
     const [vx, vz] = localToWorld(v.x, v.z, v.rotY, 0, 1.2)
@@ -202,6 +207,16 @@ function build(): Activity[] {
 
   const rk = LAYOUT.iceRink
   add({ id: 'rink', kind: 'watch', x: rk.x + 4, z: rk.z + rk.depth / 2 + 1.2, tx: rk.x + 4, tz: rk.z, label: 'watch the skaters', secs: 8, sound: chord([440, 659.25]) })
+
+  // ---- pocket fillers (props/PocketProps.tsx) ----
+  LAYOUT.pockets.benches.forEach((b, i) => {
+    const [sx, sz] = localToWorld(b.x, b.z, b.rotY, 0, 0.08)
+    const [ex, ez] = localToWorld(b.x, b.z, b.rotY, 0, 1.0)
+    add({ id: `pocket-bench-${i}`, kind: 'sit', x: ex, z: ez, tx: b.x, tz: b.z, label: b.cups ? 'sip hot tea on the bench' : 'rest on the bench', secs: 12, sound: tone([261.63]), seat: { x: sx, y: 0.44, z: sz, rotY: b.rotY } })
+  })
+  const rr = LAYOUT.pockets.chestnutRoaster
+  const [rrx, rrz] = localToWorld(rr.x, rr.z, rr.rotY, 0, 1.3)
+  add({ id: 'chestnut-roaster', kind: 'warm', x: rrx, z: rrz, tx: rr.x, tz: rr.z, label: 'warm hands at the chestnut roaster', secs: 8, sound: tone([196, 261.63]), fx: { kind: 'ember', x: rr.x, y: 0.95, z: rr.z } })
 
   // ---- winter-market extras ----
   const org = LAYOUT.barrelOrgan
@@ -264,6 +279,14 @@ function build(): Activity[] {
   const [kmx, kmz] = localToWorld(km.x, km.z, km.rotY, 0.3, 1.7)
   add({ id: 'kumade', kind: 'wish', x: kmx, z: kmz, tx: km.x, tz: km.z, label: 'buy a hagoita for luck', secs: 7, sound: chord([523.25, 659.25, 880.0]), fx: { kind: 'note', x: km.x, y: 2.0, z: km.z + 0.4 } })
 
+  // corner lawn scenes (props/LawnScenes.tsx) sit beyond the fence, off the walkable ground: people look out at them from the
+  // open strips just inside it (x -39.3 west, 39.3 east), clear of the cottage fence and the bike rack
+  const ls = LAYOUT.lawnScenes
+  add({ id: 'lawn-sledges', kind: 'admire', x: -39.3, z: 30.0, tx: ls.sledges.x, tz: ls.sledges.z, label: 'admire the sledges waiting on the snow', secs: 7, sound: tone([261.63, 329.63]), fx: { kind: 'sparkle', x: -39.3, y: 1.5, z: 30.0 } })
+  add({ id: 'lawn-picnic', kind: 'admire', x: -39.3, z: 35.0, tx: ls.picnic.x, tz: ls.picnic.z, label: 'look out at the snowy picnic rug', secs: 8, sound: tone([293.66, 392.0]), fx: { kind: 'sparkle', x: -39.3, y: 1.5, z: 35.0 } })
+  add({ id: 'lawn-bamboo', kind: 'admire', x: 39.3, z: 31.9, tx: ls.bambooPath.x, tz: ls.bambooPath.z, label: 'admire the bamboo fence path', secs: 7, sound: tone([329.63, 392.0]), fx: { kind: 'sparkle', x: 39.3, y: 1.5, z: 31.9 } })
+  add({ id: 'lawn-jizo', kind: 'wish', x: 39.3, z: 34.3, tx: ls.jizo.x, tz: ls.jizo.z, label: 'bow to the three jizo across the fence', secs: 7, sound: chord([523.25, 659.25]), fx: { kind: 'sparkle', x: 39.3, y: 1.5, z: 34.3 } })
+
   // joya-no-kane: ring the New Year's Eve temple bell (a low bronze boom, then its overtone)
   const jb = LAYOUT.joyaBell
   add({ id: 'joya-bell', kind: 'ring', x: jb.x + 1.5, z: jb.z + 0.6, tx: jb.x, tz: jb.z, label: 'ring the joya-no-kane', secs: 6, sound: (au) => { strikeBonsho(); if (au) { softTone(98, 2.4); softTone(196, 1.6) } }, fx: { kind: 'sparkle', x: jb.x, y: 1.6, z: jb.z + 0.6 } })
@@ -274,6 +297,33 @@ function build(): Activity[] {
     const [gx, gz] = localToWorld(ginger.x, ginger.z, ginger.rotY, 0, 1.5)
     add({ id: 'gingerbread', kind: 'sip', x: gx, z: gz, tx: ginger.x, tz: ginger.z, label: 'buy gingerbread', secs: 6, sound: chord([587.33, 739.99]), fx: { kind: 'heart', x: gx, y: 1.6, z: gz } })
   }
+  // every other chalet and yatai is a booth to browse too (the gingerbread chalet and the yakitori yatai have their own spots above)
+  const CHALET_LABEL = ['look over the toys', 'try on a scarf', 'buy gingerbread', 'buy mulled wine'] as const
+  LAYOUT.marketStalls.forEach((st, i) => {
+    if (i === 6) return
+    const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+    const k = i % 4
+    add({ id: `chalet-${i}`, kind: k === 0 || k === 1 ? 'admire' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: CHALET_LABEL[k] ?? 'browse the chalet', secs: 6, sound: tone([k % 2 ? 329.63 : 261.63, 392]), fx: { kind: k === 3 || k === 2 ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+  })
+  const YATAI_LABEL = { takoyaki: 'buy takoyaki', yakitori: 'share yakitori', taiyaki: 'buy a taiyaki', oden: 'get a bowl of oden', mochi: 'try a mochi', fukubukuro: 'pick a lucky bag' } as const
+  LAYOUT.yatai.forEach((y, i) => {
+    if (y.kind === 'yakitori' && y.rotY === 0) return
+    const [yx2, yz2] = localToWorld(y.x, y.z, y.rotY, 0.2, 2.4)
+    add({ id: `yatai-${i}`, kind: y.kind === 'fukubukuro' || y.kind === 'mochi' ? 'wish' : 'sip', x: yx2, z: yz2, tx: y.x, tz: y.z, label: YATAI_LABEL[y.kind], secs: 6, sound: tone([246.94, 329.63]), fx: { kind: y.kind === 'fukubukuro' || y.kind === 'mochi' ? 'sparkle' : 'steam', x: y.x, y: 1.5, z: y.z + (y.rotY === 0 ? 0.6 : -0.6) } })
+  })
+  // izakaya row shops are walk-in: sip at the counter, take the counter stool, or take the pavement stool outside
+  LAYOUT.izakayas.forEach((iz2, i) => {
+    const [ox, oz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 1.1, -0.2)
+    const [tcx, tcz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 0.0, -1.2)
+    add({ id: `izakaya-bar-${i}`, kind: 'sip', x: ox, z: oz, tx: tcx, tz: tcz, label: 'have a warm sake at the counter', secs: 8, sound: chord([392.0, 523.25]), fx: { kind: 'steam', x: tcx, y: 1.3, z: tcz } })
+    const [csx, csz] = localToWorld(iz2.x, iz2.z, iz2.rotY, -0.9, -0.5)
+    const [cex, cez] = localToWorld(iz2.x, iz2.z, iz2.rotY, -0.9, 0.55)
+    add({ id: `izakaya-counter-${i}`, kind: 'sit', x: cex, z: cez, tx: tcx, tz: tcz, label: 'take the counter stool', secs: 12, sound: tone([293.66]), seat: { x: csx, y: 0.5, z: csz, rotY: iz2.rotY + Math.PI } })
+    const [sx2, sz2] = localToWorld(iz2.x, iz2.z, iz2.rotY, -1.6, 2.8)
+    const [ex2, ez2] = localToWorld(iz2.x, iz2.z, iz2.rotY, -1.6, 3.6)
+    add({ id: `izakaya-stool-${i}`, kind: 'sit', x: ex2, z: ez2, tx: iz2.x, tz: iz2.z, label: 'take a pavement stool at the bar', secs: 12, sound: tone([293.66]), seat: { x: sx2, y: 0.5, z: sz2, rotY: iz2.rotY + Math.PI } })
+  })
+
   const yaki = LAYOUT.yatai.find((y) => y.kind === 'yakitori' && y.rotY === 0)
   if (yaki) {
     // the cook stands at z + 1.9, so the customer waits a little further out on the lane

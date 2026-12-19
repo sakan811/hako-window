@@ -53,9 +53,26 @@ export function stepDog(): void {
   // the spot on the owner's right, a little ahead, or the owner's own spot when that is blocked
   const ax = o.x + Math.cos(o.yaw) * SIDE + Math.sin(o.yaw) * 0.5
   const az = o.z - Math.sin(o.yaw) * SIDE + Math.cos(o.yaw) * 0.5
-  const free = isFree(ax, az)
-  const tx = free ? ax : o.x
-  const tz = free ? az : o.z
+  let tx = ax
+  let tz = az
+  if (!isFree(ax, az)) {
+    // blocked (a bench, a stall, a standing person): try a ring round the owner, never the owner's own spot (a standing person's collider makes it unreachable)
+    let found = false
+    for (let k = 0; k < 8 && !found; k++) {
+      const ang = o.yaw + (k * Math.PI) / 4
+      const cx = o.x + Math.cos(ang) * 0.95
+      const cz = o.z - Math.sin(ang) * 0.95
+      if (isFree(cx, cz)) {
+        tx = cx
+        tz = cz
+        found = true
+      }
+    }
+    if (!found) {
+      tx = dog.x
+      tz = dog.z
+    }
+  }
   const d = dist(dog, { x: tx, z: tz })
   if (d > (dog.pose === 'walk' ? 0.25 : 0.7)) {
     dog.pose = 'walk'

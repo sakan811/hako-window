@@ -1,8 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { registerFootprint } from '../core/interiors'
+import { useRabbit } from '../core/rabbit'
+import { InteriorDoor } from './InteriorDoor'
+import { ShrineAnnex, ShrineRoom } from './ShrineRooms'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
 
@@ -22,8 +26,20 @@ export function Shrine() {
     ...[-1.4, 0, 1.4].map((lx) => [...localToWorld(x, z, rotY, lx, -0.3), 1.35] as const),
     ...[-2.3, 2.3].map((lx) => [...localToWorld(x, z, rotY, lx, 0.9), 0.5] as const),
   ]
+  // a rabbit hole: from outside the open sanctuary, inside a bigger hall and a shrine-office annex (props/ShrineRooms.tsx).
+  // The registered floor is just the sanctuary, so people at the offering box still count as outdoors.
+  const here = useRabbit((s) => s.inside === 'shrine')
+  useEffect(() => registerFootprint('shrine', x, z, rotY, 3.6, 3.4), [x, z, rotY])
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'shrine' }}>
+      <InteriorDoor id="shrine" W={5.4} D={5.6} H={5} />
+      {here && (
+        <>
+          <ShrineRoom />
+          <ShrineAnnex />
+        </>
+      )}
+      <group visible={!here}>
       {/* stone platform and steps */}
       <Box size={[5.4, PLAT_H, 4.4]} pos={[0, PLAT_H / 2, 0]} color={P.stoneShade} receive />
       <Box size={[5.5, 0.05, 4.5]} pos={[0, PLAT_H + 0.01, 0]} color={P.snow} />
@@ -35,7 +51,20 @@ export function Shrine() {
       <Box size={[3.4, WALL_TOP - PLAT_H, 0.15]} pos={[0, (WALL_TOP + PLAT_H) / 2, -1.55]} color={P.wood} />
       <Box size={[0.15, WALL_TOP - PLAT_H, 2.7]} pos={[-1.7, (WALL_TOP + PLAT_H) / 2, -0.2]} color={P.wood} />
       <Box size={[0.15, WALL_TOP - PLAT_H, 2.7]} pos={[1.7, (WALL_TOP + PLAT_H) / 2, -0.2]} color={P.wood} />
-      <Box size={[1.8, 1.5, 0.06]} pos={[0, 1.5, 1.3]} color={P.warmLight} lit={1.4} />
+      {/* the sanctuary is open: a glowing back panel, a low altar with a bronze mirror, sakaki vases, a drum and an offering tray */}
+      <Box size={[2.6, 1.5, 0.05]} pos={[0, 1.5, -1.45]} color={P.warmLight} lit={1.3} />
+      <Box size={[1.5, 0.5, 0.7]} pos={[0, PLAT_H + 0.35, -1.0]} color={P.woodDark} />
+      <Box size={[1.6, 0.06, 0.8]} pos={[0, PLAT_H + 0.62, -1.0]} color={P.wood} />
+      <Cyl r={0.26} h={0.04} pos={[0, PLAT_H + 1.2, -1.38]} rot={[Math.PI / 2, 0, 0]} color={P.goldLight} lit={1.2} seg={16} />
+      <Box size={[0.08, 0.5, 0.08]} pos={[0, PLAT_H + 0.9, -1.38]} color={P.woodDark} />
+      {[-0.55, 0.55].map((dx) => (
+        <group key={dx}>
+          <Cyl r={0.08} h={0.2} pos={[dx, PLAT_H + 0.75, -1.0]} color={P.clay} seg={8} />
+          <Cyl r={0.12} h={0.4} pos={[dx, PLAT_H + 1.0, -1.0]} color={P.pineLight} seg={6} />
+        </group>
+      ))}
+      <Cyl r={0.3} h={0.34} pos={[-1.05, PLAT_H + 0.22, 0.35]} rot={[0, 0, Math.PI / 2]} color={P.vermilion} seg={12} />
+      <Box size={[0.8, 0.12, 0.5]} pos={[0.95, PLAT_H + 0.16, 0.45]} color={P.cream} kind="paper" />
       <Box size={[1.9, 0.1, 0.1]} pos={[0, 2.28, 1.38]} color={P.woodDark} />
       <Box size={[1.9, 0.08, 0.1]} pos={[0, 0.78, 1.38]} color={P.woodDark} />
       {[-0.9, 0, 0.9].map((dx) => (
@@ -77,6 +106,7 @@ export function Shrine() {
       ))}
       <Box size={[1.6, 0.05, 0.6]} pos={[0, 0.93, 2.0]} color={P.snow} />
 
+      </group>
       {colliders.map(([cx, cz, r], i) => (
         <Collide key={i} x={cx} z={cz} r={r} />
       ))}
@@ -114,6 +144,9 @@ export function ShrineQuarter() {
       <Shrine />
       {LAYOUT.stoneLanterns.map((l, i) => (
         <StoneLantern key={i} x={l.x} z={l.z} />
+      ))}
+      {LAYOUT.gardenLanterns.map((l, i) => (
+        <StoneLantern key={`g${i}`} x={l.x} z={l.z} />
       ))}
     </>
   )

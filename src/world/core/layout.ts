@@ -10,7 +10,7 @@
 //      x = -40                    -5      0      5                      40
 // z -11 ┌─ river walk ────────────────────────────────────────────────────┐
 //       │ Elizabeth Tower  pub   bus cafe │ ░ big tree ░ │ KAMINARIMON → NAKAMISE lane → shrine
-//       │ carousel   London Eye   cabs    │ ░ (0,-3)   ░ │ cocoa hut   koi pond   star flyer
+//       │ carousel   London Eye   cabs    │ ░ (0,-3)   ░ │ cocoa hut   koi pond   (flyer SE green)
 //       │ ice rink + igloo                │ ░ statue   ░ │ illumination tunnel (z 10.5)
 //       │ chalet street ← arch            │ ░ light tree░│ izakaya alley ← torii
 //       │ XMAS COTTAGE+fire pit, bandstand│ ░ ░ ░ ░ ░ ░  │ vending machines, konbini
@@ -153,10 +153,10 @@ export const LAYOUT = {
   elizabethTower: { x: -35, z: -6.8 },
   pub: { x: -27, z: -4.2, rotY: Math.PI / 2 },
   doubleDecker: { x: -15, z: -7.2, rotY: 0 },
-  // black cabs (long axis along local x, front at +x) parked along the south side of the pub lane
+  // black cabs (long axis along local x, front at +x) parked along the south side of the pub lane, west of the wheel
   blackCabs: [
-    { x: -9.4, z: -2.0, rotY: 0 },
-    { x: -14.0, z: -2.0, rotY: 0 },
+    { x: -15.6, z: -2.0, rotY: 0 },
+    { x: -20.4, z: -2.0, rotY: 0 },
   ],
   phoneBoxes: [
     { x: -7.6, z: -9.5, rotY: 0 },
@@ -164,7 +164,7 @@ export const LAYOUT = {
   ],
   pillarBoxes: [{ x: -7.4, z: 13 }],
   // the London Eye-style wheel
-  ferrisWheel: { x: -20, z: -0.5 },
+  ferrisWheel: { x: -10.5, z: -2 },
   carousel: { x: -33.2, z: 2.2 },
   iceRink: { x: -23, z: 11.5, width: 14, depth: 9 },
   igloo: { x: -34.8, z: 11.5, r: 1.9 },
@@ -191,12 +191,79 @@ export const LAYOUT = {
     { x: 9.5, z: 22, rotY: Math.PI / 2, span: 5.2 },
   ],
   // stone lanterns (tōrō) flanking the shrine forecourt at the end of the Nakamise lane (z = -4.5)
+  /** stone lanterns lighting the south-east garden path (Tokyo, south of the konbini plaza) */
+  gardenLanterns: [
+    { x: 39.0, z: 36.0 },
+    { x: 39.0, z: 39.5 },
+    { x: 35.5, z: 40.0 },
+    { x: 31.5, z: 40.0 },
+  ],
+  /** snow garden + London riverside furniture + far-bank set pieces (props/Streetscape.tsx) */
+  streetscape: {
+    /** raked-gravel bed south-east of the konbini apron (centre, 3.4 x 2.2 m) */
+    gravel: { x: 36.2, z: 36.2 },
+    steppingStones: [
+      { x: 33.9, z: 34.0 },
+      { x: 35.0, z: 35.4 },
+      { x: 35.9, z: 34.4 },
+      { x: 37.6, z: 37.6 },
+      { x: 38.0, z: 38.6 },
+    ],
+    gardenRocks: [
+      { x: 38.0, z: 34.6, s: 0.8 },
+    ],
+    gardenShrubs: [
+      { x: 39.6, z: 40.4, s: 0.8 },
+    ],
+    gardenBench: { x: 35.4, z: 37.9, rotY: Math.PI / 2 },
+    /** stone water basin on the south edge of the garden lawn; kept east of the tea pavilion door / kotatsu pocket so it does not seal them off from the nav grid */
+    gardenBasin: { x: 31.0, z: 39.6 },
+    bikeRack: { x: 39.2, z: 30.6, rotY: Math.PI / 2 },
+    gardenSnowman: { x: 39.3, z: 37.6 },
+    benches: [
+      { x: -23.0, z: -9.6, rotY: 0 },
+      { x: -31.2, z: -9.6, rotY: 0 },
+    ],
+    newsStand: { x: -19.6, z: -8.9, rotY: 0 },
+    bins: [
+      { x: -25.6, z: -9.7 },
+      { x: -29.0, z: -9.7 },
+      { x: -10.0, z: -4.6 },
+    ],
+    busker: { x: -30.8, z: -7.6, rotY: 0 },
+    snowPiles: [
+      { x: -38.0, z: -9.4, s: 1.2 },
+      { x: -24.4, z: -7.6, s: 0.9 },
+      { x: -9.8, z: -6.3, s: 1 },
+      { x: -37.8, z: -3.0, s: 0.8 },
+    ],
+    /** far bank: lamp row (z) with xs, small lit cottages and extra snowy pines (all north of WORLD, no colliders) */
+    farLampZ: -22.6,
+    farLampXs: [-52, -48, -44, -40, -36, -32, -4, 0, 4, 40, 44, 48, 52],
+    farCottages: [
+      { x: -46, z: -26 },
+      { x: -20, z: -24.6 },
+      { x: -6, z: -25.5 },
+      { x: 50, z: -27 },
+    ],
+    farPines: [
+      { x: -50, z: -31, s: 1.3 },
+      { x: -45, z: -34, s: 1.0 },
+      { x: -40, z: -26, s: 1.1 },
+      { x: 4, z: -28, s: 1.2 },
+      { x: 8, z: -36, s: 1.0 },
+      { x: 52, z: -33, s: 1.2 },
+    ],
+  },
   stoneLanterns: [
     // flank the lane end symmetrically (lane centre z = -4.5)
     { x: 32.4, z: -6.9 },
     { x: 32.4, z: -2.1 },
-    { x: 39.3, z: -4.9 },
-    { x: 39.3, z: -2.5 },
+    { x: 39.3, z: -5.7 },
+    { x: 39.3, z: -3.3 },
+    // pocket fillers: a pair flanking the star flyer path, on open grass east of the koi pond (props/PocketProps.tsx)
+    { x: 35.0, z: 4.8 },
+    { x: 37.5, z: 7.0 },
   ],
   // the shrine faces south onto the lane's end, so the default camera sees its front
   shrine: { x: 36.2, z: -7.2, rotY: 0 },
@@ -211,6 +278,8 @@ export const LAYOUT = {
     { x: 38.5, z: 19, r: 1.3 },
     { x: 13.2, z: -9.6, r: 0.6 },
     { x: 24.0, z: -9.4, r: 0.45 },
+    // pocket filler: a small stand west of the star flyer, off the lantern path
+    { x: 30.8, z: 13.6, r: 0.7 },
   ],
   // pines wrapped in snow-ropes (yukitsuri)
   yukitsuriPines: [
@@ -246,21 +315,29 @@ export const LAYOUT = {
   konbini: { x: 33.0, z: 31.5, rotY: 0 },
   /** cut-away Tokyo tea pavilion (chashitsu) south-west of the konbini apron, 5 x 5 m; sliding shoji door faces +x (rotY PI/2) */
   teaPavilion: { x: 27.1, z: 38.0, rotY: Math.PI / 2 },
-  // hexagonal kiosk with barrel tables (sells amazake and cocoa)
-  cocoaHut: { x: 14.5, z: 2.5, rotY: Math.PI / 4 },
+  // walk-in cocoa cabin with barrel tables (sells amazake and cocoa)
+  cocoaHut: { x: 14.0, z: 3.0, rotY: 0 },
   standingTables: [
-    { x: 17.4, z: 2.0 },
+    { x: 18.4, z: 2.0 },
     { x: 17.2, z: 7.0 },
   ],
-  // star-flyer swing tower ride (collider radius ~2.5 at the base)
-  starFlyer: { x: 34, z: 9.5, height: 12 },
+  // star-flyer swing tower ride (collider radius ~2.5 at the base, 9.5 m mast). Stands on the south-east green, clear of the Nakamise lane and koi pond:
+  // its crown sits ~9 m up-screen of the base, so a lower mast and a base near z 13.5 keep the lane and the taiyaki queue in view.
+  starFlyer: { x: 37.0, z: 13.5, height: 9.5 },
   // backdrops across the river, no colliders
   pagoda: { x: 14, z: -27 },
   tokyoTower: { x: 30, z: -31 },
+  /** far-bank skyline backdrops (no colliders): London terrace, cathedral and Shard (west/centre), Mount Fuji (east) */
+  farSkyline: {
+    terrace: { x: -34, z: -28 },
+    cathedral: { x: -14, z: -32 },
+    shard: { x: -2, z: -33 },
+    fuji: { x: 46, z: -35 },
+  },
   /** low-poly boulders and faceted pines scattered on the far bank (north of the river); counts are tier-1 maxima, thinned by tier. */
   farBank: {
-    rocks: 44,
-    pines: 22,
+    rocks: 60,
+    pines: 36,
     minX: -54,
     maxX: 54,
     minZ: -40.5,
@@ -269,6 +346,10 @@ export const LAYOUT = {
     keepOut: [
       { x: 14, z: -27, hx: 5.5, hz: 5.5 },
       { x: 30, z: -31, hx: 9, hz: 9 },
+      { x: -29, z: -28, hx: 7, hz: 3 },
+      { x: -14, z: -32, hx: 7, hz: 4 },
+      { x: -2, z: -33, hx: 3, hz: 3 },
+      { x: 46, z: -35, hx: 9, hz: 8 },
     ],
   },
 
@@ -294,10 +375,10 @@ export const LAYOUT = {
   warmingHut: { x: -12.0, z: 13.6, rotY: 0 },
   /** glowing lantern posts that lead the way to the star flyer, plus a pair inside the hallway at the south-plaza kerb gaps (|x| 3.9, clear of the gaps and the axis) */
   pathLanterns: [
-    { x: 28.0, z: 11.1 },
-    { x: 28.0, z: 8.2 },
-    { x: 29.5, z: 11.1 },
-    { x: 29.5, z: 8.2 },
+    { x: 28.0, z: 9.2 },
+    { x: 28.0, z: 11.8 },
+    { x: 30.0, z: 12.5 },
+    { x: 31.9, z: 9.3 },
     { x: -3.9, z: 29.6 },
     { x: 3.9, z: 29.6 },
   ],
@@ -331,16 +412,15 @@ export const LAYOUT = {
 
   // ---- winter-market extras ----
   /** London barrel organ cart on the wheel square, front (crank side) faces +z; stand at z + 1.4 */
-  barrelOrgan: { x: -12.0, z: 1.4, rotY: 0 },
+  barrelOrgan: { x: -13.4, z: 2.9, rotY: 0 },
   /** Christmas fir lot by the west fence, south of the igloo (west of the chalets so they do not hide it): a rail of cut firs along local x, front faces +x (rotY PI/2); stand at x + 2.1 */
   treeLot: { x: -36.6, z: 16.2, rotY: Math.PI / 2 },
   /** omikuji fortune rack by the tunnel exit, west of the izakaya row so the camera sees it over nothing; front faces +z; stand at z + 1.5 */
   omikuji: { x: 7.6, z: 15.2, rotY: 0 },
   /** low kotatsu terrace south of the konbini apron; seats at (x - 1.6, z) and (x, z - 1.6), just off the cushions */
   kotatsu: { x: 32.5, z: 38.6 },
-  /** mochitsuki (rice-cake pounding) corner on the star flyer green, front faces +z; stand at z - 1.4 behind the mortar.
-   *  Kept south-west of the x 38.5 bamboo grove's sight line (x - z > 21.5) so the grove does not hide it from the camera. */
-  mochitsuki: { x: 36.0, z: 13.4, rotY: 0 },
+  /** mochitsuki (rice-cake pounding) corner on the green west of the star flyer, front faces +z; stand at z - 1.4 behind the mortar. */
+  mochitsuki: { x: 33.0, z: 8.8, rotY: 0 },
 
   // ---- things to watch and do (fire pit, skate hire, chestnuts, kumade) ----
   /** Carol Green fire pit: stone ring (r) with embers, between the cottage's east wall (x -27.9) and the snowman-family spur.
@@ -353,7 +433,7 @@ export const LAYOUT = {
    *  (further west the bus hides it from the default camera); front faces +z, buyers stand at its +x end where the drum is */
   chestnutCart: { x: -11.6, z: -10.1, rotY: 0 },
   /** kumade (lucky bamboo rake) year-end stall north of the koi-pond path (z 5), ~3 x 1.6 m, front faces +z; stand at z + 1.7.
-   *  Kept east of x 31 so the star flyer's mast (34, 9.5) does not stand on the default camera's line to it. */
+   *  Kept east of x 31 so the star flyer's mast does not stand on the default camera's line to it. */
   kumadeStall: { x: 31.4, z: 2.9, rotY: 0 },
   /** joya-no-kane New Year's Eve temple bell (bonsho in a small timber belfry, ~1.9 x 1.2 m), on the riverside grass north of the shrine (back wall z -8.9),
    *  front faces +z; ringers stand east of it at (x + 1.5, z + 0.6), clear of the river lamp (33, -10.5) and the shrine geta vignette. */
@@ -386,11 +466,48 @@ export const LAYOUT = {
     /** a tiny secret snowman tucked behind the far-west north chalet (-30, 19.2), facing north */
     secretSnowman: { x: -30.2, z: 17.65, rotY: Math.PI },
     /** a pair of wooden geta sandals and a small floor lantern tucked behind the west-back edge of the shrine */
-    shrineGeta: { x: 34.4, z: -9.65, rotY: Math.PI - 0.25 },
+    shrineGeta: { x: 34.4, z: -10.0, rotY: Math.PI - 0.25 },
     /** cosy cat bowls and a folded umbrella tucked behind the east-most Row A izakaya (30.8, 17.8) */
     alleyCatCorner: { x: 31.3, z: 15.65, rotY: Math.PI },
     /** stacked river pebbles and a message-in-a-bottle on the north ledge of the east bridge pier, under the arch */
     riverBottle: { x: 7.8, y: 0.8, z: -17.86, rotY: Math.PI + 0.2 },
+  },
+
+  // ---- pocket fillers (props/PocketProps.tsx): small set pieces on formerly empty grass; fronts face +z ----
+  pockets: {
+    /** benches with a snowy seat; `cups` puts two steaming paper cups on the seat (the Tokyo hot-drink bench) */
+    benches: [
+      { x: -11.5, z: 38.6, rotY: 0, cups: false },
+      { x: -8.8, z: 33.6, rotY: 0, cups: false },
+      { x: 35.6, z: 22.3, rotY: 0, cups: true },
+    ],
+    /** snow-capped planters with a clipped evergreen */
+    planters: [
+      { x: -13.5, z: 38.6 },
+      { x: -9.5, z: 38.6 },
+      { x: -10.7, z: 33.6 },
+      { x: -8.1, z: 1.6 },
+    ],
+    /** two small snowmen (kids) west of the carousel green, behind the igloo's north side */
+    snowKids: [
+      { x: -36.5, z: 6.5, s: 0.62, scarf: 'tangerine', hat: 'bobble' },
+      { x: -35.5, z: 6.9, s: 0.46, scarf: 'indigo', hat: 'none' },
+    ] as ReadonlyArray<{ x: number; z: number; s: number; scarf: 'tangerine' | 'indigo' | 'gold'; hat: 'top' | 'bobble' | 'none' }>,
+    /** a chestnut roasting drum on a stand with glowing coals, on the carol lane just south of the chalet row (open ground, clear of the gable roofs) */
+    chestnutRoaster: { x: -26.2, z: 27.9, rotY: 0 },
+    /** a snowman with a bobble hat on the east edge, north of the ashiyu */
+    eastSnowman: { x: 38.8, z: 22.4, s: 0.8 },
+  },
+
+  // ---- corner lawn scenes (props/LawnScenes.tsx): themed set pieces on the base-board margin beyond the fence (not walkable);
+  //      SW = London picnic / sledges / woodpile, SE = Tokyo jizo / bamboo path / tea bench. Fronts face +z. Trees keep out of them. ----
+  lawnScenes: {
+    picnic: { x: -48.5, z: 36.5 },
+    sledges: { x: -46.0, z: 29.5 },
+    woodpile: { x: -51.5, z: 31.5 },
+    jizo: { x: 49.0, z: 36.0 },
+    bambooPath: { x: 48.5, z: 30.5 },
+    teaCorner: { x: 47.5, z: 41.0 },
   },
 
   // ---- shared ----
@@ -415,12 +532,10 @@ export const LAYOUT = {
     { x: -38.9, z: 39.5 },
     { x: -9, z: 40 },
     { x: 9, z: 40 },
-    { x: 38.9, z: 39.5 },
+    { x: 38.4, z: 40.5 },
     { x: 38.9, z: 28 },
-    { x: 38.9, z: 14 },
     { x: 39.0, z: 1.5 },
-    { x: 39.0, z: 9.0 },
-    { x: 39.0, z: 12.0 },
+    { x: 39.0, z: 8.0 },
   ],
   /**
    * Named areas for the HUD title. Rectangles in world x/z; the FIRST match wins, so list small areas

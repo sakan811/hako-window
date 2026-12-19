@@ -89,6 +89,7 @@ export function FarBankRocks() {
       <primitive object={caps} />
       <primitive object={pines} />
       <primitive object={snowTops} />
+      <BankPathStub />
     </group>
   )
 }
@@ -112,4 +113,31 @@ function mergeGeos(list: THREE.BufferGeometry[]): THREE.BufferGeometry {
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3))
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3))
   return out
+}
+
+/** A short gravel path stub with a stone lantern line, NE far bank (backdrop only, no colliders). */
+function BankPathStub() {
+  const zs = [-24.6, -26.2, -27.8]
+  return (
+    <group>
+      <mesh position={[41, 0.03, -26.2]} rotation={[-Math.PI / 2, 0, 0]} material={pencil(P.path)} receiveShadow>
+        <planeGeometry args={[1.6, 5.2]} />
+      </mesh>
+      {zs.map((z) =>
+        [-1.3, 1.3].map((dx) => (
+          <group key={`${z}${dx}`} position={[41 + dx, 0, z]}>
+            <mesh position={[0, 0.3, 0]} material={pencil(P.stoneShade)}>
+              <cylinderGeometry args={[0.1, 0.14, 0.6, 6]} />
+            </mesh>
+            <mesh position={[0, 0.7, 0]} material={pencil(P.stone)}>
+              <boxGeometry args={[0.3, 0.24, 0.3]} />
+            </mesh>
+            <mesh position={[0, 0.9, 0]} material={pencil(P.snow, { kind: 'snow' })}>
+              <coneGeometry args={[0.28, 0.16, 6]} />
+            </mesh>
+          </group>
+        )),
+      )}
+    </group>
+  )
 }

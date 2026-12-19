@@ -93,7 +93,7 @@ function buildPerches(): Perch[] {
   out.push(
     { x: LAYOUT.statue.x + 0.45, y: 1.95, z: LAYOUT.statue.z + 0.45 },
     { x: LAYOUT.pond.x, y: 1.06, z: LAYOUT.pond.z + 0.5 },
-    { x: LAYOUT.cocoaHut.x - 1.1, y: 2.55, z: LAYOUT.cocoaHut.z + 0.8 },
+    { x: LAYOUT.cocoaHut.x - 1.1, y: 3.2, z: LAYOUT.cocoaHut.z + 1.2 },
     { x: LAYOUT.bandstand.x + 1.5, y: 3.4, z: LAYOUT.bandstand.z - 1.2 },
     { x: LAYOUT.shrine.x - 1.8, y: 2.9, z: LAYOUT.shrine.z + 1.4 },
     { x: LAYOUT.bigTree.x + 1.15, y: 0.94, z: LAYOUT.bigTree.z + 1.15 },

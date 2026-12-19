@@ -1,6 +1,7 @@
 import { P } from '../core/palette'
 import type { Outfit } from './Character'
 import type { ActivityKind } from '../interact/activities'
+import { STAFF } from './staffData'
 
 export type Point = { x: number; z: number }
 
@@ -26,6 +27,8 @@ export type NpcDef = {
   hobbies?: readonly ActivityKind[]
   /** Optional second figure standing beside an idle NPC (e.g. a couple). */
   companion?: { x: number; z: number; outfit: Outfit }
+  /** Staff who stand behind a counter or cart: how far in front of them customers queue (default 1.25 m). */
+  serveDist?: number
   /** Visitors come in through a map gate, stay `stay` seconds (default [240, 480]) and leave again; gone in between. */
   visitor?: { stay?: [number, number] }
 }
@@ -33,7 +36,7 @@ export type NpcDef = {
 // Zones: the hallway runs down the middle (|x| < 5), the London winter market is west (x < -5),
 // the Tokyo winter market is east (x > 5). Keep idle spots and waypoints off colliders
 // (see core/layout.ts) and at least 1.2 m clear of any prop footprint.
-export const NPCS: readonly NpcDef[] = [
+const HAND_NPCS: readonly NpcDef[] = [
   // ---------------- hallway ----------------
   {
     id: 'couple',
@@ -194,7 +197,8 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.clay, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'bun-hair'] },
-    route: { kind: 'idle', x: -10.5, z: 20.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -10.0, z: -10.5, rotY: 0 },
+    serveDist: 1.3,
   },
   {
     id: 'scarves',
@@ -205,7 +209,8 @@ export const NPCS: readonly NpcDef[] = [
       'That gentleman took the blue one. It matched his coat like it was waiting for him.',
     ],
     outfit: { coat: P.plum, hat: P.pink, scarf: P.sage, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['apron', 'long-hair'] },
-    route: { kind: 'idle', x: -32.4, z: 22.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -26.5, z: 24.75, rotY: Math.PI },
+    serveDist: 1.55,
   },
   {
     id: 'market-kid',
@@ -253,7 +258,8 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.scarf, skin: P.skin, hair: P.woodDark, hatStyle: 'santa', build: 'stout', wear: ['apron', 'beard'] },
-    route: { kind: 'idle', x: -23.0, z: 22.8, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -23.0, z: 24.75, rotY: Math.PI },
+    serveDist: 1.55,
   },
   {
     id: 'pub-landlord',
@@ -380,10 +386,10 @@ export const NPCS: readonly NpcDef[] = [
       speed: 1.1,
       // inside the rink, kept 1.2 m in from the boards (rink x -30..-16, z 7..16)
       points: [
-        { x: -26.0, z: 9.2 },
-        { x: -19.0, z: 9.2 },
-        { x: -19.0, z: 13.8 },
-        { x: -26.0, z: 13.8 },
+        { x: -23.0, z: 9.0 },
+        { x: -18.5, z: 11.5 },
+        { x: -23.0, z: 14.0 },
+        { x: -27.5, z: 11.5 },
       ],
     },
   },
@@ -399,12 +405,12 @@ export const NPCS: readonly NpcDef[] = [
     route: {
       kind: 'wander',
       speed: 0.9,
-      // a smaller loop inside Kasper's, so the two glide past each other
+      // a smaller diamond inside Kasper's, starting on the opposite side of the ice
       points: [
-        { x: -21.0, z: 10.6 },
-        { x: -27.0, z: 10.6 },
-        { x: -27.0, z: 12.6 },
-        { x: -21.0, z: 12.6 },
+        { x: -20.5, z: 11.5 },
+        { x: -23.0, z: 13.0 },
+        { x: -25.5, z: 11.5 },
+        { x: -23.0, z: 10.0 },
       ],
     },
   },
@@ -606,7 +612,8 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.scarf, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'stout', wear: ['hachimaki', 'apron'] },
-    route: { kind: 'idle', x: 16.0, z: -6.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 15.0, z: -7.85, rotY: 0 },
+    serveDist: 1.55,
   },
   {
     id: 'yakitori',
@@ -617,7 +624,8 @@ export const NPCS: readonly NpcDef[] = [
       'The smoke gets in my coat every night. Best perfume there is.',
     ],
     outfit: { coat: P.roof, hat: P.clayLight, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['happi', 'apron'] },
-    route: { kind: 'idle', x: 18.5, z: -6.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 18.5, z: -7.85, rotY: 0 },
+    serveDist: 1.55,
   },
   {
     id: 'oden',
@@ -642,7 +650,8 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.plum, hat: P.snow, scarf: P.sage, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['apron', 'bun-hair'] },
-    route: { kind: 'idle', x: 25.5, z: -6.0, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 25.5, z: -7.85, rotY: 0 },
+    serveDist: 1.55,
   },
   {
     id: 'cocoa',
@@ -667,7 +676,7 @@ export const NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.coatMustard, hat: P.cocoa, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'stout', wear: ['apron', 'beard'] },
-    route: { kind: 'idle', x: 14.5, z: 5.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 15.2, z: 2.3, rotY: Math.PI },
   },
   {
     id: 'cocoa-guest',
@@ -678,7 +687,7 @@ export const NPCS: readonly NpcDef[] = [
       'A stroll down Nakamise lane always feels warmer with a sweet rice cup in hand.',
     ],
     outfit: { coat: P.sage, hat: P.cream, scarf: P.scarf, skin: P.skin, hair: P.plum, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
-    route: { kind: 'idle', x: 18.8, z: 1.5, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: 19.6, z: 1.4, rotY: Math.PI / 4 },
   },
   {
     id: 'star-operator',
@@ -928,7 +937,7 @@ export const NPCS: readonly NpcDef[] = [
       'The monkey is retired. He lives in a cupboard and sends his regards.',
     ],
     outfit: { coat: P.plum, hat: P.gold, scarf: P.scarf, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'stout', wear: ['flat-cap', 'moustache'] },
-    // beside the barrel organ cart (-12, 1.4), off its crank spot at z 2.8
+    // beside the barrel organ cart (-13.4, 2.9), off its crank spot at z 4.3
     route: { kind: 'idle', x: -10.4, z: 3.2, rotY: Math.PI / 4 },
     idle: 'sway',
   },
@@ -1504,7 +1513,291 @@ export const NPCS: readonly NpcDef[] = [
     idle: 'sway',
     hobbies: ['sit', 'warm', 'sip'],
   },
+  // ---------------- group vignettes ----------------
+  // Rink skaters: a trio that never leaves the ice (no hobbies), looping the boards in both directions and the middle
+  {
+    id: 'skater-ravi',
+    name: 'Ravi',
+    lines: [
+      'Outside edge, inside edge, outside edge. Say it fast and you almost skate.',
+      'Noor says I look like a heron on a frozen puddle. She is not wrong.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.tangerine, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'tall', wear: [] },
+    route: {
+      kind: 'wander',
+      speed: 1.35,
+      // outer lap, clockwise from the north-west corner (rink x -30..-16, z 7..16, kept ~1.4 m in from the boards)
+      points: [
+        { x: -28.6, z: 8.4 },
+        { x: -17.6, z: 8.4 },
+        { x: -17.6, z: 14.6 },
+        { x: -28.6, z: 14.6 },
+      ],
+    },
+  },
+  {
+    id: 'skater-noor',
+    name: 'Noor',
+    lines: [
+      'Race you to the far boards, Ravi. Loser carries the skates home.',
+      'Arms out, chin up, and pretend the whole rink is yours.',
+    ],
+    outfit: { coat: P.plum, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    route: {
+      kind: 'wander',
+      speed: 1.25,
+      // outer lap the other way round
+      points: [
+        { x: -17.6, z: 14.6 },
+        { x: -17.6, z: 8.4 },
+        { x: -28.6, z: 8.4 },
+        { x: -28.6, z: 14.6 },
+      ],
+    },
+  },
+  {
+    id: 'skater-pip',
+    name: 'Pip',
+    lines: [
+      'I can go backwards now! Only for three seconds, but it counts.',
+      'Noor lets me hold her scarf on the corners. It is not cheating, it is teamwork.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.snow, scarf: P.indigo, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    route: {
+      kind: 'wander',
+      speed: 0.95,
+      // wobbly figure round the middle of the ice
+      points: [
+        { x: -23.4, z: 13.6 },
+        { x: -25.4, z: 11.2 },
+        { x: -22.0, z: 10.8 },
+        { x: -20.6, z: 13.2 },
+      ],
+    },
+  },
+  // Two more rink skaters: a pair weaving the inner ice and the diagonals, away from the trio's boards loop
+  {
+    id: 'skater-mei',
+    name: 'Mei',
+    lines: [
+      'Inner ring is mine today. Ravi keeps the boards, I keep the middle.',
+      'The ice sounds different at night. Softer, like a held breath.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    route: {
+      kind: 'wander',
+      speed: 1.15,
+      points: [
+        { x: -26.6, z: 12.8 },
+        { x: -26.6, z: 10.4 },
+        { x: -20.2, z: 10.4 },
+        { x: -20.2, z: 12.8 },
+      ],
+    },
+  },
+  {
+    id: 'skater-oskar',
+    name: 'Oskar',
+    lines: [
+      'Diagonals only. It confuses the other skaters and delights me.',
+      'Mei says I carve like a man signing a cheque. I say it is elegant.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.snow, scarf: P.indigo, skin: P.skinTan, hair: P.cocoa, hatStyle: 'bobble', build: 'tall', wear: [] },
+    route: {
+      kind: 'wander',
+      speed: 1.3,
+      points: [
+        { x: -19.0, z: 9.2 },
+        { x: -27.2, z: 13.4 },
+        { x: -19.0, z: 13.4 },
+        { x: -27.2, z: 9.2 },
+      ],
+    },
+  },
+  // Two more background walkers on the London chalet street (aisle z 22, lamps at x -14.25, -21.25 and -28.25)
+  {
+    id: 'chalet-dora',
+    name: 'Dora',
+    lines: [
+      'Every chalet smells of something different. This one is clove and that one is toast.',
+      'I came for a scarf and I am leaving with a bag of fudge. Sensible enough.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    hobbies: ['sip', 'watch', 'warm'],
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: -17.5, z: 22.0 },
+        { x: -24.5, z: 22.2 },
+        { x: -27.4, z: 22.0 },
+        { x: -20.4, z: 21.8 },
+      ],
+    },
+  },
+  {
+    id: 'chalet-leo',
+    name: 'Leo',
+    lines: [
+      'Dora walks the aisle slowly. I walk it twice as slowly and look at everything.',
+      'Someone hung bunting over the gingerbread chalet. Very patriotic, very sticky.',
+    ],
+    outfit: { coat: P.plum, hat: P.snow, scarf: P.tangerine, skin: P.skinTan, hair: P.iron, hatStyle: 'bobble', build: 'tall', wear: ['earmuffs'] },
+    hobbies: ['sip', 'watch'],
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: -26.2, z: 22.1 },
+        { x: -19.0, z: 22.0 },
+        { x: -16.4, z: 22.3 },
+        { x: -23.0, z: 21.9 },
+      ],
+    },
+  },
+  // Two browsers at the Nakamise yatai rows (lane centre z -4.5, lantern poles at x 15 / 29.5 z -6.2 and (22, -2.8))
+  {
+    id: 'browse-kenji',
+    name: 'Kenji',
+    lines: [
+      'Takoyaki or yakitori. I have been deciding for ten minutes. The lane is patient.',
+      'The lanterns make everything look like it has already been cooked just right.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.cream, scarf: P.vermilion, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: [] },
+    route: { kind: 'idle', x: 17.2, z: -4.3, rotY: Math.PI },
+  },
+  {
+    id: 'browse-yui',
+    name: 'Yui',
+    lines: [
+      'That oden stall has a daikon the size of my fist. I am being brave about it.',
+      'One stall facing each side, and my feet keep wanting to turn both ways.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.pink, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    route: { kind: 'idle', x: 27.4, z: -4.1, rotY: 0 },
+  },
+  // Nakamise queue at the taiyaki yatai (LAYOUT.yatai[4], stand spot (22.2, -5.5)): three friends queued along the lane waiting their turn
+  {
+    id: 'queue-aiko',
+    name: 'Aiko',
+    lines: [
+      'Three people ahead of me and I can already smell the red bean.',
+      'The queue is part of the taiyaki. Nobody warns you about that.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.clay, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    route: { kind: 'idle', x: 23.1, z: -5.6, rotY: -1.46 },
+  },
+  {
+    id: 'queue-sota',
+    name: 'Sota',
+    lines: [
+      'Aiko always picks the stall with the longest line. She says it means it is good.',
+      'My hands are so cold I could hold the taiyaki like a hot water bottle.',
+    ],
+    outfit: { coat: P.teal, hat: P.snow, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'tall', wear: ['earmuffs'] },
+    route: { kind: 'idle', x: 24.0, z: -5.1, rotY: -2.07 },
+  },
+  {
+    id: 'queue-mina',
+    name: 'Mina',
+    lines: [
+      'Custard for me, red bean for them. We split and nobody argues.',
+      'I counted. There are seven taiyaki on the plate and four people in front of us.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.snow, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    route: { kind: 'idle', x: 24.9, z: -4.6, rotY: -2.07 },
+  },
+  {
+    id: 'roaster-percy',
+    name: 'Percy',
+    lines: [
+      'Chestnuts want patience. Shake the drum, count to ten, shake it again.',
+      'The drum on the lane is the warmest spot on this side of the river.',
+      'One burnt chestnut per batch. That one is my payment.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.clay, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'beanie', build: 'stout', wear: ['flat-cap', 'moustache'] },
+    // beside the chestnut roaster (-26.2, 27.9), west of its stand spot (-26.2, 29.2)
+    route: { kind: 'idle', x: -27.3, z: 27.0, rotY: 0.9 },
+    idle: 'sway',
+    hobbies: ['warm', 'sip', 'sit', 'watch', 'admire'],
+  },
+  {
+    id: 'lawn-ivy',
+    name: 'Ivy',
+    lines: [
+      'The picnic rug out on the lawn is the best splash of red in the whole market.',
+      'I sketch the sledges first. They never move and they never complain.',
+    ],
+    outfit: { coat: P.teal, hat: P.tangerine, scarf: P.snow, skin: P.skinTan, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    // on the open strip inside the west fence, looking out over the lawn scenes; viewing spots at z 30.0 and 35.0
+    route: { kind: 'idle', x: -39.3, z: 32.6, rotY: -Math.PI / 2 },
+    hobbies: ['admire', 'watch', 'sit', 'warm', 'sip'],
+  },
+  {
+    id: 'tea-bench-ume',
+    name: 'Ume',
+    lines: [
+      'This bench catches the last of the lantern light. I save it for my tea.',
+      'Hot tea in both hands and the ashiyu steaming next door. That is a whole evening.',
+    ],
+    outfit: { coat: P.plum, hat: P.cream, scarf: P.clay, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair', 'earmuffs'] },
+    // beside the hot-tea bench (35.6, 22.3), off its seat exit at z 23.3
+    route: { kind: 'idle', x: 34.1, z: 23.6, rotY: 2.3 },
+    idle: 'look',
+    hobbies: ['sit', 'sip', 'warm', 'admire', 'watch'],
+  },
+  {
+    id: 'jizo-haru',
+    name: 'Haru',
+    lines: [
+      'Three little jizo out there in their red bibs. Somebody knits them new ones every winter.',
+      'I bow to them on the way past. It costs nothing and the evening feels lighter.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'tall', wear: ['earmuffs'] },
+    // on the open strip inside the east fence, facing the jizo and bamboo path beyond it; viewing spots at z 31.9 and 34.3
+    route: { kind: 'idle', x: 39.3, z: 33.1, rotY: Math.PI / 2 },
+    hobbies: ['wish', 'admire', 'watch', 'sit', 'sip'],
+  },
+  {
+    id: 'sledge-wren',
+    name: 'Wren',
+    lines: [
+      'The clay sledge in the middle is mine. The runners squeak and I love it.',
+      'I pull my scarf up and stand here till the lamp gets its glow back.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.clay, skin: P.skinTan, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    // west strip inside the fence, north of Ivy; looking out over the sledges (viewing spot -39.3, 30.0)
+    route: { kind: 'idle', x: -39.3, z: 28.0, rotY: -Math.PI / 2 },
+    hobbies: ['admire', 'watch', 'sit', 'warm'],
+  },
+  {
+    id: 'bamboo-kaito',
+    name: 'Kaito',
+    lines: [
+      'The bamboo fence on the lawn leans a little more every winter. I like it that way.',
+      'Stepping stones in the snow, one, two, three. I count them every time.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['glasses'] },
+    // east strip inside the fence, south of Haru; viewing spots at z 31.9 and 34.3
+    route: { kind: 'idle', x: 38.0, z: 36.0, rotY: Math.PI / 2 },
+    hobbies: ['admire', 'wish', 'sit', 'sip'],
+  },
+  {
+    id: 'lantern-nori',
+    name: 'Nori',
+    lines: [
+      'Two stone lanterns and a torii the size of a doorframe. That is my kind of shrine.',
+      'I leave a coin on the offering box every time I pass. It has never complained.',
+    ],
+    outfit: { coat: P.plum, hat: P.tangerine, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    // east strip inside the fence, north of Haru, looking out at the bamboo path and the jizo row
+    route: { kind: 'idle', x: 39.3, z: 29.3, rotY: Math.PI / 2 },
+    hobbies: ['wish', 'admire', 'watch', 'sip'],
+  },
 ]
+
+/** Everyone: the hand-written people above, then a shopkeeper for every stall (staffData.ts). */
+export const NPCS: readonly NpcDef[] = [...HAND_NPCS, ...STAFF]
 
 const BY_ID = new Map(NPCS.map((n) => [n.id, n] as const))
 

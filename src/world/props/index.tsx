@@ -40,6 +40,7 @@ import { WarmingHut } from './WarmingHut'
 import { PathLanterns } from './PathLanterns'
 import { Pergola } from './Pergola'
 import { SnowmanFamily } from './SnowmanFamily'
+import { Streetscape } from './Streetscape'
 import { ChristmasHouse } from './ChristmasHouse'
 import { Temizuya } from './Temizuya'
 import { BrazierCart } from './BrazierCart'
@@ -58,6 +59,8 @@ import { KumadeStall } from './KumadeStall'
 import { JoyaBell } from './JoyaBell'
 import { AdventStall } from './AdventStall'
 import { SnowGlobeMaker } from './SnowGlobeMaker'
+import { PocketProps } from './PocketProps'
+import { LawnScenes } from './LawnScenes'
 import { Vignettes } from './Vignettes'
 import { BurstEffects } from '../interact/BurstEffects'
 
@@ -108,6 +111,7 @@ export function Props() {
       <PathLanterns />
       <Pergola />
       <SnowmanFamily />
+      <Streetscape />
       <ChristmasHouse />
       <Temizuya />
       <BrazierCart />
@@ -126,6 +130,8 @@ export function Props() {
       <ChestnutCart />
       <KumadeStall />
       <JoyaBell />
+      <PocketProps />
+      <LawnScenes />
       <Vignettes />
       <BurstEffects />
     </group>

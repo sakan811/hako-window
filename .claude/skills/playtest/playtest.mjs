@@ -61,11 +61,20 @@ mkdirSync(outDir, { recursive: true })
 
 /** Default tour zoom (CameraRig's ZOOM_DEFAULT is 38); --zoom overrides it for stops that do not set their own. */
 const TOUR_ZOOM = Number(args.zoom ?? 38)
-/** Zoom for interior stops: past core/view.ts CUTAWAY_ZOOM (55), so the building near the focus opens up. */
-const INSIDE = 90
+/** Zoom for interior stops (rooms are rabbit holes now: the stop goes into the building first, see ROOMS). */
+const INSIDE = 78
+/** Stop name -> building id (core/interiors.ts): these stops call __hako.enter(id) and wait for the room before looking. */
+const ROOMS = {
+  'pub-inside': 'pub', 'pub-inside-orbit': 'pub', 'konbini-inside': 'konbini', 'konbini-inside-orbit': 'konbini',
+  'xmas-cottage-inside': 'christmasHouse', 'xmas-cottage-inside-orbit': 'christmasHouse', 'warming-hut-inside': 'warmingHut', 'warming-hut-inside-orbit': 'warmingHut',
+  'izakaya-inside': 'flagshipIzakaya', 'izakaya-inside-orbit': 'flagshipIzakaya', 'tea-pavilion-inside': 'teaPavilion', 'tea-pavilion-inside-orbit': 'teaPavilion',
+  'double-decker-inside': 'doubleDecker', 'double-decker-inside-orbit': 'doubleDecker',
+  'elizabeth-tower-inside': 'elizabethTower', 'elizabeth-tower-inside-orbit': 'elizabethTower', 'skate-hire-inside': 'skateHire', 'skate-hire-inside-orbit': 'skateHire', 'shrine-inside': 'shrine', 'shrine-inside-orbit': 'shrine',
+}
 const Q = Math.PI / 2
 // name: [x, z, zoom?, yaw?] -> __hako.look(x, z, zoom, yaw). The camera centres on (x, z).
 const STOPS = {
+  'chestnut-roaster': [-32.6, 15.6, 14], 'taiyaki-queue': [23.8, -5.2, 14], 'tokyo-bench': [35.5, 16.2, 14], 'snow-kids': [-36, 6.7, 14],
   'advent-stall': [-21.5, 28, 14], 'snow-globe-maker': [-4.6, 37.4, 12],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],
@@ -84,13 +93,15 @@ const STOPS = {
   'nakamise-from-n': [22, -4.5, TOUR_ZOOM, Math.PI * 0.75],
   // zoomed out to the whole display case on its table
   'case-overview': [0, 2.5, 8], 'case-overview-orbit': [0, 2.5, 8, Math.PI * 0.75],
-  // zoomed in on the walk-in buildings: camera-facing walls and roofs cut away (core/view.ts isCutaway)
+  // inside the walk-in buildings (rabbit holes, core/rabbit.ts): only that room is drawn, camera-facing walls and roof cut away
   'pub-inside': [-27, -4.2, INSIDE], 'pub-inside-orbit': [-27, -4.2, INSIDE, Math.PI], 'konbini-inside': [33, 31.5, INSIDE],
   'konbini-inside-orbit': [33, 31.5, INSIDE, Q], 'xmas-cottage-inside': [-32.9, 32.6, INSIDE], 'xmas-cottage-inside-orbit': [-32.9, 32.6, INSIDE, -Q],
   'warming-hut-inside': [-12.0, 13.6, INSIDE], 'warming-hut-inside-orbit': [-12.0, 13.6, INSIDE, Q],
   'izakaya-inside': [20.3, 17.8, INSIDE], 'izakaya-inside-orbit': [20.3, 17.8, INSIDE, -Q],
   'tea-pavilion-inside': [27.1, 38.0, INSIDE], 'tea-pavilion-inside-orbit': [27.1, 38.0, INSIDE, Q],
   'double-decker-inside': [-15, -7.2, INSIDE], 'double-decker-inside-orbit': [-15, -7.2, INSIDE, Math.PI],
+  'elizabeth-tower-inside': [-35, -6.8, INSIDE], 'elizabeth-tower-inside-orbit': [-35, -6.8, INSIDE, Math.PI * 0.75],
+  'skate-hire-inside': [-14.5, 8.3, INSIDE], 'skate-hire-inside-orbit': [-14.5, 8.3, INSIDE, -Q], 'shrine-inside': [36.2, -7.2, INSIDE], 'shrine-inside-orbit': [36.2, -7.2, INSIDE, -Q],
   // hidden vignettes (props/Vignettes.tsx), zoomed in and orbited to face each scene's front (yaw = front angle - PI/4)
   'vignette-fox': [38.4, 17.55, 90, Math.PI * 0.75 + 0.35], 'vignette-snowman-kit': [-37.5, 9.5, 90, -Q],
   'vignette-tanuki': [37.4, -10.1, 90, Math.PI * 0.75], 'vignette-lost-letter': [-7.95, 12.55, 90, -Math.PI],
@@ -114,6 +125,15 @@ try {
   page.on('pageerror', (e) => report.console.push({ at: current, type: 'pageerror', text: e.message.slice(0, 300) }))
   const frames = () => framesOf(page)
   const waitFrames = (n, timeout) => waitFramesOf(page, n, timeout)
+  // rabbit holes (core/rabbit.ts): wait until the veil has closed and opened again with `id` ('' = outside) as the room
+  const waitUntilRoom = async (id, n = 80) => {
+    for (let i = 0; i < n; i++) {
+      const r = await page.evaluate(() => ({ id: window.__hako.rabbit.id, phase: window.__hako.rabbit.phase }))
+      if (r.id === id && r.phase === 'steady') return true
+      await waitFrames(1)
+    }
+    return false
+  }
   // the tour and the logic suite want the scene warm (shaders compiled, NPCs placed); the in-page audits only need it mounted
   await boot(page, url, shots || args.logic ? 10 : 3)
   await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
@@ -599,7 +619,8 @@ try {
             const last = path[path.length - 1]
             // an idle spot is blocked in the nav grid by the NPC's own body collider (r 0.4, padded by 0.4), so the path
             // ends at the nearest free cell around it: allow 1.5 m there, 1.0 m for waypoints
-            const tol = route.kind === 'idle' ? 1.5 : 1.0
+            // staff behind a counter ring (def.serveDist) stand inside the stall: the path ends at the counter, up to 2.2 m away
+            const tol = route.kind === 'idle' ? (n.serveDist ? 2.2 : 1.5) : 1.0
             if (!last || Math.hypot(last.x - p.x, last.z - p.z) > tol) bad.push(`${n.id} unreachable by nav (${p.x},${p.z}) path ends ${last ? Math.hypot(last.x - p.x, last.z - p.z).toFixed(2) : '-'} m away`)
           }
           // straight legs between consecutive waypoints stay clear too
@@ -774,31 +795,66 @@ try {
         { id: 'double-decker', x: L.doubleDecker.x, z: L.doubleDecker.z, hw: 4.5, hd: 1.25, rotY: L.doubleDecker.rotY, minY: 3.25 },
       ]
     })
+    // From outside every building is a closed box at any zoom; inside, only that room is drawn and its camera-side walls are cut away.
+    const roomId = { 'xmas-cottage': 'christmasHouse', 'warming-hut': 'warmingHut', 'flagship-izakaya': 'flagshipIzakaya', 'tea-pavilion': 'teaPavilion', 'double-decker': 'doubleDecker' }
+    const shownRoot = (id) => page.evaluate((id) => {
+      let g = null
+      window.__hako.debug.scene.traverse((o) => { if (!g && o.userData.interiorId === id) g = o })
+      for (let n = g; n; n = n.parent) if (!n.visible) return false
+      return g !== null
+    }, id)
     for (const b of buildings) {
+      const id = roomId[b.id] ?? b.id
       for (const yaw of b.id === 'pub' ? [0, Math.PI] : [0]) {
         const tag = yaw ? ` (orbited ${Math.round((yaw * 180) / Math.PI)} deg)` : ''
-        await test(`cutaway: ${b.id} opens when zoomed in close${tag}`, async () => {
+        await test(`rabbit: ${b.id} stays closed from outside, however close${tag}`, async () => {
+          await page.evaluate(() => window.__hako.rabbit.id && window.__hako.leave()); await waitUntilRoom('')
+          await look(b.x, b.z, 110, yaw, 2)
+          await waitFrames(6)
+          const t = await tallParts(b)
+          expect(t.near >= 3, `only ${t.near} tall part(s) on the camera side: the walls dropped without going inside`)
+          return `camera side ${t.near}, far side ${t.far}`
+        })
+        await test(`rabbit: ${b.id} opens once you go inside${tag}`, async () => {
+          await page.evaluate((id) => window.__hako.enter(id), id)
+          expect(await waitUntilRoom(id), 'never reached the room')
           await look(b.x, b.z, 100, yaw, 2)
           const r = await until(async () => { const t = await tallParts(b); return { ...t, ok: t.near <= 2 } }, 30)
           expect(r.ok, `${r.near} tall part(s) still standing on the camera side, e.g. ${r.ex.join('; ')}`)
           expect(r.far >= 3, `the far walls dropped too (${r.far} tall parts left)`)
           return `camera side ${r.near}, far side ${r.far}`
         })
-        await test(`cutaway: ${b.id} closes again when zoomed out${tag}`, async () => {
-          await look(b.x, b.z, 30, yaw, 2)
-          const r = await until(async () => { const t = await tallParts(b); return { ...t, ok: t.near >= 3 } }, 30)
-          expect(r.ok, `only ${r.near} tall part(s) on the camera side: walls did not come back`)
-          return `camera side ${r.near}, far side ${r.far}`
+        await test(`rabbit: ${b.id} hides the rest of the world while inside, and shows it again outside${tag}`, async () => {
+          const other = id === 'pub' ? 'konbini' : 'pub'
+          expect(!(await shownRoot(other)), `${other} is still drawn while inside ${id}`)
+          const bodies = await page.evaluate(() => [...window.__hako.sim.agents.values()].filter((a) => !a.gone).length)
+          expect(bodies > 0, 'no people to check')
+          await page.evaluate(() => window.__hako.leave())
+          expect(await waitUntilRoom(''), 'never came back out')
+          expect(await shownRoot(other), `${other} stayed hidden after stepping out`)
+          expect(await shownRoot(id), `${id} stayed hidden after stepping out`)
+          const f = await page.evaluate(() => window.__hako.camera())
+          expect(Math.hypot(f.x - b.x, f.z - b.z) < 8, `the camera is not by the building after stepping out (${f.x.toFixed(1)}, ${f.z.toFixed(1)})`)
         })
       }
     }
-    await test('cutaway: a building away from the focus stays closed at close zoom', async () => {
-      const b = buildings[0]
-      // look at the hallway, well beyond CUTAWAY_RANGE (12 m) from the pub, but keep the pub in tallParts' sights
-      await look(b.x + 20, b.z, 100, 0, 2)
-      await waitFrames(10)
-      const t = await tallParts(b)
-      expect(t.near >= 3, `pub walls dropped although the focus is 20 m away (${t.near} camera-side parts)`)
+    await test('rabbit: Esc and the I key climb back out, I goes in near a building', async () => {
+      await look(-27, -4.2, 50, 0, 2)
+      await key('KeyI')
+      expect(await waitUntilRoom('pub'), 'I did not go into the pub')
+      await key('Escape')
+      expect(await waitUntilRoom(''), 'Esc did not step back out')
+    })
+    await test('rabbit: inside, the camera stays on the room table and cannot zoom out to the void', async () => {
+      await page.evaluate(() => window.__hako.enter('pub')); await waitUntilRoom('pub')
+      await look(-27, -4.2, 6, 0, 2)
+      await waitFrames(4)
+      let c = await cam()
+      expect(c.zoom >= 30, `zoomed out to ${c.zoom.toFixed(1)} inside a room`)
+      await look(0, 10, 50, 0, 3) // a scripted look far away is pulled back onto the table
+      c = await cam()
+      expect(Math.hypot(c.x + 27, c.z + 4.2) <= 9.5, `the focus wandered ${Math.hypot(c.x + 27, c.z + 4.2).toFixed(1)} m from the room`)
+      await page.evaluate(() => window.__hako.leave()); await waitUntilRoom('')
     })
 
     // ---- keys ----
@@ -847,6 +903,11 @@ try {
       if (!pos) { console.error('unknown stop', name); continue }
       current = name
       const [x, z, zoom = TOUR_ZOOM, yaw = 0] = pos
+      // a room stop goes into the building first (the loading card, then only that room); any other stop climbs back out
+      const room = ROOMS[name] ?? ''
+      const inNow = await page.evaluate(() => window.__hako.rabbit.id)
+      if (inNow && inNow !== room) { await page.evaluate(() => window.__hako.leave()); await waitUntilRoom('') }
+      if (room && inNow !== room) { await page.evaluate((id) => window.__hako.enter(id), room); await waitUntilRoom(room) }
       await page.evaluate(([a, b, c, d]) => window.__hako.look(a, b, c, d), [x, z, zoom, yaw])
       const t0 = Date.now(); const f0 = await frames()
       // zoomed-in stops wait longer: the cut-away walls and roof ease down over ~15 frames

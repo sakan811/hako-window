@@ -402,16 +402,17 @@ function counterOf(v: Agent): { x: number; z: number; dx: number; dz: number } {
   let c = counters.get(v.id)
   if (!c) {
     const base = v.def.route.kind === 'idle' ? v.def.route.rotY : v.yaw
+    const R = v.def.serveDist ?? 1.25
     let ang = base
     for (const off of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
-      const x = v.x + Math.sin(base + off) * 1.25
-      const z = v.z + Math.cos(base + off) * 1.25
+      const x = v.x + Math.sin(base + off) * R
+      const z = v.z + Math.cos(base + off) * R
       if (isFree(x, z) && isFree(x + Math.sin(base + off), z + Math.cos(base + off))) {
         ang = base + off
         break
       }
     }
-    c = { x: v.x + Math.sin(ang) * 1.25, z: v.z + Math.cos(ang) * 1.25, dx: Math.sin(ang), dz: Math.cos(ang) }
+    c = { x: v.x + Math.sin(ang) * R, z: v.z + Math.cos(ang) * R, dx: Math.sin(ang), dz: Math.cos(ang) }
     counters.set(v.id, c)
   }
   return c

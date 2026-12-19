@@ -1,0 +1,184 @@
+import { P } from '../core/palette'
+import { LAYOUT } from '../core/layout'
+import type { HeldItem, Need, Person, Wear } from '../sim/types'
+import type { Outfit } from './Character'
+import type { NpcDef } from './npcData'
+
+/**
+ * Shopkeepers for every booth, stall, cart and shopfront that sells something. Generated from `LAYOUT` so a stall can't be
+ * added without somebody behind the counter: `STAFF` is appended to the hand-written NPCs in npcData.ts, and `STAFF_PEOPLE`
+ * (role vendor, what they hand over) is merged into `PEOPLE` in sim/people.ts.
+ *
+ * Staff stand INSIDE the booth, in the stall-local frame (front/counter at +z): the chalets and yatai have a ring of small
+ * colliders round counter, back wall and posts (`boothRing` in props/parts.tsx) so the keeper's spot (0, 0.05) is clear and
+ * customers queue in front, `serveDist` m from them. Walk-in shops (izakaya row) keep the master on the floor behind the
+ * counter line. Carts and small stalls have no room behind them, so the keeper stands at the side of the cart.
+ * The keepers who already existed (Takumi, Kenji, Haruko, Hugo, Mireille, Greta) are hand-written in npcData.ts and
+ * `TAKEN_*` below lists the stalls they stand in, so no stall gets two.
+ */
+
+type Sell = { item: HeldItem; need: Need; what: string; grownUps?: true }
+type Staff = { id: string; name: string; x: number; z: number; rotY: number; serveDist?: number; lines: readonly string[]; outfit: Outfit; sells: Sell; prop?: HeldItem }
+
+/** Stall indices in LAYOUT.marketStalls / LAYOUT.yatai whose keeper is hand-written in npcData.ts. */
+const TAKEN_CHALETS = new Set([7, 9]) // Hugo (mulled wine), Mireille (scarves)
+const TAKEN_YATAI = new Set([0, 2, 6]) // Takumi (takoyaki), Kenji (yakitori), Haruko (oden)
+
+/** Stall-local (lx, lz) to world. */
+function at(x: number, z: number, rotY: number, lx: number, lz: number): { x: number; z: number } {
+  const c = Math.cos(rotY)
+  const s = Math.sin(rotY)
+  return { x: +(x + lx * c + lz * s).toFixed(2), z: +(z - lx * s + lz * c).toFixed(2) }
+}
+
+const o = (coat: string, hat: string, scarf: string, skin: string, hair: string, hatStyle: Outfit['hatStyle'], wear: readonly Wear[], build: Outfit['build'] = 'adult'): Outfit => ({ coat, hat, scarf, skin, hair, hatStyle, build, wear })
+
+// ---------------- Winter Wonderland chalets (west): toys / scarves / sweets / wine, by variant % 4 ----------------
+const CHALET_KEEPERS: Record<'toys' | 'scarves' | 'sweets' | 'wine', { sells: Sell; lines: readonly (readonly string[])[] }> = {
+  toys: {
+    sells: { item: 'bag', need: 'fun', what: 'a wooden toy' },
+    lines: [
+      ['Every soldier is painted by hand, and every one of them marches in a different direction.', 'The little clockwork bear winds up twice as fast in the cold. Do not ask me why.'],
+      ['I carve the spinning tops in the back room. The shavings make the whole chalet smell of pine.', 'Spinning tops sell out first. Marbles come second, and then it is mostly the bear.'],
+      ['The tin trains are for looking at. The wooden ones are for dropping. I know which is which.', 'Quiet this hour, so I am polishing the rocking horse again.'],
+    ],
+  },
+  scarves: {
+    sells: { item: 'bag', need: 'warmth', what: 'a knitted scarf' },
+    lines: [
+      ['Wool from the dales, knitted on the bus. Do not count the dropped stitches.', 'The red ones go first. People think they will match the lamps.'],
+      ['Two rows of garter, one of rib. That is the whole pattern and I never tire of it.', 'My needles click louder than the carol singers when the aisle goes quiet.'],
+    ],
+  },
+  sweets: {
+    sells: { item: 'bun', need: 'food', what: 'a sugared almond cone' },
+    lines: [
+      ['Candied almonds and fudge. The sugar pan is the warmest spot in the whole aisle.', 'I stir the almonds for exactly ten minutes. Nine and they are pale, eleven and they are brown.'],
+      ['Peppermint sticks hung up like candles. Somebody always takes one before I have even counted them.', 'The fudge slab cools by the window. A little queue forms every time I cut it.'],
+    ],
+  },
+  wine: {
+    sells: { item: 'cup', need: 'warmth', what: 'mulled wine', grownUps: true },
+    lines: [
+      ['Cloves, orange peel and a stick of cinnamon. The pot has not gone off the boil since four.', 'Mulled wine for the grown-ups, spiced apple for everyone else. The kettle sorts them out.'],
+      ['The stove runs hot, and I have never once been cold in this chalet.', 'The steam fogs the sign every few minutes, so I keep a cloth in my apron.'],
+    ],
+  },
+}
+const CHALET_NAMES = ['Alfie', 'Clementine', 'Lottie', 'Oswin', 'Rosalind', 'Tamsin', 'Barnaby', 'Imogen', 'Florrie', 'Cedric', 'Marnie', 'Hector']
+const CHALET_OUTFITS: Outfit[] = [
+  o(P.coatRed, P.cream, P.gold, P.skin, P.woodDark, 'bobble', ['apron']),
+  o(P.coatGreen, P.snow, P.scarf, P.skinTan, P.iron, 'beanie', ['apron', 'glasses']),
+  o(P.coatBlue, P.clayLight, P.cream, P.skin, P.snow, 'none', ['apron', 'flat-cap'], 'elder'),
+  o(P.coatMustard, P.cream, P.clay, P.skinTan, P.woodDark, 'beanie', ['apron', 'bun-hair']),
+]
+
+const chaletKeepers: Staff[] = LAYOUT.marketStalls.flatMap((s, i) => {
+  if (TAKEN_CHALETS.has(i)) return []
+  const kind = (['toys', 'scarves', 'sweets', 'wine'] as const)[i % 4] ?? 'toys'
+  const spec = CHALET_KEEPERS[kind]
+  const p = at(s.x, s.z, s.rotY, 0, 0.05)
+  return [{
+    id: `chalet-keeper-${i}`,
+    name: CHALET_NAMES[i % CHALET_NAMES.length] ?? 'Alfie',
+    ...p,
+    rotY: s.rotY,
+    serveDist: 1.55,
+    lines: spec.lines[Math.floor(i / 4) % spec.lines.length] ?? spec.lines[0] ?? [],
+    outfit: CHALET_OUTFITS[i % CHALET_OUTFITS.length] ?? CHALET_OUTFITS[0]!,
+    sells: spec.sells,
+    prop: kind === 'wine' ? 'ladle' : undefined,
+  }]
+})
+
+// ---------------- Nakamise yatai (east) ----------------
+const YATAI_KEEPERS: Record<string, { sells: Sell; prop?: HeldItem; lines: readonly string[] }> = {
+  takoyaki: { sells: { item: 'skewer', need: 'food', what: 'takoyaki' }, prop: 'skewer', lines: ['Eight to a tray, and the octopus is the whole point. Do not let the batter tell you otherwise.', 'Flip them with a pick, not a spoon. Fast hands keep them round.'] },
+  yakitori: { sells: { item: 'skewer', need: 'food', what: 'yakitori' }, prop: 'skewer', lines: ['Charcoal first, tare second, patience third.', 'Chicken, leek, then the little meatball. That is the order, always.'] },
+  taiyaki: { sells: { item: 'bun', need: 'food', what: 'a taiyaki' }, lines: ['Red bean to the tail, custard in the middle. The fish mould is older than I am.', 'Crisp on the outside and so hot the steam fogs my glasses when the lid lifts.'] },
+  oden: { sells: { item: 'cup', need: 'food', what: 'a bowl of oden' }, prop: 'ladle', lines: ['Daikon needs a full day in the broth, and the egg only an hour. Good broth is mostly waiting.', 'Konnyaku, fish cake, daikon, egg. Point at what you want and I will do the rest.'] },
+  mochi: { sells: { item: 'bun', need: 'food', what: 'a grilled mochi' }, lines: ['Mochi puffs up on the grill, and then it is my job to catch it before it sags.', 'Soy and nori, or sweet bean paste. People pick whichever warms their fingers best.'] },
+  fukubukuro: { sells: { item: 'bag', need: 'fun', what: 'a lucky bag' }, lines: ['Nobody knows what is in the bag, including me. That is the fun of a lucky bag.', 'Every New Year the bags sell out by midnight. I tie the ribbons until my fingers tingle.'] },
+}
+const YATAI_NAMES = ['Daisuke', 'Emi', 'Goro', 'Natsuki', 'Rin', 'Taro', 'Yuna', 'Kaito', 'Shiori', 'Ryo']
+const YATAI_OUTFITS: Outfit[] = [
+  o(P.indigo, P.cream, P.scarf, P.skin, P.iron, 'none', ['hachimaki', 'apron']),
+  o(P.coatGreen, P.beige, P.cream, P.skinTan, P.woodDark, 'none', ['happi', 'apron']),
+  o(P.clay, P.cream, P.snow, P.skin, P.iron, 'beanie', ['apron']),
+  o(P.woodDark, P.clayLight, P.gold, P.skin, P.snow, 'none', ['hachimaki', 'happi'], 'elder'),
+]
+
+const yataiKeepers: Staff[] = LAYOUT.yatai.flatMap((s, i) => {
+  if (TAKEN_YATAI.has(i)) return []
+  const spec = YATAI_KEEPERS[s.kind]
+  if (!spec) return []
+  const p = at(s.x, s.z, s.rotY, 0, 0.05)
+  return [{
+    id: `yatai-keeper-${i}`,
+    name: YATAI_NAMES[i % YATAI_NAMES.length] ?? 'Daisuke',
+    ...p,
+    rotY: s.rotY,
+    serveDist: 1.55,
+    lines: spec.lines,
+    outfit: YATAI_OUTFITS[i % YATAI_OUTFITS.length] ?? YATAI_OUTFITS[0]!,
+    sells: spec.sells,
+    prop: spec.prop,
+  }]
+})
+
+// ---------------- izakaya alley row shops (the flagship has Masaru) ----------------
+const IZAKAYA_NAMES = ['Fumio', 'Kazue', 'Hiroshi', 'Chieko', 'Isamu', 'Noriko', 'Tetsu', 'Sumire']
+const IZAKAYA_LINES: readonly (readonly string[])[] = [
+  ['Four seats and a stool, and the whole alley can smell the grill.', 'Skewers, pickles and a flask of warm sake. What more does a Tuesday need?'],
+  ['I wipe this counter forty times a night, and the wood still looks better for it.', 'Regulars sit on the left. The right-hand stool is for whoever needs cheering up.'],
+  ['The barrel by the door is my grandfather\'s. The sake in it is mine.', 'Close the noren behind you, or all the warmth goes out to the lanterns.'],
+  ['Nothing is on the menu board, because I make whatever the evening asks for.', 'The grill spits sparks when it rains, and everyone leans in closer. Nobody minds.'],
+]
+const IZAKAYA_OUTFITS: Outfit[] = [
+  o(P.woodDark, P.cream, P.scarf, P.skinTan, P.snow, 'none', ['hachimaki', 'apron'], 'elder'),
+  o(P.indigo, P.beige, P.cream, P.skin, P.iron, 'none', ['apron', 'happi']),
+  o(P.clay, P.cream, P.gold, P.skin, P.woodDark, 'none', ['apron', 'bun-hair']),
+  o(P.coatBlue, P.cream, P.clay, P.skinTan, P.iron, 'none', ['hachimaki', 'apron']),
+]
+const izakayaKeepers: Staff[] = LAYOUT.izakayas.map((s, i) => ({
+  id: `izakaya-keeper-${i}`,
+  name: IZAKAYA_NAMES[i % IZAKAYA_NAMES.length] ?? 'Fumio',
+  // on the floor between the door and the counter (local (0, -0.5)): 0.45 m clear of the counter circles at z -1.22
+  ...at(s.x, s.z, s.rotY, 0, -0.5),
+  rotY: s.rotY,
+  lines: IZAKAYA_LINES[i % IZAKAYA_LINES.length] ?? [],
+  outfit: IZAKAYA_OUTFITS[i % IZAKAYA_OUTFITS.length] ?? IZAKAYA_OUTFITS[0]!,
+  sells: { item: 'cup', need: 'warmth', what: 'a cup of warm sake', grownUps: true },
+  prop: 'ladle',
+}))
+
+// ---------------- carts and small stalls: the keeper stands beside the cart (spots found from the live colliders) ----------------
+const cartKeepers: Staff[] = [
+  { id: 'imagawayaki-keeper', name: 'Mamoru', x: 19.7, z: 32.0, rotY: LAYOUT.imagawayakiCart.rotY, serveDist: 1.9, sells: { item: 'bun', need: 'food', what: 'an imagawayaki' }, lines: ['Round and fat, with the bean paste right to the edge. That is how an imagawayaki ought to be.', 'The griddle rings are older than the cart. I just keep them oiled.'], outfit: o(P.coatGreen, P.cream, P.scarf, P.skinTan, P.iron, 'none', ['hachimaki', 'apron']) },
+  { id: 'crate-keeper', name: 'Ayame', x: 16.4, z: 32.0, rotY: 0, sells: { item: 'bag', need: 'food', what: 'a bag of mikan' }, lines: ['Mikan from the south island, stacked in brick-red crates. Peel one and the whole plaza smells of summer.', 'Greens on the left, oranges on the right. Do not mix them, my mother taught me.'], outfit: o(P.coatMustard, P.cream, P.clay, P.skin, P.woodDark, 'beanie', ['apron']) },
+  { id: 'brazier-keeper', name: 'Percy', x: -15.9, z: 28.0, rotY: 0, sells: { item: 'bag', need: 'warmth', what: 'a bag of roasted sweet potato' }, lines: ['The brazier runs on oak and good manners. Come closer, there is room.', 'Sweet potatoes in the embers for forty minutes. They come out black and perfect.'], outfit: o(P.coatBlue, P.clayLight, P.cream, P.skin, P.snow, 'none', ['flat-cap', 'moustache'], 'elder') },
+  { id: 'advent-keeper', name: 'Marigold', x: -23.1, z: 27.1, rotY: 0, sells: { item: 'gift', need: 'fun', what: 'an advent calendar' }, lines: ['Twenty-four little doors and a promise behind each. I wrap the paper myself.', 'Gift ribbon by the yard. I have never once run out, and I never will say how.'], outfit: o(P.coatRed, P.snow, P.gold, P.skin, P.woodDark, 'bobble', ['apron', 'long-hair']) },
+  { id: 'kumade-keeper', name: 'Gen', x: 33.0, z: 1.8, rotY: 0, serveDist: 2.2, sells: { item: 'bag', need: 'fun', what: 'a lucky bamboo rake' }, lines: ['A kumade rakes in good fortune. Bigger rake, bigger luck, or so the shrine says.', 'Every year they come back for a larger one. Business is good that way.'], outfit: o(P.clay, P.cream, P.snow, P.skinTan, P.iron, 'none', ['happi', 'hachimaki']) },
+  { id: 'omikuji-keeper', name: 'Nanami', x: 9.2, z: 14.7, rotY: 0, sells: { item: 'omikuji', need: 'fun', what: 'an omikuji fortune' }, lines: ['Shake the box, pull the stick, read the number. Good luck is only a drawer away.', 'Bad fortunes get tied to the rack, and then they stay with the wind. Nobody carries a bad day home.'], outfit: o(P.snow, P.clay, P.clay, P.skin, P.iron, 'none', ['long-hair']) },
+  { id: 'mochitsuki-keeper', name: 'Shun', x: 32.2, z: 7.9, rotY: 0, serveDist: 1.6, sells: { item: 'bun', need: 'food', what: 'a fresh mochi' }, lines: ['Hai, hai! The mallet only works if somebody turns the rice at exactly the right moment.', 'Hot mochi with soy and a little sugar. It has never once lasted long enough to cool.'], outfit: o(P.indigo, P.cream, P.snow, P.skinTan, P.iron, 'none', ['hachimaki', 'happi'], 'stout') },
+  // glass market hall craft booths (props/MarketHall.tsx BOOTHS): no room behind them, so the keeper stands in the gap beside each counter
+  { id: 'hall-potter', name: 'Wynn', x: -3.0, z: 38.1, rotY: Math.PI, sells: { item: 'bag', need: 'fun', what: 'a hand-thrown mug' }, lines: ['Every mug has a thumbprint in the base. That is how you know it was made by a person.', 'The kiln is three streets away and the glaze still smells of smoke.'], outfit: o(P.clay, P.cream, P.snow, P.skin, P.woodDark, 'beanie', ['apron', 'glasses']) },
+  { id: 'hall-weaver', name: 'Odile', x: -0.8, z: 37.4, rotY: Math.PI, sells: { item: 'mitten', need: 'warmth', what: 'a woven mitten' }, lines: ['Wool dyed in madder and indigo, and a loom that creaks in tune with the carols.', 'Mittens come in pairs, but I always make a spare. Somebody always loses one.'], outfit: o(P.coatBlue, P.tangerine, P.cream, P.skinTan, P.iron, 'none', ['apron', 'long-hair']) },
+  { id: 'hall-wreath', name: 'Bryn', x: 2.95, z: 38.1, rotY: Math.PI, sells: { item: 'gift', need: 'fun', what: 'a pine wreath' }, lines: ['Pine, holly and a few red berries. The door is not dressed until it has a wreath.', 'I bend the willow rings by hand. The pine does the rest of the work.'], outfit: o(P.coatGreen, P.cream, P.gold, P.skin, P.snow, 'bobble', ['apron', 'beard'], 'stout') },
+  { id: 'hall-keepsake', name: 'Linnea', x: 5.45, z: 35.95, rotY: -Math.PI / 2, serveDist: 1.3, sells: { item: 'gift', need: 'fun', what: 'a keepsake charm' }, lines: ['Tiny charms in tin and glass. People buy one to remember a night like this.', 'Each charm comes in a paper twist, and I tie the string myself.'], outfit: o(P.plum, P.cream, P.pink, P.skin, P.woodDark, 'none', ['apron', 'bun-hair']) },
+]
+
+const ALL: readonly Staff[] = [...chaletKeepers, ...yataiKeepers, ...izakayaKeepers, ...cartKeepers]
+
+export const STAFF: readonly NpcDef[] = ALL.map((s) => ({
+  id: s.id,
+  name: s.name,
+  lines: s.lines,
+  outfit: s.outfit,
+  route: { kind: 'idle', x: s.x, z: s.z, rotY: s.rotY },
+  ...(s.serveDist ? { serveDist: s.serveDist } : {}),
+}))
+
+export const STAFF_PEOPLE: Readonly<Record<string, Person>> = Object.fromEntries(
+  ALL.map((s) => [s.id, { role: 'vendor', ...(s.prop ? { prop: s.prop } : {}), sells: s.sells, friends: [], drain: { rest: 1.2, company: 1.2 } } satisfies Person] as const),
+)

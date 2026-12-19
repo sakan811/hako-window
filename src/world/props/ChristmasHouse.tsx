@@ -13,6 +13,10 @@ import { npcPoses } from '../characters/npcPoses'
 import { Box, boxGeo, Collide, Dots, facesCamera } from './parts'
 import type { V3 } from './parts'
 import { ChristmasHouseInterior } from './ChristmasHouseInterior'
+import { InteriorDoor } from './InteriorDoor'
+import { ChristmasHouseAnnex } from './MoreAnnexes'
+import { useRabbit } from '../core/rabbit'
+import { registerFootprint } from '../core/interiors'
 
 // Local frame: origin at the house centre on the ground, +z is the front (door), +x east.
 // When the camera zooms in close (core/view.ts isCutaway), the walls facing the current camera (from camYaw) drop to a
@@ -264,6 +268,9 @@ export function ChristmasHouse() {
     })
   }, [x, z, halfW, halfD, doorWidth])
 
+  const here = useRabbit((s) => s.inside === 'christmasHouse')
+  useEffect(() => registerFootprint('christmasHouse', x, z, 0, W, D), [x, z, W, D])
+
   useFrame(({ clock, camera }, delta) => {
     const dt = Math.min(delta, 0.05)
     const { camYaw } = useWorld.getState()
@@ -364,13 +371,15 @@ export function ChristmasHouse() {
 
   return (
     <>
-      <group position={[x, 0, z]}>
+      <group position={[x, 0, z]} userData={{ interiorId: 'christmasHouse' }}>
+        <InteriorDoor id="christmasHouse" W={W} D={D} H={7} />
+        {here && <ChristmasHouseAnnex />}
         {/* floor */}
         <Box size={[W - T, FLOOR_TOP, D - T]} pos={[0, FLOOR_TOP / 2, 0]} color={P.wood} receive />
         <Box size={[doorWidth + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
 
         {/* chimney breast on the north wall; squashes to a stub with that wall when cut away */}
-        <group ref={chimneyRef}>
+        <group ref={chimneyRef} visible={!here}>
           <Box size={[1.1, 5.4, 0.8]} pos={[chimneyX, 2.7, chimneyZ]} color={P.stoneShade} />
           <Box size={[1.3, 0.18, 1.0]} pos={[chimneyX, 5.45, chimneyZ]} color={P.stone} />
           <Box size={[0.6, 0.06, 0.4]} pos={[chimneyX, 5.55, chimneyZ]} color={P.warmLight} lit={2.2} />

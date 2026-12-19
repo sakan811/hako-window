@@ -5,6 +5,7 @@ import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import { Box, Dots } from './parts'
 import type { V3 } from './parts'
+import { WarmingHutAnnex } from './MoreAnnexes'
 import { Enterable } from './Enterable'
 import { WarmingHutInterior } from './WarmingHutInterior'
 
@@ -78,6 +79,7 @@ export function WarmingHut() {
 
   return (
     <Enterable
+      id="warmingHut"
       x={x}
       z={z}
       rotY={rotY}
@@ -94,6 +96,7 @@ export function WarmingHut() {
       doorColor={P.woodDark}
       roof={roof}
       interior={<WarmingHutInterior x={x} z={z} rotY={rotY} />}
+      annex={<WarmingHutAnnex />}
     />
   )
 }

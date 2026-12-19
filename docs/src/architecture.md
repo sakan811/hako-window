@@ -18,14 +18,15 @@ src/world/scenery/          ground/paths, river and embankment, twin-tower bridg
                             trees, bare trees, yukitsuri pines, bamboo groves, pagoda + Tokyo Tower + domed hall
                             backdrops, gold-lit trees, snow
 src/world/props/            shared: glass market hall, sleigh, bells, benches, statue, spiral light tree, pavilions,
-                            cocoa hut + standing tables, star flyer
+                            cocoa hut + standing tables, star flyer (37.0, 13.5, 9.5 m mast: south-east green, clear of the Nakamise lane's sight line)
                             west (London): Elizabeth Tower, chalets (MarketStall), pub, double-decker café, black cabs,
                             phone + pillar boxes, ferris wheel, carousel, ice rink + igloo, snowman, festive arch
                             east (Tokyo): Kaminarimon, yatai (Nakamise stalls), shrine + stone lanterns, koi pond, kadomatsu,
                             izakaya alley, vending machines, konbini, illumination tunnel, torii
-                            enterable: Enterable.tsx (generic walk-in shell: walls with a door gap, perimeter colliders; zoomed in near it, core/view.ts isCutaway
-                            drops the camera-facing walls (from camYaw) and squashes the roof; used by Pub + PubInterior and Konbini + KonbiniInterior;
-                            ChristmasHouse is the older bespoke version with the same cut-away)
+                            enterable: Enterable.tsx (generic walk-in shell: walls with a door gap, perimeter colliders; a rabbit hole: click it (InteriorDoor.tsx) and core/rabbit.ts
+                            hides the rest of the world and drops you into the room, where core/view.ts isCutaway drops the camera-facing walls (from camYaw)
+                            and squashes the roof; `annex` rooms (Annex.tsx, PubAnnex / KonbiniAnnex / IzakayaAnnex) exist only inside; ChristmasHouse and
+                            DoubleDecker are bespoke versions with the same cut-away)
                             extras: ema wall, bandstand, reindeer pen, signboards, imagawayaki cart, warming hut, path lanterns, pergola, snowman family
                             (parts.tsx = Box/Cyl/Dots/Collide helpers)
 src/world/sim/              the people simulation, headless (no React, no three): happening.ts (the chats and performances going on now, for the HUD),
@@ -51,7 +52,10 @@ src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Sno
 src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area at the camera focus
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
 src/world/core/camInput.ts  camera commands from the HUD (held zoom / orbit / tilt, reset, snap, cycle, zoomTo), read by CameraRig every frame
-src/world/core/view.ts      isCutaway(x, z, zoom): true when the camera zoom is past CUTAWAY_ZOOM (55) and the focus is within CUTAWAY_RANGE (12 m); walk-in buildings open up
+src/world/core/view.ts      isCutaway(x, z): true for the building you have gone into (walk-in buildings open up only then); activeInteriorAt() feeds interior light and audio (only while you are inside a room)
+src/world/core/rabbit.ts    the rabbit hole: enterInterior / leaveInterior / toggleInterior, the veil timeline (tickRabbit, from CameraRig), isolate() / restore() of the scene, ROOM_ZOOM / ROOM_PAN; useRabbit store for the HUD (ui/RabbitUi.tsx: loading card, hover hint)
+src/world/core/interiors.ts INTERIORS (ids, names, kinds), the floor-plan registry (registerFootprint, interiorAt, insideFootprint, doorFront, nearestInterior)
+src/world/scenery/RoomStage.tsx  the round table a room stands on while you are inside
 src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
@@ -66,6 +70,8 @@ src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp
                             tickEvents(t) per frame, fx/EventFx.tsx draws them. Dev: __hako.fireBeat(id), skipToPhase, pinPhase, holdEvents
 src/world/fx/WarmLights.tsx fake warm lamp light: picks the nearest lamps/lanterns/interiors (from LAYOUT) to the camera focus each frame
                             and feeds them to the pencil surface pass (uPmLight* in core/materials.ts); no real pointLights
+src/world/props/PocketProps.tsx  small fillers on formerly empty grass (LAYOUT.pockets): park benches (Tokyo one with tea cups), snow-capped planters, kid snowmen, a chestnut roaster and an east snowman; benches and the roaster are ACTIVITIES
+src/world/props/LawnScenes.tsx  six themed corner-lawn scenes on the base-board margin beyond the fence (LAYOUT.lawnScenes): SW London picnic, sledge pile, woodpile; SE Tokyo jizo row with red bibs, bamboo fence and stepping stones, tea bench + stone lantern. Each scene also carries accent props (parasol, pennant pole, snowman; mini torii, lantern pole, pinwheels). Not walkable; Trees.tsx clears pines 5.2 x 4.6 m round them (`LAWN_CLEAR_*`); people look at them from viewing spots just inside the fence (`lawn-*` in `interact/activities.ts`)
 src/world/props/Vignettes.tsx  tiny hidden scenes (LAYOUT.vignettes) placed out of the default view, to reward zooming and orbiting
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
@@ -80,7 +86,7 @@ src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall
                             Controls: the table in `README.md` is the single list (input handling lives in CameraRig and Hud). Recenter and the touch zoom / orbit / tilt pad are fed through core/camInput.ts
 src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
                             of the followed NPC's overheard lines. Touch or narrow screens get a compact layout (bottom dock, bottom sheets,
-                            one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more. The pamphlet has a "Now" tab (sim/happening.ts)
+                            one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more. The pamphlet's "Interiors" tab lists every enterable building from `INTERIORS` and goes inside with `enterInterior`; it has a "Now" tab (sim/happening.ts)
 src/ui/useIdleTour.ts       optional (off by default) hands-free tour: after 45 s without input it follows one person after another; any input
                             ends it (dev: __hako.debug.tourIdleS shortens the wait)
 ```

@@ -24,7 +24,7 @@ const GX = W / 2 + T / 2
 const GZ = DEP / 2 + T / 2
 const GH = D.glassTop - D.rimH
 const GY = (D.glassTop + D.rimH) / 2
-const BAR = 0.22
+const BAR = 0.14
 const TABLE_MARGIN = 7
 const TABLE_TH = 0.9
 const FLOOR_Y = D.tableY - 20
@@ -294,7 +294,7 @@ export function DisplayCase() {
           color: P.sageMist,
           map: glare,
           transparent: true,
-          opacity: face === 'top' ? 0.1 : 0.16,
+          opacity: face === 'top' ? 0.05 : 0.08,
           depthWrite: false,
           side: THREE.DoubleSide,
           fog: false,
@@ -325,7 +325,7 @@ export function DisplayCase() {
     const cutGlassMat = new THREE.MeshBasicMaterial({
       color: P.sageMist,
       transparent: true,
-      opacity: 0.16,
+      opacity: 0.08,
       depthWrite: false,
       side: THREE.DoubleSide,
       fog: false,
@@ -410,7 +410,7 @@ export function DisplayCase() {
       const m = paneRefs.current[face]
       if (!m) continue
       m.visible = a[face] > 0.01
-      ;(m.material as THREE.MeshBasicMaterial).opacity = (face === 'top' ? 0.1 : 0.16) * a[face]
+      ;(m.material as THREE.MeshBasicMaterial).opacity = (face === 'top' ? 0.05 : 0.08) * a[face]
     }
     for (const face of ['px', 'nx', 'pz', 'nz'] as const) {
       const g = bevelRefs.current[face]
@@ -470,14 +470,14 @@ export function DisplayCase() {
       {[1, -1].map((s) => (
         <group key={`x${s}`}>
           {/* north & south full-height rim sections */}
-          <mesh position={[CX + s * (W / 2 + T / 2), D.tableY + plinthH / 2, northRimCZ]} material={pencil(P.woodDark)} castShadow receiveShadow>
+          <mesh position={[CX + s * (W / 2 + T / 2), D.tableY + plinthH / 2, northRimCZ]} material={pencil(P.wood)} castShadow receiveShadow>
             <boxGeometry args={[T, plinthH, northRimLen]} />
           </mesh>
-          <mesh position={[CX + s * (W / 2 + T / 2), D.tableY + plinthH / 2, southRimCZ]} material={pencil(P.woodDark)} castShadow receiveShadow>
+          <mesh position={[CX + s * (W / 2 + T / 2), D.tableY + plinthH / 2, southRimCZ]} material={pencil(P.wood)} castShadow receiveShadow>
             <boxGeometry args={[T, plinthH, southRimLen]} />
           </mesh>
           {/* solid wooden plinth below the river cross-section cutaway */}
-          <mesh position={[CX + s * (W / 2 + T / 2), belowRivCY, RIV_CZ]} material={pencil(P.woodDark)} castShadow receiveShadow>
+          <mesh position={[CX + s * (W / 2 + T / 2), belowRivCY, RIV_CZ]} material={pencil(P.wood)} castShadow receiveShadow>
             <boxGeometry args={[T, belowRivH, RIV_LEN]} />
           </mesh>
 
@@ -532,7 +532,7 @@ export function DisplayCase() {
         </group>
       ))}
       {[1, -1].map((s) => (
-        <mesh key={`z${s}`} position={[CX, D.tableY + plinthH / 2, CZ + s * (DEP / 2 + T / 2)]} material={pencil(P.woodDark)} castShadow receiveShadow>
+        <mesh key={`z${s}`} position={[CX, D.tableY + plinthH / 2, CZ + s * (DEP / 2 + T / 2)]} material={pencil(P.wood)} castShadow receiveShadow>
           <boxGeometry args={[W, plinthH, T]} />
         </mesh>
       ))}
