@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Deterministic guard for the CLAUDE.md rules that used to be prose only (a rule corrected twice becomes a script).
 // Zero dependencies, runs in well under a second:  node scripts/check-conventions.mjs   (also `pnpm check:rules`)
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
 const root = join(import.meta.dirname, '..')
@@ -44,6 +44,14 @@ if (existsSync(agentDir)) {
     if (model !== 'haiku' && model !== 'sonnet') fail(p, 0, `model must be pinned to haiku or sonnet (got ${model ?? 'none'})`)
     if (/^tools:.*\bAgent\b/m.test(head)) fail(p, 0, 'subagents must not have the Agent tool')
   }
+}
+
+// one source of truth for every agent: the entry files and skill folders must stay symlinks
+for (const [link, target] of [['AGENTS.md', 'CLAUDE.md'], ['GEMINI.md', 'CLAUDE.md'], ['.agents/skills', '../.claude/skills'], ['.agent/skills', '../.claude/skills']]) {
+  const p = join(root, link)
+  let ok = false
+  try { ok = lstatSync(p).isSymbolicLink() && readlinkSync(p) === target } catch { /* missing */ }
+  if (!ok) fail(p, 0, `must be a symlink to ${target}`)
 }
 
 // pnpm only

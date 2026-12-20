@@ -2,6 +2,7 @@
 
 Read on demand. Applies to Claude Code and any agent that reads `AGENTS.md`. Verification workflow: [`../agentic-development/verification.md`](../agentic-development/verification.md).
 
+- **Other agents:** `AGENTS.md` (Codex, Cursor, Copilot, OpenCode...) and `GEMINI.md` (Antigravity, Gemini CLI) are symlinks to `CLAUDE.md`; `.agents/skills` and `.agent/skills` (Antigravity's workspace folder) point at `.claude/skills`. The skills are plain node scripts plus a `SKILL.md`, so any agent can run them. The model routing below applies to Claude Code only; other agents just follow `CLAUDE.md`.
 - **Skills:** `check` (typecheck, lint, build), `screenshot`, `playtest` (camera tour via `__hako.look` + logic suite), `visual-hunt`, `logic-hunt`, `stress-test` (both hunts, fix, verify), `add-npc`, `add-prop`.
 - **Models (no Opus, ever):** run the main session on **Sonnet 5.5** (medium effort) and never switch it to Opus. Subagents are **Haiku 5.5** or **Sonnet 5.5** only; never set `model: opus`, never pass `model: "opus"` to the Agent tool, and never inherit Opus. The routing:
   - **Haiku** for mechanical, read-only or run-and-report work: search and scoping, audits, log/diff summaries, typecheck/lint/build, screenshots, visual review shards. Agents inherit nothing implicitly: they have narrow tool allowlists and **no `Agent` tool**, so they cannot spawn workers. Keep each Haiku task tightly scoped (well under 100K tokens of input); Haiku pricing jumps about 5x above that.
