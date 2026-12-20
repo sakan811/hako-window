@@ -138,7 +138,8 @@ async function runDevice(name, [width, height]) {
 
   await step('gesture card', async () => {
     await shot('01-first'); await audit('first load')
-    await tap('.hud-coach-ok')
+    if (await page.locator('.hud-coach-ok').count()) await tap('.hud-coach-ok') // it also folds away by itself
+    await page.locator('.hud-coach').waitFor({ state: 'detached', timeout: 4000 }).catch(() => {}) // it fades out first
     check(!(await page.locator('.hud-coach').count()), 'card still up')
   })
   await page.waitForTimeout(5500) // the title chip collapses

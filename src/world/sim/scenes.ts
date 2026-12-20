@@ -39,11 +39,18 @@ function grantActivityProp(a: Agent, spot: Activity): void {
   else if (CUP_ACTIVITIES.has(spot.id)) giveCarry(a, 'cup', rnd(22, 38))
 }
 
+/** Someone else already holds this spot (two scripts picked it in the same tick): the late one gives up instead of overwriting the claim. */
+function heldByOther(a: Agent, spotId: string): boolean {
+  const holder = occupied.get(spotId)
+  return holder !== undefined && holder !== a.id
+}
+
 export function* doActivity(a: Agent, spot: Activity): Gen {
   if (spot.id === 'barrel-organ' || spot.id === 'bandstand') {
     yield* performAtStage(a, spot)
     return
   }
+  if (heldByOther(a, spot.id)) return
   occupied.set(spot.id, a.id)
   try {
     a.status = `off to ${spot.label}`
@@ -74,6 +81,7 @@ function* enjoy(a: Agent, spot: Activity): Gen {
 
 /** Play at the barrel organ or bandstand, opening a live stage so passers-by gather in a semi-circle. */
 export function* performAtStage(a: Agent, spot: Activity): Gen {
+  if (heldByOther(a, spot.id)) return
   occupied.set(spot.id, a.id)
   clearCarry(a)
   const kind: PerformanceKind = spot.id === 'barrel-organ' ? 'organ' : 'carol'
@@ -396,6 +404,13 @@ export function* invite(s: Script, a: Agent, b: Agent, spot: Activity): Gen {
 
 // ---------------- buying ----------------
 
+/** True when nav can walk from the hallway to (x, z): a free cell can still be a sealed pocket. */
+function reachableFromHallway(x: number, z: number): boolean {
+  const path = findPath(0, 29, x, z)
+  const last = path[path.length - 1]
+  return !!last && Math.hypot(last.x - x, last.z - z) < 0.35
+}
+
 const counters = new Map<string, { x: number; z: number; dx: number; dz: number }>()
 /** Where customers stand: the first open direction around the vendor, starting in front. */
 function counterOf(v: Agent): { x: number; z: number; dx: number; dz: number } {
@@ -407,7 +422,9 @@ function counterOf(v: Agent): { x: number; z: number; dx: number; dz: number } {
     for (const off of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.2, -2.2, 3.1]) {
       const x = v.x + Math.sin(base + off) * R
       const z = v.z + Math.cos(base + off) * R
-      if (isFree(x, z) && isFree(x + Math.sin(base + off), z + Math.cos(base + off))) {
+      // the cell must also be reachable on foot: booth keepers stand in a pocket, and a customer spot that is
+      // free but sealed off by booth and nook colliders would make every purchase give up
+      if (isFree(x, z) && isFree(x + Math.sin(base + off), z + Math.cos(base + off)) && reachableFromHallway(x, z)) {
         ang = base + off
         break
       }
@@ -473,7 +490,7 @@ export function* buy(s: Script, a: Agent, v: Agent): Gen {
     a.status = `enjoying ${sells.what}`
     const side = { x: c.x + c.dz * 2.2 + c.dx, z: c.z - c.dx * 2.2 + c.dz }
     const other = { x: c.x - c.dz * 2.2 + c.dx, z: c.z + c.dx * 2.2 + c.dz }
-    const to = isFree(side.x, side.z) ? side : isFree(other.x, other.z) ? other : null
+    const to = isFree(side.x, side.z) && reachableFromHallway(side.x, side.z) ? side : isFree(other.x, other.z) && reachableFromHallway(other.x, other.z) ? other : null
     if (to) yield* goTo(a, to.x, to.z, 0.8)
     const drinks = sells.item === 'cup'
     const eats = sells.item === 'skewer' || sells.item === 'bun'

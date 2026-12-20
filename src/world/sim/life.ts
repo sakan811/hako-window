@@ -189,6 +189,12 @@ function react(a: Agent): boolean {
   return true
 }
 
+/** A keeper standing inside the glass hall: boxed in behind their booth counter and already under cover. */
+function hallKeeper(a: Agent): boolean {
+  const { marketHall } = LAYOUT
+  return !!a.person.sells && Math.abs(a.x - marketHall.x) < marketHall.width / 2 + 0.2 && Math.abs(a.z - marketHall.z) < marketHall.depth / 2 + 0.2
+}
+
 /** Not under the roof of a walk-in building. */
 export function outdoors(p: { x: number; z: number }): boolean {
   const { pub, konbini, christmasHouse, warmingHut, flagshipIzakaya, teaPavilion } = LAYOUT
@@ -212,7 +218,7 @@ export function* life(a: Agent): Gen {
       continue
     }
     // staff shut inside their booth (def.serveDist) stay put once the stall is tidied: the counter ring has no way out
-    if (isClosing() && !sim.reserved.has(a.id) && !a.def.serveDist && (a.closed || (canRoam(a) && outdoors(a)))) {
+    if (isClosing() && !sim.reserved.has(a.id) && !a.def.serveDist && !hallKeeper(a) && (a.closed || (canRoam(a) && outdoors(a)))) {
       const spot = hallSpotFor(a)
       if (dist(a, LAYOUT.marketHall) > 9 && !a.closed) {
         a.free = true

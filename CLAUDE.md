@@ -16,7 +16,7 @@ Every map is a **3D miniature**: a **museum diorama in a glass display case**, v
 - **Handmade model look.** Props read as crafted miniatures: colored pencil on warm paper, chunky simple forms, small scale cues. Avoid UI or effects that break the "model under glass" illusion (full-screen skyboxes, infinite ground, fog that hides the case edges from outside).
 - New maps get their own display case (their own plinth label and `LAYOUT.diorama`), not a new open world.
 
-`AGENTS.md` is a symlink to this file. Edit `CLAUDE.md` only.
+`AGENTS.md` and `GEMINI.md` are symlinks to this file, and `.agents/skills` and `.agent/skills` are symlinks to `.claude/skills`, so Claude Code, Antigravity / Gemini CLI, Codex, Cursor, Copilot and any other agent that reads `AGENTS.md` get the same rules and skills. Edit `CLAUDE.md` and `.claude/` only; `pnpm check:rules` fails if a link breaks. Everything below is plain `pnpm` and `node` commands, so no agent-specific tooling is needed to follow it.
 
 ## Git workflow
 **Never commit to `main`.** Every change, however small, goes on a new branch (`feat/...`, `fix/...`, `docs/...`) created from `main` before the first edit, and reaches `main` only through a pull request. If you find yourself on `main`, branch first. Run `git branch --show-current` before committing.
@@ -31,11 +31,21 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 - `zustand` 5 for world state (camera focus and yaw, colliders, the followed NPC, photo / mute)
 
 ## Commands
+- **`pnpm verify`: the one command that proves a change is sound** (conventions script, typecheck, lint; about 2 s). Run it before every commit. `pnpm verify:full` adds the scene audits and the people-sim test (about 3 minutes); run it after touching colliders, props, NPCs or `sim/`.
+- `pnpm check:rules`: `scripts/check-conventions.mjs`, the CLAUDE.md rules a script can check (no local copies of `core/math.ts` helpers, no react/three in `sim/`, no hard-coded hex colours, no `walkStraight` in the map, agents pinned to haiku/sonnet, pnpm only). When you have to correct the same mistake twice, add it there instead of adding prose here.
 - `pnpm dev`: dev server
 - `pnpm build`: typecheck (`tsc -b`) and production build
 - `pnpm exec tsc -b --noEmit`: typecheck only
 - `node .claude/skills/playtest/playtest.mjs --audits`: scene-wide audits (about a minute) found by raycasting and bounding boxes (walkable void/water, floating or unsupported solids, ground steps, rail leaks, walkable solids, coplanar z-fight). Run after moving anything; fix reports rather than eyeballing.
 - `pnpm lint`: oxlint. The only expected warnings are fast-refresh warnings in `props/parts.tsx`.
+
+## Working agreements
+- **Ask before changing the dependency set or the architecture** (adding or removing a package, a new top-level folder, splitting into `src/maps/`).
+- **Bounded retries:** when `pnpm verify` or a playtest still fails after 2 fix rounds, stop and report the failing output and what you tried; do not keep patching on top of patches.
+- **Verify against the real app**, not only types: run the audits / sim / screenshot skills for the area you touched (see `docs/agentic-development/verification.md`).
+- **Separate writing from review:** before a PR is marked ready, have a read-only agent (`bug-hunter`, `placement-auditor`) or any other independent review pass look at the diff; the writer does not grade its own work.
+- **Parallel agents get separate git worktrees** (`git worktree add ../hako-<task> -b <branch>`), never the same directory, so edits and dev servers do not collide.
+- **Keep diffs small and scoped;** prefer reverting a bad experiment to layering fixes on it.
 
 ## Where to read more (open on demand, not every session)
 | Need | File |
