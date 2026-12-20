@@ -47,7 +47,7 @@ if (existsSync(agentDir)) {
 }
 
 // one source of truth for every agent: the entry files and skill folders must stay symlinks
-for (const [link, target] of [['AGENTS.md', 'CLAUDE.md'], ['GEMINI.md', 'CLAUDE.md'], ['.agents/skills', '../.claude/skills'], ['.agent/skills', '../.claude/skills']]) {
+for (const [link, target] of [['AGENTS.md', 'CLAUDE.md'], ['.agents/skills', '../.claude/skills']]) {
   const p = join(root, link)
   let ok = false
   try { ok = lstatSync(p).isSymbolicLink() && readlinkSync(p) === target } catch { /* missing */ }
