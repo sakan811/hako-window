@@ -30,7 +30,8 @@ import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
-import { enterInterior, useRabbit } from '../world/core/rabbit'
+import { enterInterior, enterSection, leaveSection, useRabbit } from '../world/core/rabbit'
+import { SECTIONS, sectionDef } from '../world/core/sections'
 import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
@@ -108,44 +109,6 @@ const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'M · H', desc: 'mute · hide title' },
 ]
 
-const STRIP_SUMMARIES: Record<StripKind, { title: string; subtitle: string; zoom: number }> = {
-  London: {
-    title: 'London Winter Market',
-    subtitle: 'West Strip · Elizabeth Tower, pub, ice rink & chalets',
-    zoom: 24,
-  },
-  Hallway: {
-    title: 'The Hallway',
-    subtitle: 'Centre · Festoon promenade, grand tree & market hall',
-    zoom: 28,
-  },
-  Tokyo: {
-    title: 'Tokyo Winter Market',
-    subtitle: 'East Strip · Kaminarimon, yatai lane, shrine & izakaya',
-    zoom: 24,
-  },
-  Strasbourg: {
-    title: 'Strasbourg Winter Market',
-    subtitle: 'North-west · beyond the river and the promenade',
-    zoom: 24,
-  },
-  Nuremberg: {
-    title: 'Nuremberg Christkindlesmarkt',
-    subtitle: 'North-east · beyond the river and the promenade',
-    zoom: 24,
-  },
-  Prague: {
-    title: 'Prague Old Town Square',
-    subtitle: 'South-west · beyond the market hall and the boulevard',
-    zoom: 24,
-  },
-  Vienna: {
-    title: 'Vienna Rathausplatz',
-    subtitle: 'South-east · Rathaus, skating trail, choir stage & Riesenrad',
-    zoom: 24,
-  },
-}
-
 interface InteriorEntry {
   id: string
   kind: InteriorKind
@@ -155,15 +118,6 @@ interface InteriorEntry {
   z: number
 }
 
-interface StripEntry {
-  strip: StripKind
-  title: string
-  subtitle: string
-  x: number
-  z: number
-  zoom: number
-}
-
 interface ResidentEntry {
   id: string
   name: string
@@ -171,36 +125,6 @@ interface ResidentEntry {
   regionName: string
   activity: string
 }
-
-function buildStripEntries(): readonly StripEntry[] {
-  const order: readonly StripKind[] = ['London', 'Hallway', 'Tokyo', 'Strasbourg', 'Nuremberg', 'Prague', 'Vienna']
-  return order.map((strip) => {
-    const rects = LAYOUT.regions.filter((r) => r.strip === strip)
-    let minX = Infinity
-    let maxX = -Infinity
-    let minZ = Infinity
-    let maxZ = -Infinity
-    for (const r of rects) {
-      if (r.minX < minX) minX = r.minX
-      if (r.maxX > maxX) maxX = r.maxX
-      if (r.minZ < minZ) minZ = r.minZ
-      if (r.maxZ > maxZ) maxZ = r.maxZ
-    }
-    const meta = STRIP_SUMMARIES[strip]
-    const cx = strip === 'Hallway' ? LAYOUT.cameraStart.x : (minX + maxX) / 2
-    const cz = strip === 'Hallway' ? LAYOUT.cameraStart.z : (minZ + maxZ) / 2
-    return {
-      strip,
-      title: meta.title,
-      subtitle: meta.subtitle,
-      x: cx,
-      z: cz,
-      zoom: meta.zoom,
-    }
-  })
-}
-
-const STRIP_ENTRIES = buildStripEntries()
 
 /** Every building you can go into (core/interiors.ts), listed west to east; the strip comes from where it stands. */
 const INTERIOR_BLURB: Record<InteriorKind, string> = {
@@ -971,21 +895,21 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
       <div className="hud-pamphlet-body">
         {tab === 'strips' && (
           <>
-            <p className="hud-pamphlet-note">Three miniature strips stand side by side inside the vitrine, with two more to the north and two to the south.</p>
-            {STRIP_ENTRIES.map((s) => (
+            <p className="hud-pamphlet-note">Each district is its own rabbit hole, loaded only when you step inside.</p>
+            {SECTIONS.map((s) => (
               <button
-                key={s.strip}
+                key={s.id}
                 type="button"
                 className="hud-dir-item"
                 onClick={(e) => {
                   blurOnPointer(e)
-                  useWorld.getState().glideTo({ x: s.x, z: s.z, zoom: s.zoom })
+                  enterSection(s.id)
                   closeOnCompactScreen()
                 }}
               >
                 <div className="hud-dir-row">
-                  <span className="hud-dir-name">{s.title}</span>
-                  <span className="hud-dir-tag">{s.strip}</span>
+                  <span className="hud-dir-name">{s.name}</span>
+                  <span className="hud-dir-tag">district</span>
                 </div>
                 <span className="hud-dir-sub">{s.subtitle}</span>
               </button>
@@ -1484,8 +1408,10 @@ export function Hud() {
 
   const region = useRegion()
   // inside a building the title names the room you are in, not the street outside
+  const activeSection = useRabbit((st) => st.section)
   const insideRoom = useRabbit((st) => st.inside)
   const roomName = insideRoom ? interiorDef(insideRoom)?.name.replace(/^the /, 'The ').replace(/^an /, 'An ') : undefined
+  const activeSectionName = activeSection ? sectionDef(activeSection)?.name : undefined
   const phase = usePhase()
   const watched = watching ? findNpc(watching) : undefined
   const hoveredNpc = hovered && hovered !== watching ? findNpc(hovered) : undefined
@@ -1566,12 +1492,25 @@ export function Hud() {
         {liveRegion}
         <div className="hud-topcol">
           <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
-            <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
+            <span className="hud-region-sub">
+              {activeSectionName ? `Fuyu Market · ${activeSectionName}` : 'Fuyu Market · Overview'}
+            </span>
             <div className="hud-title-row">
-              <h1 key={roomName ?? region.id}>{roomName ?? region.name}</h1>
+              <h1 key={roomName ?? (activeSection ? region.id : 'overview')}>
+                {roomName ?? (activeSection ? region.name : 'Choose a District')}
+              </h1>
               <PhaseEmblem />
             </div>
           </div>
+          {!inside.on && activeSection && !photo && (
+            <button
+              type="button"
+              className="hud-card hud-action"
+              onClick={() => leaveSection()}
+            >
+              back to map
+            </button>
+          )}
           {!photo && eventWhisper && <WhisperToast whisper={eventWhisper} raised={false} compact />}
         </div>
 
@@ -1712,7 +1651,7 @@ export function Hud() {
           <kbd>M</kbd>
         </button>
 
-        {(inside.near || inside.on) && (
+        {(inside.near || inside.on) && activeSection && (
           <button
             type="button"
             className="hud-card hud-action"
@@ -1723,6 +1662,19 @@ export function Hud() {
             aria-pressed={inside.on}
           >
             {inside.on ? 'step outside' : 'go inside'} <kbd>I</kbd>
+          </button>
+        )}
+
+        {!inside.on && activeSection && (
+          <button
+            type="button"
+            className="hud-card hud-action"
+            onClick={(e) => {
+              blurOnPointer(e)
+              leaveSection()
+            }}
+          >
+            back to map <kbd>Esc</kbd>
           </button>
         )}
 
@@ -1810,10 +1762,14 @@ export function Hud() {
             />
             <div className="hud-title-copy">
               <div className="hud-title-meta">
-                <span className="hud-region-sub">Fuyu Market · {region.strip}</span>
+                <span className="hud-region-sub">
+                  {activeSectionName ? `Fuyu Market · ${activeSectionName}` : 'Fuyu Market · Overview'}
+                </span>
                 <PhaseEmblem />
               </div>
-              <h1 key={roomName ?? region.id}>{roomName ?? region.name}</h1>
+              <h1 key={roomName ?? (activeSection ? region.id : 'overview')}>
+                {roomName ?? (activeSection ? region.name : 'Choose a District')}
+              </h1>
             </div>
           </div>
           <p className="hud-title-note">Miniature museum diorama under glass · H compacts</p>

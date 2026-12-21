@@ -11,7 +11,8 @@ import { dog } from '../sim/dog'
 import { fastForward, simReport } from '../sim/director'
 import { BEATS, fireBeat, type BeatId } from './events'
 import { dayClock, dayPhaseAt, dayPosition, useDayControl } from './daycycle'
-import { enterInterior, leaveInterior, rabbit } from './rabbit'
+import { enterInterior, enterSection, leaveInterior, leaveSection, rabbit, stepOut } from './rabbit'
+import { SECTIONS } from './sections'
 import { marketPhase, marketTime, phaseClock, PHASE_SECONDS } from './phase'
 
 /** A camera move requested by a script; CameraRig applies it on its next frame (instantly, no easing) and clears it. */
@@ -71,6 +72,14 @@ if (import.meta.env.DEV) {
         useWorld.getState().setWatching(null)
         debug.look = { x, z, zoom, yaw, pitch }
       },
+      /** Enter a district rabbit hole (Layer 0 -> Layer 1). */
+      enterSection: (id: Parameters<typeof enterSection>[0]) => enterSection(id),
+      /** Return from a district to the Layer 0 overview hub. */
+      leaveSection: () => leaveSection(),
+      /** Pop one rabbit-hole layer (Building -> District -> Overview). */
+      stepOut: () => stepOut(),
+      /** All districts metadata. */
+      sections: SECTIONS,
       /** Go into a building (rabbit hole, by id from core/interiors.ts): the veil closes, the world hides, the camera drops in. Takes ~1.6 s of frames. */
       enter: (id: string) => enterInterior(id),
       /** Climb back out to the front of the door. */

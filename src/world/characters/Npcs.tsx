@@ -8,6 +8,7 @@ import { glow, pencil } from '../core/materials'
 import { useWorld } from '../core/store'
 import { interiorAt } from '../core/interiors'
 import { inRoom, rabbit } from '../core/rabbit'
+import { inSection } from '../core/sections'
 import { useCollider } from '../core/useCollider'
 import { CrateCart } from '../props/CrateCart'
 import { rideSeatPose } from '../props/rideState'
@@ -41,11 +42,13 @@ const BALL_GEO = new SphereGeometry(0.11, 8, 6)
 const BUBBLE_GEO = new PlaneGeometry(0.4, 0.4)
 const _billboardQ = new Quaternion()
 
-/** Inside a room only its own people can be picked; outside, nobody standing on a building's floor (behind its walls). */
+/** Inside a room only its own people can be picked; inside a district only people in it (outside walled buildings). */
 function pickable(id: string): boolean {
   const a = sim.agents.get(id)
   if (!a || a.gone) return false
-  return rabbit.id ? inRoom(a.x, a.z) : interiorAt(a.x, a.z, 0.2, true) === null
+  if (rabbit.id) return inRoom(a.x, a.z)
+  if (!rabbit.section || !inSection(rabbit.section, a.x, a.z)) return false
+  return interiorAt(a.x, a.z, 0.2, true) === null
 }
 
 function onPick(id: string) {
@@ -80,9 +83,15 @@ function IdleCollider({ x, z }: { x: number; z: number }) {
 /** Second half of a couple: stands facing the main NPC and talks with them. */
 function Companion({ x, z, faceX, faceZ, outfit, emote }: { x: number; z: number; faceX: number; faceZ: number; outfit: NpcDef['outfit']; emote: Emote | null }) {
   useCollider(x, z, 0.4)
+  const root = useRef<Group>(null)
   const photoPaused = useWorld((s) => s.photoPaused)
+  useFrame(() => {
+    const g = root.current
+    if (!g) return
+    g.visible = rabbit.id ? inRoom(x, z) : rabbit.section !== '' && inSection(rabbit.section, x, z)
+  })
   return (
-    <group position={[x, 0, z]} rotation={[0, Math.atan2(faceX - x, faceZ - z), 0]}>
+    <group ref={root} position={[x, 0, z]} rotation={[0, Math.atan2(faceX - x, faceZ - z), 0]}>
       <Character {...outfit} walking={false} emote={emote} paused={photoPaused} />
     </group>
   )
@@ -107,9 +116,12 @@ function Person({ agent }: { agent: Agent }) {
     const w = useWorld.getState()
     if (w.photoPaused) return
     const g = root.current
-    // inside a room only the people on its floor are drawn (the rest of the world is hidden)
-    if (g) g.visible = !agent.gone && (!rabbit.id || inRoom(agent.x, agent.z))
-    if (agent.gone) {
+    // Layer 2: only people inside the room; Layer 1: only people inside the active district; Layer 0: hidden
+    const visibleInLayer =
+      !agent.gone &&
+      (rabbit.id ? inRoom(agent.x, agent.z) : rabbit.section !== '' && inSection(rabbit.section, agent.x, agent.z))
+    if (g) g.visible = visibleInLayer
+    if (!visibleInLayer) {
       if (ring.current) ring.current.visible = false
       if (bark.current) bark.current.visible = false
       return
@@ -189,8 +201,12 @@ function Cat() {
   const anim = useRef<{ pose: CatPose; speed: number }>({ pose: 'sit', speed: 0 })
   useFrame(() => {
     if (useWorld.getState().photoPaused) return
-    root.current?.position.set(cat.x, 0, cat.z)
-    if (root.current) root.current.rotation.y = cat.yaw
+    const g = root.current
+    if (g) {
+      g.visible = !rabbit.id && rabbit.section === 'fuyu'
+      g.position.set(cat.x, 0, cat.z)
+      g.rotation.y = cat.yaw
+    }
     anim.current.pose = cat.pose
     anim.current.speed = cat.moving ? cat.speed : 0
   })
@@ -206,6 +222,7 @@ function Dropped() {
   const photoPaused = useWorld((s) => s.photoPaused)
   const [items, setItems] = useState<{ key: string; item: HeldKind; x: number; z: number }[]>([])
   const seenKeys = useRef<string[]>([])
+  const refs = useRef<Record<string, Group | null>>({})
   useFrame(() => {
     const prev = seenKeys.current
     if (sim.ground.size === prev.length) {
@@ -217,14 +234,31 @@ function Dropped() {
           break
         }
       }
-      if (same) return
+      if (!same) {
+        const next = Array.from(sim.ground.keys())
+        seenKeys.current = next
+        setItems([...sim.ground].map(([key, g]) => ({ key, ...g })))
+      }
+    } else {
+      const next = Array.from(sim.ground.keys())
+      seenKeys.current = next
+      setItems([...sim.ground].map(([key, g]) => ({ key, ...g })))
     }
-    const next = Array.from(sim.ground.keys())
-    seenKeys.current = next
-    setItems([...sim.ground].map(([key, g]) => ({ key, ...g })))
+    for (const [key, g] of sim.ground) {
+      const grp = refs.current[key]
+      if (grp) grp.visible = rabbit.id ? inRoom(g.x, g.z) : rabbit.section !== '' && inSection(rabbit.section, g.x, g.z)
+    }
   })
   return items.map((g) => (
-    <group key={g.key} name="animated" position={[g.x, 0.11, g.z]} rotation={[0, 0.6, 0]}>
+    <group
+      key={g.key}
+      ref={(el) => {
+        refs.current[g.key] = el
+      }}
+      name="animated"
+      position={[g.x, 0.11, g.z]}
+      rotation={[0, 0.6, 0]}
+    >
       <HeldItemModel item={g.item} lying paused={photoPaused} />
     </group>
   ))
@@ -234,10 +268,11 @@ const BALLS = 6
 function Snowballs() {
   const refs = useRef<(Mesh | null)[]>([])
   useFrame(() => {
+    const show = !rabbit.id && rabbit.section === 'fuyu'
     for (let i = 0; i < BALLS; i++) {
       const m = refs.current[i]
       if (!m) continue
-      const b = sim.balls[i]
+      const b = show ? sim.balls[i] : undefined
       m.visible = b !== undefined
       if (!b) continue
       const k = Math.min(1, (sim.t - b.at) / b.secs)
@@ -257,11 +292,16 @@ function Snowballs() {
   ))
 }
 
-/** All market people. Click one to have the camera follow them (CameraRig) and overhear what they say (HUD). */
-export function Npcs() {
+/** Headless simulation ticker: always mounted in App so NPCs keep living across all districts even when unloaded. */
+export function SimTicker() {
   useFrame(({ clock }, delta) => {
     if (!useWorld.getState().photoPaused) tickSim(delta, clock.elapsedTime)
   })
+  return null
+}
+
+/** All market people. Click one to have the camera follow them (CameraRig) and overhear what they say (HUD). */
+export function Npcs() {
   return (
     <>
       {[...sim.agents.values()].map((a) => (

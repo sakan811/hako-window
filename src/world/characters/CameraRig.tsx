@@ -7,8 +7,20 @@ import { LAYOUT } from '../core/layout'
 import { camInput } from '../core/camInput'
 import { debug } from '../core/debug'
 import { motion } from '../core/motion'
-import { interiorAt, interiorDef } from '../core/interiors'
-import { ROOM_MIN_ZOOM, ROOM_PAN, ROOM_ZOOM, leaveInterior, rabbit, tickRabbit, toggleInterior } from '../core/rabbit'
+import { roomFocus, interiorAt, interiorDef } from '../core/interiors'
+import {
+  OVERVIEW_CENTER_X,
+  OVERVIEW_CENTER_Z,
+  OVERVIEW_ZOOM,
+  ROOM_MIN_ZOOM,
+  ROOM_PAN,
+  ROOM_ZOOM,
+  rabbit,
+  stepOut,
+  tickRabbit,
+  toggleInterior,
+} from '../core/rabbit'
+import { inSection, sectionDef } from '../core/sections'
 import { rideSeatPose } from '../props/rideState'
 import { sim } from '../sim/core'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW, setCaseZoomScale } from '../scenery/displayCaseShared'
@@ -22,8 +34,8 @@ const PITCH_MIN = MathUtils.degToRad(15)
 const PITCH_MAX = MathUtils.degToRad(80)
 const PITCH_KEY_SPEED = 0.9 // rad/s while PageUp / PageDown is held
 const ZOOM_DEFAULT = 38
-/** Low enough to pull back and see the whole display case on its table. */
-const MIN_ZOOM = 6
+/** Low enough to pull back and see the whole 112 x 189 display case on its table. */
+const MIN_ZOOM = 4
 /** Close-up at about figure height. */
 const MAX_ZOOM = 120
 /** Centre of the display case: zooming out past CASE_ZOOM_SHOW eases the view onto it. */
@@ -113,13 +125,16 @@ const SOCIAL_SCRIPTS = new Set([
 const held = (k: Set<string>, a: string, b: string) => k.has(a) || k.has(b)
 
 function buildCycleList(watchingId: string | null, fx: number, fz: number): string[] {
+  if (!rabbit.section) return []
   const seen = new Set<string>()
   const out: string[] = []
   const push = (id: string) => {
-    if (!seen.has(id) && sim.agents.has(id) && !sim.agents.get(id)!.gone) {
-      seen.add(id)
-      out.push(id)
-    }
+    if (seen.has(id)) return
+    const a = sim.agents.get(id)
+    if (!a || a.gone) return
+    if (rabbit.id ? !inSection(rabbit.section, a.x, a.z) : !inSection(rabbit.section, a.x, a.z)) return
+    seen.add(id)
+    out.push(id)
   }
 
   if (watchingId) {
@@ -184,6 +199,7 @@ function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number
   let bestD = TAP_PICK_PX
   for (const a of sim.agents.values()) {
     if (a.gone) continue
+    if (!rabbit.section) return null
     let x = a.x
     let y = a.y
     let z = a.z
@@ -193,7 +209,8 @@ function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number
       y = pose.y
       z = pose.z
     } else {
-      // people on a building's floor can only be tapped from inside that building (the rest is hidden or walled off)
+      // people outside the active district or inside a walled building cannot be picked from here
+      if (!rabbit.id && !inSection(rabbit.section, x, z)) continue
       if (interiorAt(x, z, 0.2, !rabbit.id) !== (rabbit.id || null)) continue
     }
     const d = tapDistance(camera, x, y, z, w, h, px, py)
@@ -220,8 +237,8 @@ export function CameraRig() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
 
-  const target = useRef<{ x: number; z: number }>({ x: LAYOUT.cameraStart.x, z: LAYOUT.cameraStart.z })
-  const zoomTarget = useRef(ZOOM_DEFAULT)
+  const target = useRef<{ x: number; z: number }>({ x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z })
+  const zoomTarget = useRef(OVERVIEW_ZOOM)
   const yawTarget = useRef(0)
   const yaw = useRef(0)
   const pitchTarget = useRef(PITCH_DEFAULT)
@@ -263,13 +280,21 @@ export function CameraRig() {
     gesture.current.pending = false
     anchor.current.until = 0
     if (rabbit.id) {
-      // inside a room, "home" means the room's own framing
+      // inside a room, "home" means the room's own framing (nudged toward its annex)
       const def = interiorDef(rabbit.id)
-      if (def) camInput.jump = { x: def.x, z: def.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0, pitch: PITCH_DEFAULT }
+      const at = roomFocus(rabbit.id) ?? def
+      if (def && at) camInput.jump = { x: at.x, z: at.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0, pitch: PITCH_DEFAULT }
       return
     }
-    target.current.x = LAYOUT.cameraStart.x
-    target.current.z = LAYOUT.cameraStart.z
+    if (rabbit.section) {
+      // inside a district, "home" means that district's framing
+      const sdef = sectionDef(rabbit.section)
+      if (sdef) camInput.jump = { x: sdef.cx, z: sdef.cz, zoom: sdef.defaultZoom, yaw: 0, pitch: PITCH_DEFAULT }
+      return
+    }
+    target.current.x = OVERVIEW_CENTER_X
+    target.current.z = OVERVIEW_CENTER_Z
+    zoomTarget.current = OVERVIEW_ZOOM
   }
 
   /** [ / ] and the HUD's previous / next buttons: follow another person. */
@@ -731,8 +756,8 @@ export function CameraRig() {
       }
       if (e.repeat) return
       if (e.code === 'Escape') {
-        // Esc lets go of a followed person first, then climbs back out of a room
-        if (!useWorld.getState().watching && !useWorld.getState().glideTarget) leaveInterior()
+        // Esc lets go of a followed person first, then pops one rabbit-hole layer (Building -> District -> Overview Hub)
+        if (!useWorld.getState().watching && !useWorld.getState().glideTarget) stepOut()
         releaseFollow()
         cancelGlide()
         clearVel()
@@ -757,6 +782,8 @@ export function CameraRig() {
       if (!inInput) {
         const pcIdx = POSTCARD_KEYS[e.code]
         if (pcIdx !== undefined) {
+          // postcards point into Fuyu Market; ignore them while inside an outer district or Layer 2 room
+          if (rabbit.id || (rabbit.section && rabbit.section !== 'fuyu')) return
           const pc = POSTCARDS[pcIdx]
           if (pc) {
             clearVel()
@@ -1014,7 +1041,11 @@ export function CameraRig() {
     // zoom eases from wherever it is; wheel / pinch keeps the point under the cursor in place
     const zoom0 = cam.zoom
     const zoom1 = zoom0 + (zoomTarget.current - zoom0) * (1 - Math.exp(-zoomRate * dt))
-    const frame = MathUtils.smoothstep(CASE_ZOOM_SHOW - zoom1, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
+    // only pull toward the full-case centre when viewing the Fuyu Market diorama case on Layer 1
+    const frame =
+      rabbit.section === 'fuyu' && !rabbit.id
+        ? MathUtils.smoothstep(CASE_ZOOM_SHOW - zoom1, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
+        : 0
     if (Math.abs(zoom1 - zoom0) > 1e-4) {
       const a = anchor.current
       if (!world.watching && !world.glideTarget && frame === 0 && performance.now() < a.until) {
@@ -1122,7 +1153,7 @@ export function CameraRig() {
 
     tg.x = MathUtils.clamp(tg.x, minX, maxX)
     tg.z = MathUtils.clamp(tg.z, minZ, maxZ)
-    // inside a room the camera stays on its table: it cannot wander off into the hidden world
+    // inside a room the camera stays on its table; inside a district it stays within that district's bounds
     if (rabbit.id) {
       const def = interiorDef(rabbit.id)
       if (def) {
@@ -1135,6 +1166,13 @@ export function CameraRig() {
         }
       }
       if (zoomTarget.current < ROOM_MIN_ZOOM) zoomTarget.current = ROOM_MIN_ZOOM
+    } else if (rabbit.section) {
+      const sdef = sectionDef(rabbit.section)
+      if (sdef) {
+        tg.x = MathUtils.clamp(tg.x, sdef.minX, sdef.maxX)
+        tg.z = MathUtils.clamp(tg.z, sdef.minZ, sdef.maxZ)
+        if (zoomTarget.current < sdef.minZoom) zoomTarget.current = sdef.minZoom
+      }
     }
 
     // zoomed far out, frame the whole display case instead of the focus
