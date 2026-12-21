@@ -52,8 +52,9 @@ const riversideFestoons = riversideLamps
 const diorama = {
   minX: -56,
   maxX: 56,
-  minZ: -42,
-  maxZ: 47,
+  // grown for the North (Strasbourg, Nuremberg) and South (Prague, Vienna) sections; see `fuyuCore` for the original extent
+  minZ: -92,
+  maxZ: 97,
   /** raised wooden rim round the base board; hides the cut edges of the terrain and the river */
   rimH: 0.7,
   /** top of the glass case (Tokyo Tower's tip reaches ~27 m) */
@@ -62,8 +63,15 @@ const diorama = {
   tableY: -4.5,
 } as const
 
+/**
+ * The case's z extent before the North and South sections were added. Everything from the first version of the map (far bank,
+ * Tokyo Tower, pagoda, berm, hedge rows, margin pine clumps) still lives inside it and is laid out against these edges.
+ */
+const fuyuCore = { minZ: -42, maxZ: 47 } as const
+
 export const LAYOUT = {
   diorama,
+  fuyuCore,
   river: {
     z: -16.5,
     width: 8,

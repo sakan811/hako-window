@@ -240,6 +240,7 @@ function BackdropPines() {
     for (let i = 0; i <= 29; i++) add(-43 + (i * 86) / 29 + (r() - 0.5) * 0.8, 42.3 + r() * 0.5)
     // the rest of the display case's base board: clumps of pines on the east/west margins and across the far bank
     const D = LAYOUT.diorama
+    const OLD = LAYOUT.fuyuCore // the original map's z extent, so its clumps keep their layout
     const placed: Array<[number, number]> = []
     const keepOut = [
       { x: LAYOUT.domedHall.x, z: LAYOUT.domedHall.z, hx: 5, hz: LAYOUT.domedHall.length / 2 + 1.5 },
@@ -264,10 +265,10 @@ function BackdropPines() {
         n++
       }
     }
-    clump(44.5, D.maxX - 1.5, -10.5, D.maxZ - 1.5, 38) // east margin
-    clump(D.minX + 1.5, -43.5, -10.5, D.maxZ - 1.5, 30) // west margin
-    clump(-43, 44, 44.5, D.maxZ - 1.2, 10) // south strip
-    clump(D.minX + 1.5, D.maxX - 1.5, D.minZ + 1.5, -22.5, 70) // far bank
+    clump(44.5, D.maxX - 1.5, -10.5, OLD.maxZ - 1.5, 38) // east margin
+    clump(D.minX + 1.5, -43.5, -10.5, OLD.maxZ - 1.5, 30) // west margin
+    clump(-43, 44, 44.5, OLD.maxZ - 1.2, 10) // south strip
+    clump(D.minX + 1.5, D.maxX - 1.5, OLD.minZ + 1.5, -22.5, 70) // far bank
     const geo = new THREE.ConeGeometry(1.2, 3.6, 7).translate(0, 1.8, 0)
     const darkMat = withWindSway(pencil(P.pine, { kind: 'foliage' }), { heightScale: 3.6, freq: 1.7, amp: 1.1 })
     const lightMat = withWindSway(pencil(P.pineLight, { kind: 'foliage' }), { heightScale: 3.6, freq: 1.7, amp: 1.1 })

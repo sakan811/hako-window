@@ -83,7 +83,7 @@ const FLOWERBEDS = LAYOUT.flowerbeds
 // The grass covers the base board of the display case south of the river; the far bank fills it north of the river.
 const D = LAYOUT.diorama
 const GRASS = { minX: D.minX, maxX: D.maxX, minZ: -12, maxZ: D.maxZ }
-const FAR_BANK = { minZ: D.minZ, maxZ: LAYOUT.river.z - LAYOUT.river.width / 2 + 0.5 }
+const FAR_BANK = { minZ: LAYOUT.fuyuCore.minZ, maxZ: LAYOUT.river.z - LAYOUT.river.width / 2 + 0.5 }
 
 const FLOWER_COLS = [P.pink, P.red, P.cream, P.gold, P.purple]
 
@@ -230,8 +230,8 @@ function Snowdrifts() {
     // the margins of the display case's base board, beyond the fence: denser snowfield, kept off the berm's slope
     for (let i = 0; i < 6000 && snowMs.length < 1400; i++) {
       const x = D.minX + 1 + r() * (D.maxX - D.minX - 2)
-      const z = -11 + r() * (D.maxZ - 1 + 11)
-      const out = Math.max(x - 41, z - 42, 0)
+      const z = -11 + r() * (LAYOUT.fuyuCore.maxZ - 1 + 11)
+      const out = z < 46 ? Math.max(x - 41, 0) : 0
       const margin = x < WORLD.minX - 1 || x > WORLD.maxX + 1 || z > WORLD.maxZ + 1
       const onDome = Math.abs(x - LAYOUT.domedHall.x) < 4.5 && Math.abs(z - LAYOUT.domedHall.z) < LAYOUT.domedHall.length / 2 + 1.5
       if (!margin || onDome || (out > 0 && out < 4.5) || blocked(x, z) || cover(x, z) < 0.3 + r() * 0.3) continue
@@ -316,6 +316,8 @@ export function Ground() {
     return g
   }, [gw, gd])
   const farBankGeo = useMemo(() => new THREE.PlaneGeometry(D.maxX - D.minX, FAR_BANK.maxZ - FAR_BANK.minZ), [])
+  // the North section's ground, beyond the original far bank (empty for now)
+  const northGeo = useMemo(() => new THREE.PlaneGeometry(D.maxX - D.minX, FAR_BANK.minZ - D.minZ), [])
   return (
     <group>
       <mesh
@@ -327,6 +329,11 @@ export function Ground() {
       />
       <mesh geometry={farBankGeo} material={pencil(P.grassDark)} rotation={[-Math.PI / 2, 0, 0]}
         position={[(D.minX + D.maxX) / 2, 0, (FAR_BANK.minZ + FAR_BANK.maxZ) / 2]}
+        receiveShadow
+      />
+
+      <mesh geometry={northGeo} material={pencil(P.grass)} rotation={[-Math.PI / 2, 0, 0]}
+        position={[(D.minX + D.maxX) / 2, 0, (D.minZ + FAR_BANK.minZ) / 2]}
         receiveShadow
       />
 
