@@ -1,0 +1,228 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { BoxGeometry, CylinderGeometry, MeshBasicMaterial, type Mesh } from 'three'
+import { P } from '../core/palette'
+import { LAYOUT } from '../core/layout'
+import { glow, pencil } from '../core/materials'
+import { enterSection, rabbit, setHoverSection, useRabbit } from '../core/rabbit'
+import { SECTIONS, type SectionDef, type SectionId } from '../core/sections'
+import { Box, Cyl } from '../props/parts'
+
+const CLICK_PX = 6
+const PICK_MAT = new MeshBasicMaterial({ visible: false })
+
+const TILE_COLOR: Record<SectionDef['tile']['colorKey'], string> = {
+  sage: P.sage,
+  tangerine: P.tangerine,
+  teaGreen: P.teaGreen,
+  beige: P.beige,
+  clay: P.clay,
+}
+
+const PORTAL_GLOW = glow(P.goldLight, 1.3)
+const PORTAL_HOVER_GLOW = glow(P.warmLight, 2.0)
+
+const coneCache = new Map<string, CylinderGeometry>()
+function coneGeo(rBot: number, rTop: number, h: number, seg: number): CylinderGeometry {
+  const key = `${rBot}:${rTop}:${h}:${seg}`
+  let g = coneCache.get(key)
+  if (!g) {
+    g = new CylinderGeometry(rTop, rBot, h, seg)
+    coneCache.set(key, g)
+  }
+  return g
+}
+
+function Spire({
+  rBot,
+  rTop = 0.14,
+  h,
+  pos,
+  color,
+  seg = 8,
+}: {
+  rBot: number
+  rTop?: number
+  h: number
+  pos: [number, number, number]
+  color: string
+  seg?: number
+}) {
+  const geo = useMemo(() => coneGeo(rBot, rTop, h, seg), [rBot, rTop, h, seg])
+  return <mesh position={pos} geometry={geo} material={pencil(color)} castShadow />
+}
+
+/** Miniature landmark silhouette for each district on the Layer 0 overview plinth. */
+function DistrictSilhouette({ id }: { id: SectionId }) {
+  switch (id) {
+    case 'strasbourg':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* Cathedral nave + single spire */}
+          <Box size={[6, 4, 8]} pos={[-4, 2, -4]} color={P.clay} />
+          <Box size={[2.2, 10, 2.2]} pos={[-4, 5, -6]} color={P.clayDeep} />
+          <Spire rBot={1.2} rTop={0.12} h={6.5} pos={[-4, 13.2, -6]} color={P.clayDeep} seg={6} />
+          {/* Giant tree + chalet ring */}
+          <Spire rBot={2.2} rTop={0.2} h={6.5} pos={[4, 3.25, 3]} color={P.pine} seg={8} />
+          <Cyl r={0.5} h={0.6} pos={[4, 6.6, 3]} color={P.goldLight} lit={1.6} seg={6} />
+          <Box size={[2.4, 1.8, 2.0]} pos={[0, 0.9, 8]} color={P.cream} />
+          <Box size={[2.6, 1.0, 2.2]} pos={[0, 2.2, 8]} color={P.snow} kind="snow" />
+        </group>
+      )
+    case 'nuremberg':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* Kaiserburg castle backdrop */}
+          <Box size={[10, 4.5, 4]} pos={[4, 2.25, -8]} color={P.stone} />
+          <Cyl r={1.6} h={7.5} pos={[8, 3.75, -8]} color={P.stoneShade} seg={8} />
+          <Spire rBot={1.9} rTop={0.2} h={3.2} pos={[8, 9.1, -8]} color={P.clay} seg={8} />
+          {/* Frauenkirche stepped gable */}
+          <Box size={[6.5, 5, 4]} pos={[-4, 2.5, -5]} color={P.cream} />
+          <Box size={[3.6, 2.5, 3.5]} pos={[-4, 6.2, -5]} color={P.clay} />
+          {/* Schoener Brunnen gilded spire */}
+          <Spire rBot={1.5} rTop={0.2} h={6.5} pos={[0, 3.25, 4]} color={P.gold} seg={8} />
+          {/* Striped stall rows */}
+          <Box size={[7, 1.6, 2.2]} pos={[-2, 0.8, 10]} color={P.red} />
+          <Box size={[7, 1.6, 2.2]} pos={[5, 0.8, 10]} color={P.cream} />
+        </group>
+      )
+    case 'fuyu':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* Central hallway big tree + market hall */}
+          <Spire rBot={3.2} rTop={0.25} h={9.5} pos={[0, 4.75, -6]} color={P.pine} seg={10} />
+          <Cyl r={0.6} h={0.8} pos={[0, 9.8, -6]} color={P.goldLight} lit={1.8} seg={6} />
+          <Box size={[9, 3.8, 6]} pos={[0, 1.9, 18]} color={P.cream} />
+          <Cyl r={3.2} h={9} pos={[0, 5.2, 18]} rot={[Math.PI / 2, 0, 0]} color={P.coolLight} seg={12} />
+          {/* London west: Elizabeth Tower + wheel */}
+          <Box size={[2.6, 11.5, 2.6]} pos={[-26, 5.75, -14]} color={P.beige} />
+          <Spire rBot={1.8} rTop={0.15} h={4} pos={[-26, 13.5, -14]} color={P.sage} seg={4} />
+          <Cyl r={6.2} h={1.2} pos={[-16, 8.2, 2]} rot={[Math.PI / 2, 0, 0]} color={P.snow} seg={16} />
+          <Box size={[7, 3.2, 5]} pos={[-18, 1.6, 18]} color={P.clay} />
+          {/* Tokyo east: Kaminarimon torii + pagoda + Tokyo Tower */}
+          <Box size={[7, 4.2, 1.8]} pos={[16, 2.1, -12]} color={P.red} />
+          <Box size={[9, 0.8, 2.4]} pos={[16, 4.5, -12]} color={P.woodDark} />
+          <Box size={[3.6, 8.5, 3.6]} pos={[28, 4.25, -16]} color={P.red} />
+          <Spire rBot={2.4} rTop={0.25} h={12.5} pos={[28, 6.25, 2]} color={P.tangerine} seg={4} />
+          <Box size={[7, 3.0, 5]} pos={[20, 1.5, 16]} color={P.cream} />
+        </group>
+      )
+    case 'prague':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* Tyn Church twin spires */}
+          <Box size={[8, 4.5, 5]} pos={[-5, 2.25, -7]} color={P.cream} />
+          <Spire rBot={1.1} rTop={0.12} h={7.5} pos={[-7.5, 8.2, -7]} color={P.stoneShade} seg={6} />
+          <Spire rBot={1.1} rTop={0.12} h={7.5} pos={[-2.5, 8.2, -7]} color={P.stoneShade} seg={6} />
+          {/* Old Town Hall clock tower */}
+          <Box size={[3.2, 10, 3.2]} pos={[6, 5, -6]} color={P.beige} />
+          <Spire rBot={2.0} rTop={0.2} h={3.6} pos={[6, 11.8, -6]} color={P.woodDark} seg={4} />
+          {/* Spruce tree + monument */}
+          <Spire rBot={2.2} rTop={0.2} h={6.8} pos={[5, 3.4, 7]} color={P.pine} seg={8} />
+          <Box size={[3.4, 2.6, 3.4]} pos={[-4, 1.3, 6]} color={P.stone} />
+        </group>
+      )
+    case 'vienna':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* Neo-Gothic Rathaus */}
+          <Box size={[13, 4.5, 5]} pos={[0, 2.25, -8]} color={P.beige} />
+          <Box size={[3, 10.5, 3]} pos={[0, 5.25, -8]} color={P.stone} />
+          <Spire rBot={1.4} rTop={0.12} h={5} pos={[0, 13, -8]} color={P.sage} seg={6} />
+          {/* Riesenrad wheel */}
+          <Cyl r={4.8} h={1.0} pos={[8, 6.2, 8]} rot={[Math.PI / 2, 0, 0]} color={P.clayDeep} seg={14} />
+          {/* Park tree + huts */}
+          <Spire rBot={2.0} rTop={0.2} h={6.2} pos={[-4, 3.1, 6]} color={P.pine} seg={8} />
+          <Box size={[2.8, 1.8, 2.2]} pos={[-7, 0.9, -1]} color={P.red} />
+          <Box size={[2.8, 1.8, 2.2]} pos={[6, 0.9, -1]} color={P.cream} />
+        </group>
+      )
+  }
+}
+
+function DistrictTile({ def }: { def: SectionDef }) {
+  const hovered = useRabbit((s) => s.hoverKind === 'section' && s.hover === def.id)
+  const ringRef = useRef<Mesh>(null)
+  const pickGeo = useMemo(() => new BoxGeometry(def.tile.w, 16, def.tile.d), [def.tile.w, def.tile.d])
+  useEffect(() => () => pickGeo.dispose(), [pickGeo])
+
+  useFrame(({ clock }) => {
+    const m = ringRef.current
+    if (!m) return
+    const pulse = 1 + Math.sin(clock.elapsedTime * 2.2 + def.tile.x * 0.1) * 0.03
+    const k = hovered ? 1.05 : pulse
+    m.scale.set(k, 1, k)
+  })
+
+  const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (rabbit.phase !== 'steady' || rabbit.section || e.delta > CLICK_PX) return
+    e.stopPropagation()
+    setHoverSection('')
+    document.body.style.cursor = ''
+    enterSection(def.id)
+  }
+  const onOver = (e: ThreeEvent<PointerEvent>) => {
+    if (rabbit.section || e.nativeEvent.pointerType === 'touch') return
+    e.stopPropagation()
+    setHoverSection(def.id)
+    document.body.style.cursor = 'pointer'
+  }
+  const onOut = () => {
+    setHoverSection('')
+    document.body.style.cursor = ''
+  }
+
+  return (
+    <group position={[def.tile.x, 0, def.tile.z]}>
+      {/* Raised wooden rim + pastel district board (top at 0.34) */}
+      <Box size={[def.tile.w + 0.8, 0.24, def.tile.d + 0.8]} pos={[0, 0.12, 0]} color={hovered ? P.goldLight : P.woodDark} />
+      <Box size={[def.tile.w, 0.34, def.tile.d]} pos={[0, 0.17, 0]} color={TILE_COLOR[def.tile.colorKey]} receive />
+      {/* Subtle snow dusting slab sitting cleanly above the board (0.36..0.40, no z-fight) */}
+      <Box size={[def.tile.w * 0.92, 0.04, def.tile.d * 0.92]} pos={[0, 0.38, 0]} color={P.snow} kind="snow" receive />
+      {/* District miniature silhouette */}
+      <DistrictSilhouette id={def.id} />
+      {/* Glowing portal disc */}
+      <mesh ref={ringRef} position={[0, 0.43, def.tile.d / 2 - 4]} rotation={[-Math.PI / 2, 0, 0]} material={hovered ? PORTAL_HOVER_GLOW : PORTAL_GLOW}>
+        <ringGeometry args={[1.6, 2.15, 32]} />
+      </mesh>
+      {/* Invisible pick box */}
+      <mesh
+        geometry={pickGeo}
+        material={PICK_MAT}
+        position={[0, 8, 0]}
+        onClick={onClick}
+        onPointerOver={onOver}
+        onPointerOut={onOut}
+      />
+    </group>
+  )
+}
+
+/**
+ * Lightweight Layer 0 overview hub displayed inside the glass DisplayCase before entering any district.
+ * None of the 5 heavy district chunks or NPC meshes are mounted while viewing this hub.
+ */
+export function OverviewHub() {
+  const D = LAYOUT.diorama
+  const w = D.maxX - D.minX
+  const d = D.maxZ - D.minZ
+  const cx = (D.minX + D.maxX) / 2
+  const cz = (D.minZ + D.maxZ) / 2
+
+  return (
+    <group name="overview-hub">
+      {/* Base snowy ground sheet inside the case */}
+      <mesh position={[cx, 0, cz]} rotation={[-Math.PI / 2, 0, 0]} material={pencil(P.snow, { kind: 'snow' })} receiveShadow>
+        <planeGeometry args={[w, d]} />
+      </mesh>
+      {/* Painted river ribbon aligned to DisplayCase cutaway + central promenade connector */}
+      <Box size={[w - 2, 0.06, LAYOUT.river.width]} pos={[cx, 0.03, LAYOUT.river.z]} color={P.water} />
+      <Box size={[7, 0.14, LAYOUT.river.width + 4]} pos={[0, 0.07, LAYOUT.river.z]} color={P.wood} />
+      <Box size={[6, 0.08, 168]} pos={[0, 0.04, 2]} color={P.path} receive />
+      {/* Five clickable district tiles */}
+      {SECTIONS.map((def) => (
+        <DistrictTile key={def.id} def={def} />
+      ))}
+    </group>
+  )
+}

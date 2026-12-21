@@ -5,9 +5,14 @@ import { P } from './world/core/palette'
 import { ACTIVE_MAP } from './world/core/mapConfig'
 import { quality } from './world/core/quality'
 import { AUTO_MAX_DPR, useSettings } from './world/core/settings'
-import { Scenery } from './world/scenery'
-import { Props } from './world/props'
-import { Npcs } from './world/characters/Npcs'
+import { useRabbit } from './world/core/rabbit'
+import { sectionDef } from './world/core/sections'
+import { DisplayCase } from './world/scenery/DisplayCase'
+import { OverviewHub } from './world/scenery/OverviewHub'
+import { SectionStage } from './world/scenery/SectionStage'
+import { Snow } from './world/scenery/Snow'
+import { ActiveSection } from './world/sections'
+import { Npcs, SimTicker } from './world/characters/Npcs'
 import { RoomStage } from './world/scenery/RoomStage'
 import { CameraRig } from './world/characters/CameraRig'
 import { Lighting } from './world/fx/Lighting'
@@ -81,6 +86,9 @@ export default function App() {
   // a fixed render scale from the settings panel wins over the adaptive one
   const dpr = resolution === 'auto' ? autoDpr : resolution
   const [msaa, setMsaa] = useState(PHONE ? 0 : 2)
+  const section = useRabbit((s) => s.section)
+  const inside = useRabbit((s) => s.inside)
+  const showDioramaCase = !section || !!sectionDef(section)?.usesDioramaCase
   // sync browser tab title with the active diorama
   useEffect(() => {
     document.title = `${ACTIVE_MAP.displayName} · Hako Window`
@@ -100,7 +108,7 @@ export default function App() {
         dpr={dpr}
         orthographic
         // near < 0: the ortho camera also draws what lies behind it, so the zoomed-out display case and table never clip
-        camera={{ zoom: 38, position: [20, 20, 20], near: -150, far: 300 }}
+        camera={{ zoom: 5, position: [20, 20, 20], near: -150, far: 300 }}
         gl={{ antialias: false, stencil: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.domElement.setAttribute('role', 'img')
@@ -114,10 +122,19 @@ export default function App() {
         <color attach="background" args={[P.gallery]} />
         <Suspense fallback={null}>
           {import.meta.env.DEV && <SceneProbe />}
+          <SimTicker />
           <Lighting />
-          <Scenery />
-          <Props />
-          <Npcs />
+          <Snow />
+          {showDioramaCase && <DisplayCase />}
+          {!section ? (
+            <OverviewHub />
+          ) : (
+            <>
+              {!inside && <SectionStage section={section} />}
+              <ActiveSection section={section} />
+              <Npcs />
+            </>
+          )}
           <RoomStage />
           <CameraRig />
           <PerformanceMonitor

@@ -2,19 +2,22 @@ import { create } from 'zustand'
 import type { Object3D, Scene } from 'three'
 import { camInput } from './camInput'
 import { doorFront, footprintOf, insideFootprint, interiorDef, nearestInterior, roomFocus } from './interiors'
+import { LAYOUT } from './layout'
 import { easeTo } from './math'
 import { motion } from './motion'
+import { sectionDef, sectionForInterior, type SectionId } from './sections'
 import { sim } from '../sim/core'
 import { useWorld } from './store'
 
 /**
- * Buildings are rabbit holes. Click a building (or press I near it) and a paper "loading" card covers the screen; behind it
- * the rest of the miniature is hidden and the camera drops into that one room. Nothing else is on screen, so a neighbour can
- * never block the view, and the room is free to be bigger than the building's outside. Esc / I / the HUD button climb back out.
+ * Multi-layer rabbit holes:
+ * - Layer 0 (Overview Hub): `section === ''` and `id === ''`. Only the lightweight overview plinth is loaded.
+ * - Layer 1 (District):     `section !== ''` and `id === ''`. Only that district's lazy-loaded bundle and NPCs mount.
+ * - Layer 2 (Building):     `section !== ''` and `id !== ''`. Everything else in the district hides and the camera drops
+ *                           into the building's room on its round wooden table (`RoomStage`).
  *
- * Nothing moves in the simulation: the room is the building's own floor in place, people keep walking and using it, and only
- * the drawing changes (the world is hidden, `Person` shows only those standing on this floor). Everything here is plain data
- * read per frame; the zustand store below is only for the HUD, which needs React updates.
+ * Stepping out pops one layer at a time: Building -> District -> Overview Hub.
+ * Nothing moves in the simulation: the headless sim keeps ticking globally while only the active layer draws.
  */
 
 /** Zoom the camera drops into a room at. */
@@ -28,70 +31,130 @@ export const ROOM_PAN = 9
 /** Radius of the round table the room stands on while you are inside (a little past ROOM_PAN, so panning never shows the void). */
 export const STAGE_RADIUS = ROOM_PAN + 3.5
 
+/** Layer 0 overview hub framing (fits the full 112 x 189 case on a 720p viewport). */
+export const OVERVIEW_CENTER_X = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
+export const OVERVIEW_CENTER_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
+export const OVERVIEW_ZOOM = 5.0
+
 /** Seconds: the veil closing, holding on the loading card, and opening again (halved when motion is calmed). */
 const CLOSE_S = 0.5
 const LOAD_S = 0.55
 const OPEN_S = 0.5
 
 type Phase = 'steady' | 'closing' | 'loading' | 'opening'
+type TargetLayer = { section: SectionId | ''; id: string }
 
 export const rabbit = {
-  /** the building you are in ('' outside); set when the veil is fully closed, cleared the same way on the way out */
+  /** Layer 1: active district id ('' = Layer 0 Overview Hub). */
+  section: '' as SectionId | '',
+  /** Layer 2: building you are inside ('' = outside in the district or overview). */
   id: '',
   phase: 'steady' as Phase,
   /** seconds into the current phase */
   t: 0,
-  /** where the transition is heading ('' = back outside) */
-  next: '',
-  /** 0..1 smooth: how much "inside" there is (interior lights and room audio ramp with it) */
+  /** where the transition is heading */
+  next: { section: '', id: '' } as TargetLayer,
+  /** 0..1 smooth: how much "inside a room" there is (interior lights and room audio ramp with it) */
   amount: 0,
 }
 
-/** HUD state: what the loading card says, whether it covers the screen, and which building the pointer is over. */
+/** HUD state: what the loading card says, whether it covers the screen, which target is hovered, and current layer. */
 export const useRabbit = create<{
   veil: boolean
   label: string
-  /** id of the enterable building under the pointer, for the "click to go inside" hint */
+  sub: string
   hover: string
+  hoverKind: 'section' | 'building' | ''
+  section: SectionId | ''
   inside: string
-}>(() => ({ veil: false, label: '', hover: '', inside: '' }))
+}>(() => ({
+  veil: false,
+  label: '',
+  sub: '',
+  hover: '',
+  hoverKind: '',
+  section: '',
+  inside: '',
+}))
 
 export const setHoverInterior = (id: string) => {
-  if (useRabbit.getState().hover !== id) useRabbit.setState({ hover: id })
+  const s = useRabbit.getState()
+  if (!id) {
+    if (s.hoverKind === 'building') useRabbit.setState({ hover: '', hoverKind: '' })
+    return
+  }
+  if (s.hover !== id || s.hoverKind !== 'building') useRabbit.setState({ hover: id, hoverKind: 'building' })
+}
+
+export const setHoverSection = (id: SectionId | '') => {
+  const s = useRabbit.getState()
+  if (!id) {
+    if (s.hoverKind === 'section') useRabbit.setState({ hover: '', hoverKind: '' })
+    return
+  }
+  if (s.hover !== id || s.hoverKind !== 'section') useRabbit.setState({ hover: id, hoverKind: 'section' })
 }
 
 const busy = () => rabbit.phase !== 'steady'
 
-/** Go into an enterable building. Ignored while a transition runs, or when the building is not enterable. */
+/** Enter a district rabbit hole (Layer 0 -> Layer 1, or switch districts). */
+export function enterSection(sectionId: SectionId): boolean {
+  const def = sectionDef(sectionId)
+  if (!def || busy()) return false
+  if (rabbit.section === sectionId && !rabbit.id) return false
+  useWorld.getState().setWatching(null)
+  begin({ section: sectionId, id: '' }, `Entering ${def.name}`, 'loading the district…')
+  return true
+}
+
+/** Step back out from a district to the Layer 0 Overview Hub. */
+export function leaveSection(): boolean {
+  if (!rabbit.section || busy()) return false
+  useWorld.getState().setWatching(null)
+  begin({ section: '', id: '' }, 'Returning to the map', 'stepping back out…')
+  return true
+}
+
+/** Go into an enterable building (Layer 1 -> Layer 2). If called from Layer 0 or another district, opens its parent district too. */
 export function enterInterior(id: string): boolean {
   const def = interiorDef(id)
   if (!def?.enterable || busy() || rabbit.id === id) return false
-  if (!footprintOf(id)) return false
+  const ownerSection = sectionForInterior(id)
+  // If we are already inside the building's district, require its mounted footprint; otherwise switch section first.
+  if (rabbit.section === ownerSection && !footprintOf(id)) return false
   useWorld.getState().setWatching(null)
-  begin(id, `Going inside ${def.name}`)
+  begin({ section: ownerSection, id }, `Going inside ${def.name}`, 'loading the room…')
   return true
 }
 
-/** Climb back out to the front of the door. Ignored when outside or already moving. */
+/** Climb back out of a building to the front of its door (Layer 2 -> Layer 1). */
 export function leaveInterior(): boolean {
   if (!rabbit.id || busy()) return false
-  begin('', 'Stepping back outside')
+  begin({ section: rabbit.section, id: '' }, 'Stepping back outside', 'loading the street…')
   return true
 }
 
-/** I key and the HUD button: leave if inside, otherwise go into the building nearest the camera focus. */
+/** Pop one rabbit-hole layer: Building -> District -> Overview Hub. */
+export function stepOut(): boolean {
+  if (rabbit.id) return leaveInterior()
+  if (rabbit.section) return leaveSection()
+  return false
+}
+
+/** I key and the HUD button: leave if inside a room, otherwise enter the building nearest the camera focus (in Layer 1). */
 export function toggleInterior(): boolean {
   if (rabbit.id) return leaveInterior()
+  if (!rabbit.section) return false
   const f = useWorld.getState().focus
   const b = nearestInterior(f.x, f.z)
   return b ? enterInterior(b.id) : false
 }
 
-function begin(next: string, label: string) {
+function begin(next: TargetLayer, label: string, sub: string) {
   rabbit.next = next
   rabbit.phase = 'closing'
   rabbit.t = 0
-  useRabbit.setState({ veil: true, label, hover: '' })
+  useRabbit.setState({ veil: true, label, sub, hover: '', hoverKind: '' })
 }
 
 const scale = () => (motion.reduced ? 0.5 : 1)
@@ -128,28 +191,55 @@ function restore() {
   hidden.length = 0
 }
 
-function swap(scene: Scene) {
+function swap(scene: Scene): boolean {
   const w = useWorld.getState()
-  const next = rabbit.next
-  if (next) {
-    const def = interiorDef(next)
-    if (!def || !isolate(scene, next)) return
-    rabbit.id = next
-    useRabbit.setState({ inside: next })
-    const at = roomFocus(next) ?? def
+  const { section: nextSection, id: nextId } = rabbit.next
+  const prevSection = rabbit.section
+  const prevId = rabbit.id
+
+  // Always restore any previously hidden building siblings before changing layers.
+  if (prevId) restore()
+
+  if (nextId) {
+    // If switching sections as part of entering a building, mount the section first and let loading wait for its interior group.
+    if (nextSection !== prevSection) {
+      rabbit.section = nextSection
+      rabbit.id = ''
+      useRabbit.setState({ section: nextSection, inside: '' })
+      return false
+    }
+    const def = interiorDef(nextId)
+    if (!def || !isolate(scene, nextId)) return false
+    rabbit.id = nextId
+    useRabbit.setState({ section: nextSection, inside: nextId })
+    const at = roomFocus(nextId) ?? def
     camInput.jump = { x: at.x, z: at.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0 }
-  } else {
-    const from = rabbit.id
-    restore()
+  } else if (nextSection) {
+    rabbit.section = nextSection
     rabbit.id = ''
-    useRabbit.setState({ inside: '' })
-    const door = doorFront(from)
-    const def = interiorDef(from)
-    const at = door ?? (def ? { x: def.x, z: def.z } : w.focus)
-    camInput.jump = { x: at.x, z: at.z, zoom: EXIT_ZOOM, yaw: 0 }
+    useRabbit.setState({ section: nextSection, inside: '' })
+    if (prevId && prevSection === nextSection) {
+      const door = doorFront(prevId)
+      const def = interiorDef(prevId)
+      const at = door ?? (def ? { x: def.x, z: def.z } : w.focus)
+      camInput.jump = { x: at.x, z: at.z, zoom: EXIT_ZOOM, yaw: 0 }
+    } else {
+      const sdef = sectionDef(nextSection)
+      if (sdef) {
+        camInput.jump = { x: sdef.cx, z: sdef.cz, zoom: sdef.defaultZoom, yaw: 0 }
+      }
+    }
+  } else {
+    // Returning to Layer 0 Overview Hub.
+    rabbit.section = ''
+    rabbit.id = ''
+    useRabbit.setState({ section: '', inside: '' })
+    camInput.jump = { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: OVERVIEW_ZOOM, yaw: 0 }
   }
+
   w.setWatching(null)
   if (w.glideTarget) w.clearGlide()
+  return true
 }
 
 /** Per frame (CameraRig): runs the veil timeline and swaps the world at the moment the card covers everything. */
@@ -164,6 +254,17 @@ export function tickRabbit(dt: number, scene: Scene) {
     }
   } else if (rabbit.phase === 'loading') {
     rabbit.t += dt
+    // When jumping directly into a building whose section chunk is still lazy-loading, retry isolate() until mounted (capped at 4 s).
+    const needIsolate = rabbit.next.id !== '' && rabbit.id !== rabbit.next.id
+    if (needIsolate) {
+      const ok = swap(scene)
+      if (!ok && rabbit.t < 4.0) return
+      if (!ok) {
+        // Fallback: stay cleanly at the district level and run swap() so the camera lands on the district framing.
+        rabbit.next = { section: rabbit.section, id: '' }
+        swap(scene)
+      }
+    }
     if (rabbit.t >= LOAD_S * k) {
       useRabbit.setState({ veil: false })
       rabbit.phase = 'opening'
@@ -173,7 +274,7 @@ export function tickRabbit(dt: number, scene: Scene) {
     rabbit.t += dt
     if (rabbit.t >= OPEN_S * k) rabbit.phase = 'steady'
   }
-  rabbit.amount = easeTo(rabbit.amount, rabbit.id && rabbit.next !== '' ? 1 : 0, Math.min(1, dt * 4))
+  rabbit.amount = easeTo(rabbit.amount, rabbit.id && rabbit.next.id !== '' ? 1 : 0, Math.min(1, dt * 4))
   if (rabbit.amount < 0.002) rabbit.amount = 0
 
   // the person you follow walked out of the room: let go (the rest of the world is hidden)
