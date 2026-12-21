@@ -1269,7 +1269,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
               setDayHour(m / 60)
             }}
           />
-          <div className="hud-seg" role="group" aria-label="Time of day">
+          <div className="hud-seg hud-seg-phases" role="group" aria-label="Time of day">
             {DAY_PHASES.map((name, i) => (
               <button
                 key={name}
@@ -1286,17 +1286,22 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             ))}
           </div>
           <small>Follows your clock and keeps passing in real time. Drag to pick another hour, or jump to a phase.</small>
-          <button
-            type="button"
-            className="hud-seg-btn"
-            disabled={synced}
-            onClick={(e) => {
-              syncDayToReal()
-              blurOnPointer(e)
-            }}
-          >
-            use my local time
-          </button>
+          {synced ? (
+            <p className="hud-sync-note" role="status">
+              following your local time
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="hud-seg-btn hud-sync-btn"
+              onClick={(e) => {
+                syncDayToReal()
+                blurOnPointer(e)
+              }}
+            >
+              use my local time
+            </button>
+          )}
         </div>
 
         <div className="hud-toggle-row">

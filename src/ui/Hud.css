@@ -447,6 +447,7 @@ kbd {
   width: min(344px, calc(100vw - 36px));
   max-height: calc(100vh - 92px);
   max-height: calc(100dvh - 92px);
+  box-sizing: border-box;
   overflow-y: auto;
   padding: 14px 16px 13px;
   display: flex;
@@ -454,7 +455,26 @@ kbd {
   gap: 12px;
   font-size: 16.5px;
   pointer-events: auto;
+  scrollbar-width: thin;
   scrollbar-color: var(--p-stone-shade) var(--p-beige);
+}
+
+.hud-settings > * {
+  flex-shrink: 0;
+}
+
+.hud-settings::-webkit-scrollbar {
+  width: 8px;
+}
+
+.hud-settings::-webkit-scrollbar-track {
+  background: var(--p-beige);
+  border-radius: 4px;
+}
+
+.hud-settings::-webkit-scrollbar-thumb {
+  background: var(--p-stone-shade);
+  border-radius: 4px;
 }
 
 .hud-settings-section {
@@ -561,6 +581,35 @@ kbd {
   border: 1.5px solid var(--p-border);
   border-radius: 6px;
   cursor: pointer;
+}
+
+/* six day phases: a tidy 3x2 grid, never wrapping a label */
+.hud-seg.hud-seg-phases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.hud-seg-phases .hud-seg-btn {
+  min-width: 0;
+  padding: 4px 2px;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+
+.hud-sync-btn {
+  flex: none;
+  align-self: flex-start;
+  padding: 4px 12px;
+  background: var(--p-cream);
+  border-color: var(--p-clay);
+  color: var(--p-clay-deep);
+}
+
+.hud-sync-note {
+  margin: 0;
+  font-size: 13.5px;
+  font-style: italic;
+  color: var(--p-wood-dark);
 }
 
 .hud-seg-btn[aria-pressed='true'] {
