@@ -10,7 +10,7 @@ import { cat } from '../sim/cat'
 import { dog } from '../sim/dog'
 import { fastForward, simReport } from '../sim/director'
 import { BEATS, fireBeat, type BeatId } from './events'
-import { dayClock, dayPosition } from './daycycle'
+import { dayClock, dayPhaseAt, dayPosition, useDayControl } from './daycycle'
 import { enterInterior, leaveInterior, rabbit } from './rabbit'
 import { marketPhase, marketTime, phaseClock, PHASE_SECONDS } from './phase'
 
@@ -98,9 +98,10 @@ if (import.meta.env.DEV) {
       pinPhase: (phase: number | null, secs = 10) => {
         phaseClock.pin = phase === null ? null : phase * PHASE_SECONDS + secs
       },
-      /** Freeze the day / night cycle at u (0..1, six 10-minute phases: 0.08 evening, 0.25 night, 0.42 pre-dawn, 0.58 sunrise, 0.75 day, 0.92 golden hour); null releases. */
+      /** Freeze the day / night cycle at u (0..1, six phases of 2/8/2/2/8/2 real hours: 0.08 evening, 0.25 night, 0.42 pre-dawn, 0.58 sunrise, 0.75 day, 0.92 golden hour); null releases. */
       pinDay: (u: number | null) => {
         dayClock.pin = u
+        useDayControl.setState({ locked: u === null ? null : dayPhaseAt(u), synced: u === null && dayClock.offset === 0 })
       },
       /** Position in the day / night cycle (0..1). */
       dayAt: () => dayPosition(debug.clockT),

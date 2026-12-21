@@ -335,9 +335,9 @@ export function syncDayToReal(): void {
 /** Freeze the day on the phase it is in now, or let it run again from there. */
 export function setDayLocked(locked: boolean, _t?: number): void {
   if (locked) {
-    const phase = dayPhaseAt(dayPosition())
-    dayClock.pin = phaseCentre(phase)
-    useDayControl.setState({ locked: phase, synced: false })
+    // hold the exact time shown, not the middle of its phase
+    dayClock.pin = dayPosition()
+    useDayControl.setState({ locked: dayPhaseAt(dayClock.pin), synced: false })
   } else {
     // resume from the frozen spot instead of snapping back to where the clock would have been
     if (dayClock.pin !== null) dayClock.offset = hoursOfDayPos(dayClock.pin) - realHours()
