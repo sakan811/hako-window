@@ -70,15 +70,29 @@ export function ShrineRoom() {
 export function ShrineAnnex() {
   const charms = [P.vermilion, P.tangerine, P.sageMist, P.clay, P.cream]
   return (
-    <AnnexRoom x0={2.6} x1={7.6} z0={-2.6} z1={2.6} floor={P.bamboo} wall={P.cream} trim={P.woodDark} open={['x0']}>
-      {/* charm counter along the back with a wall of omamori on pegs */}
-      <Box size={[0.1, 2.1, 4.8]} pos={[7.5, 1.05, 0]} color={P.wood} />
+    <AnnexRoom x0={2.6} x1={7.6} z0={-2.6} z1={2.6} floor={P.bamboo} wall={P.cream} trim={P.woodDark} open={['x0', 'x1', 'z1']}>
+      {/* charm counter along the east side with a low open omamori rack (open on +x so the camera sees in) */}
       <Box size={[0.9, 0.9, 4.0]} pos={[6.7, 0.45, 0]} color={P.woodDark} />
       <Box size={[1.0, 0.06, 4.1]} pos={[6.7, 0.93, 0]} color={P.wood} receive />
-      {[1.3, 1.65].map((y, row) =>
-        Array.from({ length: 9 }, (_, i) => <Omamori key={`${row}${i}`} pos={[7.38, y, -1.8 + i * 0.45]} color={charms[(i + row) % charms.length]!} />),
+      {/* low peg rack for omamori resting on the east edge of the counter */}
+      {[-1.95, 1.95].map((pz) => (
+        <Box key={`post${pz}`} size={[0.06, 0.46, 0.06]} pos={[7.1, 1.19, pz]} color={P.woodDark} />
+      ))}
+      <Box size={[0.05, 0.04, 4.0]} pos={[7.1, 1.38, 0]} color={P.woodDark} />
+      <Box size={[0.05, 0.04, 4.0]} pos={[7.1, 1.12, 0]} color={P.woodDark} />
+      {[1.08, 1.34].map((y, row) =>
+        Array.from({ length: 9 }, (_, i) => <Omamori key={`${row}${i}`} pos={[7.06, y, -1.8 + i * 0.45]} color={charms[(i + row) % charms.length]!} />),
       )}
-      <Box size={[0.06, 0.04, 4.0]} pos={[7.42, 1.47, 0]} color={P.woodDark} />
+      {/* welcoming chibi miko attendant standing behind the charm counter, facing -x */}
+      <group position={[7.32, 0.06, -0.35]} rotation={[0, -Math.PI / 2, 0]}>
+        <Cyl r={0.18} h={0.56} pos={[0, 0.28, 0]} color={P.vermilion} seg={10} />
+        <Box size={[0.3, 0.34, 0.2]} pos={[0, 0.72, 0]} color={P.snow} kind="paper" />
+        <Box size={[0.1, 0.26, 0.14]} pos={[-0.2, 0.7, 0.04]} rot={[0.2, 0, 0.18]} color={P.snow} kind="paper" />
+        <Box size={[0.1, 0.26, 0.14]} pos={[0.2, 0.7, 0.04]} rot={[0.2, 0, -0.18]} color={P.snow} kind="paper" />
+        <Cyl r={0.17} h={0.3} pos={[0, 1.06, 0]} color={P.cream} seg={12} />
+        <Cyl r={0.185} h={0.18} pos={[0, 1.16, -0.03]} color={P.iron} seg={12} />
+        <Box size={[0.24, 0.06, 0.06]} pos={[0, 1.12, -0.17]} color={P.vermilion} />
+      </group>
       {/* a tray of charms and a cash box on the counter */}
       {[-0.9, 0, 0.9].map((cz, i) => (
         <Omamori key={cz} pos={[6.5, 1.06, cz]} color={charms[i]!} />
@@ -94,15 +108,15 @@ export function ShrineAnnex() {
         )),
       )}
 
-      {/* fortune box (omikuji) with a drawer of paper slips, and a tying rack hung with white fortunes */}
+      {/* fortune box (omikuji) with a drawer of paper slips, and a low tying rack hung with white fortunes */}
       <Box size={[0.7, 0.9, 0.5]} pos={[3.6, 0.45, 1.9]} color={P.vermilion} />
       <Box size={[0.5, 0.06, 0.3]} pos={[3.6, 0.93, 1.9]} color={P.gold} />
-      <Box size={[0.1, 1.6, 0.1]} pos={[4.9, 0.8, 2.1]} color={P.woodDark} />
-      <Box size={[0.1, 1.6, 0.1]} pos={[6.3, 0.8, 2.1]} color={P.woodDark} />
-      <Box size={[1.5, 0.08, 0.1]} pos={[5.6, 1.5, 2.1]} color={P.woodDark} />
-      <Box size={[1.5, 0.08, 0.1]} pos={[5.6, 1.1, 2.1]} color={P.woodDark} />
+      <Box size={[0.08, 1.12, 0.08]} pos={[4.9, 0.56, 2.1]} color={P.woodDark} />
+      <Box size={[0.08, 1.12, 0.08]} pos={[6.3, 0.56, 2.1]} color={P.woodDark} />
+      <Box size={[1.5, 0.06, 0.08]} pos={[5.6, 1.05, 2.1]} color={P.woodDark} />
+      <Box size={[1.5, 0.06, 0.08]} pos={[5.6, 0.72, 2.1]} color={P.woodDark} />
       {Array.from({ length: 9 }, (_, i) => (
-        <Box key={i} size={[0.07, 0.3, 0.02]} pos={[4.95 + (i % 5) * 0.28 + (i > 4 ? 0.14 : 0), i > 4 ? 1.1 : 1.5, 2.1]} color={P.snow} kind="paper" />
+        <Box key={i} size={[0.07, 0.24, 0.02]} pos={[4.95 + (i % 5) * 0.28 + (i > 4 ? 0.14 : 0), i > 4 ? 0.72 : 1.05, 2.1]} color={P.snow} kind="paper" />
       ))}
 
       {/* a kettle on a small charcoal stove for the miko, with a stool */}

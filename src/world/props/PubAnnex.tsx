@@ -45,11 +45,11 @@ export function PubAnnex() {
       <Box size={[0.55, 0.45, 0.55]} pos={[-5.05, 0.78, 2.4]} color={P.wood} />
       <Box size={[0.58, 0.45, 0.58]} pos={[-5.7, 0.29, 2.5]} color={P.wood} />
 
-      {/* bottle rack on the left wall */}
-      <Box size={[0.22, 1.5, 1.8]} pos={[-9.0, 0.81, 0.2]} color={P.woodDark} />
-      {[0.5, 1.0, 1.45].flatMap((y) =>
-        [-0.55, -0.15, 0.25, 0.65].map((dz, i) => <Box key={`${y}${dz}`} size={[0.14, 0.14, 0.14]} pos={[-8.85, y + 0.06, 0.2 + dz]} color={[P.pine, P.redDeep, P.gold, P.teal][i % 4]!} />),
-      )}
+      {/* low bottle rack on the left wall (camera-facing with rotY = Math.PI/2) */}
+      <Box size={[0.22, 0.74, 1.8]} pos={[-9.0, 0.43, 0.2]} color={P.woodDark} />
+      {[-0.55, -0.15, 0.25, 0.65].map((dz, i) => (
+        <Box key={dz} size={[0.14, 0.14, 0.14]} pos={[-9.0, 0.87, 0.2 + dz]} color={[P.pine, P.redDeep, P.gold, P.teal][i % 4]!} />
+      ))}
 
       {/* the pub cat's basket */}
       <Cyl r={0.38} h={0.16} pos={[-4.8, 0.14, -1.3]} color={P.kraft} seg={12} />

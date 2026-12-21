@@ -1,8 +1,12 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
+import { registerFootprint } from '../core/interiors'
+import { useRabbit } from '../core/rabbit'
+import { InteriorDoor } from './InteriorDoor'
+import { StrasbourgCathedralAnnex, StrasbourgCathedralRoom } from './StrasbourgCathedralRoom'
 import { Box, Collide, Cyl, localToWorld } from './parts'
 
 // Notre-Dame de Strasbourg in miniature. Local frame: centre of the footprint on the ground, front (the rose window facade)
@@ -42,7 +46,7 @@ const SLOPE_LEN = Math.hypot(NAVE_W / 2 + 0.3, NAVE_ROOF) + 0.1
 
 const BUTTRESS_ZS = [-3.2, -1.0, 1.2]
 
-/** The cathedral and the spire. A circle of colliders covers its foot (it is a closed block, not enterable). */
+/** The cathedral and the spire. Enterable rabbit hole: from outside a closed pink sandstone cathedral, inside the nave and organ annex. */
 export function StrasbourgCathedral() {
   const { x, z, rotY } = LAYOUT.strasbourg.cathedral
   const stage = useMemo(
@@ -56,9 +60,19 @@ export function StrasbourgCathedral() {
     for (const lz of [FRONT - 0.9, 1.4, -0.9, -3.2]) for (let i = 0; i < 5; i++) pts.push([-W / 2 + 0.7 + (i * (W - 1.4)) / 4, lz])
     return pts.map(([lx, lz]) => localToWorld(x, z, rotY, lx, lz))
   }, [x, z, rotY])
+  const here = useRabbit((s) => s.inside === 'strasbourgCathedral')
+  useEffect(() => registerFootprint('strasbourgCathedral', x, z, rotY, W, D), [x, z, rotY])
 
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'strasbourgCathedral' }}>
+      <InteriorDoor id="strasbourgCathedral" W={W} D={D} H={16} />
+      {here && (
+        <>
+          <StrasbourgCathedralRoom />
+          <StrasbourgCathedralAnnex />
+        </>
+      )}
+      <group visible={!here}>
       {/* plinth */}
       <Box size={[W + 0.8, 0.5, D + 0.6]} pos={[0, 0.25, 0]} color={P.stoneShade} receive />
 
@@ -149,6 +163,8 @@ export function StrasbourgCathedral() {
           )}
         </group>
       ))}
+
+      </group>
 
       {colliders.map(([cx, cz], i) => (
         <Collide key={i} x={cx} z={cz} r={1.45} />

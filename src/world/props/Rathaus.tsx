@@ -1,9 +1,13 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { registerFootprint } from '../core/interiors'
+import { useRabbit } from '../core/rabbit'
 import { instanced, xf } from '../scenery/util'
+import { InteriorDoor } from './InteriorDoor'
+import { RathausAnnex, RathausRoom } from './RathausRoom'
 import { Box, Collide, Cyl, localToWorld } from './parts'
 
 // The Vienna Rathaus in miniature: a neo-Gothic block of pale stone with a lit arcade along the ground floor, tall pointed windows,
@@ -117,9 +121,11 @@ function Rathausmann({ y }: { y: number }) {
   )
 }
 
-/** The Rathaus: a closed block (not enterable). Colliders: a grid over the block and one circle at each tower foot. */
+/** The Rathaus: neo-Gothic landmark with a rabbit-hole Festsaal and Kaffeehaus foyer annex. Colliders: a grid over the block and one circle at each tower foot. */
 export function Rathaus() {
   const { x, z, rotY } = LAYOUT.vienna.rathaus
+  const here = useRabbit((s) => s.inside === 'viennaRathaus')
+  useEffect(() => registerFootprint('viennaRathaus', x, z, rotY, W, D), [x, z, rotY])
   const colliders = useMemo(() => {
     const pts: Array<[number, number]> = []
     const n = 10
@@ -178,41 +184,50 @@ export function Rathaus() {
 
   const centreTopY = BASE_H + CENTRE.shaftH + 0.35 + CENTRE.upperH + CENTRE.spireH + 0.9
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
-      <Box size={[W + 0.6, BASE_H, D + 0.6]} pos={[0, BASE_H / 2, 0]} color={P.stoneShade} receive />
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'viennaRathaus' }}>
+      <InteriorDoor id="viennaRathaus" W={W + 0.6} D={D + 1.0} H={BASE_H + BLOCK_H + ROOF_RISE} />
+      {here && (
+        <>
+          <RathausRoom />
+          <RathausAnnex />
+        </>
+      )}
+      <group visible={!here}>
+        <Box size={[W + 0.6, BASE_H, D + 0.6]} pos={[0, BASE_H / 2, 0]} color={P.stoneShade} receive />
 
-      {/* the block: pale stone, a banded cornice, a steep copper-green roof with snow and a gable on each end */}
-      <Box size={[W, BLOCK_H, D]} pos={[0, BASE_H + BLOCK_H / 2, 0]} color={P.stone} receive />
-      <Box size={[W + 0.2, 0.26, D + 0.2]} pos={[0, BASE_H + BLOCK_H, 0]} color={P.stoneShade} />
-      <Box size={[W + 0.1, 0.14, D + 0.1]} pos={[0, BASE_H + ARCADE_H + 0.12, 0]} color={P.stoneShade} />
-      {[1, -1].map((s) => (
-        <group key={s}>
-          <Box size={[W + 0.4, 0.18, SLOPE_LEN]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE / 2 + 0.15, s * (D / 4 + 0.05)]} rot={[s * SLOPE, 0, 0]} color={P.dustyGreen} />
-          <Box size={[W + 0.3, 0.08, SLOPE_LEN * 0.5]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE * 0.68, s * (D / 4 + 0.15)]} rot={[s * SLOPE, 0, 0]} color={P.snow} />
+        {/* the block: pale stone, a banded cornice, a steep copper-green roof with snow and a gable on each end */}
+        <Box size={[W, BLOCK_H, D]} pos={[0, BASE_H + BLOCK_H / 2, 0]} color={P.stone} receive />
+        <Box size={[W + 0.2, 0.26, D + 0.2]} pos={[0, BASE_H + BLOCK_H, 0]} color={P.stoneShade} />
+        <Box size={[W + 0.1, 0.14, D + 0.1]} pos={[0, BASE_H + ARCADE_H + 0.12, 0]} color={P.stoneShade} />
+        {[1, -1].map((s) => (
+          <group key={s}>
+            <Box size={[W + 0.4, 0.18, SLOPE_LEN]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE / 2 + 0.15, s * (D / 4 + 0.05)]} rot={[s * SLOPE, 0, 0]} color={P.dustyGreen} />
+            <Box size={[W + 0.3, 0.08, SLOPE_LEN * 0.5]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE * 0.68, s * (D / 4 + 0.15)]} rot={[s * SLOPE, 0, 0]} color={P.snow} />
+          </group>
+        ))}
+        <Box size={[W + 0.4, 0.2, 0.28]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE + 0.1, 0]} color={P.teal} />
+        {[1, -1].map((s) => (
+          <mesh key={s} geometry={UNIT_GABLE} material={pencil(P.stone)} position={[s * (W / 2 - 0.05), BASE_H + BLOCK_H, 0]} rotation={[0, Math.PI / 2, 0]} scale={[D, ROOF_RISE, 0.1]} castShadow />
+        ))}
+        {Object.entries(built).map(([k, o]) => (
+          <primitive key={k} object={o} />
+        ))}
+        {/* a lit door at the foot of the central tower, between two gold lanterns */}
+        <Box size={[1.5, 2.2, 0.06]} pos={[0, BASE_H + 1.1, FRONT + 0.52]} color={P.warmLight} lit={1.4} />
+        {[-1, 1].map((s) => (
+          <Box key={s} size={[0.22, 0.36, 0.22]} pos={[s * 1.15, BASE_H + 2.6, FRONT + 0.6]} color={P.goldLight} lit={2.0} />
+        ))}
+
+        <group position={[0, 0, towerZ(CENTRE)]}>
+          <Tower t={CENTRE} clock />
+          <Rathausmann y={centreTopY} />
         </group>
-      ))}
-      <Box size={[W + 0.4, 0.2, 0.28]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE + 0.1, 0]} color={P.teal} />
-      {[1, -1].map((s) => (
-        <mesh key={s} geometry={UNIT_GABLE} material={pencil(P.stone)} position={[s * (W / 2 - 0.05), BASE_H + BLOCK_H, 0]} rotation={[0, Math.PI / 2, 0]} scale={[D, ROOF_RISE, 0.1]} castShadow />
-      ))}
-      {Object.entries(built).map(([k, o]) => (
-        <primitive key={k} object={o} />
-      ))}
-      {/* a lit door at the foot of the central tower, between two gold lanterns */}
-      <Box size={[1.5, 2.2, 0.06]} pos={[0, BASE_H + 1.1, FRONT + 0.52]} color={P.warmLight} lit={1.4} />
-      {[-1, 1].map((s) => (
-        <Box key={s} size={[0.22, 0.36, 0.22]} pos={[s * 1.15, BASE_H + 2.6, FRONT + 0.6]} color={P.goldLight} lit={2.0} />
-      ))}
-
-      <group position={[0, 0, towerZ(CENTRE)]}>
-        <Tower t={CENTRE} clock />
-        <Rathausmann y={centreTopY} />
+        {FLANKS.map((t) => (
+          <group key={t.x} position={[t.x, 0, towerZ(t)]}>
+            <Tower t={t} />
+          </group>
+        ))}
       </group>
-      {FLANKS.map((t) => (
-        <group key={t.x} position={[t.x, 0, towerZ(t)]}>
-          <Tower t={t} />
-        </group>
-      ))}
 
       {colliders.map(([cx, cz], i) => (
         <Collide key={i} x={cx} z={cz} r={1.1} />

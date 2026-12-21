@@ -1,11 +1,15 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { motion } from '../core/motion'
+import { registerFootprint } from '../core/interiors'
+import { useRabbit } from '../core/rabbit'
 import { instanced, xf } from '../scenery/util'
+import { InteriorDoor } from './InteriorDoor'
+import { FrauenkircheAnnex, FrauenkircheRoom } from './FrauenkircheRoom'
 import { Box, Collide, Cyl, localToWorld } from './parts'
 
 // The Frauenkirche on the Hauptmarkt in miniature: a pale sandstone facade with a stepped gable, two slim corner turrets, a
@@ -134,8 +138,18 @@ export function Frauenkirche() {
   const porch = useMemo(() => [-0.9, 0.9].map((lx) => localToWorld(x, z, rotY, lx, FRONT + 0.75)), [x, z, rotY])
 
   const gableBase = FACADE_Y + FACADE_H
+  const here = useRabbit((s) => s.inside === 'nurembergFrauenkirche')
+  useEffect(() => registerFootprint('nurembergFrauenkirche', x, z, rotY, W, D), [x, z, rotY])
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'nurembergFrauenkirche' }}>
+      <InteriorDoor id="nurembergFrauenkirche" W={W + 0.6} D={D + 2.2} H={16} />
+      {here && (
+        <>
+          <FrauenkircheRoom />
+          <FrauenkircheAnnex />
+        </>
+      )}
+      <group visible={!here}>
       {/* plinth and steps */}
       <Box size={[W + 0.6, FACADE_Y, D + 0.4]} pos={[0, FACADE_Y / 2, 0]} color={P.stoneShade} receive />
       <Box size={[3.8, 0.2, 0.5]} pos={[0, 0.1, FRONT + 1.65]} color={P.stoneShade} receive />
@@ -212,6 +226,7 @@ export function Frauenkirche() {
       ))}
       <Box size={[3.5, 0.1, 0.12]} pos={[0, BALCONY_Y + 0.2, FRONT + 1.5]} color={P.stoneShade} />
       <Christkind pos={[0, BALCONY_Y + 0.21, FRONT + 1.15]} />
+      </group>
 
       {colliders.map(([cx, cz], i) => (
         <Collide key={i} x={cx} z={cz} r={1.45} />

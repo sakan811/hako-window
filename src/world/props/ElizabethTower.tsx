@@ -6,12 +6,7 @@ import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { day } from '../core/daycycle'
 import { motion } from '../core/motion'
-import { useEffect } from 'react'
-import { registerFootprint } from '../core/interiors'
-import { useRabbit } from '../core/rabbit'
 import { Box, Collide, Cyl, Dots } from './parts'
-import { InteriorDoor } from './InteriorDoor'
-import { ElizabethTowerAnnex, ElizabethTowerRoom } from './HollowRooms'
 import type { V3 } from './parts'
 
 // Tower-local frame: floor at y = 0, tower centred on (0, 0). Faces are built for +z and then
@@ -126,20 +121,9 @@ export function ElizabethTower() {
   const spireGeo = useMemo(() => new THREE.ConeGeometry(SPIRE_R, SPIRE_H, 4).rotateY(Math.PI / 4), [])
   const capGeo = useMemo(() => new THREE.ConeGeometry(0.5, 0.5, 4).rotateY(Math.PI / 4), [])
   const spireBase = BELFRY_TOP
-  // a rabbit hole: from outside a solid tower, inside its clockwork room and a workshop annex (props/HollowRooms.tsx)
-  const here = useRabbit((s) => s.inside === 'elizabethTower')
-  useEffect(() => registerFootprint('elizabethTower', x, z, 0, 4.6, 4.6), [x, z])
 
   return (
-    <group position={[x, 0, z]} userData={{ interiorId: 'elizabethTower' }}>
-      <InteriorDoor id="elizabethTower" W={4.6} D={4.6} H={SHAFT_TOP + 2} />
-      {here && (
-        <>
-          <ElizabethTowerRoom />
-          <ElizabethTowerAnnex />
-        </>
-      )}
-      <group visible={!here}>
+    <group position={[x, 0, z]}>
       {/* plinth, shaft with corner pilasters and a cornice */}
       <Box size={[4.6, PLINTH_H, 4.6]} pos={[0, PLINTH_H / 2, 0]} color={P.stoneShade} receive />
       <Box size={[HALF * 2, SHAFT_TOP - PLINTH_H, HALF * 2]} pos={[0, (PLINTH_H + SHAFT_TOP) / 2, 0]} color={P.stone} receive />
@@ -180,7 +164,6 @@ export function ElizabethTower() {
       ))}
 
       <ChimeFlash />
-      </group>
       <Collide x={x} z={z} r={2.6} />
     </group>
   )

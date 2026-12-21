@@ -177,9 +177,13 @@ export function MarketHall() {
       {!here &&
         RIB_ZS.map((zc) => <mesh key={zc} geometry={ribGeo} material={pencil(P.iron)} position={[0, 0, zc]} castShadow />)}
 
-      {/* low brick parapet on the camera-facing back and sides, so the inside stays visible */}
-      <Box size={[HALF_W * 2, WALL_H, 0.3]} pos={[0, WALL_H / 2, 2.85]} color={P.red} receive />
-      <Box size={[HALF_W * 2 + 0.1, 0.12, 0.42]} pos={[0, WALL_H + 0.06, 2.85]} color={P.stone} />
+      {/* low brick parapet on the camera-facing back and sides, so the inside stays visible (back opens cleanly into the annex while inside) */}
+      {!here && (
+        <>
+          <Box size={[HALF_W * 2, WALL_H, 0.3]} pos={[0, WALL_H / 2, 2.85]} color={P.red} receive />
+          <Box size={[HALF_W * 2 + 0.1, 0.12, 0.42]} pos={[0, WALL_H + 0.06, 2.85]} color={P.stone} />
+        </>
+      )}
       {[-1, 1].map((s) => (
         <Box key={s} size={[0.3, WALL_H, HALF_D]} pos={[s * 6.85, WALL_H / 2, 1.5]} color={P.red} />
       ))}
@@ -189,11 +193,11 @@ export function MarketHall() {
         <HallColumn key={x} x={x} z={-2.8} solid={Math.abs(x) > 1.5} hide={here} />
       ))}
       {COLUMN_XS.map((x) => (
-        <HallColumn key={`b${x}`} x={x} z={2.6} solid={false} />
+        <HallColumn key={`b${x}`} x={x} z={2.6} solid={false} hide={here} />
       ))}
 
       {/* hanging lantern globes & overhead interior festoon lights */}
-      {LANTERNS.map(([x, , z]) => (
+      {!here && LANTERNS.map(([x, , z]) => (
         <Lantern key={`${x},${z}`} x={x} z={z} />
       ))}
       {!here && <InteriorFestoons />}
