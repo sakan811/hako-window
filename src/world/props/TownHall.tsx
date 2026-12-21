@@ -1,9 +1,13 @@
-import { useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { registerFootprint } from '../core/interiors'
+import { useRabbit } from '../core/rabbit'
+import { InteriorDoor } from './InteriorDoor'
+import { TownHallAnnex, TownHallRoom } from './TownHallRoom'
 import { Box, Collide, Cyl, Dots, localToWorld, ringPoints } from './parts'
 import type { V3 } from './parts'
 
@@ -101,7 +105,7 @@ function AstronomicalClock() {
   )
 }
 
-/** The Old Town Hall with its tower and clock. Colliders: a grid over the block and the tower foot (a closed block, not enterable). */
+/** The Old Town Hall with its tower and clock (a rabbit hole: council hall + Astronomical Clock gearwork annex in TownHallRoom.tsx). */
 export function TownHall() {
   const { x, z, rotY } = LAYOUT.prague.townHall
   const colliders = useMemo(() => {
@@ -110,9 +114,19 @@ export function TownHall() {
     return pts.map(([lx, lz]) => localToWorld(x, z, rotY, lx, lz))
   }, [x, z, rotY])
   const roofGeo = useMemo(() => new THREE.ConeGeometry(UPPER_S * 0.82, ROOF_H, 4).rotateY(Math.PI / 4), [])
+  const here = useRabbit((s) => s.inside === 'pragueTownHall')
+  useEffect(() => registerFootprint('pragueTownHall', x, z, rotY, W, D), [x, z, rotY])
 
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'pragueTownHall' }}>
+      <InteriorDoor id="pragueTownHall" W={W} D={D} H={BLOCK_H + ROOF_RISE} />
+      {here && (
+        <>
+          <TownHallRoom />
+          <TownHallAnnex />
+        </>
+      )}
+      <group visible={!here}>
       <Box size={[W + 0.5, 0.4, D + 0.5]} pos={[0, 0.2, 0]} color={P.stoneShade} receive />
 
       {/* the block: cream walls, a pink cornice, lit windows in two rows, a hexagonal oriel, the steep clay roof and a gable on each end */}
@@ -177,6 +191,7 @@ export function TownHall() {
         <mesh geometry={roofGeo} material={pencil(P.teal)} position={[0, SHAFT_H + 0.5 + UPPER_H + ROOF_H / 2, 0]} castShadow />
         <Cyl r={0.04} h={0.9} pos={[0, SHAFT_H + 0.5 + UPPER_H + ROOF_H + 0.4, 0]} color={P.gold} seg={5} />
         <mesh position={[0, SHAFT_H + 0.5 + UPPER_H + ROOF_H + 0.55, 0]} material={pencil(P.goldLight)} geometry={BALL} castShadow />
+      </group>
       </group>
 
       {colliders.map(([cx, cz], i) => (

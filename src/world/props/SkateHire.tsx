@@ -1,12 +1,7 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
-import { useEffect } from 'react'
-import { registerFootprint } from '../core/interiors'
-import { useRabbit } from '../core/rabbit'
 import { Box, Collide, Dots, localToWorld } from './parts'
-import { InteriorDoor } from './InteriorDoor'
-import { SkateHireAnnex, SkateHireRoom } from './HollowRooms'
 import type { V3 } from './parts'
 
 // Local frame: the booth is 2 m wide (x) and 1.6 m deep (z), the counter hatch faces +z.
@@ -35,20 +30,8 @@ export function SkateHire() {
   const { x, z, rotY } = LAYOUT.skateHire
   const a = localToWorld(x, z, rotY, -0.5, 0)
   const b = localToWorld(x, z, rotY, 0.5, 0)
-  // a rabbit hole: from outside the little kiosk, inside a bigger shop and a rental-store annex (props/HollowRooms.tsx).
-  // The registered floor is just the booth, so customers queueing at the hatch still count as outdoors.
-  const here = useRabbit((s) => s.inside === 'skateHire')
-  useEffect(() => registerFootprint('skateHire', x, z, rotY, 2, 1.2), [x, z, rotY])
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'skateHire' }}>
-      <InteriorDoor id="skateHire" W={2.3} D={1.9} H={2.4} />
-      {here && (
-        <>
-          <SkateHireRoom />
-          <SkateHireAnnex />
-        </>
-      )}
-      <group visible={!here}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
       {/* back and side walls */}
       <Box size={[2, WALL_H, 0.1]} pos={[0, WALL_H / 2, -0.75]} color={P.wood} receive />
       {[-1, 1].map((s) => (
@@ -92,7 +75,6 @@ export function SkateHire() {
           <Skate pos={[-1.12, 1.18, pz + 0.08]} />
         </group>
       ))}
-      </group>
       <Collide x={a[0]} z={a[1]} r={0.8} />
       <Collide x={b[0]} z={b[1]} r={0.8} />
     </group>

@@ -18,25 +18,22 @@ export interface InteriorDef {
   roomZoom?: number
 }
 
-const maybeTeaPavilion = (LAYOUT as { teaPavilion?: { x: number; z: number } }).teaPavilion
-
 /** Every building with an inside. Enterable ones are rabbit holes: click one (or press I near it) to go in. */
 export const INTERIORS: readonly InteriorDef[] = [
-  { id: 'pub', kind: 'tavern', name: 'the Pub', x: LAYOUT.pub.x, z: LAYOUT.pub.z, enterable: true },
+  { id: 'pub', kind: 'tavern', name: 'the Pub', x: LAYOUT.pub.x, z: LAYOUT.pub.z, enterable: true, roomZoom: 64 },
   { id: 'konbini', kind: 'shop', name: 'the Konbini', x: LAYOUT.konbini.x, z: LAYOUT.konbini.z, enterable: true, roomZoom: 64 },
   { id: 'christmasHouse', kind: 'hearth', name: 'the Christmas Cottage', x: LAYOUT.christmasHouse.x, z: LAYOUT.christmasHouse.z, enterable: true, roomZoom: 56 },
-  { id: 'warmingHut', kind: 'hearth', name: 'the Warming Hut', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, enterable: true },
-  { id: 'flagshipIzakaya', kind: 'tavern', name: 'the Izakaya', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z, enterable: true },
-  ...LAYOUT.izakayas.map((s, i) => ({ id: `izakaya-${i}`, kind: 'tavern' as const, name: 'an Izakaya bar', x: s.x, z: s.z, enterable: true })),
+  { id: 'warmingHut', kind: 'hearth', name: 'the Warming Hut', x: LAYOUT.warmingHut.x, z: LAYOUT.warmingHut.z, enterable: true, roomZoom: 68 },
+  { id: 'flagshipIzakaya', kind: 'tavern', name: 'the Izakaya', x: LAYOUT.flagshipIzakaya.x, z: LAYOUT.flagshipIzakaya.z, enterable: true, roomZoom: 64 },
   { id: 'cocoaHut', kind: 'hearth', name: 'the Cocoa Cabin', x: LAYOUT.cocoaHut.x, z: LAYOUT.cocoaHut.z, enterable: true },
   { id: 'doubleDecker', kind: 'tavern', name: 'the Double-decker Café', x: LAYOUT.doubleDecker.x, z: LAYOUT.doubleDecker.z, enterable: true, roomZoom: 64 },
   { id: 'marketHall', kind: 'hall', name: 'the Market Hall', x: LAYOUT.marketHall.x, z: LAYOUT.marketHall.z, enterable: true, seeThrough: true, roomZoom: 50 },
-  { id: 'elizabethTower', kind: 'hall', name: 'Elizabeth Tower', x: LAYOUT.elizabethTower.x, z: LAYOUT.elizabethTower.z, enterable: true, roomZoom: 64 },
-  { id: 'skateHire', kind: 'hearth', name: 'the Skate Hire', x: LAYOUT.skateHire.x, z: LAYOUT.skateHire.z, enterable: true, roomZoom: 90 },
-  { id: 'shrine', kind: 'hall', name: 'the Shrine', x: LAYOUT.shrine.x, z: LAYOUT.shrine.z, enterable: true },
-  ...(maybeTeaPavilion
-    ? [{ id: 'teaPavilion', kind: 'hearth' as const, name: 'the Tea Pavilion', x: maybeTeaPavilion.x, z: maybeTeaPavilion.z, enterable: true }]
-    : []),
+  { id: 'shrine', kind: 'hall', name: 'the Shrine', x: LAYOUT.shrine.x, z: LAYOUT.shrine.z, enterable: true, roomZoom: 64 },
+  { id: 'teaPavilion', kind: 'hearth', name: 'the Tea Pavilion', x: LAYOUT.teaPavilion.x, z: LAYOUT.teaPavilion.z, enterable: true, roomZoom: 66 },
+  { id: 'strasbourgCathedral', kind: 'hall', name: 'Strasbourg Cathedral', x: LAYOUT.strasbourg.cathedral.x, z: LAYOUT.strasbourg.cathedral.z, enterable: true, roomZoom: 54 },
+  { id: 'nurembergFrauenkirche', kind: 'hall', name: 'the Frauenkirche', x: LAYOUT.nuremberg.frauenkirche.x, z: LAYOUT.nuremberg.frauenkirche.z, enterable: true, roomZoom: 56 },
+  { id: 'pragueTownHall', kind: 'hall', name: 'Old Town Hall', x: LAYOUT.prague.townHall.x, z: LAYOUT.prague.townHall.z, enterable: true, roomZoom: 56 },
+  { id: 'viennaRathaus', kind: 'hall', name: 'the Rathaus', x: LAYOUT.vienna.rathaus.x, z: LAYOUT.vienna.rathaus.z, enterable: true, roomZoom: 52 },
 ]
 
 const BY_ID = new Map(INTERIORS.map((d) => [d.id, d]))
@@ -115,20 +112,22 @@ const ANNEX_AT: Record<string, [number, number]> = {
   christmasHouse: [7.1, 0],
   doubleDecker: [0, 3.4],
   marketHall: [0, 5.7],
-  elizabethTower: [4.7, 0],
-  skateHire: [-4.2, 0],
   shrine: [5.1, 0],
+  strasbourgCathedral: [6.4, 0],
+  nurembergFrauenkirche: [6.4, 0],
+  pragueTownHall: [6.75, 0],
+  viennaRathaus: [7.2, 0],
 }
 
-/** The ground point the camera frames when you step into building `id`: its centre, nudged 35% of the way to its annex. */
+/** The ground point the camera frames when you step into building `id`: midpoint between main room and its annex. */
 export function roomFocus(id: string): { x: number; z: number } | undefined {
   const def = BY_ID.get(id)
   if (!def) return undefined
-  const a = ANNEX_AT[id] ?? (id.startsWith('izakaya-') ? ([4.3, 0] as [number, number]) : undefined)
+  const a = ANNEX_AT[id]
   const f = footprints.get(id)
   if (!a || !f) return { x: def.x, z: def.z }
   const c = Math.cos(f.rotY)
   const s = Math.sin(f.rotY)
-  const k = 0.35
+  const k = 0.5
   return { x: def.x + (a[0] * c + a[1] * s) * k, z: def.z + (-a[0] * s + a[1] * c) * k }
 }

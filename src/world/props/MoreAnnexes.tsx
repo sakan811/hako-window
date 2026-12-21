@@ -52,9 +52,9 @@ export function TeaPavilionAnnex() {
       <Box size={[0.9, 0.35, 0.9]} pos={[-5.6, 0.3, -1.4]} color={P.iron} />
       <Box size={[0.6, 0.04, 0.6]} pos={[-5.6, 0.5, -1.4]} color={P.ember} lit={1.6} />
       <Cyl r={0.28} h={0.4} pos={[-5.6, 0.72, -1.4]} color={P.iron} seg={10} />
-      <Box size={[0.4, 1.3, 2.2]} pos={[-7.1, 0.75, 0.3]} color={P.woodDark} />
+      <Box size={[0.4, 0.6, 2.2]} pos={[-7.1, 0.36, 0.3]} color={P.woodDark} />
       {[-0.6, 0, 0.6, 1.2].map((dz, i) => (
-        <Cyl key={dz} r={0.14} h={0.26} pos={[-6.85, 1.5, 0.3 + dz - 0.6]} color={[P.vermilion, P.pine, P.gold, P.indigo][i]!} seg={8} />
+        <Cyl key={dz} r={0.14} h={0.26} pos={[-7.05, 0.79, 0.3 + dz - 0.6]} color={[P.vermilion, P.pine, P.gold, P.indigo][i]!} seg={8} />
       ))}
       <Cyl r={0.35} h={0.5} pos={[-4.2, 0.43, 1.4]} color={P.teal} seg={10} />
       <Cyl r={0.37} h={0.05} pos={[-4.2, 0.7, 1.4]} color={P.woodDark} seg={10} />
@@ -78,8 +78,8 @@ export function TeaPavilionAnnex() {
       {[-3.6, -4.4].map((cx, i) => (
         <Box key={cx} size={[0.6, 0.1, 0.6]} pos={[cx, 0.2, 0.2 - i * 0.3]} color={i ? P.clay : P.tangerine} />
       ))}
-      <Box size={[0.05, 1.5, 0.05]} pos={[-7.1, 0.8, -1.9]} color={P.bamboo} />
-      <Box size={[0.45, 0.8, 0.02]} pos={[-7.1, 1.0, -1.85]} color={P.cream} kind="paper" />
+      <Box size={[0.05, 1.3, 0.05]} pos={[-4.6, 0.71, -2.36]} color={P.bamboo} />
+      <Box size={[0.45, 0.75, 0.02]} pos={[-4.6, 0.92, -2.31]} color={P.cream} kind="paper" />
       <Box size={[0.38, 0.04, 0.04]} pos={[-3.3, 0.56, -1.6]} color={P.bamboo} rot={[0, 0.4, 0]} />
       {/* a stack of lidded tea chests */}
       {[0, 1, 2].map((i) => (
@@ -198,8 +198,10 @@ export function ChristmasHouseAnnex() {
       <Box size={[0.7, 0.3, 0.3]} pos={[6.4, 0.5, 0.8]} color={P.carrot} />
       <Box size={[0.25, 0.4, 0.25]} pos={[6.95, 0.75, 0.8]} color={P.carrot} rot={[0, 0, -0.3]} />
       <Box size={[0.9, 0.06, 0.2]} pos={[6.5, 0.2, 0.8]} color={P.woodDark} rot={[0, 0, 0.08]} />
-      <Box size={[0.3, 1.8, 2.0]} pos={[8.7, 1.0, 2.5]} color={P.woodDark} />
-      {[0.5, 1.1, 1.7].flatMap((y) => [1.8, 2.5, 3.2].map((z, i) => <Box key={`${y}${z}`} size={[0.3, 0.3, 0.4]} pos={[8.45, y, z]} color={[P.red, P.gold, P.pine][(i + Math.round(y * 3)) % 3]!} />))}
+      <Box size={[0.3, 0.72, 2.0]} pos={[8.7, 0.42, 2.5]} color={P.woodDark} />
+      {[1.8, 2.5, 3.2].map((z, i) => (
+        <Box key={z} size={[0.3, 0.3, 0.4]} pos={[8.68, 0.93, z]} color={[P.red, P.gold, P.pine][i % 3]!} />
+      ))}
       <Cyl r={0.45} h={0.7} pos={[6.2, 0.45, -2.9]} color={P.pine} seg={8} />
       <Cyl r={0.12} h={0.14} pos={[6.2, 0.9, -2.9]} color={P.goldLight} lit={2.2} seg={6} />
       <Cyl r={0.2} h={0.3} pos={[7.2, 2.2, -0.5]} color={P.warmLight} lit={2} seg={8} />
@@ -261,10 +263,6 @@ export function DoubleDeckerAnnex() {
       <Cyl r={0.3} h={0.1} pos={[2.6, 1.8, 2.5]} color={P.iron} seg={12} />
       <Cyl r={0.18} h={0.06} pos={[2.6, 1.7, 2.5]} color={P.ember} lit={1.8} seg={10} />
       <Cyl r={0.15} h={0.3} pos={[0.6, 2.2, 3.3]} color={P.warmLight} lit={1.8} seg={8} />
-      {/* the yard's own enamel sign over the hatch, and a string of bulbs along the back wall */}
-      <Box size={[1.6, 0.4, 0.05]} pos={[-1.8, 1.9, 5.55]} color={P.cream} />
-      <Box size={[1.4, 0.2, 0.03]} pos={[-1.8, 1.9, 5.5]} color={P.red} />
-      {Array.from({ length: 8 }, (_, i) => <Cyl key={i} r={0.07} h={0.1} pos={[-3.6 + i * 1.0, 2.35 - Math.sin((i / 7) * Math.PI) * 0.15, 5.5]} color={P.warmLight} lit={1.8} seg={6} />)}
       {/* a washing line of tea towels between two poles, an A-frame chalkboard and two bins */}
       {[-3.4, 0.6].map((px) => <Cyl key={px} r={0.04} h={1.8} pos={[px, 0.9, 1.7]} color={P.iron} seg={6} />)}
       <Box size={[4.0, 0.02, 0.02]} pos={[-1.4, 1.75, 1.7]} color={P.iron} />
@@ -301,7 +299,7 @@ export function MarketHallAnnex() {
       <AnnexRoom x0={-7} x1={0} z0={3} z1={8.4} floor={P.stone} wall={P.cream} trim={P.red} open={['z0']}>
         <Box size={[2.2, 1.2, 1.0]} pos={[-5.6, 0.66, 7.7]} color={P.iron} />
         <Box size={[1.2, 0.5, 0.04]} pos={[-5.6, 0.7, 7.17]} color={P.ember} lit={2.2} />
-        <Box size={[0.5, 0.9, 0.5]} pos={[-5.6, 1.7, 7.9]} color={P.stoneShade} />
+        <Box size={[0.5, 0.22, 0.5]} pos={[-5.6, 1.36, 7.9]} color={P.stoneShade} />
         <Box size={[2.6, 0.1, 1.0]} pos={[-2.6, 0.95, 7.6]} color={P.wood} receive />
         <Box size={[2.5, 0.85, 0.9]} pos={[-2.6, 0.48, 7.6]} color={P.woodDark} />
         {[0, 1, 2, 3].map((i) => (
@@ -326,10 +324,10 @@ export function MarketHallAnnex() {
         ))}
       </AnnexRoom>
       <AnnexRoom x0={0} x1={7} z0={3} z1={8.4} floor={P.woodDark} wall={P.cream} trim={P.red} open={['z0']}>
-        <Box size={[0.5, 1.8, 3.4]} pos={[6.7, 1.0, 5.6]} color={P.woodDark} />
-        {[0.5, 1.1, 1.7].flatMap((y) =>
-          [4.4, 5.2, 6.0, 6.8].map((z, i) => <Cyl key={`${y}${z}`} r={0.14} h={0.28} pos={[6.4, y, z]} color={[P.teal, P.clay, P.tangerine, P.beige][(i + Math.round(y * 2)) % 4]!} seg={8} />),
-        )}
+        <Box size={[0.5, 0.72, 3.4]} pos={[6.7, 0.42, 5.6]} color={P.woodDark} />
+        {[4.4, 5.2, 6.0, 6.8].map((z, i) => (
+          <Cyl key={z} r={0.14} h={0.28} pos={[6.68, 0.92, z]} color={[P.teal, P.clay, P.tangerine, P.beige][i % 4]!} seg={8} />
+        ))}
         {[0, 1, 2].map((i) => (
           <Cyl key={i} r={0.22} h={1.2} pos={[0.9 + i * 0.5, 0.3, 7.8]} rot={[0, 0, Math.PI / 2]} color={[P.red, P.pine, P.indigo][i]!} seg={10} />
         ))}

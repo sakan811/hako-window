@@ -18,8 +18,9 @@ const TEA_PAVILION_COLLIDERS: readonly (readonly [number, number, number])[] = [
   [0.95, 0.45, 0.44],
   // charcoal hibachi brazier
   [-1.15, -1.25, 0.42],
-  // tokonoma alcove dais against the -z back wall
-  [1.35, -2.05, 0.35],
+  // tokonoma alcove dais against the -z back wall (x 0.7..2.0)
+  [1.0, -2.05, 0.35],
+  [1.7, -2.05, 0.35],
   // corner floor andon
   [-1.85, -1.85, 0.25],
 ]

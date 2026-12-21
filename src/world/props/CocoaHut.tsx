@@ -26,6 +26,8 @@ const PUFFS = 4
 const HUT_COLLIDERS: readonly (readonly [number, number, number])[] = [
   // counter along the back wall, x -1.6..0.8
   ...[-1.5, -1.0, -0.5, 0, 0.5].map((lx) => [lx, -1.25, 0.25] as const),
+  // potbelly stove in the back-right corner
+  [1.3, -1.3, 0.45],
   // the bench against the left wall
   [-1.6, 0.45, 0.3],
 ]
