@@ -537,8 +537,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       'Do not tell the clerk, but I read the whole magazine rack.',
     ],
     outfit: { coat: P.coatMustard, hat: P.pink, scarf: P.sage, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['backpack', 'long-hair'] },
-    // beside the magazine rack, local (2.2, 1.4)
-    route: { kind: 'idle', x: 35.2, z: 32.9, rotY: Math.PI / 4 },
+    // beside the magazine rack, local (2.7, 0.95)
+    route: { kind: 'idle', x: 35.7, z: 32.45, rotY: Math.PI / 4 },
     idle: 'look',
   },
 
@@ -677,7 +677,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.coatMustard, hat: P.cocoa, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'stout', wear: ['apron', 'beard'] },
-    route: { kind: 'idle', x: 15.2, z: 2.3, rotY: Math.PI },
+    // open east side of the hut, clear of the stove corner, local (1.3, 0.6)
+    route: { kind: 'idle', x: 15.3, z: 3.6, rotY: Math.PI },
   },
   {
     id: 'cocoa-guest',
@@ -754,8 +755,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.dustyGreen, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['apron'] },
-    // on open floor across from the counter, well clear of the oden spot so there is clear floor all round him
-    route: { kind: 'idle', x: 34.2, z: 32.5, rotY: Math.PI / 4 },
+    // behind the checkout counter, local (-3.0, 1.1), facing the shop
+    route: { kind: 'idle', x: 30.0, z: 32.6, rotY: Math.PI / 2 },
   },
   {
     id: 'izakaya-master',
@@ -1364,8 +1365,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       'The warm shelf is the best invention of the century. I would marry the warm shelf.',
     ],
     outfit: { coat: P.teal, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['headphones', 'long-hair'] },
-    // by the checkout, local (-0.8, 1.3)
-    route: { kind: 'idle', x: 32.2, z: 32.8, rotY: Math.PI / 4 },
+    // near the checkout, clear of the oden spot, local (-0.2, 1.5)
+    route: { kind: 'idle', x: 32.8, z: 33.0, rotY: Math.PI / 4 },
     idle: 'look',
     hobbies: ['admire', 'sip', 'sit'],
   },
@@ -1394,8 +1395,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       'Kampai first, complain about work second. That is the rule here.',
     ],
     outfit: { coat: P.coatMustard, hat: P.iron, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'stout', wear: ['happi'] },
-    // beside the west counter stool, local (-2.1, 0.85)
-    route: { kind: 'idle', x: 18.2, z: 18.65, rotY: 0 },
+    // open floor west of the counter stools, local (-2.7, 1.1)
+    route: { kind: 'idle', x: 17.6, z: 18.9, rotY: 0 },
     idle: 'sway',
     hobbies: ['sit', 'sip', 'warm'],
   },
@@ -1408,8 +1409,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       'Salted edamame is the only honest snack. Everything else is an excuse for more sake.',
     ],
     outfit: { coat: P.dustyGreen, hat: P.cream, scarf: P.redDeep, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['glasses', 'moustache'] },
-    // east end of the counter, local (1.5, 0.9)
-    route: { kind: 'idle', x: 21.8, z: 18.7, rotY: 0 },
+    // open floor east of the counter, local (2.2, 1.2)
+    route: { kind: 'idle', x: 22.5, z: 19.0, rotY: 0 },
     idle: 'look',
     hobbies: ['sit', 'sip', 'warm'],
   },
@@ -1479,8 +1480,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       'There is a very serious dog outside who judges everyone who comes in for cocoa.',
     ],
     outfit: { coat: P.red, hat: P.snow, scarf: P.gold, skin: P.skin, hair: P.cobble, hatStyle: 'beanie', build: 'adult', wear: ['earmuffs', 'long-hair'] },
-    // local (0.4, 0.7)
-    route: { kind: 'idle', x: -11.6, z: 14.3, rotY: Math.PI / 4 },
+    // open floor east of the bench exit, local (0.8, 0.9)
+    route: { kind: 'idle', x: -11.2, z: 14.5, rotY: Math.PI / 4 },
     idle: 'look',
     hobbies: ['sit', 'sip', 'warm'],
   },
