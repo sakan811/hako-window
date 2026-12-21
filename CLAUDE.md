@@ -16,7 +16,7 @@ Every map is a **3D miniature**: a **museum diorama in a glass display case**, v
 - **Handmade model look.** Props read as crafted miniatures: colored pencil on warm paper, chunky simple forms, small scale cues. Avoid UI or effects that break the "model under glass" illusion (full-screen skyboxes, infinite ground, fog that hides the case edges from outside).
 - New maps get their own display case (their own plinth label and `LAYOUT.diorama`), not a new open world.
 
-`AGENTS.md` and `GEMINI.md` are symlinks to this file, and `.agents/skills` and `.agent/skills` are symlinks to `.claude/skills`, so Claude Code, Antigravity / Gemini CLI, Codex, Cursor, Copilot and any other agent that reads `AGENTS.md` get the same rules and skills. Edit `CLAUDE.md` and `.claude/` only; `pnpm check:rules` fails if a link breaks. Everything below is plain `pnpm` and `node` commands, so no agent-specific tooling is needed to follow it.
+`AGENTS.md` is a symlink to this file and `.agents/skills` is a symlink to `.claude/skills`, so Claude Code, Antigravity, Codex, Cursor, Copilot and any other agent that reads `AGENTS.md` get the same rules and skills. Edit `CLAUDE.md` and `.claude/` only; `pnpm check:rules` fails if a link breaks. Everything below is plain `pnpm` and `node` commands, so no agent-specific tooling is needed to follow it.
 
 ## Git workflow
 **Never commit to `main`.** Every change, however small, goes on a new branch (`feat/...`, `fix/...`, `docs/...`) created from `main` before the first edit, and reaches `main` only through a pull request. If you find yourself on `main`, branch first. Run `git branch --show-current` before committing.
