@@ -101,7 +101,7 @@ if (import.meta.env.DEV) {
       /** Freeze the day / night cycle at u (0..1, six phases of 2/8/2/2/8/2 real hours: 0.08 evening, 0.25 night, 0.42 pre-dawn, 0.58 sunrise, 0.75 day, 0.92 golden hour); null releases. */
       pinDay: (u: number | null) => {
         dayClock.pin = u
-        useDayControl.setState({ locked: u === null ? null : dayPhaseAt(u), synced: u === null && dayClock.offset === 0 })
+        useDayControl.setState({ locked: u === null ? null : dayPhaseAt(u), synced: u === null && Math.abs(dayClock.offset) < 1e-6 })
       },
       /** Position in the day / night cycle (0..1). */
       dayAt: () => dayPosition(debug.clockT),

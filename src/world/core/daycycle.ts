@@ -342,7 +342,7 @@ export function setDayLocked(locked: boolean, _t?: number): void {
     // resume from the frozen spot instead of snapping back to where the clock would have been
     if (dayClock.pin !== null) dayClock.offset = hoursOfDayPos(dayClock.pin) - realHours()
     dayClock.pin = null
-    useDayControl.setState({ locked: null, synced: dayClock.offset === 0 })
+    useDayControl.setState({ locked: null, synced: Math.abs(dayClock.offset) < 1e-6 })
   }
 }
 
