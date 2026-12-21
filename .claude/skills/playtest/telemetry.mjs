@@ -25,21 +25,25 @@ try {
   await boot(page, url, 3)
   await waitFrames(page, 2)
 
-  // ---- day clock rate: while rendering, how many day seconds pass per real second (expect 1.0) ----
+  // ---- day clock: follows the local wall clock and passes at real speed ----
   const rate = await page.evaluate(async () => {
-    const h = window.__hako
-    const { DAY_SECONDS } = await import('/src/world/core/daycycle.ts')
-    const f0 = h.debug.frames
-    const sample = () => ({ u: h.dayAt(), t: h.debug.clockT })
-    const a = sample()
-    while (h.debug.frames < f0 + 6) await new Promise((r) => setTimeout(r, 100))
-    const b = sample()
-    let du = b.u - a.u
-    if (du < -0.5) du += 1
-    return { daySecs: du * DAY_SECONDS, clockSecs: b.t - a.t }
+    const dc = await import('/src/world/core/daycycle.ts')
+    const fmt = (h) => dc.formatHours(h)
+    const real = dc.realHours()
+    const synced = Math.abs(((dc.dayHours() - real + 36) % 24) - 12) < 0.02
+    // a chosen time keeps passing: set 03:00, wait, expect it to have moved on by the wait
+    dc.setDayHour(3)
+    const a = dc.dayHours()
+    await new Promise((r) => setTimeout(r, 1500))
+    const b = dc.dayHours()
+    const passed = (((b - a) % 24) + 24) % 24 * 3600
+    const roundTrip = Math.abs(dc.hoursOfDayPos(dc.dayPosOfHours(13.37)) - 13.37) < 1e-6
+    dc.syncDayToReal()
+    return { synced, passed, roundTrip, fmt: fmt(real) }
   })
-  const ratio = rate.daySecs / Math.max(rate.clockSecs, 1e-6)
-  check('day clock runs at 1 day-second per render-second', Math.abs(ratio - 1) < 0.05, `ratio ${ratio.toFixed(3)}: ${rate.daySecs.toFixed(2)} day s over ${rate.clockSecs.toFixed(2)} render s`)
+  check('day clock starts on the local wall clock', rate.synced, `local ${rate.fmt}`)
+  check('a chosen time keeps passing at real speed', Math.abs(rate.passed - 1.5) < 0.3, `${rate.passed.toFixed(2)} s over 1.5 s`)
+  check('clock hours map to day position and back', rate.roundTrip, '')
 
   await pauseRendering(page, true)
 

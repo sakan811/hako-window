@@ -1,13 +1,14 @@
 import * as THREE from 'three'
 import { P } from './palette'
 import { create } from 'zustand'
-import { rawMarketTime } from './phase'
 import { ease, lerp } from './math'
 
 /**
- * The one clock of light for the whole map. A full day is six phases of ten real minutes each (DAY_SECONDS):
- * evening, night, pre-dawn, sunrise, day and golden hour, and then back into evening. The visitor can jump to a
- * phase or lock the day on one (settings panel). There is exactly one time of day for the whole case: nothing
+ * The one clock of light for the whole map. It follows the visitor's real local time (their timezone, via the
+ * browser) and runs at real speed: a full day is 24 real hours, cut into six phases of unequal length (DAY_PHASE_HOURS):
+ * evening, night, pre-dawn, sunrise, day and golden hour, and then back into evening. The visitor can set any time of
+ * day, jump to a phase, hold the clock, or go back to their local time (settings panel); a chosen time keeps running
+ * at real speed from there. There is exactly one time of day for the whole case: nothing
  * that reads it depends on where the camera looks or which building it is zoomed into.
  *
  * `tickDay(t)` runs once per frame (from fx/Lighting.tsx) and fills the shared `day` state; everything else
@@ -162,13 +163,16 @@ const LOOKS: readonly Key[] = [
   },
 ]
 
-/** The day's phases, in order. Each lasts PHASE_LENGTH seconds of day time. */
+/** The day's phases, in order. */
 export const DAY_PHASES = ['Evening', 'Night', 'Pre-dawn', 'Sunrise', 'Day', 'Golden Hour'] as const
 export const DAY_PHASE_COUNT = DAY_PHASES.length
-/** Real seconds one phase of the day lasts: 10 minutes. */
-export const DAY_PHASE_SECONDS = 600
-/** A whole day: six phases of ten minutes. */
-export const DAY_SECONDS = DAY_PHASE_SECONDS * DAY_PHASE_COUNT
+/**
+ * Local clock hour each phase starts at (a winter day: lamps on from 17:30). Phases are unequal, so the day is a
+ * piecewise map between clock hours and the 0..1 day position `u` (phase i covers u in [i/6, (i+1)/6)).
+ */
+export const DAY_PHASE_START_HOURS = [17.5, 19.5, 3.5, 5.5, 7.5, 15.5] as const
+/** Hours since the evening started at which each phase begins, plus the closing 24. */
+const BREAKS: readonly number[] = [...DAY_PHASE_START_HOURS.map((h) => (h - DAY_PHASE_START_HOURS[0] + 24) % 24), 24]
 /** Share of a phase spent holding its look; the rest is the slow ease into the next phase. */
 const HOLD = 0.6
 
@@ -231,25 +235,58 @@ export const day: DayState = {
 export const glowLevel = { value: 1 }
 const GLOW_DAY_FLOOR = 0.1
 
+/** Local clock hours (0..24) of the visitor's timezone right now. Date handles the zone and daylight saving. */
+export function realHours(now: number = Date.now()): number {
+  const d = new Date(now)
+  return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + d.getMilliseconds() / 3.6e6
+}
+
+/** Day position (0..1) of a clock hour. */
+export function dayPosOfHours(hours: number): number {
+  const since = (((hours - DAY_PHASE_START_HOURS[0]) % 24) + 24) % 24
+  let i = BREAKS.length - 2
+  while (i > 0 && since < BREAKS[i]!) i--
+  return (i + (since - BREAKS[i]!) / (BREAKS[i + 1]! - BREAKS[i]!)) / DAY_PHASE_COUNT
+}
+
+/** Clock hour (0..24) of a day position. Inverse of dayPosOfHours. */
+export function hoursOfDayPos(u: number): number {
+  const x = (((u % 1) + 1) % 1) * DAY_PHASE_COUNT
+  const i = Math.min(DAY_PHASE_COUNT - 1, Math.floor(x))
+  const since = BREAKS[i]! + (x - i) * (BREAKS[i + 1]! - BREAKS[i]!)
+  return (since + DAY_PHASE_START_HOURS[0]) % 24
+}
+
+/** "07:05" for a clock hour. */
+export function formatHours(hours: number): string {
+  const total = Math.floor((((hours % 24) + 24) % 24) * 60)
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
+}
+
 /**
- * The day's own clock. It runs on market time, so it follows the same hidden-tab catch-up, but is independent of
- * the 90 s evening phases that drive schedules and beats. `offset` shifts it (jump to a phase); `pin` freezes it
- * at a position (the visitor's lock, or the dev `pinDay`); null follows time.
+ * The day's own clock. `offset` is hours added to the visitor's real local time (0 = in step with their clock; a
+ * chosen time is stored as the difference, so it keeps passing at real speed); `pin` freezes the day at a position
+ * (the visitor's hold, or the dev `pinDay`); null follows the clock.
  */
 export const dayClock = { offset: 0, pin: null as number | null }
 
 interface DayControl {
   /** The phase the visitor has locked the day to, or null while the day runs on its own. */
   locked: number | null
+  /** True while the day shows the visitor's own local time (nothing chosen, nothing held). */
+  synced: boolean
 }
 /** What the visitor chose in the settings panel; the HUD subscribes, nothing else needs to. */
-export const useDayControl = create<DayControl>(() => ({ locked: null }))
+export const useDayControl = create<DayControl>(() => ({ locked: null, synced: true }))
 
-/** Position in the day (0..1) at render-clock time t. */
-export function dayPosition(t: number): number {
-  if (dayClock.pin !== null) return dayClock.pin
-  const raw = ((rawMarketTime(t) + dayClock.offset) / DAY_SECONDS) % 1
-  return raw < 0 ? raw + 1 : raw
+/** The clock hour the day shows (0..24). */
+export function dayHours(_t?: number): number {
+  return dayClock.pin !== null ? hoursOfDayPos(dayClock.pin) : (((realHours() + dayClock.offset) % 24) + 24) % 24
+}
+
+/** Position in the day (0..1). The render time is no longer needed: the day follows the wall clock. */
+export function dayPosition(_t?: number): number {
+  return dayClock.pin ?? dayPosOfHours(realHours() + dayClock.offset)
 }
 
 /** Phase index (0..DAY_PHASE_COUNT-1) of day position u. */
@@ -263,35 +300,55 @@ const phaseCentre = (i: number) => (i + 0.5) / DAY_PHASE_COUNT
 /** Where a phase's look is fully settled (the start of its hold). Jumping a running day here leaves most of the phase to watch. */
 const phaseSettled = (i: number) => (i + (1 - HOLD) / 2) / DAY_PHASE_COUNT
 
-/** Jump to phase i. If the day is locked it stays locked at the middle of the phase; otherwise it carries on from where its look settles. */
-export function selectDayPhase(i: number, t: number): void {
+/** Jump to phase i. If the day is held it stays held at the middle of the phase; otherwise it carries on from where its look settles. */
+export function selectDayPhase(i: number, _t?: number): void {
   const phase = ((Math.round(i) % DAY_PHASE_COUNT) + DAY_PHASE_COUNT) % DAY_PHASE_COUNT
   const { locked } = useDayControl.getState()
   if (locked !== null) {
     dayClock.pin = phaseCentre(phase)
-    useDayControl.setState({ locked: phase })
+    useDayControl.setState({ locked: phase, synced: false })
+    return
   }
-  dayClock.offset += ((locked === null ? phaseSettled(phase) : phaseCentre(phase)) - dayPosition(t)) * DAY_SECONDS
-  if (locked === null) dayClock.pin = null
+  dayClock.offset = hoursOfDayPos(phaseSettled(phase)) - realHours()
+  useDayControl.setState({ synced: false })
+}
+
+/** Set the time of day to a clock hour (0..24). It keeps passing from there, or stays put while the day is held. */
+export function setDayHour(hours: number): void {
+  const h = ((hours % 24) + 24) % 24
+  if (useDayControl.getState().locked !== null) {
+    dayClock.pin = dayPosOfHours(h)
+    useDayControl.setState({ locked: dayPhaseAt(dayClock.pin), synced: false })
+    return
+  }
+  dayClock.offset = h - realHours()
+  useDayControl.setState({ synced: false })
+}
+
+/** Back to the visitor's own local time, running. */
+export function syncDayToReal(): void {
+  dayClock.pin = null
+  dayClock.offset = 0
+  useDayControl.setState({ locked: null, synced: true })
 }
 
 /** Freeze the day on the phase it is in now, or let it run again from there. */
-export function setDayLocked(locked: boolean, t: number): void {
+export function setDayLocked(locked: boolean, _t?: number): void {
   if (locked) {
-    const phase = dayPhaseAt(dayPosition(t))
-    dayClock.pin = phaseCentre(phase)
-    useDayControl.setState({ locked: phase })
+    // hold the exact time shown, not the middle of its phase
+    dayClock.pin = dayPosition()
+    useDayControl.setState({ locked: dayPhaseAt(dayClock.pin), synced: false })
   } else {
     // resume from the frozen spot instead of snapping back to where the clock would have been
-    if (dayClock.pin !== null) dayClock.offset += (dayClock.pin - ((rawMarketTime(t) + dayClock.offset) / DAY_SECONDS) % 1) * DAY_SECONDS
+    if (dayClock.pin !== null) dayClock.offset = hoursOfDayPos(dayClock.pin) - realHours()
     dayClock.pin = null
-    useDayControl.setState({ locked: null })
+    useDayControl.setState({ locked: null, synced: Math.abs(dayClock.offset) < 1e-6 })
   }
 }
 
 /** Fills `day` for render-clock time t. Call exactly once per frame. */
-export function tickDay(t: number): DayState {
-  let u = dayPosition(t)
+export function tickDay(_t?: number): DayState {
+  let u = dayPosition()
   // find the segment; before the first look and after the last, the day wraps round
   let i = KEYS.length - 1
   for (let k = 0; k < KEYS.length - 1; k++) {

@@ -106,7 +106,7 @@ function TowerSide() {
 
       {/* clock face: gold rim, glowing cream dial, iron hands and hour ticks */}
       <Cyl r={FACE_R + 0.12} h={0.06} pos={[0, FACE_Y, STAGE_HALF + 0.03]} rot={[HALF_PI, 0, 0]} color={P.gold} seg={28} />
-      <Cyl r={FACE_R} h={0.08} pos={[0, FACE_Y, STAGE_HALF + 0.06]} rot={[HALF_PI, 0, 0]} color={P.cream} lit={1.5} seg={28} />
+      <Cyl r={FACE_R} h={0.08} pos={[0, FACE_Y, STAGE_HALF + 0.06]} rot={[HALF_PI, 0, 0]} color={P.warmLight} lit={0.8} seg={28} />
       <Dots points={CLOCK_TICKS} material={TICK_MAT} radius={0.05} />
       <Hand kind="hour" len={0.85} w={0.1} color={P.iron} />
       <Hand kind="minute" len={1.15} w={0.07} color={P.iron} />

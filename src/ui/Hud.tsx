@@ -7,7 +7,11 @@ import { P } from '../world/core/palette'
 import {
   DAY_PHASES,
   dayPhaseAt,
+  dayHours,
   dayPosition,
+  formatHours,
+  setDayHour,
+  syncDayToReal,
   selectDayPhase,
   setDayLocked,
   useDayControl,
@@ -427,10 +431,21 @@ const DAY_PHASE_TITLES: readonly string[] = [
   'Golden hour: long warm light',
 ]
 
-/** Quiet inline mark of the time of day; icon, name and tooltip all follow the 10-minute day clock. */
+/** The clock time the day shows ("19:42"), polled slowly like the phase. */
+function useDayClockText(): string {
+  const [text, setText] = useState(() => formatHours(dayHours()))
+  useEffect(() => {
+    const timer = window.setInterval(() => setText(formatHours(dayHours())), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return text
+}
+
+/** Quiet inline mark of the time of day; icon, name and tooltip all follow the day clock (the visitor's local time by default). */
 function PhaseEmblem() {
   const i = useDayPhaseIndex()
-  const label = DAY_PHASES[i]!
+  const clock = useDayClockText()
+  const label = `${DAY_PHASES[i]!} ${clock}`
   return (
     <span className="hud-phase" title={DAY_PHASE_TITLES[i]}>
       <svg
@@ -1098,6 +1113,13 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
   const setMuted = useWorld((s) => s.setMuted)
   const ref = useRef<HTMLDivElement>(null)
   const locked = useDayControl((s) => s.locked)
+  const synced = useDayControl((s) => s.synced)
+  const clock = useDayClockText()
+  const [dayMinutes, setDayMinutes] = useState(() => dayHours() * 60)
+  useEffect(() => {
+    const timer = window.setInterval(() => setDayMinutes(dayHours() * 60), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
   const dayPhase = useDayPhaseIndex()
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-settings-toggle', onClose)
@@ -1227,9 +1249,27 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
       <div className="hud-settings-section">
         <div className="hud-setting">
           <span>
-            time of day <b>{locked === null ? 'running' : `held: ${DAY_PHASES[locked]}`}</b>
+            time of day{' '}
+            <b>
+              {clock} · {locked !== null ? `held: ${DAY_PHASES[locked]}` : synced ? 'your local time' : 'running'}
+            </b>
           </span>
-          <div className="hud-seg" role="group" aria-label="Time of day">
+          <input
+            type="range"
+            className="hud-slider"
+            min={0}
+            max={1439}
+            step={1}
+            value={Math.floor(dayMinutes)}
+            aria-label="Time of day"
+            aria-valuetext={clock}
+            onChange={(e) => {
+              const m = Number(e.target.value)
+              setDayMinutes(m)
+              setDayHour(m / 60)
+            }}
+          />
+          <div className="hud-seg hud-seg-phases" role="group" aria-label="Time of day">
             {DAY_PHASES.map((name, i) => (
               <button
                 key={name}
@@ -1245,7 +1285,23 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
               </button>
             ))}
           </div>
-          <small>Each phase lasts ten minutes. Pick one to jump there.</small>
+          <small>Follows your clock and keeps passing in real time. Drag to pick another hour, or jump to a phase.</small>
+          {synced ? (
+            <p className="hud-sync-note" role="status">
+              following your local time
+            </p>
+          ) : (
+            <button
+              type="button"
+              className="hud-seg-btn hud-sync-btn"
+              onClick={(e) => {
+                syncDayToReal()
+                blurOnPointer(e)
+              }}
+            >
+              use my local time
+            </button>
+          )}
         </div>
 
         <div className="hud-toggle-row">
