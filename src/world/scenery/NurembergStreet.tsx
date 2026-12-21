@@ -98,7 +98,7 @@ export function NurembergStreet() {
     return {
       cobbles: instanced(new THREE.BoxGeometry(0.12, 0.02, 0.09), pencil(P.path), cobbleMs),
       setts: instanced(new THREE.BoxGeometry(0.22, 0.04, 0.16), pencil(P.stoneShade), settMs),
-      snow: instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), pencil('#' + new THREE.Color(P.snow).lerp(new THREE.Color(P.grass), 0.3).getHexString(), { kind: 'snow' }), snowMs),
+      snow: instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), pencil(P.softSnow, { kind: 'snow' }), snowMs),
     }
   }, [square.x, square.z, square.r])
 

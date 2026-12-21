@@ -145,11 +145,11 @@ export function ViennaSquare() {
       cobbles: instanced(new THREE.BoxGeometry(0.12, 0.02, 0.09), pencil(P.path), cobbleMs),
       setts: instanced(new THREE.BoxGeometry(0.22, 0.04, 0.16), pencil(P.stoneShade), settMs),
       scratches: instanced(new THREE.BoxGeometry(0.9, 0.006, 0.025), pencil(P.snow), scratchMs),
-      snow: instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), pencil('#' + new THREE.Color(P.snow).lerp(new THREE.Color(P.grass), 0.3).getHexString(), { kind: 'snow' }), snowMs),
+      snow: instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), pencil(P.softSnow, { kind: 'snow' }), snowMs),
     }
   }, [])
 
-  const lawnMat = useMemo(() => pencil('#' + new THREE.Color(P.snow).lerp(new THREE.Color(P.grass), 0.4).getHexString(), { kind: 'snow' }), [])
+  const lawnMat = useMemo(() => pencil(P.lawnSnow, { kind: 'snow' }), [])
   const cx = (SQ.minX + SQ.maxX) / 2
   const cz = (SQ.minZ + SQ.maxZ) / 2
   return (

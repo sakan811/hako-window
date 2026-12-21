@@ -34,6 +34,7 @@ const PATHS: Seg[] = [
   { ax: -32, az: -10.2, bx: -32, bz: -6.8, w: 1.6 },
   { ax: -32, az: -6.8, bx: -30.5, bz: -2.0, w: 1.5 }, // loop south around Elizabeth Tower to carousel
   { ax: -30.5, az: -2.0, bx: -29, bz: 2.5, w: 1.5 },
+  { ax: -29, az: 2.5, bx: -39.5, bz: 4.5, w: 1.4 }, // spur to the west gate
   { ax: -5, az: 5, bx: -23, bz: 5, w: 1.8 },
   { ax: -12, az: 5, bx: -12, bz: 12.5, w: 1.4 }, // spur to the warming hut
   { ax: -15.65, az: 11.5, bx: -12, bz: 11.5, w: 1.4 }, // spur to the rink's east gate
@@ -45,6 +46,7 @@ const PATHS: Seg[] = [
   { ax: -23, az: 6.6, bx: -37.6, bz: 6.6, w: 1.4 }, // link west around the igloo
   { ax: -37.6, az: 6.6, bx: -37.6, bz: 14.2, w: 1.4 },
   { ax: -37.6, az: 14.2, bx: -34.8, bz: 14.2, w: 1.4 }, // igloo +z doorstep
+  { ax: -34.8, az: 14.2, bx: -34.5, bz: 16.2, w: 1.4 }, // spur to the Christmas fir lot
   { ax: -5, az: 22, bx: -33, bz: 22, w: 2.0 }, // chalet street aisle
   { ax: -33, az: 22, bx: -33, bz: 26.2, w: 1.4 }, // spur around to the reindeer pen gate
   { ax: -33, az: 26.2, bx: -36.5, bz: 26.2, w: 1.4 },
@@ -64,10 +66,13 @@ const PATHS: Seg[] = [
   { ax: 30.5, az: 7.4, bx: 33.0, bz: 7.4, w: 1.4 }, // spur to the mochitsuki corner
   { ax: 34.2, az: 26.0, bx: 35.4, bz: 26.0, w: 1.4 }, // stub to the ashiyu foot bath
   { ax: 5, az: 10.5, bx: 28, bz: 10.5, w: 2.6 },
+  { ax: 7.6, az: 10.5, bx: 7.6, bz: 16.7, w: 1.4 }, // stub to the omikuji rack
   { ax: 28, az: 10.5, bx: 34.6, bz: 13.2, w: 1.8 }, // spur to the star flyer
   { ax: 5, az: 5.0, bx: 21, bz: 5.0, w: 2.2 },
   { ax: 24, az: 5.0, bx: 30.5, bz: 5.0, w: 1.8 }, // continue east from koi pond bridge
   { ax: 30.5, az: 5.0, bx: 30.5, bz: 10.8, w: 1.8 }, // link south to the flyer spur
+  { ax: 30.5, az: 5.0, bx: 39.5, bz: 6.5, w: 1.4 }, // spur to the east gate
+  { ax: 30.5, az: 5.0, bx: 31.4, bz: 4.6, w: 1.4 }, // stub to the kumade stall
   { ax: 5, az: 22, bx: 34.2, bz: 22, w: 2.2 },
   { ax: 34.2, az: 22, bx: 34.2, bz: 28.3, w: 1.6 }, // east link around izakaya row B
   { ax: 34.2, az: 28.3, bx: 28.5, bz: 28.3, w: 1.6 },
@@ -76,6 +81,8 @@ const PATHS: Seg[] = [
   { ax: 14.5, az: 30.5, bx: 14.5, bz: 33.5, w: 1.4 }, // spur to the east pavilion
   { ax: 22.0, az: 30.5, bx: 22.0, bz: 33.6, w: 1.4 }, // spur to the imagawayaki cart's +x counter
   { ax: 28.5, az: 35.5, bx: 34.5, bz: 35.5, w: 1.8 }, // konbini entrance apron
+  { ax: 29.6, az: 35.5, bx: 29.6, bz: 38.0, w: 1.4 }, // stub to the tea pavilion door
+  { ax: 29.6, az: 38.0, bx: 32.5, bz: 38.6, w: 1.4 }, // stub to the kotatsu terrace
 ]
 
 const FLOWERBEDS = LAYOUT.flowerbeds
@@ -211,7 +218,7 @@ function Pebbles() {
   )
 }
 
-const SOFT_SNOW = '#' + new THREE.Color(P.snow).lerp(new THREE.Color(P.grass), 0.3).getHexString()
+const SOFT_SNOW = P.softSnow
 
 function Snowdrifts() {
   const { snow, dark } = useMemo(() => {

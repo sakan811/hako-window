@@ -12,6 +12,8 @@ export const P = {
   pathDark: '#a8946f',
   cobble: '#9c8f86',
   snow: '#f7f2dc',
+  softSnow: '#d9dcbe',
+  lawnSnow: '#cfd5b4',
   water: '#5f8c86',
   waterLight: '#a3c4b0',
   // stone / wood

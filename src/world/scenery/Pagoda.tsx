@@ -43,6 +43,20 @@ export function Pagoda() {
     return instanced(new THREE.BoxGeometry(0.06, 0.95, 0.9), glow(P.warmLight, 2.2), ms)
   }, [])
 
+  const cornerPosts = useMemo(() => {
+    const ms: THREE.Matrix4[] = []
+    for (let i = 0; i < TIERS; i++) {
+      const hs = sizeOf(i) * 0.5
+      const y = tierY(i) + TIER_H / 2
+      for (const sx of [-1, 1] as const) {
+        for (const sz of [-1, 1] as const) {
+          ms.push(xf(sx * hs, y, sz * hs))
+        }
+      }
+    }
+    return instanced(new THREE.BoxGeometry(0.2, TIER_H, 0.2), pencil(P.vermilion), ms)
+  }, [])
+
   const topY = tierY(TIERS - 1) + TIER_H + ROOF_H * 0.45
 
   return (
@@ -57,19 +71,12 @@ export function Pagoda() {
             <mesh material={pencil(P.cream)} position={[0, tierY(i) + TIER_H / 2, 0]} castShadow>
               <boxGeometry args={[s, TIER_H, s]} />
             </mesh>
-            {/* vermilion corner posts */}
-            {[-1, 1].flatMap((sx) =>
-              [-1, 1].map((sz) => (
-                <mesh key={`${sx}${sz}`} material={pencil(P.vermilion)} position={[sx * s * 0.5, tierY(i) + TIER_H / 2, sz * s * 0.5]}>
-                  <boxGeometry args={[0.2, TIER_H, 0.2]} />
-                </mesh>
-              )),
-            )}
             <mesh geometry={roofGeos[i]} material={pencil(P.roof)} position={[0, tierY(i) + TIER_H + ROOF_H / 2 - 0.1, 0]} rotation={[0, Math.PI / 4, 0]} castShadow />
             <mesh geometry={snowGeos[i]} material={pencil(P.snow, { kind: 'snow' })} position={[0, tierY(i) + TIER_H + ROOF_H * 0.62, 0]} rotation={[0, Math.PI / 4, 0]} />
           </group>
         )
       })}
+      <primitive object={cornerPosts} />
       <primitive object={windows} />
       {/* sōrin: the spire with its stacked golden rings */}
       <mesh material={pencil(P.iron)} position={[0, topY + 1.2, 0]}>
