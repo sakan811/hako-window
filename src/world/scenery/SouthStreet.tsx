@@ -20,7 +20,7 @@ const FENCE_STEP = 0.8
 /** the old fence stands at x +-40.5; the walkable area ends at +-40 */
 const FENCE_HALF = 40
 
-// flat strips sit 18 mm (links, boulevard), 26 mm (street) and 38 mm (runner) above the grass: all >= 10 mm apart where they overlap
+// flat strips sit 50 mm (links), 24 mm (boulevard), 30 mm (street) above the grass; the street and boulevard do not overlap (the coplanar audit checks)
 const Y_LINK = 0.05
 const Y_BLVD = 0.024
 const Y_STREET = 0.03

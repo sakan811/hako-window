@@ -32,7 +32,7 @@
 // a cobbled square with the Jan Hus monument (-21.5, 67.6), a big tree (-13.5, 67.6), 14 wooden stalls in two facing rows, a
 // nativity crib with a small animal pen, and pastel burgher houses along the west and south edges. East of it is VIENNA (x 5.3..41): the neo-Gothic Rathaus (32, 52.5) with a ~26 m tower on the north edge, the
 // Rathauspark skating trail winding round a tree (25.5, 71), 14 market huts, a children's choir stage, a carousel, a crib, Ringstrasse
-// townhouses on three edges and the Riesenrad (37.5, 83.6) at the south-east corner.
+// townhouses on three edges and the Riesenrad (37.5, 83.0) at the south-east corner.
 //
 // Anything with a collider registers it itself (see core/useCollider.ts).
 
@@ -605,7 +605,7 @@ export const LAYOUT = {
     /** small round carousel pavilion (radius 2.6) */
     carousel: { x: 13.4, z: 76.0, r: 2.6 },
     /** Wiener Riesenrad: plane faces +x; hub height 8.4, wheel radius 6.6 (~15 m overall) */
-    riesenrad: { x: 37.5, z: 83.6, rotY: Math.PI / 2 },
+    riesenrad: { x: 37.5, z: 83.0, rotY: Math.PI / 2 },
     stalls: vnStalls,
     houses: vnHouses,
   },
