@@ -496,7 +496,7 @@ export const LAYOUT = {
     /** cobbled lanes: [ax, az, bx, bz, width] */
     lanes: [
       [-5.3, -47, -33, -47, 3.0], // A: south lane from the street
-      [-5.3, -59, -12, -59, 3.6], // B: into the square
+      [-5.3, -60, -12, -60, 3.6], // B: into the square (aligned with the east ring gate)
       [-5.3, -73.5, -38, -73.5, 2.4], // C: cathedral forecourt
       [-32.8, -47, -32.8, -73.5, 1.8], // D: the quay along the canal
     ] as const,
@@ -669,9 +669,9 @@ export const LAYOUT = {
   flowerbeds: [
     { x: -2.6, z: 11 },
     { x: 2.6, z: 11 },
-    { x: -2.6, z: 26 },
-    { x: 2.6, z: 26 },
-    { x: -21, z: 34 },
+    { x: -2.0, z: 26 },
+    { x: 2.0, z: 26 },
+    { x: -21.5, z: 33.5 },
     { x: 23.5, z: 35.5 },
   ],
 
@@ -693,8 +693,8 @@ export const LAYOUT = {
     { x: -20.4, z: -2.0, rotY: 0 },
   ],
   phoneBoxes: [
-    { x: -7.6, z: -9.5, rotY: 0 },
-    { x: -7.6, z: -8.1, rotY: 0 },
+    { x: -7.6, z: -8.9, rotY: 0 },
+    { x: -7.6, z: -7.5, rotY: 0 },
   ],
   pillarBoxes: [{ x: -7.4, z: 13 }],
   // the London Eye-style wheel
@@ -729,13 +729,13 @@ export const LAYOUT = {
   gardenLanterns: [
     { x: 39.0, z: 36.0 },
     { x: 39.0, z: 39.5 },
-    { x: 35.5, z: 40.0 },
-    { x: 31.5, z: 40.0 },
+    { x: 34.4, z: 39.4 },
+    { x: 30.3, z: 35.8 },
   ],
   /** snow garden + London riverside furniture + far-bank set pieces (props/Streetscape.tsx) */
   streetscape: {
     /** raked-gravel bed south-east of the konbini apron (centre, 3.4 x 2.2 m) */
-    gravel: { x: 36.2, z: 36.2 },
+    gravel: { x: 36.4, z: 37.0 },
     steppingStones: [
       { x: 33.9, z: 34.0 },
       { x: 35.0, z: 35.4 },
@@ -749,7 +749,7 @@ export const LAYOUT = {
     gardenShrubs: [
       { x: 39.6, z: 40.4, s: 0.8 },
     ],
-    gardenBench: { x: 35.4, z: 37.9, rotY: Math.PI / 2 },
+    gardenBench: { x: 35.4, z: 38.4, rotY: Math.PI / 2 },
     /** stone water basin on the south edge of the garden lawn; kept east of the tea pavilion door / kotatsu pocket so it does not seal them off from the nav grid */
     gardenBasin: { x: 31.0, z: 39.6 },
     bikeRack: { x: 39.2, z: 30.6, rotY: Math.PI / 2 },
@@ -758,7 +758,7 @@ export const LAYOUT = {
       { x: -23.0, z: -9.6, rotY: 0 },
       { x: -31.2, z: -9.6, rotY: 0 },
     ],
-    newsStand: { x: -19.6, z: -8.9, rotY: 0 },
+    newsStand: { x: -21.0, z: -9.0, rotY: 0 },
     bins: [
       { x: -25.6, z: -9.7 },
       { x: -29.0, z: -9.7 },
@@ -977,7 +977,7 @@ export const LAYOUT = {
   /** advent-calendar and gift-wrap stall on the carol lane between the brazier cart (x -17.5) and the fire pit (-24.4, 31.3); 2.4 x 1.0 m, front faces +z; stand at z + 1.5 */
   adventStall: { x: -21.5, z: 27.8, rotY: 0 },
   /** snow-globe and ornament maker's bench inside the glass market hall's west bay (world x, z; clear of the seating nook at -5.9, 34.65 and the craft booths); the maker sits on the north side facing +z */
-  snowGlobeMaker: { x: 0.2, z: 38.4 },
+  snowGlobeMaker: { x: 0.0, z: 37.3 },
 
   // ---- hidden vignettes (props/Vignettes.tsx): tiny scenes (< 1 m) on the sides the default camera does not look at,
   // a reward for zooming in and orbiting. rotY turns the scene's front (local +z) toward where it is seen from. ----
