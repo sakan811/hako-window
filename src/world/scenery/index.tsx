@@ -8,6 +8,7 @@ import { Festoon } from './Festoon'
 import { Boundary } from './Boundary'
 import { DomedHall } from './DomedHall'
 import { Hallway } from './Hallway'
+import { NorthPromenade } from './NorthPromenade'
 import { Bunting, LanternRuns } from './Strings'
 import { Pagoda } from './Pagoda'
 import { YukitsuriPines } from './YukitsuriPines'
@@ -36,6 +37,7 @@ export function Scenery() {
       <Pagoda />
       <TokyoTower />
       <Hallway />
+      <NorthPromenade />
       <Lamps />
       <Festoon />
       <Bunting />

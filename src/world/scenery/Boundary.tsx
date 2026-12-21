@@ -14,11 +14,16 @@ const RAIL_HIGH = 0.5
 /** The fence stands this far outside WORLD, so a walker (collision radius 0.4) stops in front of it, not on it. */
 const INSET = 0.5
 
-/** Each side of the walkable area that gets a fence. The river side (z = minZ) is the embankment. */
+/** Each side of the walkable area that gets a fence. The river is closed off by the embankment and `NO_GO`, not by a fence. */
+const [WATER_N, WATER_S] = LAYOUT.north.waterZ
 const SIDES: Array<{ ax: number; az: number; bx: number; bz: number }> = [
-  { ax: WORLD.minX - INSET, az: WORLD.minZ, bx: WORLD.minX - INSET, bz: WORLD.maxZ + INSET }, // west
-  { ax: WORLD.maxX + INSET, az: WORLD.minZ, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // east
+  // west and east run from the north edge past the far bank, then (after the river, which has no fence) on from the embankment
+  { ax: WORLD.minX - INSET, az: WORLD.minZ - INSET, bx: WORLD.minX - INSET, bz: WATER_N }, // west, north of the river
+  { ax: WORLD.minX - INSET, az: WATER_S, bx: WORLD.minX - INSET, bz: WORLD.maxZ + INSET }, // west, south of the river
+  { ax: WORLD.maxX + INSET, az: WORLD.minZ - INSET, bx: WORLD.maxX + INSET, bz: WATER_N }, // east, north of the river
+  { ax: WORLD.maxX + INSET, az: WATER_S, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // east, south of the river
   { ax: WORLD.minX - INSET, az: WORLD.maxZ + INSET, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // south
+  { ax: WORLD.minX - INSET, az: WORLD.minZ - INSET, bx: WORLD.maxX + INSET, bz: WORLD.minZ - INSET }, // north
 ]
 
 /** Half-width of the fence opening at each entrance gate (LAYOUT.gates). */
@@ -30,6 +35,7 @@ function gapsFor(s: (typeof SIDES)[number]): number[] {
   return LAYOUT.gates
     .filter((g) => (vertical ? Math.abs(g.x - s.ax) < 1.5 : Math.abs(g.z - s.az) < 1.5))
     .map((g) => (vertical ? g.z - s.az : g.x - s.ax))
+    .filter((d) => d >= 0 && d <= Math.hypot(s.bx - s.ax, s.bz - s.az))
 }
 
 /** Low wooden post-and-rail fence with snow along the rails, on the open sides of the walkable area. */

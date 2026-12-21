@@ -85,6 +85,44 @@ export const LAYOUT = {
   bridge: { z: -16.5, towerXs: [-8, 8] as const },
 
   /**
+   * The way north: a footbridge across the river on the hallway axis (over the Tower-Bridge deck), then a hedge-lined promenade
+   * through the old far bank (backdrops, no colliders, unreachable) to the North sections (z < sectionZ). `noGo` are the
+   * rectangles NPCs cannot enter (water, far bank flanks): see `NO_GO` in core/store.ts. Everything old keeps its place.
+   */
+  north: {
+    footbridge: {
+      halfWidth: 2.4,
+      /** top of the deck (clears the Tower-Bridge deck at y 1.15 and its lights) */
+      deckY: 1.4,
+      /** south ramp: [z where it leaves the ground, z where the deck is level] */
+      rampS: [-9.0, -12.3] as const,
+      /** north ramp: [z where the deck ends, z where it meets the far bank] */
+      rampN: [-19.2, -22.0] as const,
+    },
+    /** open water between the embankment wall and the far bank */
+    waterZ: [-20.6, -12.3] as const,
+    /** hedge kerbs of the promenade (same look as the hallway) and the z range of the far bank they run over */
+    promenade: { kerbX: 5.3, minZ: -42.4, maxZ: -20.6 },
+    /** the far bank ends here; the North sections (Strasbourg west, Nuremberg east) lie north of it */
+    sectionZ: -42.4,
+    /** rectangles NPCs cannot enter (a walker's centre stays 0.4 m outside them) */
+    noGo: [
+      { minX: -41, maxX: -5.3, minZ: -42.4, maxZ: -12.3 }, // west: far bank and the river beside it (one block, so no corner to jam in)
+      { minX: -5.3, maxX: -2.4, minZ: -20.6, maxZ: -12.3 }, // river between the west block and the footbridge
+      { minX: 5.3, maxX: 41, minZ: -42.4, maxZ: -12.3 }, // east: far bank and the river
+      { minX: 2.4, maxX: 5.3, minZ: -20.6, maxZ: -12.3 }, // river between the footbridge and the east block
+    ] as readonly { minX: number; maxX: number; minZ: number; maxZ: number }[],
+    /** solid backdrop bases standing in the promenade: Shard, far-bank lamps, pine (circles) */
+    blockers: [
+      { x: -2, z: -33, r: 1.6 },
+      { x: -4, z: -22.6, r: 0.25 },
+      { x: 0, z: -22.6, r: 0.25 },
+      { x: 4, z: -22.6, r: 0.25 },
+      { x: 4, z: -28, r: 1.0 },
+    ] as readonly { x: number; z: number; r: number }[],
+  },
+
+  /**
    * Six visitor entrances round the edge of the walkable area. (x, z) is the open threshold between the two posts (inside WORLD,
    * clear of colliders, opening 2.5 m); `out` is 3 m further out along the same line, where a visitor fades in or out.
    * rotY 0 = passage along z (north / south gates), PI/2 = passage along x (west / east gates).
@@ -550,6 +588,10 @@ export const LAYOUT = {
    * before the big ones around them. Anything left over falls back to its strip (see core/regions.ts).
    */
   regions: [
+    // north: the promenade and the two sections beyond the far bank (nothing is built there yet)
+    { id: 'north-promenade', name: 'North Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: -88, maxZ: -12 },
+    { id: 'strasbourg', name: 'Strasbourg Winter Market', strip: 'Strasbourg', minX: -41, maxX: -5.3, minZ: -88, maxZ: -42 },
+    { id: 'nuremberg', name: 'Nuremberg Christkindlesmarkt', strip: 'Nuremberg', minX: 5.3, maxX: 41, minZ: -88, maxZ: -42 },
     // centre: hallway (|x| < 5); the glass hall comes first because it is wider than the hallway
     { id: 'market-hall', name: 'Glass Market Hall', strip: 'Hallway', minX: -7, maxX: 7, minZ: 33, maxZ: 42 },
     { id: 'tree-plaza', name: 'Grand Tree Plaza', strip: 'Hallway', minX: -5, maxX: 5, minZ: -12, maxZ: 2.5 },
@@ -573,7 +615,7 @@ export const LAYOUT = {
     { id: 'illumination', name: 'Illumination Tunnel', strip: 'Tokyo', minX: 5, maxX: 31, minZ: 8.2, maxZ: 13.5 },
     { id: 'izakaya-alley', name: 'Izakaya Alley', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 13.5, maxZ: 28 },
     { id: 'konbini-plaza', name: 'Konbini Plaza', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 28, maxZ: 42 },
-  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'London' | 'Tokyo'; minX: number; maxX: number; minZ: number; maxZ: number }>,
+  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'London' | 'Tokyo' | 'Strasbourg' | 'Nuremberg'; minX: number; maxX: number; minZ: number; maxZ: number }>,
   /** Where the camera looks when the page opens and after Home. */
   cameraStart: { x: 0, z: 10 },
 } as const

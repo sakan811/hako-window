@@ -16,6 +16,7 @@ import { cat } from '../sim/cat'
 import { Dog } from './DogModel'
 import { tickSim } from '../sim/director'
 import type { Emote, Mood } from '../sim/types'
+import { footbridgeY } from '../core/footbridge'
 import { bubbleMaterial } from './Bubble'
 import { CatModel, type CatPose } from './CatModel'
 import { Character } from './Character'
@@ -121,7 +122,7 @@ function Person({ agent }: { agent: Agent }) {
       } else {
         const rink = LAYOUT.iceRink
         const onIce = Math.abs(agent.x - rink.x) < rink.width / 2 && Math.abs(agent.z - rink.z) < rink.depth / 2
-        g.position.set(agent.x, agent.y || (onIce ? 0.1 : 0), agent.z)
+        g.position.set(agent.x, agent.y || (onIce ? 0.1 : footbridgeY(agent.x, agent.z)), agent.z)
         g.rotation.y = agent.yaw
       }
     }

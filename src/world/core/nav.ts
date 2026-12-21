@@ -1,4 +1,4 @@
-import { WORLD, useWorld, type Collider } from './store'
+import { NO_GO, WORLD, useWorld, type Collider } from './store'
 
 /**
  * Grid A* over the walkable plane, built from the registered circle colliders (so it is map-agnostic).
@@ -30,6 +30,13 @@ function ensureGrid(): void {
   gridFor = colliders
   gridVersion++
   blocked = new Uint8Array(COLS * ROWS)
+  for (const n of NO_GO) {
+    for (let r = rowOf(n.minZ - PAD); r <= rowOf(n.maxZ + PAD); r++) {
+      for (let k = colOf(n.minX - PAD); k <= colOf(n.maxX + PAD); k++) {
+        if (cx(k) > n.minX - PAD && cx(k) < n.maxX + PAD && cz(r) > n.minZ - PAD && cz(r) < n.maxZ + PAD) blocked[r * COLS + k] = 1
+      }
+    }
+  }
   for (const c of Object.values(colliders)) {
     const rad = c.r + PAD
     const c0 = colOf(c.x - rad)
