@@ -86,6 +86,13 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   milos: { role: 'visitor', roams: true, homebody: 8, friends: ['bara', 'zdenka'], drain: { rest: 1.3, warmth: 1.2, company: 1.0 } },
   eliska: { role: 'visitor', roams: true, friends: ['honza', 'zdenka', 'bara'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
 
+  // ---- south-east: Vienna ----
+  'vn-anton': { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['vn-liesl', 'vn-poldi', 'vn-resi'], drain: { warmth: 1.1, food: 1.2 } },
+  'vn-liesl': { role: 'visitor', friends: ['vn-anton', 'vn-poldi'], drain: { fun: 0.5, food: 1.3, rest: 1.1 } },
+  'vn-resi': { role: 'visitor', roams: true, homebody: 16, friends: ['vn-anton', 'vn-hiro', 'vn-poldi'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'vn-hiro': { role: 'visitor', roams: true, homebody: 14, friends: ['vn-resi', 'vn-poldi'], drain: { fun: 1.2, food: 1.4, rest: 1.0 } },
+  'vn-poldi': { role: 'kid', roams: true, friends: ['vn-liesl', 'vn-anton', 'vn-resi', 'vn-hiro'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
+
   // ---- strollers ----
   'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol', 'hut-astrid'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
   'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko', 'jizo-haru'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },

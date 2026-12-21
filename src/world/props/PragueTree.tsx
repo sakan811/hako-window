@@ -22,9 +22,9 @@ const TOP = 12.2
 const radiusAt = (y: number) => coneRadiusAt(TIERS, y)
 const BAUBLE_COLS = [P.clay, P.gold, P.cream, P.tangerine, P.goldLight, P.red]
 
-/** The square's tree: faceted spruce tiers, a spiral of warm bulbs, baubles, a glowing star and a ring of presents. */
-export function PragueTree() {
-  const { x, z } = LAYOUT.prague.tree
+/** The square's tree (Vienna's park tree is the same spruce, `scale`d down): faceted spruce tiers, a spiral of warm bulbs, baubles, a glowing star and a ring of presents. */
+export function PragueTree({ at = LAYOUT.prague.tree, scale = 1 }: { at?: { x: number; z: number }; scale?: number }) {
+  const { x, z } = at
   const tierGeos = useMemo(() => TIERS.map((t, i) => faceted(new THREE.ConeGeometry(t.r, t.h, 8, 1, false), 0.2, 410 + i)), [])
   const starGeo = useMemo(() => starGeometry(0.7, 0.32, 0.16), [])
   const { bulbs, baubles, presents } = useMemo(() => {
@@ -57,7 +57,7 @@ export function PragueTree() {
   useFlicker(useMemo(() => [bulbs], [bulbs]), 0.16, 2.8)
 
   return (
-    <group position={[x, 0, z]}>
+    <group position={[x, 0, z]} scale={scale}>
       <Cyl r={1.75} h={0.4} pos={[0, 0.2, 0]} color={P.woodDark} seg={18} receive />
       <Cyl r={1.85} h={0.08} pos={[0, 0.42, 0]} color={P.wood} seg={18} />
       <Cyl r={1.55} h={0.04} pos={[0, 0.46, 0]} color={P.snow} seg={18} />
@@ -70,7 +70,7 @@ export function PragueTree() {
       <primitive object={baubles} />
       <primitive object={presents} />
       <Box size={[0.08, 0.45, 0.08]} pos={[0, TOP - 0.5, 0]} color={P.gold} />
-      <Collide x={x} z={z} r={1.9} />
+      <Collide x={x} z={z} r={1.9 * scale} />
     </group>
   )
 }

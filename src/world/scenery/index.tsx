@@ -13,6 +13,7 @@ import { StrasbourgStreet } from './StrasbourgStreet'
 import { NurembergStreet } from './NurembergStreet'
 import { SouthStreet } from './SouthStreet'
 import { PragueSquare } from './PragueSquare'
+import { ViennaSquare } from './ViennaSquare'
 import { Bunting, LanternRuns } from './Strings'
 import { Pagoda } from './Pagoda'
 import { YukitsuriPines } from './YukitsuriPines'
@@ -46,6 +47,7 @@ export function Scenery() {
       <NurembergStreet />
       <SouthStreet />
       <PragueSquare />
+      <ViennaSquare />
       <Lamps />
       <Festoon />
       <Bunting />

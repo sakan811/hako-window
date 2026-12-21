@@ -414,7 +414,76 @@ const pgKeepers: Staff[] = LAYOUT.prague.stalls.map((s, i) => {
   }
 })
 
-const ALL: readonly Staff[] = [...chaletKeepers, ...yataiKeepers, ...izakayaKeepers, ...cartKeepers, ...sbKeepers, sbCartKeeper, ...nbKeepers, nbGrillKeeper, ...pgKeepers]
+// ---------------- Vienna (south-east): the market huts of the Rathausplatz ----------------
+const VN_KEEPERS: Record<(typeof LAYOUT.vienna.stalls)[number]['kind'], { sells: Sell; prop?: HeldItem; lines: readonly (readonly string[])[] }> = {
+  punsch: {
+    sells: { item: 'cup', need: 'warmth', what: 'a cup of Punsch', grownUps: true },
+    prop: 'ladle',
+    lines: [
+      ['Orange punch, Gluehwein or the hot apple with a splash of cloves. I will not tell you which one is my favourite.', 'Rum goes in last, and only for the grown-ups. The little ones get the apple and a star-shaped biscuit.'],
+      ['The cup comes with a deposit and a story. Bring the cup back, keep the story.', 'Punch in the Rathausplatz tastes better when the skaters wave. They are waving now, so drink up.'],
+    ],
+  },
+  kaesekrainer: {
+    sells: { item: 'bun', need: 'food', what: 'a Kaesekrainer in a roll' },
+    lines: [
+      ['Pork sausage with little cubes of cheese inside. It snaps, and then it sighs. Mustard or horseradish, you decide.', 'Never ask for ketchup in Vienna. I will pretend I did not hear it.'],
+      ['The cheese melts into the sausage, the roll catches the rest. A proper winter supper in one hand.', 'My grandmother said a sausage is only as good as the queue for it. The queue is looking fine tonight.'],
+    ],
+  },
+  maroni: {
+    sells: { item: 'bag', need: 'warmth', what: 'a paper cone of Maroni' },
+    lines: [
+      ['Hot chestnuts, scored with a little cross so they do not burst. The cone keeps your hands warm even after the nuts are gone.', 'Twelve in a cone, and one extra for the ones who say please.'],
+      ['The drum turns all evening over the coals. If it smells like autumn, I am doing my job.', 'Peel them while they are hot and the skin comes away in one piece. Wait, and it fights you.'],
+    ],
+  },
+  lebkuchen: {
+    sells: { item: 'gift', need: 'fun', what: 'an iced gingerbread heart' },
+    lines: [
+      ['Gingerbread hearts with sugar-icing mottos. I write the sweet ones and the rude ones in the same hand.', 'The red ribbon is for the person you like. The green one is for the person you owe.'],
+      ['Honey, rye flour and a spoon of spice nobody else is allowed to know. The hearts keep until spring, if you can resist.', 'My nephew counted the hearts twice and ate three. We are even now.'],
+    ],
+  },
+  glass: {
+    sells: { item: 'gift', need: 'fun', what: 'a hand-blown glass bauble' },
+    lines: [
+      ['Austrian glass, blown by a family in the mountains and silvered inside. Hold it near a lamp and the whole stall is inside the ball.', 'Stars, icicles and little owls. The owls are for good luck on the exam.'],
+      ['Every bauble rings a little when you flick it. Do not flick it too hard, I have counted them.', 'Cobalt is for the tree in the hall. Gold is for the tree you hope for.'],
+    ],
+  },
+  krippe: {
+    sells: { item: 'gift', need: 'fun', what: 'a carved Krippe figure' },
+    lines: [
+      ['Carved crib figures from the Alpine valleys: shepherds, a camel, a very serious ox. One new figure every year makes a family out of a crib.', 'The stable is the cheapest part. The donkey is the dearest. Ask the donkey why.'],
+      ['The star goes on last, always. That is how my father did it, and he was never wrong about stars.', 'Buy one shepherd and the others follow. They hate to be left behind.'],
+    ],
+  },
+}
+const VN_NAMES = ['Gerti', 'Sepp', 'Traudl', 'Hannes', 'Mitzi', 'Rudi', 'Resl', 'Fritz', 'Lotte', 'Gustl', 'Vroni', 'Karli', 'Burgi', 'Poldi']
+const VN_OUTFITS: Outfit[] = [
+  o(P.coatRed, P.cream, P.snow, P.skin, P.woodDark, 'beanie', ['apron', 'moustache']),
+  o(P.coatGreen, P.clayLight, P.cream, P.skin, P.snow, 'none', ['apron', 'bun-hair'], 'elder'),
+  o(P.plum, P.cream, P.goldLight, P.skinTan, P.iron, 'beanie', ['apron', 'glasses']),
+  o(P.coatMustard, P.cream, P.clay, P.skin, P.cocoa, 'bobble', ['apron', 'long-hair']),
+  o(P.coatBlue, P.snow, P.tangerine, P.skin, P.woodDark, 'none', ['apron', 'beard'], 'stout'),
+]
+const vnKeepers: Staff[] = LAYOUT.vienna.stalls.map((s, i) => {
+  const spec = VN_KEEPERS[s.kind]
+  return {
+    id: `vn-keeper-${i}`,
+    name: VN_NAMES[i % VN_NAMES.length] ?? 'Gerti',
+    ...at(s.x, s.z, s.rotY, 0, 0.05),
+    rotY: s.rotY,
+    serveDist: 1.55,
+    lines: spec.lines[Math.floor(i / 6) % spec.lines.length] ?? spec.lines[0] ?? [],
+    outfit: VN_OUTFITS[i % VN_OUTFITS.length] ?? VN_OUTFITS[0]!,
+    sells: spec.sells,
+    prop: spec.prop,
+  }
+})
+
+const ALL: readonly Staff[] = [...chaletKeepers, ...yataiKeepers, ...izakayaKeepers, ...cartKeepers, ...sbKeepers, sbCartKeeper, ...nbKeepers, nbGrillKeeper, ...pgKeepers, ...vnKeepers]
 
 export const STAFF: readonly NpcDef[] = ALL.map((s) => ({
   id: s.id,

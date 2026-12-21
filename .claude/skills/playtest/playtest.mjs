@@ -88,6 +88,10 @@ const STOPS = {
   'south-boulevard': [-10, 45, 30], 'south-main-street': [0, 66, 30], 'prague-square': [-22, 68, 28], 'prague-clock': [-16, 54, 22], 'prague-tyn': [-29, 53, 22],
   'prague-hus': [-21.5, 67.6, 40], 'prague-tree': [-13.5, 67.6, 30], 'prague-crib-pen': [-33, 67, 50], 'prague-stalls': [-21, 60, 40], 'prague-houses': [-37, 70, 30],
   'prague-from-se': [-22, 68, 14], 'prague-from-nw': [-22, 68, 24, Math.PI],
+  // Vienna (south-east): the Rathaus, the Rathauspark trail and tree, the choir stage, the huts, the carousel, the Riesenrad, the crib, the townhouses
+  'vienna-square': [23, 68, 28], 'vienna-rathaus': [32, 54, 24], 'vienna-trail': [25.5, 71, 30], 'vienna-choir': [11, 67, 50], 'vienna-stalls': [20, 60, 40],
+  'vienna-carousel': [13.4, 76, 40], 'vienna-riesenrad': [37.5, 83.6, 24], 'vienna-crib': [7.8, 75.6, 55], 'vienna-houses': [30, 80, 30],
+  'vienna-from-se': [23, 68, 14], 'vienna-from-nw': [23, 68, 24, Math.PI],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],
   'river-w': [-20, -10], 'river-e': [20, -10], 'tower-bridge': [-8, -10], 'elizabeth-tower': [-33, -4],

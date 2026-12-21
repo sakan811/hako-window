@@ -484,6 +484,35 @@ function build(): Activity[] {
     })
   }
 
+  // ---- Vienna Rathausplatz (south-east): the Rathaus, the park tree, the skating trail, the choir, the carousel, the Riesenrad, the crib, the huts ----
+  {
+    const vn = LAYOUT.vienna
+    const rh = vn.rathaus
+    add({ id: 'vn-rathaus', kind: 'admire', x: rh.x - 3.2, z: rh.z + rh.depth / 2 + 6.8, tx: rh.x, tz: rh.z + rh.depth / 2, label: 'gaze up the Rathaus tower to the golden Rathausmann', secs: 9, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: rh.x - 3.2, y: 1.8, z: rh.z + rh.depth / 2 + 6.0 } })
+    add({ id: 'vn-tree', kind: 'admire', x: vn.tree.x, z: vn.tree.z + 3.6, tx: vn.tree.x, tz: vn.tree.z, label: 'look up at the Rathauspark tree', secs: 8, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: vn.tree.x, y: 1.8, z: vn.tree.z + 2.4 } })
+    // watching the skaters from the lawn inside the trail's loop and from the north walk
+    add({ id: 'vn-trail-in', kind: 'watch', x: vn.tree.x - 3.6, z: vn.tree.z + 0.4, tx: vn.tree.x - 7.4, tz: vn.tree.z + 1.8, label: 'watch the skaters wind round the park', secs: 8, sound: chord([440, 659.25]), fx: { kind: 'snow', x: vn.tree.x - 3.6, y: 0.5, z: vn.tree.z + 0.4 } })
+    add({ id: 'vn-trail-out', kind: 'watch', x: vn.tree.x + 3.0, z: 62.1, tx: vn.tree.x + 3.0, tz: vn.tree.z - 5.6, label: 'cheer on the skaters from the north walk', secs: 7, sound: tone([392, 523.25]), fx: { kind: 'snow', x: vn.tree.x + 3.0, y: 0.5, z: 62.1 } })
+    const ch = vn.choir
+    const [chx, chz] = localToWorld(ch.x, ch.z, ch.rotY, 1.2, 3.2)
+    add({ id: 'vn-choir', kind: 'watch', x: chx, z: chz, tx: ch.x, tz: ch.z, label: "listen to the Vienna Children's Choir", secs: 10, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: chx, y: 1.8, z: chz } })
+    const [chx2, chz2] = localToWorld(ch.x, ch.z, ch.rotY, -1.2, 3.2)
+    add({ id: 'vn-choir-2', kind: 'watch', x: chx2, z: chz2, tx: ch.x, tz: ch.z, label: 'hum along with the choir', secs: 9, sound: chord([392.0, 523.25, 659.25]), fx: { kind: 'heart', x: chx2, y: 1.8, z: chz2 } })
+    const [cax, caz] = localToWorld(vn.crib.x, vn.crib.z, vn.crib.rotY, 0, 2.4)
+    add({ id: 'vn-crib', kind: 'wish', x: cax, z: caz, tx: vn.crib.x, tz: vn.crib.z, label: 'peek at the Krippe', secs: 7, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: vn.crib.x, y: 1.1, z: vn.crib.z } })
+    const cr = vn.carousel
+    add({ id: 'vn-carousel', kind: 'play', x: cr.x + 3.7, z: cr.z + 1.2, tx: cr.x, tz: cr.z, label: 'wave at the children on the carousel', secs: 8, sound: tone([392, 523.25, 659.25]), fx: { kind: 'sparkle', x: cr.x + 3.4, y: 1.5, z: cr.z + 1.2 } })
+    add({ id: 'vn-carousel-2', kind: 'watch', x: cr.x - 1.0, z: cr.z - 4.1, tx: cr.x, tz: cr.z, label: 'watch the horses go round', secs: 8, sound: tone([329.63, 440]), fx: { kind: 'sparkle', x: cr.x - 1.0, y: 1.5, z: cr.z - 3.4 } })
+    const rr = vn.riesenrad
+    add({ id: 'vn-riesenrad', kind: 'admire', x: rr.x - 4.4, z: rr.z - 3.0, tx: rr.x, tz: rr.z, label: 'watch the Riesenrad turn against the night', secs: 9, sound: chord([329.63, 493.88, 659.25]), fx: { kind: 'sparkle', x: rr.x - 4.4, y: 1.8, z: rr.z - 3.0 } })
+    const VN_LABEL = { punsch: 'sip a hot Punsch', kaesekrainer: 'eat a Kaesekrainer in a roll', maroni: 'warm hands on a cone of Maroni', lebkuchen: 'pick out a gingerbread heart', glass: 'hold a glass bauble to the light', krippe: 'look over the carved crib figures' } as const
+    vn.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+      const browse = st.kind === 'lebkuchen' || st.kind === 'glass' || st.kind === 'krippe'
+      add({ id: `vn-stall-${i}`, kind: browse ? 'admire' : st.kind === 'maroni' ? 'warm' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: VN_LABEL[st.kind], secs: 6, sound: tone([i % 2 ? 329.63 : 261.63, 392]), fx: { kind: st.kind === 'punsch' || st.kind === 'kaesekrainer' || st.kind === 'maroni' ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+    })
+  }
+
   return out
 }
 

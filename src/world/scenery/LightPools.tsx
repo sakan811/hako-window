@@ -89,6 +89,17 @@ export function LightPools() {
     add(LAYOUT.prague.townHall.x - 2.5, LAYOUT.prague.townHall.z + 6.4, 4.2, P.warmLight, 0.2)
     add(LAYOUT.prague.crib.x + 1.6, LAYOUT.prague.crib.z, 2.4, P.goldLight, 0.22)
 
+    // Vienna: lamps, the huts, the park tree, the Rathaus front, the skating trail, the choir stage, the carousel, the crib and the wheel
+    for (const l of LAYOUT.vienna.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const s of LAYOUT.vienna.stalls) add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    add(LAYOUT.vienna.tree.x, LAYOUT.vienna.tree.z, 4.6, P.goldLight, 0.24)
+    add(LAYOUT.vienna.rathaus.x, LAYOUT.vienna.rathaus.z + 6.0, 5.2, P.warmLight, 0.2)
+    add(LAYOUT.vienna.rathaus.x - 4.5, LAYOUT.vienna.rathaus.z + 5.6, 3.6, P.warmLight, 0.18)
+    add(LAYOUT.vienna.choir.x + 2.6, LAYOUT.vienna.choir.z, 3.0, P.goldLight, 0.22)
+    add(LAYOUT.vienna.crib.x + 1.6, LAYOUT.vienna.crib.z, 2.4, P.goldLight, 0.22)
+    add(LAYOUT.vienna.carousel.x, LAYOUT.vienna.carousel.z, 3.6, P.warmLight, 0.2)
+    add(LAYOUT.vienna.riesenrad.x + 1.4, LAYOUT.vienna.riesenrad.z, 4.2, P.coolLight, 0.16)
+
     add(LAYOUT.bigTree.x, LAYOUT.bigTree.z, 5.4, P.goldLight, 0.22)
     add(LAYOUT.lightTree.x, LAYOUT.lightTree.z, 4.0, P.goldLight, 0.2)
     add(LAYOUT.cocoaHut.x, LAYOUT.cocoaHut.z + 2.8, 3.0, P.warmLight, 0.24)

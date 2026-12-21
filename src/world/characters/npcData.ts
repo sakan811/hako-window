@@ -1,4 +1,5 @@
 import { P } from '../core/palette'
+import { LAYOUT } from '../core/layout'
 import type { Outfit } from './Character'
 import type { ActivityKind } from '../interact/activities'
 import { STAFF } from './staffData'
@@ -2069,6 +2070,103 @@ const HAND_NPCS: readonly NpcDef[] = [
         { x: -7.6, z: 81.0 },
         { x: -12.0, z: 81.0 },
         { x: -24.0, z: 81.0 },
+      ],
+    },
+  },
+  // ---------------- south-east: Vienna ----------------
+  {
+    id: 'vn-anton',
+    name: 'Maestro Anton',
+    lines: [
+      'Five boys, one breath. If one of them yawns, all five yawn, and then we are a very sleepy choir.',
+      'The little one in front sings a half-note flat when he is happy, so I try to make him miserable for a bar or two.',
+      'Sailor suits were the emperor\'s idea, I am told. The hats were mine, to hide the cowlicks.',
+    ],
+    repeat: [['Liesl, you may skate past the stage as often as you like. Just do not wave at the tenors.']],
+    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['glasses', 'moustache'] },
+    // in front of the choir stage, facing it (-x), clear of the platform colliders
+    route: { kind: 'idle', x: 13.7, z: 67.2, rotY: -Math.PI / 2 },
+  },
+  {
+    id: 'vn-liesl',
+    name: 'Liesl',
+    lines: [
+      'Three laps of the trail and I still find a new corner. The ice winds round the tree like a ribbon round a parcel.',
+      'The trick is to lean into the bend and let the bend do the work. Also, to ignore the people who clap.',
+      'They flood it every evening at six. By seven it is mine, and the choir is just my soundtrack.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    // a long lap of the Rathauspark ice trail (every fourth point of its centre line)
+    route: { kind: 'wander', speed: 1.3, points: LAYOUT.vienna.trail.points.filter((_, i) => i % 4 === 0) },
+  },
+  {
+    id: 'vn-resi',
+    name: 'Frau Resi',
+    lines: [
+      'Punch first, then the chestnuts, then a sit-down by the trail so I can disapprove of the skaters properly.',
+      'In my day the Rathaus was lit by candles. Now it is lit by everything, and I like it better.',
+      'My late husband proposed under that tower. He dropped the ring. We still found it by spring.',
+    ],
+    repeat: [['Hiro, young man, if you are lost, the big wheel is always south-east. It is the only thing in Vienna that never moves house.']],
+    outfit: { coat: P.plum, hat: P.beige, scarf: P.goldLight, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'glasses', 'bun-hair'] },
+    hobbies: ['sip', 'admire', 'sit', 'watch'],
+    // up and down the north aisle in front of the huts
+    route: {
+      kind: 'wander',
+      speed: 0.95,
+      points: [
+        { x: 9.6, z: 61.8 },
+        { x: 21.5, z: 61.8 },
+        { x: 33.4, z: 61.8 },
+        { x: 21.5, z: 61.8 },
+      ],
+    },
+  },
+  {
+    id: 'vn-hiro',
+    name: 'Hiro',
+    idle: 'look',
+    lines: [
+      'I came for the wheel and stayed for the sausage with cheese inside. Whoever thought of that deserves a statue.',
+      'The Rathaus looks like a cathedral wearing a town-hall hat. I took eleven photos and they are all the same.',
+      'Every bauble here has a little silver inside. Mine is a star, and it is the only souvenir I need.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.snow, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'satchel'] },
+    hobbies: ['admire', 'watch', 'wish', 'sip'],
+    // along the south aisle behind the trail, out toward the Riesenrad and back
+    route: {
+      kind: 'wander',
+      speed: 1.05,
+      points: [
+        { x: 14.0, z: 80.3 },
+        { x: 24.0, z: 80.3 },
+        { x: 33.4, z: 80.3 },
+        { x: 24.0, z: 80.3 },
+      ],
+    },
+  },
+  {
+    id: 'vn-poldi',
+    name: 'Poldi',
+    lines: [
+      'The horse with the red saddle goes the fastest. Do not tell the others, they believe in the green one.',
+      'I want to skate on the big loop, but Mama says I have to go round the tree on my feet first.',
+      'When the choir holds the last note the whole Rathaus holds its breath. I counted. Nine seconds.',
+    ],
+    repeat: [['Frau Resi, may I have one chestnut? Just the one with the little cross.']],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    hobbies: ['watch', 'admire', 'play', 'sip', 'wish'],
+    // round the carousel and out to the edge of the trail
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: 13.4, z: 71.6 },
+        { x: 18.8, z: 71.6 },
+        { x: 18.8, z: 79.4 },
+        { x: 13.4, z: 80.4 },
+        { x: 9.6, z: 77.2 },
+        { x: 9.6, z: 74.0 },
       ],
     },
   },

@@ -141,7 +141,7 @@ const STRIP_SUMMARIES: Record<StripKind, { title: string; subtitle: string; zoom
   },
   Vienna: {
     title: 'Vienna Rathausplatz',
-    subtitle: 'South-east · beyond the market hall and the boulevard (not built yet)',
+    subtitle: 'South-east · Rathaus, skating trail, choir stage & Riesenrad',
     zoom: 24,
   },
 }

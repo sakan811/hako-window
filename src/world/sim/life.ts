@@ -66,7 +66,7 @@ function choose(a: Agent): Idea | null {
   }
 
   // during heavy snow, free outdoor walkers duck under a nearby chalet, yatai or pavilion awning
-  if (sim.heavySnow && aOut && a.id !== 'skater' && a.id !== 'skater-elsie') {
+  if (sim.heavySnow && aOut && a.id !== 'skater' && a.id !== 'skater-elsie' && a.id !== 'vn-liesl') {
     const shelter = pickShelter(a)
     if (shelter) {
       offer(0.95 + 0.85 * urge(a, 'warmth'), dist(a, shelter), () => claim(run('shelterSnow', [a], () => shelterSnow(a, shelter)), `shelter:${shelter.id}`, a), () => !occupied.has(`shelter:${shelter.id}`))
@@ -247,7 +247,7 @@ export function* life(a: Agent): Gen {
     if (route.kind === 'wander') {
       const pt = route.points[a.pointIdx % route.points.length]
       if (!pt) return
-      if (sim.t > 2 && !a.carry && !a.person.prop && !isKid(a) && a.id !== 'skater' && a.id !== 'skater-elsie' && Math.random() < (sim.phase >= 1 ? 0.35 : 0.16)) {
+      if (sim.t > 2 && !a.carry && !a.person.prop && !isKid(a) && a.id !== 'skater' && a.id !== 'skater-elsie' && a.id !== 'vn-liesl' && Math.random() < (sim.phase >= 1 ? 0.35 : 0.16)) {
         giveCarry(a, 'lantern', rnd(22, 38))
       }
       a.status = 'strolling'
@@ -256,7 +256,8 @@ export function* life(a: Agent): Gen {
       const walk = goTo(a, pt.x, pt.z, pace(a))
       const phase = sim.phase
       for (;;) {
-        const skating = (a.id === 'skater' || a.id === 'skater-elsie') && onRink(a)
+        // the rink's two regulars glide on the rink, the Rathauspark skater (who never leaves the ice) glides on her trail
+        const skating = a.id === 'vn-liesl' || ((a.id === 'skater' || a.id === 'skater-elsie') && onRink(a))
         if (skating && a.carry) clearCarry(a)
         a.emote = skating ? 'glide' : null
         if (walk.next().done) break

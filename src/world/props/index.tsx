@@ -67,7 +67,7 @@ import { PetiteFrance } from './PetiteFrance'
 import { StrasbourgMarket } from './AlsaceStalls'
 import { StrasbourgTree } from './StrasbourgTree'
 import { NurembergMarket } from './NurembergMarket'
-import { NurembergHouses, PragueHouses } from './PetiteFrance'
+import { NurembergHouses, PragueHouses, ViennaHouses } from './PetiteFrance'
 import { TynChurch } from './TynChurch'
 import { TownHall } from './TownHall'
 import { HusMonument } from './HusMonument'
@@ -78,6 +78,11 @@ import { SchoenerBrunnen } from './SchoenerBrunnen'
 import { Frauenkirche } from './Frauenkirche'
 import { Kaiserburg } from './Kaiserburg'
 import { NativityCrib } from './NativityCrib'
+import { Rathaus } from './Rathaus'
+import { ViennaMarket } from './ViennaMarket'
+import { KinderchorStage } from './KinderchorStage'
+import { ViennaCarousel } from './ViennaCarousel'
+import { Riesenrad } from './Riesenrad'
 import { BurstEffects } from '../interact/BurstEffects'
 
 export function Props() {
@@ -166,6 +171,14 @@ export function Props() {
       <PragueTree />
       <PragueMarket />
       <PragueCrib />
+      <Rathaus />
+      <ViennaHouses />
+      <ViennaMarket />
+      <PragueTree at={LAYOUT.vienna.tree} scale={LAYOUT.vienna.tree.height / 12} />
+      <NativityCrib at={LAYOUT.vienna.crib} />
+      <KinderchorStage />
+      <ViennaCarousel />
+      <Riesenrad />
       <BurstEffects />
     </group>
   )

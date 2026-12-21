@@ -243,3 +243,8 @@ export function PragueHouses() {
 export function NurembergHouses() {
   return <HouseRow houses={LAYOUT.nuremberg.houses} />
 }
+
+/** Vienna's Ringstrasse townhouses: painted plaster, no timber frame, on the north-west, east and south edges of the Rathausplatz. */
+export function ViennaHouses() {
+  return <HouseRow houses={LAYOUT.vienna.houses} />
+}

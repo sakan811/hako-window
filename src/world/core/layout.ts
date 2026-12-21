@@ -30,7 +30,9 @@
 // two openings beside the hall (x +-18); the main street continues the hallway axis to z 86. West of it is PRAGUE (x -41..-5.3):
 // the Tyn church (-29, 52.5) with twin spires and the Old Town Hall with the Astronomical Clock (-13.5, 52.5) at the north edge,
 // a cobbled square with the Jan Hus monument (-21.5, 67.6), a big tree (-13.5, 67.6), 14 wooden stalls in two facing rows, a
-// nativity crib with a small animal pen, and pastel burgher houses along the west and south edges. East of it is VIENNA (not built yet).
+// nativity crib with a small animal pen, and pastel burgher houses along the west and south edges. East of it is VIENNA (x 5.3..41): the neo-Gothic Rathaus (32, 52.5) with a ~26 m tower on the north edge, the
+// Rathauspark skating trail winding round a tree (25.5, 71), 14 market huts, a children's choir stage, a carousel, a crib, Ringstrasse
+// townhouses on three edges and the Riesenrad (37.5, 83.6) at the south-east corner.
 //
 // Anything with a collider registers it itself (see core/useCollider.ts).
 
@@ -310,6 +312,91 @@ const pgHouses: ReadonlyArray<HouseDef> = [
   ),
 ]
 
+// ---- south: Vienna Rathausplatz Christkindlmarkt (east half of the South section) ----
+// Props in props/Rathaus.tsx, ViennaMarket.tsx, KinderchorStage.tsx, ViennaCarousel.tsx, Riesenrad.tsx; ground in scenery/ViennaSquare.tsx.
+const VN_SQUARE = { minX: 5.9, maxX: 35.6, minZ: 56.6, maxZ: 85.6 } as const
+/** Goods of the market huts (props/ViennaMarket.tsx); the keepers' lines are in characters/staffData.ts. */
+const VN_KINDS = ['punsch', 'kaesekrainer', 'maroni', 'lebkuchen', 'glass', 'krippe'] as const
+type VnStallKind = (typeof VN_KINDS)[number]
+/** Two rows face each other across the Rathauspark (z 59.2 faces +z, z 82.5 faces -z), split by the lane axis x 21.5; one more hut beside the Rathaus. */
+const VN_ROW_N_XS = [10.2, 13.6, 17.0, 26.2, 29.6, 33.0] as const
+const VN_ROW_S_XS = [10.2, 13.6, 17.0, 20.4, 23.8, 27.2, 30.6] as const
+const VN_ROW_N_KINDS: readonly VnStallKind[] = ['punsch', 'kaesekrainer', 'maroni', 'lebkuchen', 'glass', 'krippe']
+const VN_ROW_S_KINDS: readonly VnStallKind[] = ['kaesekrainer', 'punsch', 'krippe', 'maroni', 'glass', 'lebkuchen', 'punsch']
+const vnStalls = [
+  ...VN_ROW_N_XS.map((x, i) => ({ x, z: 59.2, rotY: 0, kind: VN_ROW_N_KINDS[i] ?? 'punsch' })),
+  ...VN_ROW_S_XS.map((x, i) => ({ x, z: 82.5, rotY: Math.PI, kind: VN_ROW_S_KINDS[i] ?? 'punsch' })),
+  { x: 37.6, z: 58.9, rotY: 0, kind: 'punsch' },
+] as ReadonlyArray<{ x: number; z: number; rotY: number; kind: VnStallKind }>
+/** The skating trail: a closed, winding ribbon of ice round the Christmas tree (centre line = an ellipse with a three-lobed wobble). */
+const VN_TRAIL = { x: 25.5, z: 71.0, a: 6.8, b: 5.8, wobble: 0.9, width: 2.6 } as const
+const vnTrailPoints = Array.from({ length: 48 }, (_, i) => {
+  const t = (i / 48) * Math.PI * 2
+  const w = VN_TRAIL.wobble * Math.sin(3 * t + 0.6)
+  return { x: r2(VN_TRAIL.x + (VN_TRAIL.a + w) * Math.cos(t)), z: r2(VN_TRAIL.z + (VN_TRAIL.b + w) * Math.sin(t)) }
+})
+/** Lamps round the trail (outside the ice), at the stage-end angles. */
+const vnTrailLamps = [270, 330, 30, 90, 150, 210].map((deg) => {
+  const t = (deg * Math.PI) / 180
+  return { x: r2(VN_TRAIL.x + 9.4 * Math.cos(t)), z: r2(VN_TRAIL.z + 8.4 * Math.sin(t)) }
+})
+const vnLamps = [
+  // mouth of the Vienna lane and the north row
+  { x: 19.4, z: 57.4 },
+  { x: 23.6, z: 57.4 },
+  { x: 35.2, z: 57.4 },
+  { x: 9.0, z: 57.4 },
+  // west edge (along the kerb); the south row has no lamps (a lamp in the 2 m strip between huts and houses would seal it)
+  { x: 6.6, z: 66.0 },
+  { x: 6.6, z: 72.4 },
+  ...vnTrailLamps,
+]
+const vnFestoons = [
+  [{ x: 9.0, z: 57.4 }, { x: 19.4, z: 57.4 }] as const,
+  [{ x: 19.4, z: 57.4 }, { x: 23.6, z: 57.4 }] as const,
+  [{ x: 23.6, z: 57.4 }, { x: 35.2, z: 57.4 }] as const,
+  [{ x: 9.0, z: 57.4 }, { x: 6.6, z: 66.0 }] as const,
+  [{ x: 6.6, z: 66.0 }, { x: 6.6, z: 72.4 }] as const,
+  [{ x: 6.6, z: 72.4 }, vnTrailLamps[4] ?? { x: 17.4, z: 75.2 }] as const,
+  // a string of lights round the skating trail
+  ...vnTrailLamps.map((l, i) => [l, vnTrailLamps[(i + 1) % vnTrailLamps.length] ?? l] as const),
+]
+/** Ringstrasse townhouses (painted plaster): the north-west edge faces +z, the east edge faces -x onto the park, the south edge faces -z. */
+const vnHouses: ReadonlyArray<HouseDef> = [
+  ...[11.0, 15.4].map(
+    (x, i): HouseDef => ({ x, z: 50.2, rotY: 0, w: [4.4, 4.2][i] ?? 4.4, d: 4.4, floors: i === 0 ? 3 : 2, plaster: i === 0 ? 'cream' : 'beige', roof: 'clayDeep', stork: false, plain: true }),
+  ),
+  ...[64.5, 69.0, 73.5].map(
+    (z, i): HouseDef => ({
+      x: 38.0,
+      z,
+      rotY: -Math.PI / 2,
+      w: [4.4, 4.6, 4.2][i] ?? 4.4,
+      d: 4.4,
+      floors: i === 1 ? 3 : 2,
+      plaster: (['tangerine', 'cream', 'beige'] as const)[i] ?? 'cream',
+      roof: i % 2 === 0 ? 'clay' : 'clayDeep',
+      stork: false,
+      plain: true,
+    }),
+  ),
+  // (the row starts at x 10.6: the open corner x 5.3..10.6 keeps the strip behind the huts connected to the ground south of the street's closing hedge)
+  ...[12.9, 17.3, 21.9, 26.4, 31.0].map(
+    (x, i): HouseDef => ({
+      x,
+      z: 87.8,
+      rotY: Math.PI,
+      w: [4.6, 4.2, 4.8, 4.4, 4.6][i] ?? 4.4,
+      d: 4.4,
+      floors: 2,
+      plaster: (['cream', 'tangerine', 'cream', 'beige', 'tangerine'] as const)[i] ?? 'cream',
+      roof: i % 2 === 0 ? 'clay' : 'clayDeep',
+      stork: false,
+      plain: true,
+    }),
+  ),
+]
+
 /**
  * The model base and glass vitrine the whole map stands in (a museum diorama on a table).
  * Everything drawn, backdrops included, stays inside minX..maxX / minZ..maxZ; the river, bridge, grass and far bank span it edge to edge.
@@ -496,6 +583,34 @@ export const LAYOUT = {
   },
 
   /**
+   * Vienna Rathausplatz Christkindlmarkt, the east half of the South section (x 5.3..41, z 47.3..90). Reached from the boulevard
+   * by the Vienna lane (x 21.5, beside the Rathaus) or from the main street's east kerb openings. The Rathaus closes the north
+   * edge (front +z), the Rathauspark skating trail winds round the tree, the Children's Choir sings beside the street, and the
+   * Riesenrad turns at the south-east corner.
+   */
+  vienna: {
+    square: VN_SQUARE,
+    /** the lane from the boulevard to the square, beside the Rathaus */
+    lane: { x: 21.5, width: 4.0, minZ: 47.3, maxZ: 58.0 },
+    lamps: vnLamps,
+    /** Rathaus: neo-Gothic, front on +z; a ~26 m central tower with the Rathausmann, two lower towers, arcaded wings; footprint 15 x 6 */
+    rathaus: { x: 32, z: 52.5, rotY: 0, width: 15, depth: 6 },
+    /** the park's tree (m) and the skating trail round it: centre line `points` (a closed loop, walkable ice `width` m wide) */
+    tree: { x: VN_TRAIL.x, z: VN_TRAIL.z, height: 11 },
+    trail: { ...VN_TRAIL, points: vnTrailPoints },
+    /** Vienna Children's Choir stage (a low podium, five singers and a conductor's spot in front), front faces +x onto the street side */
+    choir: { x: 10.8, z: 67.2, rotY: Math.PI / 2, width: 4.6, depth: 3.0 },
+    /** Krippe (nativity crib) facing +x, south of the choir stage */
+    crib: { x: 7.8, z: 75.6, rotY: Math.PI / 2 },
+    /** small round carousel pavilion (radius 2.6) */
+    carousel: { x: 13.4, z: 76.0, r: 2.6 },
+    /** Wiener Riesenrad: plane faces +x; hub height 8.4, wheel radius 6.6 (~15 m overall) */
+    riesenrad: { x: 37.5, z: 83.6, rotY: Math.PI / 2 },
+    stalls: vnStalls,
+    houses: vnHouses,
+  },
+
+  /**
    * Six visitor entrances round the edge of the walkable area. (x, z) is the open threshold between the two posts (inside WORLD,
    * clear of colliders, opening 2.5 m); `out` is 3 m further out along the same line, where a visitor fades in or out.
    * rotY 0 = passage along z (north / south gates), PI/2 = passage along x (west / east gates).
@@ -527,7 +642,7 @@ export const LAYOUT = {
   },
   riversideLamps,
   hallwayLamps,
-  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons, ...nbFestoons, ...southFestoons],
+  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons, ...nbFestoons, ...southFestoons, ...vnFestoons],
   bigTree: { x: 0, z: -3 },
   plazaRadius: 5,
   statue: { x: 0, z: 7 },
@@ -961,7 +1076,7 @@ export const LAYOUT = {
    * before the big ones around them. Anything left over falls back to its strip (see core/regions.ts).
    */
   regions: [
-    // south: the boulevard, the main street and the two sections beyond the old fence (Vienna is not built yet)
+    // south: the boulevard, the main street and the two sections beyond the old fence
     { id: 'south-promenade', name: 'South Promenade', strip: 'Hallway', minX: -41, maxX: 41, minZ: 42, maxZ: 47.3 },
     { id: 'south-street', name: 'South Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: 47.3, maxZ: 92 },
     { id: 'tyn-church', name: 'Tyn Church', strip: 'Prague', minX: -41, maxX: -20, minZ: 47.3, maxZ: 58 },
@@ -969,6 +1084,13 @@ export const LAYOUT = {
     { id: 'old-town-square', name: 'Old Town Square', strip: 'Prague', minX: -41, maxX: -5.3, minZ: 58, maxZ: 86 },
     { id: 'prague-houses', name: 'Prague Burgher Houses', strip: 'Prague', minX: -41, maxX: -5.3, minZ: 86, maxZ: 92 },
     { id: 'prague', name: 'Prague Old Town Square', strip: 'Prague', minX: -41, maxX: -5.3, minZ: 42, maxZ: 92 },
+    { id: 'riesenrad', name: 'Wiener Riesenrad', strip: 'Vienna', minX: 33, maxX: 41, minZ: 76, maxZ: 92 },
+    { id: 'rathaus', name: 'Vienna City Hall (Rathaus)', strip: 'Vienna', minX: 24, maxX: 41, minZ: 47.3, maxZ: 56.6 },
+    { id: 'ringstrasse-houses', name: 'Ringstrasse Townhouses', strip: 'Vienna', minX: 5.3, maxX: 19.5, minZ: 47.3, maxZ: 54 },
+    { id: 'kinderchor', name: 'Vienna Children\'s Choir Stage', strip: 'Vienna', minX: 5.3, maxX: 16, minZ: 62, maxZ: 72 },
+    { id: 'rathauspark', name: 'Rathauspark Skating Trail', strip: 'Vienna', minX: 16, maxX: 36, minZ: 62, maxZ: 80 },
+    { id: 'christkindlmarkt', name: 'Rathausplatz Christkindlmarkt', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 54, maxZ: 86 },
+    { id: 'vienna-houses', name: 'Ringstrasse Townhouses', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 86, maxZ: 92 },
     { id: 'vienna', name: 'Vienna Rathausplatz', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 42, maxZ: 92 },
     // north: the promenade and the two sections beyond the far bank (nothing is built there yet)
     { id: 'north-promenade', name: 'North Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: -88, maxZ: -12 },
