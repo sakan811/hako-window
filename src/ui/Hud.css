@@ -1109,3 +1109,22 @@ kbd {
   pointer-events: auto;
   animation: hud-whisper-in 0.5s ease both;
 }
+
+/* time-of-day slider in the settings panel */
+.hud-slider {
+  width: 100%;
+  margin: 6px 0 8px;
+  accent-color: var(--p-clay);
+  cursor: pointer;
+}
+
+.hud-seg-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.hud-seg-btn:focus-visible,
+.hud-slider:focus-visible {
+  outline: 2px solid var(--p-clay);
+  outline-offset: 2px;
+}
