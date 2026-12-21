@@ -64,8 +64,9 @@ src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, 
 src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion and the idle tour, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
-src/world/core/daycycle.ts  the day / night clock: 6 phases (evening, night, pre-dawn, sunrise, day, golden hour) of 10 real minutes each; the settings
-                            panel can jump to a phase or hold it (selectDayPhase, setDayLocked); dev: __hako.pinDay(u)
+src/world/core/daycycle.ts  the day / night clock: follows the visitor's local time at real speed; 6 phases (evening 17:30, night 19:30, pre-dawn 03:30,
+                            sunrise 05:30, day 07:30, golden hour 15:30). The settings panel sets a time, jumps to a phase, holds it or
+                            syncs back (setDayHour, selectDayPhase, setDayLocked, syncDayToReal); dev: __hako.pinDay(u)
 src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp glow, hall bell, lantern release, fireworks over the river);
                             tickEvents(t) per frame, fx/EventFx.tsx draws them. Dev: __hako.fireBeat(id), skipToPhase, pinPhase, holdEvents
 src/world/fx/WarmLights.tsx fake warm lamp light: picks the nearest lamps/lanterns/interiors (from LAYOUT) to the camera focus each frame
