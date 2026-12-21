@@ -20,7 +20,7 @@ import {
   tickRabbit,
   toggleInterior,
 } from '../core/rabbit'
-import { inSection, sectionDef } from '../core/sections'
+import { inSection, sectionAt, sectionDef } from '../core/sections'
 import { rideSeatPose } from '../props/rideState'
 import { sim } from '../sim/core'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW, setCaseZoomScale } from '../scenery/displayCaseShared'
@@ -782,9 +782,11 @@ export function CameraRig() {
       if (!inInput) {
         const pcIdx = POSTCARD_KEYS[e.code]
         if (pcIdx !== undefined) {
-          // postcards point into Fuyu Market; ignore them while inside an outer district or Layer 2 room
-          if (rabbit.id || (rabbit.section && rabbit.section !== 'fuyu')) return
           const pc = POSTCARDS[pcIdx]
+          if (!pc || rabbit.id) return
+          // postcards glide within the active city section only
+          if (rabbit.section && sectionAt(pc.x, pc.z) !== rabbit.section) return
+          if (!rabbit.section) return
           if (pc) {
             clearVel()
             const w = useWorld.getState()
@@ -1041,11 +1043,8 @@ export function CameraRig() {
     // zoom eases from wherever it is; wheel / pinch keeps the point under the cursor in place
     const zoom0 = cam.zoom
     const zoom1 = zoom0 + (zoomTarget.current - zoom0) * (1 - Math.exp(-zoomRate * dt))
-    // only pull toward the full-case centre when viewing the Fuyu Market diorama case on Layer 1
-    const frame =
-      rabbit.section === 'fuyu' && !rabbit.id
-        ? MathUtils.smoothstep(CASE_ZOOM_SHOW - zoom1, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL)
-        : 0
+    // full-case centering only applies on Layer 0 OverviewHub (each city uses its own SectionStage on Layer 1)
+    const frame = !rabbit.section && !rabbit.id ? MathUtils.smoothstep(CASE_ZOOM_SHOW - zoom1, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL) : 0
     if (Math.abs(zoom1 - zoom0) > 1e-4) {
       const a = anchor.current
       if (!world.watching && !world.glideTarget && frame === 0 && performance.now() < a.until) {

@@ -1,0 +1,73 @@
+import { LAYOUT } from '../core/layout'
+import { Ground } from '../scenery/Ground'
+import { Lamps } from '../scenery/Lamps'
+import { Festoon } from '../scenery/Festoon'
+import { Bunting } from '../scenery/Strings'
+import { LightPools } from '../scenery/LightPools'
+import { Sparkle } from '../scenery/Sparkle'
+import { MarketStall } from '../props/MarketStall'
+import { FerrisWheel } from '../props/FerrisWheel'
+import { Carousel } from '../props/Carousel'
+import { IceRink } from '../props/IceRink'
+import { FestiveArch } from '../props/FestiveArch'
+import { PostalProps } from '../props/PhoneBox'
+import { DoubleDecker } from '../props/DoubleDecker'
+import { Pub } from '../props/Pub'
+import { ElizabethTower } from '../props/ElizabethTower'
+import { BlackCabs } from '../props/BlackCab'
+import { Bandstand } from '../props/Bandstand'
+import { ReindeerPen } from '../props/ReindeerPen'
+import { WarmingHut } from '../props/WarmingHut'
+import { Snowman } from '../props/Snowman'
+import { SnowmanFamily } from '../props/SnowmanFamily'
+import { ChristmasHouse } from '../props/ChristmasHouse'
+import { BrazierCart } from '../props/BrazierCart'
+import { BarrelOrgan } from '../props/BarrelOrgan'
+import { TreeLot } from '../props/TreeLot'
+import { FirePit } from '../props/FirePit'
+import { SkateHire } from '../props/SkateHire'
+import { ChestnutCart } from '../props/ChestnutCart'
+import { AdventStall } from '../props/AdventStall'
+import { BurstEffects } from '../interact/BurstEffects'
+
+const LONDON_RANGE = [-45, -5] as const
+const LONDON_BOUNDS = { minX: -45, maxX: -5, minZ: -15, maxZ: 44 }
+
+export default function LondonSection() {
+  return (
+    <group name="section-london">
+      <Ground xRange={LONDON_RANGE} />
+      <Lamps bounds={LONDON_BOUNDS} />
+      <Festoon bounds={LONDON_BOUNDS} />
+      <Bunting />
+      <LightPools />
+      {LAYOUT.marketStalls.map((s, i) => (
+        <MarketStall key={`market-${i}`} x={s.x} z={s.z} rotY={s.rotY} variant={i} />
+      ))}
+      <FerrisWheel />
+      <Carousel />
+      <Snowman />
+      <IceRink />
+      <FestiveArch />
+      <PostalProps />
+      <DoubleDecker />
+      <Pub />
+      <ElizabethTower />
+      <BlackCabs />
+      <Bandstand />
+      <ReindeerPen />
+      <WarmingHut />
+      <SnowmanFamily />
+      <ChristmasHouse />
+      <BrazierCart />
+      <AdventStall />
+      <BarrelOrgan />
+      <TreeLot />
+      <FirePit />
+      <SkateHire />
+      <ChestnutCart />
+      <Sparkle />
+      <BurstEffects />
+    </group>
+  )
+}

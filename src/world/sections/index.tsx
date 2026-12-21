@@ -4,14 +4,16 @@ import type { SectionId } from '../core/sections'
 const SECTION_LOADERS: Record<SectionId, LazyExoticComponent<ComponentType>> = {
   strasbourg: lazy(() => import('./StrasbourgSection')),
   nuremberg: lazy(() => import('./NurembergSection')),
-  fuyu: lazy(() => import('./FuyuSection')),
+  london: lazy(() => import('./LondonSection')),
+  hall: lazy(() => import('./HallSection')),
+  tokyo: lazy(() => import('./TokyoSection')),
   prague: lazy(() => import('./PragueSection')),
   vienna: lazy(() => import('./ViennaSection')),
 }
 
 /**
- * Mounts ONLY the currently entered district's lazy-loaded 3D scene chunk.
- * Unentered districts are never mounted or downloaded.
+ * Mounts ONLY the currently entered city / district's lazy-loaded 3D scene chunk.
+ * Unentered cities are never mounted or downloaded.
  */
 export function ActiveSection({ section }: { section: SectionId }) {
   const Component = SECTION_LOADERS[section]
