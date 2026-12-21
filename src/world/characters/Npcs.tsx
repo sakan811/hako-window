@@ -205,12 +205,22 @@ function Cat() {
 function Dropped() {
   const photoPaused = useWorld((s) => s.photoPaused)
   const [items, setItems] = useState<{ key: string; item: HeldKind; x: number; z: number }[]>([])
-  const seen = useRef('')
+  const seenKeys = useRef<string[]>([])
   useFrame(() => {
-    if (sim.ground.size === 0 && seen.current === '') return
-    const sig = [...sim.ground.keys()].join()
-    if (sig === seen.current) return
-    seen.current = sig
+    const prev = seenKeys.current
+    if (sim.ground.size === prev.length) {
+      let same = true
+      let idx = 0
+      for (const k of sim.ground.keys()) {
+        if (k !== prev[idx++]) {
+          same = false
+          break
+        }
+      }
+      if (same) return
+    }
+    const next = Array.from(sim.ground.keys())
+    seenKeys.current = next
     setItems([...sim.ground].map(([key, g]) => ({ key, ...g })))
   })
   return items.map((g) => (

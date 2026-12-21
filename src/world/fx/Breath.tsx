@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useWorld } from '../core/store'
 import { gust } from '../core/wind'
+import { PARTICLE_SHARE, quality } from '../core/quality'
 import { npcPoses } from '../characters/npcPoses'
 
 const MAX = 48
@@ -47,7 +48,8 @@ export function Breath() {
     const t = clock.elapsedTime
     const s = st.current
     const { focus, photo } = useWorld.getState()
-    if (!photo) {
+    const activeMax = quality.level === 0 ? 0 : Math.max(8, Math.round(MAX * PARTICLE_SHARE[quality.level]))
+    if (!photo && activeMax > 0) {
       let idx = 0
       for (const [id, pose] of npcPoses) {
         idx++
@@ -57,8 +59,8 @@ export function Breath() {
         const last = s.lastNpcSpawn.get(id) ?? t - NPC_EVERY + ((idx * 0.53) % NPC_EVERY)
         if (t - last > NPC_EVERY) {
           s.lastNpcSpawn.set(id, t + ((idx * 0.37) % 0.9))
-          const i = s.next
-          s.next = (i + 1) % MAX
+          const i = s.next % activeMax
+          s.next = (i + 1) % activeMax
           s.x[i] = pose.x + Math.sin(pose.yaw) * 0.28
           s.y[i] = 0.96
           s.z[i] = pose.z + Math.cos(pose.yaw) * 0.28
@@ -69,7 +71,7 @@ export function Breath() {
     const g = gust(t)
     let dirty = false
     for (let i = 0; i < MAX; i++) {
-      const k = (t - (s.born[i] as number)) / LIFE
+      const k = i < activeMax ? (t - (s.born[i] as number)) / LIFE : 1
       if (k < 0 || k >= 1) {
         if (!s.shown[i]) continue
         s.shown[i] = 0

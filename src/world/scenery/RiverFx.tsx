@@ -76,7 +76,8 @@ export function RiverFx() {
     const calm = motion.reduced ? 0.3 : 1
     const fm = floeRef.current
     if (fm) {
-      for (let i = 0; i < FLOES; i++) {
+      const floeCount = quality.level === 0 ? 4 : FLOES
+      for (let i = 0; i < floeCount; i++) {
         const f = floes[i]
         if (!f) continue
         const x = ((((f.x + t * f.sp * calm + HALF) % (HALF * 2)) + HALF * 2) % (HALF * 2)) - HALF
@@ -85,13 +86,14 @@ export function RiverFx() {
         s.set(f.s, 1, f.s)
         fm.setMatrixAt(i, m.compose(p, q, s))
       }
-      fm.count = quality.level === 0 ? 4 : FLOES
+      fm.count = floeCount
       fm.instanceMatrix.needsUpdate = true
     }
     const gm = glitRef.current
     if (gm) {
+      const glitCount = quality.level === 0 ? 10 : quality.level === 1 ? 18 : GLITTER
       q.identity()
-      for (let i = 0; i < GLITTER; i++) {
+      for (let i = 0; i < glitCount; i++) {
         const g = glit[i]
         if (!g) continue
         const k = Math.max(0, Math.sin(t * g.sp + g.ph))
@@ -99,7 +101,7 @@ export function RiverFx() {
         s.set(k * k + 0.001, 1, 1)
         gm.setMatrixAt(i, m.compose(p, q, s))
       }
-      gm.count = quality.level === 0 ? 10 : quality.level === 1 ? 18 : GLITTER
+      gm.count = glitCount
       gm.instanceMatrix.needsUpdate = true
     }
     // Gentle expanding water ripples around each bridge pier

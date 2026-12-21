@@ -80,15 +80,25 @@ export function SkyLanterns() {
     const share = Math.max(1, Math.round(MAX * PARTICLE_SHARE[quality.level]))
     const clusterShare = Math.max(4, Math.round(CLUSTER * PARTICLE_SHARE[quality.level]))
     const slow = motion.reduced ? 0.5 : 1
+    let dirty = false
     for (let i = 0; i < TOTAL; i++) {
       const cluster = i >= MAX
+      const shown = cluster ? i - MAX < clusterShare : i < share
+      if (!shown) {
+        if (s.born[i] === -1e10) continue
+        s.born[i] = -1e10
+        dummy.scale.setScalar(0.0001)
+        dummy.updateMatrix()
+        m.setMatrixAt(i, dummy.matrix)
+        dirty = true
+        continue
+      }
       if (!cluster && t - (s.born[i] as number) > LIFE) respawn(i, t)
       // clamped, so idle cluster slots (born far in the past or the future) stay at their spawn point, not at x = -1e8
       const age = Math.min(LIFE, Math.max(0, (t - (s.born[i] as number)) * slow))
       const k = age / LIFE
       // fades in over the first and out over the last few seconds by scaling
-      const shown = cluster ? i - MAX < clusterShare : i < share
-      const vis = shown && k > 0 && k < 1 ? Math.min(1, k * 12, (1 - k) * 8) : 0
+      const vis = k > 0 && k < 1 ? Math.min(1, k * 12, (1 - k) * 8) : 0
       dummy.position.set(
         (s.x[i] as number) - age * 0.22 + Math.sin(age * 0.5 + (s.ph[i] as number)) * 0.5,
         TOP + age * RISE + Math.sin(age * 1.3 + (s.ph[i] as number)) * 0.08,
@@ -98,8 +108,9 @@ export function SkyLanterns() {
       dummy.scale.setScalar(Math.max(0.0001, vis) * (1 - k * 0.3))
       dummy.updateMatrix()
       m.setMatrixAt(i, dummy.matrix)
+      dirty = true
     }
-    m.instanceMatrix.needsUpdate = true
+    if (dirty) m.instanceMatrix.needsUpdate = true
   })
 
   return <instancedMesh ref={mesh} args={[geo, mat, TOTAL]} frustumCulled={false} />

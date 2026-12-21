@@ -49,7 +49,8 @@ export function RiverMist() {
     const t = clock.elapsedTime
     const g = gust(t)
     const calm = motion.reduced ? 0.3 : 1
-    for (let i = 0; i < COUNT; i++) {
+    const count = quality.level === 0 ? 6 : COUNT
+    for (let i = 0; i < count; i++) {
       const w = seeds[i]
       if (!w) continue
       const x = ((((w.x + t * w.sp * calm * (1 + g * 2) + HALF) % (HALF * 2)) + HALF * 2) % (HALF * 2)) - HALF
@@ -58,7 +59,7 @@ export function RiverMist() {
       s.set(w.w * pulse, 1, w.d * pulse)
       mesh.setMatrixAt(i, m.compose(p, q, s))
     }
-    mesh.count = quality.level === 0 ? 6 : COUNT
+    mesh.count = count
     mesh.instanceMatrix.needsUpdate = true
   })
 

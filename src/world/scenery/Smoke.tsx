@@ -125,7 +125,8 @@ export function Smoke() {
       }
       smokeMatRef.current.opacity = 0.22 + maxBoost * 0.08
       const n = SMOKE.length * PUFFS
-      for (let i = 0; i < n; i++) {
+      const active = Math.floor(n * share)
+      for (let i = 0; i < active; i++) {
         const si = Math.floor(i / PUFFS)
         const src = SMOKE[si] as Source
         const b = hearthBoost[si] ?? 0
@@ -142,13 +143,14 @@ export function Smoke() {
         s.setScalar(Math.max(0.001, k))
         sm.setMatrixAt(i, m.compose(p, q, s))
       }
-      sm.count = Math.floor(n * share)
+      sm.count = active
       sm.instanceMatrix.needsUpdate = true
     }
     const em = emberRef.current
     if (em) {
       const n = EMBER_SRC.length * EMBERS
-      for (let i = 0; i < n; i++) {
+      const active = Math.floor(n * share)
+      for (let i = 0; i < active; i++) {
         const src = EMBER_SRC[Math.floor(i / EMBERS)] as Source
         const a = (emberSeed[i * 3] as number) * 6.28
         const u = (t * (0.18 + (emberSeed[i * 3 + 1] as number) * 0.15) * calm + (emberSeed[i * 3 + 2] as number)) % 1
@@ -157,7 +159,7 @@ export function Smoke() {
         s.setScalar(Math.max(0.001, 1 - u * u))
         em.setMatrixAt(i, m.compose(p, q, s))
       }
-      em.count = Math.floor(n * share)
+      em.count = active
       em.instanceMatrix.needsUpdate = true
     }
   })

@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { day } from '../core/daycycle'
 import { motion } from '../core/motion'
+import { quality } from '../core/quality'
 import { P } from '../core/palette'
 import { bermY } from './util'
 
@@ -157,18 +158,24 @@ export function LightPools() {
     [geometry, texture],
   )
 
+  const lastUpdate = useRef(0)
+
   useFrame(({ clock }) => {
     const mesh = meshRef.current
     if (!mesh) return
     const t = clock.elapsedTime
     const lamp = day.lamp
-    if (motion.reduced && Math.abs(lamp - lastLamp.current) < 0.005) return
+    const lampChanged = Math.abs(lamp - lastLamp.current) >= 0.005
+    const calm = motion.reduced || quality.level === 0
+    if (calm && !lampChanged) return
+    if (!lampChanged && t - lastUpdate.current < 1 / 15) return
+    lastUpdate.current = t
     lastLamp.current = lamp
     for (let i = 0; i < pools.length; i++) {
       const p = pools[i]
       const b = baseColors[i]
       if (!p || !b) continue
-      const flicker = motion.reduced ? 1 : 0.97 + 0.03 * Math.sin(t * 0.8 + p.phase)
+      const flicker = calm ? 1 : 0.97 + 0.03 * Math.sin(t * 0.8 + p.phase)
       col.copy(b).multiplyScalar(flicker * lamp)
       mesh.setColorAt(i, col)
     }
