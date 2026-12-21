@@ -66,6 +66,12 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'cottage-nils': { role: 'kid', roams: true, homebody: 9, friends: ['cottage-bjorn', 'cottage-baker', 'snow-kid'], drain: { fun: 1.7, food: 1.5, warmth: 1.0 } },
   'cottage-bjorn': { role: 'visitor', roams: true, homebody: 9, friends: ['cottage-nils', 'cottage-baker', 'cottage-traveller'], drain: { rest: 1.8, warmth: 1.3, company: 1.0 } },
 
+  // ---- north-west: Strasbourg ----
+  'stork-child': { role: 'kid', roams: true, friends: ['mamie-odile', 'tourist-ines'], drain: { fun: 1.8, food: 1.3, warmth: 1.0 } },
+  'mamie-odile': { role: 'visitor', roams: true, homebody: 14, friends: ['stork-child', 'tourist-paul'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'tourist-ines': { role: 'visitor', roams: true, friends: ['tourist-paul', 'stork-child'], drain: { food: 1.4, fun: 1.1, warmth: 1.0 } },
+  'tourist-paul': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-ines', 'mamie-odile'], drain: { fun: 1.2, rest: 1.3, food: 1.0 } },
+
   // ---- strollers ----
   'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol', 'hut-astrid'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
   'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko', 'jizo-haru'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },
@@ -136,6 +142,18 @@ export const TALKS: readonly Talk[] = [
     [1, 'The cat has been very busy, Nils. Very, very busy.'],
     [0, 'The cat has crumbs on his whiskers and on mine.'],
     [1, 'Then we are all guilty. Take two, and say nothing.'],
+  ] },
+  { who: ['stork-child', 'mamie-odile'], kind: 'chat', lines: [
+    [0, 'Mamie, the stork put one foot up. Is she cold, or is she showing off?'],
+    [1, 'Both, Lotte. Storks do everything on one leg, even worrying.'],
+    [0, 'I will wave. If she waves back I get a bretzel.'],
+    [1, 'Then I hope she is feeling polite. Mind the ice, it is the canal.'],
+  ] },
+  { who: ['tourist-ines', 'tourist-paul'], kind: 'chat', lines: [
+    [0, 'Paul, you have photographed the same spire nine times.'],
+    [1, 'It is a different spire each time. The light moves, Ines.'],
+    [0, 'The light moves, and your tarte flambee is getting cold.'],
+    [1, 'Cold tarte flambee is a crime. Lead on.'],
   ] },
   // ---------------- friends: chat ----------------
   { who: ['skater', 'skater-elsie'], kind: 'chat', lines: [

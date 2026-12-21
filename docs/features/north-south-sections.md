@@ -1,6 +1,6 @@
 # North and South sections (planned)
 
-Read on demand. Status: **phase 1 (the frame) is built; the sections are still empty ground.** Core rules live in [`CLAUDE.md`](../../CLAUDE.md); map rules in [`maps.md`](maps.md).
+Read on demand. Status: **phase 1 (the frame) and the North access (footbridge, promenade, `WORLD` to z -86) are built, and the Strasbourg half is built (phase 2b); Nuremberg and the South are still empty ground.** Core rules live in [`CLAUDE.md`](../../CLAUDE.md); map rules in [`maps.md`](maps.md).
 
 Goal: the hallway's two ends open onto two new continental-Europe Christmas-market sections, so the case grows from three W-E strips to a cross: **North** across the river, **South** beyond the market hall. Each section is split W/E like the London/Tokyo strips, with the hallway axis (x = 0) running through.
 
@@ -35,6 +35,8 @@ Gates `north`/`north-east` (z -10.4) and `south-*` (z 40.6) stay as they are; th
 
 1. **Frame (done):** extend the diorama, ground, berm, snow, shadows; empty sections. `WORLD`, nav, boundary and regions follow in phases 2 and 3.
 2. **North:** walkable bridge and river colliders, Strasbourg then Nuremberg set pieces, colliders and glow, NPC routes.
+   - **Done (2a):** footbridge, promenade, `WORLD` to z -86, `NO_GO`.
+   - **Done (2b), Strasbourg Winter Market** (`LAYOUT.strasbourg`, x -41..-5.3, z -86..-42.4): the main street continues the hallway axis x 0 north to z -80 (hedge kerbs at x +-5.3 with side openings at z -49.5..-44.5, -64..-54 and -76..-71, mirrored for Nuremberg; closing hedge at z -80; the promenade end was already open) and its west gaps lead to lane A (south), lane B (into the square) and lane C (cathedral forecourt). Cathedral (-27.5, -81.5) with a ~25 m spire; Petite France: 5 half-timbered houses along a walkable frozen canal on the west edge and 3 on the north edge, a stork on the nest of the (-38, -56.1) house; the giant ~14 m tree in a cobbled square at (-20, -60) ringed by 12 chalets (reused `MarketStall` plus new `AlsaceChalet`: bredele, vin chaud, bretzel, pain d'epices, baubles); a tarte flambee cart (-12.5, -77); a nativity crib (-37, -76.2). Four hand-written NPCs (Lotte, Mamie Odile, Ines, Paul) plus a keeper for every stall (`staffData.ts`) and `sb-*` ACTIVITIES. The east side of the street is left to Nuremberg.
 3. **South:** Prague then Vienna, then the Tallinn corner, NPC routes and activities.
 4. **Polish:** palette pass, `--audits` and `verify:full`, update `docs/features/maps.md`, `docs/src/architecture.md`, README.
 

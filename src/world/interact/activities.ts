@@ -412,6 +412,28 @@ function build(): Activity[] {
     add({ id: 'cottage-kitchen', kind: 'sip', x: kx, z: kz, tx: ktx, tz: ktz, label: 'sneak a gingerbread man from the kitchen', secs: 6, sound: chord([587.33, 739.99]), fx: { kind: 'heart', x: kx, y: 1.6, z: kz } })
   }
 
+  // ---- Strasbourg Winter Market (north-west): the giant tree, the ring of chalets, the cathedral, the crib, the stork, the oven cart ----
+  {
+    const sb = LAYOUT.strasbourg
+    add({ id: 'sb-tree', kind: 'admire', x: sb.tree.x, z: sb.tree.z + 4.2, tx: sb.tree.x, tz: sb.tree.z, label: 'look up at the giant Christmas tree', secs: 8, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: sb.tree.x, y: 1.8, z: sb.tree.z + 2.6 } })
+    const cat = sb.cathedral
+    add({ id: 'sb-cathedral', kind: 'admire', x: cat.x - 2.2, z: cat.z + cat.depth / 2 + 2.2, tx: cat.x, tz: cat.z + cat.depth / 2, label: 'gaze up at the cathedral spire', secs: 8, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: cat.x - 2.2, y: 1.8, z: cat.z + cat.depth / 2 + 1.4 } })
+    const [crx, crz] = localToWorld(sb.crib.x, sb.crib.z, sb.crib.rotY, 0, 2.3)
+    add({ id: 'sb-crib', kind: 'wish', x: crx, z: crz, tx: sb.crib.x, tz: sb.crib.z, label: 'peek at the nativity crib', secs: 7, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: sb.crib.x, y: 1.1, z: sb.crib.z + 0.4 } })
+    const stork = sb.houses.find((h) => h.stork)
+    if (stork) add({ id: 'sb-stork', kind: 'watch', x: -33.4, z: stork.z, tx: stork.x, tz: stork.z, label: 'watch the stork on its chimney nest', secs: 9, sound: tone([329.63, 392.0]), fx: { kind: 'sparkle', x: -33.4, y: 1.7, z: stork.z } })
+    const cart = sb.ovenCart
+    const [cax, caz] = localToWorld(cart.x, cart.z, cart.rotY, 0.2, 1.7)
+    const [ckx, ckz] = localToWorld(cart.x, cart.z, cart.rotY, 0.45, 0.5)
+    add({ id: 'sb-flammekueche', kind: 'sip', x: cax, z: caz, tx: ckx, tz: ckz, label: 'share a tarte flambee', secs: 7, sound: tone([220, 293.66]), fx: { kind: 'steam', x: ckx, y: 1.8, z: ckz } })
+    const SB_LABEL = { bredele: 'buy a bag of bredele', vinchaud: 'sip vin chaud', bretzel: 'bite a warm bretzel', pain: 'buy pain d\'epices', baubles: 'pick a glass bauble', toys: 'look over the wooden storks', scarves: 'try on a kelsch scarf', sweets: 'buy a square of nougat', wine: 'taste Alsace wine' } as const
+    sb.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+      const browse = st.kind === 'baubles' || st.kind === 'toys' || st.kind === 'scarves'
+      add({ id: `sb-stall-${i}`, kind: browse ? 'admire' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: SB_LABEL[st.kind], secs: 6, sound: tone([i % 2 ? 329.63 : 261.63, 392]), fx: { kind: st.kind === 'vinchaud' || st.kind === 'wine' ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+    })
+  }
+
   return out
 }
 

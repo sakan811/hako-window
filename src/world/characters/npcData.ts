@@ -1794,6 +1794,83 @@ const HAND_NPCS: readonly NpcDef[] = [
     route: { kind: 'idle', x: 39.3, z: 29.3, rotY: Math.PI / 2 },
     hobbies: ['wish', 'admire', 'watch', 'sip'],
   },
+  // ---------------- north-west: Strasbourg ----------------
+  {
+    id: 'stork-child',
+    name: 'Lotte',
+    lines: [
+      'There she is, Mamie. The stork is back on the chimney, and I counted two eggs.',
+      'Grandpa says storks bring luck to the house. This house has been lucky since forever.',
+      'If I stand very still she might clap her beak at me. That is how storks say hello.',
+    ],
+    repeat: [['The nest is bigger than my whole bed. Imagine being that tall and still afraid of the wind.']],
+    outfit: { coat: P.tangerine, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    hobbies: ['watch', 'wave', 'admire', 'sip'],
+    // along the quay on the canal's east bank, from the south lane up to the cathedral forecourt (clear of the quay lamps at x -31.7)
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: -33.2, z: -49.5 },
+        { x: -33.2, z: -58.5 },
+        { x: -33.2, z: -67.5 },
+        { x: -33.2, z: -58.5 },
+      ],
+    },
+  },
+  {
+    id: 'mamie-odile',
+    name: 'Mamie Odile',
+    idle: 'sway',
+    lines: [
+      'Fifty winters on this quay, and the storks have never missed one. Not one.',
+      'The houses lean towards each other like gossips. That is how Petite France keeps warm.',
+    ],
+    repeat: [['Lotte, hold the bag with both hands. There is a bretzel in it, and it is still a little warm.']],
+    outfit: { coat: P.plum, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['bun-hair', 'cane'] },
+    // on the quay, facing the canal and the stork house (x -38, z -56.1)
+    route: { kind: 'idle', x: -33.0, z: -54.3, rotY: -Math.PI / 2 },
+    hobbies: ['watch', 'admire', 'sip', 'wave'],
+  },
+  {
+    id: 'tourist-ines',
+    name: 'Ines',
+    lines: [
+      'The tree is taller than the house I grew up in. How do they even get the star up there?',
+      'A tarte flambee, a hot wine and a cathedral. I would say the evening is already a success.',
+      'Every chalet has a different smell. I could follow my nose around this square all night.',
+    ],
+    repeat: [['Paul, look at the little glass bauble. It has the whole square in it, upside down.']],
+    outfit: { coat: P.coatBlue, hat: P.clayLight, scarf: P.cream, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['satchel', 'long-hair'] },
+    hobbies: ['admire', 'sip', 'watch', 'wish', 'sit'],
+    // round the giant tree, out through the east gate of the square and into the main street
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: -20, z: -54.2 },
+        { x: -13.5, z: -59.8 },
+        { x: -7.0, z: -59.8 },
+        { x: -2.5, z: -59.8 },
+        { x: -7.0, z: -59.8 },
+        { x: -13.5, z: -59.8 },
+      ],
+    },
+  },
+  {
+    id: 'tourist-paul',
+    name: 'Paul',
+    idle: 'look',
+    lines: [
+      'A hundred and forty-two metres of pink sandstone, Ines. They shrank it for the night, but still.',
+      'One spire, because the other tower never got finished. I rather like it lopsided.',
+    ],
+    repeat: [['Hold the camera still. The rose window is the whole point, and the lamps are making it glow.']],
+    outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.scarf, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['glasses', 'backpack'] },
+    // on the cathedral forecourt, looking up at the facade (centre -27.5, -77)
+    route: { kind: 'idle', x: -25.2, z: -74.8, rotY: -2.33 },
+    hobbies: ['admire', 'watch', 'sip', 'wish'],
+  },
 ]
 
 /** Everyone: the hand-written people above, then a shopkeeper for every stall (staffData.ts). */

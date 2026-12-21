@@ -76,6 +76,10 @@ const Q = Math.PI / 2
 const STOPS = {
   'chestnut-roaster': [-32.6, 15.6, 14], 'taiyaki-queue': [23.8, -5.2, 14], 'tokyo-bench': [35.5, 16.2, 14], 'snow-kids': [-36, 6.7, 14],
   'advent-stall': [-21.5, 28, 14], 'snow-globe-maker': [-4.6, 37.4, 12],
+  // Strasbourg (north-west): the giant tree square, the cathedral and its spire, Petite France and the stork, the crib, the oven cart, the main street
+  'strasbourg-square': [-20, -58, 26], 'strasbourg-cathedral': [-27.5, -78, 24], 'petite-france': [-35, -56, 28], 'strasbourg-crib': [-37, -75, 60],
+  'strasbourg-oven-cart': [-12.5, -76, 60], 'north-main-street': [0, -58, 30], 'strasbourg-from-se': [-22, -62, 14],
+  'strasbourg-from-nw': [-22, -62, 24, Math.PI],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],
   'river-w': [-20, -10], 'river-e': [20, -10], 'tower-bridge': [-8, -10], 'elizabeth-tower': [-33, -4],
@@ -612,8 +616,8 @@ try {
           routes++
           const pts = route.kind === 'idle' ? [route] : route.points
           for (const p of pts) {
-            if (p.z < -10.5) bad.push(`${n.id} in river (${p.x},${p.z})`)
-            if (Math.abs(p.x) > 40 || p.z > 41) bad.push(`${n.id} out of world (${p.x},${p.z})`)
+            if (layout.north.noGo.some((r) => p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ)) bad.push(`${n.id} in river or on the far bank (${p.x},${p.z})`)
+            if (Math.abs(p.x) > 40 || p.z > 41 || p.z < -86) bad.push(`${n.id} out of world (${p.x},${p.z})`)
             const hit = segHit(p, p)
             if (hit) bad.push(`${n.id} within 0.4 m of collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
             const path = findPath(hub.x, hub.z, p.x, p.z)

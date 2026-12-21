@@ -63,6 +63,14 @@ export function LightPools() {
       add(iz.x + Math.sin(iz.rotY) * 1.6, iz.z + Math.cos(iz.rotY) * 1.6, 2.6, P.ember, 0.2)
     }
 
+    // Strasbourg: lamps, the stalls round the giant tree, the tree itself, the oven cart and the cathedral forecourt
+    for (const l of LAYOUT.strasbourg.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const s of LAYOUT.strasbourg.stalls) add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    add(LAYOUT.strasbourg.tree.x, LAYOUT.strasbourg.tree.z, 7.5, P.goldLight, 0.24)
+    add(LAYOUT.strasbourg.ovenCart.x, LAYOUT.strasbourg.ovenCart.z + 1.8, 2.6, P.ember, 0.2)
+    add(LAYOUT.strasbourg.cathedral.x, LAYOUT.strasbourg.cathedral.z + 6.2, 4.2, P.warmLight, 0.2)
+    add(LAYOUT.strasbourg.crib.x, LAYOUT.strasbourg.crib.z + 1.6, 2.4, P.goldLight, 0.22)
+
     add(LAYOUT.bigTree.x, LAYOUT.bigTree.z, 5.4, P.goldLight, 0.22)
     add(LAYOUT.lightTree.x, LAYOUT.lightTree.z, 4.0, P.goldLight, 0.2)
     add(LAYOUT.cocoaHut.x, LAYOUT.cocoaHut.z + 2.8, 3.0, P.warmLight, 0.24)

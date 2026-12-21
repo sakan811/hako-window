@@ -62,6 +62,11 @@ import { SnowGlobeMaker } from './SnowGlobeMaker'
 import { PocketProps } from './PocketProps'
 import { LawnScenes } from './LawnScenes'
 import { Vignettes } from './Vignettes'
+import { StrasbourgCathedral } from './Cathedral'
+import { PetiteFrance } from './PetiteFrance'
+import { StrasbourgMarket } from './AlsaceStalls'
+import { StrasbourgTree } from './StrasbourgTree'
+import { NativityCrib } from './NativityCrib'
 import { BurstEffects } from '../interact/BurstEffects'
 
 export function Props() {
@@ -133,6 +138,11 @@ export function Props() {
       <PocketProps />
       <LawnScenes />
       <Vignettes />
+      <StrasbourgCathedral />
+      <PetiteFrance />
+      <StrasbourgMarket />
+      <StrasbourgTree />
+      <NativityCrib />
       <BurstEffects />
     </group>
   )

@@ -18,6 +18,11 @@
 //       └──────────────────────────────────────────────────────────────────┘ z 41
 // backdrops: Greenwich dome (far west), Tower Bridge (north), pagoda + Tokyo Tower across the river (north-east)
 //
+// NORTH (z < -42.4, over the footbridge and the promenade): the main street continues the hallway axis to z -80 (hedge kerbs
+// with side openings). West of it is STRASBOURG (x -41..-5.3): the cathedral and its spire (-27.5, -81.5) at the back, Petite
+// France half-timbered houses along a frozen canal (west edge and north edge), the giant tree in a cobbled square ringed by
+// 12 chalets (-20, -60), a nativity crib and a tarte flambee cart. East of the street is the Nuremberg section (not built yet).
+//
 // Anything with a collider registers it itself (see core/useCollider.ts).
 
 const HW = 4.4 // hallway lamp rows sit at x = ±HW
@@ -44,6 +49,82 @@ const hallwayFestoons = [
 const riversideFestoons = riversideLamps
   .slice(1)
   .map((l, i) => [{ x: riversideLamps[i]?.x ?? l.x, z: l.z }, { x: l.x, z: l.z }] as const)
+
+
+// ---- north: Strasbourg Winter Market (west half of the North section) ----
+const SB_SQUARE = { x: -20, z: -60, r: 9.0 } as const
+const SB_RING_R = 10
+/** What the 12 ring chalets sell, in slot order (the four ring slots on the axes are the gates into the square). */
+const SB_STALL_KINDS = ['bredele', 'vinchaud', 'bretzel', 'toys', 'pain', 'baubles', 'scarves', 'wine', 'sweets', 'bredele', 'bretzel', 'pain'] as const
+type SbStallKind = (typeof SB_STALL_KINDS)[number]
+const r2 = (v: number) => Math.round(v * 100) / 100
+const sbStalls = Array.from({ length: 16 }, (_, i) => i)
+  .filter((i) => i % 4 !== 0)
+  .map((i, n) => {
+    const a = (i / 16) * Math.PI * 2
+    return {
+      x: r2(SB_SQUARE.x + Math.cos(a) * SB_RING_R),
+      z: r2(SB_SQUARE.z + Math.sin(a) * SB_RING_R),
+      // the counter (local +z) faces the tree
+      rotY: r2(Math.atan2(-Math.cos(a), -Math.sin(a))),
+      kind: SB_STALL_KINDS[n] ?? 'bredele',
+    }
+  }) as ReadonlyArray<{ x: number; z: number; rotY: number; kind: SbStallKind }>
+
+/** Main street kerb: x of the hedge kerbs, the z range it runs over (from the promenade end northwards), and the openings (z ranges, from -> to). */
+const sbStreet = {
+  kerbX: 5.3,
+  minZ: -80,
+  maxZ: -42.4,
+  gaps: [
+    [-49.5, -44.5], // west: south lane (A) to Petite France.  east: Nuremberg's south lane
+    [-64, -54], // west: lane B into the Christmas square.  east: Nuremberg's Hauptmarkt
+    [-76, -71], // west: lane C to the cathedral forecourt.  east: Frauenkirche side
+  ] as const,
+  lampZs: [-43.5, -51.7, -67.5, -78] as const,
+}
+const sbLamps = [
+  ...[-1, 1].flatMap((s) => sbStreet.lampZs.map((z) => ({ x: s * 4.4, z }))),
+  // the Petite France quay (x -31.7) and the four plaza corners
+  ...[-48.5, -55, -62, -69].map((z) => ({ x: -31.7, z })),
+  { x: -15.6, z: -55.6 },
+  { x: -24.4, z: -55.6 },
+  { x: -24.4, z: -64.4 },
+  { x: -15.6, z: -64.4 },
+  // cathedral forecourt, either side of lane C
+  { x: -22.2, z: -71.8 },
+  { x: -33.0, z: -71.8 },
+]
+const sbFestoons = [
+  // street rows, between neighbouring lamps
+  ...[-1, 1].flatMap((s) => sbStreet.lampZs.slice(1).map((z, i) => [{ x: s * 4.4, z: sbStreet.lampZs[i] ?? z }, { x: s * 4.4, z }] as const)),
+  // across the street
+  ...sbStreet.lampZs.map((z) => [{ x: -4.4, z }, { x: 4.4, z }] as const),
+  // along the quay
+  ...[0, 1, 2].map((i) => [{ x: -31.7, z: [-48.5, -55, -62, -69][i] ?? 0 }, { x: -31.7, z: [-55, -62, -69][i] ?? 0 }] as const),
+  // the plaza loop
+  [{ x: -15.6, z: -55.6 }, { x: -24.4, z: -55.6 }] as const,
+  [{ x: -24.4, z: -55.6 }, { x: -24.4, z: -64.4 }] as const,
+  [{ x: -24.4, z: -64.4 }, { x: -15.6, z: -64.4 }] as const,
+  [{ x: -15.6, z: -64.4 }, { x: -15.6, z: -55.6 }] as const,
+  // lane C, along the cathedral forecourt
+  [{ x: -22.2, z: -71.8 }, { x: -33.0, z: -71.8 }] as const,
+]
+
+/**
+ * Petite France: tall half-timbered houses, front on local +z. `w` is the facade width, `d` the depth, `floors` 2 or 3.
+ * West row: backs to the west fence, fronts (+x) onto the frozen canal. North row: backs to the north fence, fronts (+z) onto the lane.
+ */
+const sbHouses = [
+  { x: -38.0, z: -47.0, rotY: Math.PI / 2, w: 4.4, d: 4.4, floors: 3, plaster: 'cream', roof: 'clay', stork: false },
+  { x: -38.0, z: -51.6, rotY: Math.PI / 2, w: 4.8, d: 4.4, floors: 2, plaster: 'pink', roof: 'clayDeep', stork: false },
+  { x: -38.0, z: -56.1, rotY: Math.PI / 2, w: 4.2, d: 4.4, floors: 3, plaster: 'sage', roof: 'clay', stork: true },
+  { x: -38.0, z: -60.5, rotY: Math.PI / 2, w: 4.6, d: 4.4, floors: 3, plaster: 'beige', roof: 'clayDeep', stork: false },
+  { x: -38.0, z: -65.0, rotY: Math.PI / 2, w: 4.4, d: 4.4, floors: 2, plaster: 'tangerine', roof: 'clay', stork: false },
+  { x: -17.7, z: -84.0, rotY: 0, w: 4.6, d: 4.4, floors: 3, plaster: 'sage', roof: 'clayDeep', stork: false },
+  { x: -13.3, z: -84.0, rotY: 0, w: 4.2, d: 4.4, floors: 2, plaster: 'pink', roof: 'clay', stork: false },
+  { x: -8.8, z: -84.0, rotY: 0, w: 4.8, d: 4.4, floors: 3, plaster: 'cream', roof: 'clayDeep', stork: false },
+] as ReadonlyArray<{ x: number; z: number; rotY: number; w: number; d: number; floors: 2 | 3; plaster: 'cream' | 'pink' | 'sage' | 'beige' | 'tangerine'; roof: 'clay' | 'clayDeep'; stork: boolean }>
 
 /**
  * The model base and glass vitrine the whole map stands in (a museum diorama on a table).
@@ -123,6 +204,38 @@ export const LAYOUT = {
   },
 
   /**
+   * Strasbourg Winter Market, the west half of the North section (x -41..-5.3, z -86..-42.4), reached from the promenade end along
+   * the main street (the hallway axis continued to z -80). Prop positions here; see props/Cathedral.tsx, PetiteFrance.tsx,
+   * AlsaceStalls.tsx, StrasbourgTree.tsx, NativityCrib.tsx and scenery/StrasbourgStreet.tsx.
+   */
+  strasbourg: {
+    street: sbStreet,
+    lamps: sbLamps,
+    /** cobbled Christmas square; the giant tree stands in its middle and the 12 chalets ring it at `ringR` */
+    square: SB_SQUARE,
+    ringR: SB_RING_R,
+    stalls: sbStalls,
+    /** the giant Christmas tree (height m) */
+    tree: { x: SB_SQUARE.x, z: SB_SQUARE.z, height: 14 },
+    /** Notre-Dame cathedral, front (rose window) on +z, one tall asymmetric spire on the west tower, ~25 m; footprint 11.6 x 9 */
+    cathedral: { x: -27.5, z: -81.5, rotY: 0, width: 11.6, depth: 9 },
+    houses: sbHouses,
+    /** the frozen canal in front of the west row of houses (a walkable ice strip) */
+    canal: { x: -34.8, minZ: -70, maxZ: -44.8, width: 1.6 },
+    /** cobbled lanes: [ax, az, bx, bz, width] */
+    lanes: [
+      [-5.3, -47, -33, -47, 3.0], // A: south lane from the street
+      [-5.3, -59, -12, -59, 3.6], // B: into the square
+      [-5.3, -73.5, -38, -73.5, 2.4], // C: cathedral forecourt
+      [-32.8, -47, -32.8, -73.5, 1.8], // D: the quay along the canal
+    ] as const,
+    /** tiny nativity crib west of the cathedral, front faces +z; stand at z + 2.2 */
+    crib: { x: -37.0, z: -76.2, rotY: 0 },
+    /** tarte flambee (flammekueche) oven cart in the pocket between the forecourt lane and the north houses, front faces +z */
+    ovenCart: { x: -12.5, z: -77.0, rotY: 0 },
+  },
+
+  /**
    * Six visitor entrances round the edge of the walkable area. (x, z) is the open threshold between the two posts (inside WORLD,
    * clear of colliders, opening 2.5 m); `out` is 3 m further out along the same line, where a visitor fades in or out.
    * rotY 0 = passage along z (north / south gates), PI/2 = passage along x (west / east gates).
@@ -154,7 +267,7 @@ export const LAYOUT = {
   },
   riversideLamps,
   hallwayLamps,
-  festoons: [...riversideFestoons, ...hallwayFestoons],
+  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons],
   bigTree: { x: 0, z: -3 },
   plazaRadius: 5,
   statue: { x: 0, z: 7 },
@@ -590,6 +703,9 @@ export const LAYOUT = {
   regions: [
     // north: the promenade and the two sections beyond the far bank (nothing is built there yet)
     { id: 'north-promenade', name: 'North Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: -88, maxZ: -12 },
+    { id: 'cathedral-square', name: 'Cathedral Forecourt', strip: 'Strasbourg', minX: -41, maxX: -5.3, minZ: -88, maxZ: -70 },
+    { id: 'petite-france', name: 'Petite France', strip: 'Strasbourg', minX: -41, maxX: -31, minZ: -70, maxZ: -42 },
+    { id: 'christmas-square', name: 'Christmas Square', strip: 'Strasbourg', minX: -31, maxX: -5.3, minZ: -70, maxZ: -50 },
     { id: 'strasbourg', name: 'Strasbourg Winter Market', strip: 'Strasbourg', minX: -41, maxX: -5.3, minZ: -88, maxZ: -42 },
     { id: 'nuremberg', name: 'Nuremberg Christkindlesmarkt', strip: 'Nuremberg', minX: 5.3, maxX: 41, minZ: -88, maxZ: -42 },
     // centre: hallway (|x| < 5); the glass hall comes first because it is wider than the hallway
