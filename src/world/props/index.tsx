@@ -66,6 +66,11 @@ import { StrasbourgCathedral } from './Cathedral'
 import { PetiteFrance } from './PetiteFrance'
 import { StrasbourgMarket } from './AlsaceStalls'
 import { StrasbourgTree } from './StrasbourgTree'
+import { NurembergMarket } from './NurembergMarket'
+import { NurembergHouses } from './PetiteFrance'
+import { SchoenerBrunnen } from './SchoenerBrunnen'
+import { Frauenkirche } from './Frauenkirche'
+import { Kaiserburg } from './Kaiserburg'
 import { NativityCrib } from './NativityCrib'
 import { BurstEffects } from '../interact/BurstEffects'
 
@@ -143,6 +148,11 @@ export function Props() {
       <StrasbourgMarket />
       <StrasbourgTree />
       <NativityCrib />
+      <NurembergMarket />
+      <NurembergHouses />
+      <SchoenerBrunnen />
+      <Frauenkirche />
+      <Kaiserburg />
       <BurstEffects />
     </group>
   )

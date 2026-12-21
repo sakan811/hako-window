@@ -1871,6 +1871,104 @@ const HAND_NPCS: readonly NpcDef[] = [
     route: { kind: 'idle', x: -25.2, z: -74.8, rotY: -2.33 },
     hobbies: ['admire', 'watch', 'sip', 'wish'],
   },
+  // ---------------- north-east: Nuremberg ----------------
+  {
+    id: 'christkind',
+    name: 'Christkind',
+    idle: 'sway',
+    lines: [
+      'Crown straight, wings straight. The prologue starts the moment the bells stop.',
+      'Nuremberg has had a Christkind every year since the war, and each one worries about the stairs.',
+      'The gold hair is wool, the voice is my own. Both have to carry to the back of the square.',
+    ],
+    repeat: [['Kunigunde, is there a lebkuchen going spare? Angels sing better with a little ginger in them.']],
+    outfit: { coat: P.cream, hat: P.goldLight, scarf: P.gold, skin: P.skin, hair: P.goldLight, hatStyle: 'none', build: 'adult', wear: ['long-hair', 'skirt'] },
+    // on the forecourt in front of the Frauenkirche porch, facing the Hauptmarkt
+    route: { kind: 'idle', x: 21.0, z: -74.6, rotY: Math.PI / 4 },
+  },
+  {
+    id: 'kunigunde',
+    name: 'Kunigunde',
+    lines: [
+      'Fresh trays from the oven, and every lebkuchen has to be carried flat. Flat, like a promise.',
+      'The honey comes from the forest beyond the city. The spices come from further, and cost more.',
+      'My mother baked for the old market, and I bake for the new one. The recipe never noticed.',
+    ],
+    repeat: [['Fritzi, one heart, not three. The stall is counting, and so am I.']],
+    outfit: { coat: P.plum, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['apron', 'bun-hair'] },
+    hobbies: ['sip', 'admire', 'watch', 'sit'],
+    // up and down the stall aisle between the two rows of striped stalls (aisle z -46.8)
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: 10.5, z: -46.8 },
+        { x: 18.0, z: -46.8 },
+        { x: 27.0, z: -46.8 },
+        { x: 18.0, z: -46.8 },
+      ],
+    },
+  },
+  {
+    id: 'fritzi',
+    name: 'Fritzi',
+    lines: [
+      'The golden ring, Mama said. Turn it three times and the wish comes true by Christmas.',
+      'I can see the Christkind from here. She waved, and nobody else saw. Only me.',
+      'Prune men have no hands and no feet, but they are still the best toy in the square.',
+    ],
+    repeat: [['Kunigunde gave me a broken heart, the good kind. The icing is still wet.']],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.snow, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    hobbies: ['wish', 'admire', 'watch', 'sip'],
+    // round the Schoener Brunnen on the open cobbles of the Hauptmarkt
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: 25.5, z: -60 },
+        { x: 21, z: -55.5 },
+        { x: 16.5, z: -60 },
+        { x: 21, z: -64.5 },
+      ],
+    },
+  },
+  {
+    id: 'tourist-theo',
+    name: 'Theo',
+    idle: 'look',
+    lines: [
+      'The Frauenkirche clock has seven electors walking round an emperor. I am told it is punctual.',
+      'Gothic gable, brick roof, an angel on the balcony. Whoever drew this knew exactly what they were doing.',
+    ],
+    repeat: [['Mei, the castle is up on its rock behind us. We can walk there after the sausages.']],
+    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.clay, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'glasses'] },
+    // on the forecourt, looking up at the facade (centre 21, -82.2)
+    route: { kind: 'idle', x: 16.2, z: -75.0, rotY: Math.PI },
+    hobbies: ['admire', 'watch', 'sip', 'wish'],
+  },
+  {
+    id: 'tourist-mei',
+    name: 'Mei',
+    lines: [
+      'Three sausages in one roll. In my country that would be a scandal, and here it is dinner.',
+      'Every stall has the same red and white stripes. It is like walking through a very tidy flag.',
+      'The castle on the rock, the golden fountain, a gingerbread heart. This is my kind of postcard.',
+    ],
+    repeat: [['Theo, I bought a prune man. He has a walnut face, and I think he is judging you.']],
+    outfit: { coat: P.coatGreen, hat: P.tangerine, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['satchel', 'long-hair'] },
+    hobbies: ['admire', 'sip', 'wish', 'watch', 'sit'],
+    // down the quay lane in front of the east houses, then back
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: 34.4, z: -48.5 },
+        { x: 34.4, z: -59.5 },
+        { x: 34.4, z: -70.0 },
+        { x: 34.4, z: -59.5 },
+      ],
+    },
+  },
 ]
 
 /** Everyone: the hand-written people above, then a shopkeeper for every stall (staffData.ts). */

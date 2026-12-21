@@ -10,6 +10,7 @@ import { DomedHall } from './DomedHall'
 import { Hallway } from './Hallway'
 import { NorthPromenade } from './NorthPromenade'
 import { StrasbourgStreet } from './StrasbourgStreet'
+import { NurembergStreet } from './NurembergStreet'
 import { Bunting, LanternRuns } from './Strings'
 import { Pagoda } from './Pagoda'
 import { YukitsuriPines } from './YukitsuriPines'
@@ -40,6 +41,7 @@ export function Scenery() {
       <Hallway />
       <NorthPromenade />
       <StrasbourgStreet />
+      <NurembergStreet />
       <Lamps />
       <Festoon />
       <Bunting />

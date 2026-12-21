@@ -434,6 +434,31 @@ function build(): Activity[] {
     })
   }
 
+  // ---- Nuremberg Christkindlesmarkt (north-east): the golden fountain and its wish ring, the Frauenkirche and its Christkind, the castle, the grill, the striped stalls ----
+  {
+    const nb = LAYOUT.nuremberg
+    const f = nb.fountain
+    add({ id: 'nb-fountain', kind: 'admire', x: f.x - 0.4, z: f.z + 3.4, tx: f.x, tz: f.z, label: 'gaze up the gilded spire of the Schoener Brunnen', secs: 8, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: f.x, y: 1.8, z: f.z + 2.4 } })
+    const rx = f.x + 2.3 * Math.SQRT1_2 + 0.8
+    const rz = f.z + 2.3 * Math.SQRT1_2 + 0.8
+    add({ id: 'nb-ring', kind: 'wish', x: rx, z: rz, tx: f.x + 1.6, tz: f.z + 1.6, label: 'turn the golden ring for a wish', secs: 7, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: f.x + 1.7, y: 0.9, z: f.z + 1.7 } })
+    const fk = nb.frauenkirche
+    add({ id: 'nb-frauenkirche', kind: 'admire', x: fk.x + 3.0, z: fk.z + fk.depth / 2 + 4.0, tx: fk.x, tz: fk.z + fk.depth / 2, label: 'watch the clock figures of the Frauenkirche', secs: 8, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: fk.x + 3.0, y: 1.8, z: fk.z + fk.depth / 2 + 3.2 } })
+    add({ id: 'nb-christkind', kind: 'watch', x: fk.x - 2.6, z: fk.z + fk.depth / 2 + 3.6, tx: fk.x, tz: fk.z + fk.depth / 2 + 1.2, label: 'wave up at the Christkind on the balcony', secs: 8, sound: tone([523.25, 659.25]), fx: { kind: 'heart', x: fk.x - 2.6, y: 1.8, z: fk.z + fk.depth / 2 + 3.0 } })
+    const kb = nb.kaiserburg
+    add({ id: 'nb-kaiserburg', kind: 'admire', x: kb.x - 1.5, z: kb.z + kb.depth / 2 + 3.3, tx: kb.x, tz: kb.z + kb.depth / 2, label: 'look up at the castle on its rock', secs: 8, sound: tone([261.63, 392.0]), fx: { kind: 'sparkle', x: kb.x - 1.5, y: 1.8, z: kb.z + kb.depth / 2 + 2.6 } })
+    const g = nb.grill
+    const [gax, gaz] = localToWorld(g.x, g.z, g.rotY, 0.2, 1.7)
+    const [gkx, gkz] = localToWorld(g.x, g.z, g.rotY, -0.35, 0.3)
+    add({ id: 'nb-grill', kind: 'sip', x: gax, z: gaz, tx: gkx, tz: gkz, label: 'eat three Rostbratwuerste in a bun', secs: 7, sound: tone([220, 293.66]), fx: { kind: 'steam', x: gkx, y: 1.8, z: gkz } })
+    const NB_LABEL = { lebkuchen: 'buy Nuernberger Lebkuchen', wurst: 'wait for a sausage roll', zwetschgen: 'admire the prune men', feuerzangen: 'sip a Feuerzangenbowle', toys: 'look over the nutcrackers', glass: 'pick a glass bauble' } as const
+    nb.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+      const browse = st.kind === 'zwetschgen' || st.kind === 'toys' || st.kind === 'glass'
+      add({ id: `nb-stall-${i}`, kind: browse ? 'admire' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: NB_LABEL[st.kind], secs: 6, sound: tone([i % 2 ? 329.63 : 261.63, 392]), fx: { kind: st.kind === 'feuerzangen' || st.kind === 'wurst' ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+    })
+  }
+
   return out
 }
 

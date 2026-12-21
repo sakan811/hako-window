@@ -21,7 +21,10 @@
 // NORTH (z < -42.4, over the footbridge and the promenade): the main street continues the hallway axis to z -80 (hedge kerbs
 // with side openings). West of it is STRASBOURG (x -41..-5.3): the cathedral and its spire (-27.5, -81.5) at the back, Petite
 // France half-timbered houses along a frozen canal (west edge and north edge), the giant tree in a cobbled square ringed by
-// 12 chalets (-20, -60), a nativity crib and a tarte flambee cart. East of the street is the Nuremberg section (not built yet).
+// 12 chalets (-20, -60), a nativity crib and a tarte flambee cart. East of the street is NUREMBERG (x 5.3..41): the Hauptmarkt
+// square (21, -60) with the gilded Schoener Brunnen, the Frauenkirche front (21, -82.2) with the Christkind balcony, two rows of
+// 16 red-and-white striped stalls along the south lane, half-timbered houses (north and east edges), a bratwurst grill and the
+// Kaiserburg castle (35, -82.8) on the north edge.
 //
 // Anything with a collider registers it itself (see core/useCollider.ts).
 
@@ -124,6 +127,59 @@ const sbHouses = [
   { x: -17.7, z: -84.0, rotY: 0, w: 4.6, d: 4.4, floors: 3, plaster: 'sage', roof: 'clayDeep', stork: false },
   { x: -13.3, z: -84.0, rotY: 0, w: 4.2, d: 4.4, floors: 2, plaster: 'pink', roof: 'clay', stork: false },
   { x: -8.8, z: -84.0, rotY: 0, w: 4.8, d: 4.4, floors: 3, plaster: 'cream', roof: 'clayDeep', stork: false },
+] as ReadonlyArray<{ x: number; z: number; rotY: number; w: number; d: number; floors: 2 | 3; plaster: 'cream' | 'pink' | 'sage' | 'beige' | 'tangerine'; roof: 'clay' | 'clayDeep'; stork: boolean }>
+
+// ---- north: Nuremberg Christkindlesmarkt (east half of the North section) ----
+const NB_SQUARE = { x: 21, z: -60, r: 7.5 } as const
+/** Goods of the red-and-white striped stalls (props/NurembergMarket.tsx); the keepers' lines are in characters/staffData.ts. */
+const NB_KINDS = ['lebkuchen', 'wurst', 'zwetschgen', 'feuerzangen', 'toys', 'glass'] as const
+type NbStallKind = (typeof NB_KINDS)[number]
+/** Two rows of striped stalls face each other across the south lane A' (aisle z -46.8); two more face the fountain. */
+const NB_ROW_XS = [8.9, 12.3, 15.7, 19.1, 22.5, 25.9, 29.3] as const
+const NB_ROW_N = -49.6
+const NB_ROW_S = -44.0
+const nbStalls = [
+  ...NB_ROW_XS.map((x, i) => ({ x, z: NB_ROW_N, rotY: 0, kind: NB_KINDS[i % 6] ?? 'lebkuchen' })),
+  ...NB_ROW_XS.map((x, i) => ({ x, z: NB_ROW_S, rotY: Math.PI, kind: NB_KINDS[(i + 3) % 6] ?? 'wurst' })),
+  { x: 30.0, z: -58.5, rotY: -Math.PI / 2, kind: 'lebkuchen' },
+  { x: 30.0, z: -62.5, rotY: -Math.PI / 2, kind: 'wurst' },
+] as ReadonlyArray<{ x: number; z: number; rotY: number; kind: NbStallKind }>
+const nbLamps = [
+  // the four corners of the Hauptmarkt
+  { x: 15.6, z: -65.4 },
+  { x: 26.4, z: -65.4 },
+  { x: 26.4, z: -54.6 },
+  { x: 15.6, z: -54.6 },
+  // Frauenkirche forecourt, either side of the church axis
+  { x: 15.2, z: -71.8 },
+  { x: 26.8, z: -71.8 },
+  // the quay lane in front of the east houses
+  { x: 32.7, z: -51.5 },
+  { x: 32.7, z: -66.5 },
+  { x: 32.7, z: -70.8 },
+]
+const nbFestoons = [
+  // the Hauptmarkt loop
+  [{ x: 15.6, z: -54.6 }, { x: 26.4, z: -54.6 }] as const,
+  [{ x: 26.4, z: -54.6 }, { x: 26.4, z: -65.4 }] as const,
+  [{ x: 26.4, z: -65.4 }, { x: 15.6, z: -65.4 }] as const,
+  [{ x: 15.6, z: -65.4 }, { x: 15.6, z: -54.6 }] as const,
+  // forecourt, and over to the quay
+  [{ x: 15.2, z: -71.8 }, { x: 26.8, z: -71.8 }] as const,
+  [{ x: 26.4, z: -65.4 }, { x: 32.7, z: -66.5 }] as const,
+  [{ x: 32.7, z: -66.5 }, { x: 32.7, z: -70.8 }] as const,
+  // across the stall aisle, from post to post between the stalls of the two rows
+  ...[10.6, 17.4, 24.2].map((x) => [{ x, z: NB_ROW_N + 1.22 }, { x, z: NB_ROW_S - 1.22 }] as const),
+]
+/** Half-timbered houses (same builder as Petite France): the north edge (fronts +z) and the east edge (fronts -x, onto the quay lane). */
+const nbHouses = [
+  { x: 8.0, z: -84.0, rotY: 0, w: 4.4, d: 4.4, floors: 3, plaster: 'cream', roof: 'clayDeep', stork: false },
+  { x: 12.4, z: -84.0, rotY: 0, w: 4.2, d: 4.4, floors: 2, plaster: 'beige', roof: 'clay', stork: false },
+  { x: 38.0, z: -49.6, rotY: -Math.PI / 2, w: 4.4, d: 4.4, floors: 2, plaster: 'sage', roof: 'clay', stork: false },
+  { x: 38.0, z: -54.2, rotY: -Math.PI / 2, w: 4.6, d: 4.4, floors: 3, plaster: 'cream', roof: 'clayDeep', stork: false },
+  { x: 38.0, z: -58.8, rotY: -Math.PI / 2, w: 4.4, d: 4.4, floors: 3, plaster: 'beige', roof: 'clay', stork: false },
+  { x: 38.0, z: -63.3, rotY: -Math.PI / 2, w: 4.2, d: 4.4, floors: 2, plaster: 'sage', roof: 'clayDeep', stork: false },
+  { x: 38.0, z: -67.8, rotY: -Math.PI / 2, w: 4.6, d: 4.4, floors: 3, plaster: 'cream', roof: 'clay', stork: false },
 ] as ReadonlyArray<{ x: number; z: number; rotY: number; w: number; d: number; floors: 2 | 3; plaster: 'cream' | 'pink' | 'sage' | 'beige' | 'tangerine'; roof: 'clay' | 'clayDeep'; stork: boolean }>
 
 /**
@@ -236,6 +292,35 @@ export const LAYOUT = {
   },
 
   /**
+   * Nuremberg Christkindlesmarkt, the east half of the North section (x 5.3..41, z -86..-42.4), off the same main street (its east
+   * kerb openings mirror the west ones). See props/NurembergMarket.tsx, SchoenerBrunnen.tsx, Frauenkirche.tsx, Kaiserburg.tsx,
+   * PetiteFrance.tsx (NurembergHouses) and scenery/NurembergStreet.tsx.
+   */
+  nuremberg: {
+    street: sbStreet,
+    lamps: nbLamps,
+    /** Hauptmarkt: a cobbled square with the gilded fountain in its middle */
+    square: NB_SQUARE,
+    /** Schoener Brunnen: a ~9.6 m gilded Gothic spire in an octagonal basin behind an iron fence (golden wish ring on the fence) */
+    fountain: { x: NB_SQUARE.x, z: NB_SQUARE.z, height: 9.6 },
+    /** Frauenkirche front, facing +z: stepped gable ~15 m, clock and Maenleinlaufen, a porch whose roof is the Christkind balcony */
+    frauenkirche: { x: 21, z: -82.2, rotY: 0, width: 10.2, depth: 7.6 },
+    /** Kaiserburg castle on the north-east edge: a round tower, a pentagonal tower and a curtain wall, front on +z */
+    kaiserburg: { x: 35, z: -82.8, rotY: 0, width: 10, depth: 6 },
+    /** Rostbratwurst grill cart, front faces +z */
+    grill: { x: 29.0, z: -76.5, rotY: 0 },
+    stalls: nbStalls,
+    houses: nbHouses,
+    /** cobbled lanes: [ax, az, bx, bz, width]. A' south lane (between the stall rows), B' into the square, C' to the church forecourt, D' the quay */
+    lanes: [
+      [5.3, -46.8, 33.5, -46.8, 3.4],
+      [5.3, -60, 14, -60, 3.6],
+      [5.3, -73.5, 35.3, -73.5, 2.4],
+      [34.4, -45.1, 34.4, -72.3, 1.8],
+    ] as const,
+  },
+
+  /**
    * Six visitor entrances round the edge of the walkable area. (x, z) is the open threshold between the two posts (inside WORLD,
    * clear of colliders, opening 2.5 m); `out` is 3 m further out along the same line, where a visitor fades in or out.
    * rotY 0 = passage along z (north / south gates), PI/2 = passage along x (west / east gates).
@@ -267,7 +352,7 @@ export const LAYOUT = {
   },
   riversideLamps,
   hallwayLamps,
-  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons],
+  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons, ...nbFestoons],
   bigTree: { x: 0, z: -3 },
   plazaRadius: 5,
   statue: { x: 0, z: 7 },
@@ -707,6 +792,11 @@ export const LAYOUT = {
     { id: 'petite-france', name: 'Petite France', strip: 'Strasbourg', minX: -41, maxX: -31, minZ: -70, maxZ: -42 },
     { id: 'christmas-square', name: 'Christmas Square', strip: 'Strasbourg', minX: -31, maxX: -5.3, minZ: -70, maxZ: -50 },
     { id: 'strasbourg', name: 'Strasbourg Winter Market', strip: 'Strasbourg', minX: -41, maxX: -5.3, minZ: -88, maxZ: -42 },
+    { id: 'kaiserburg', name: 'Kaiserburg', strip: 'Nuremberg', minX: 28, maxX: 41, minZ: -88, maxZ: -75 },
+    { id: 'frauenkirche', name: 'Frauenkirche Forecourt', strip: 'Nuremberg', minX: 5.3, maxX: 28, minZ: -88, maxZ: -70 },
+    { id: 'hauptmarkt', name: 'Hauptmarkt', strip: 'Nuremberg', minX: 12, maxX: 33, minZ: -70, maxZ: -52 },
+    { id: 'nuremberg-stalls', name: 'Christkindlesmarkt Stalls', strip: 'Nuremberg', minX: 5.3, maxX: 33, minZ: -52, maxZ: -42 },
+    { id: 'nuremberg-quay', name: 'Nuremberg Old Houses', strip: 'Nuremberg', minX: 33, maxX: 41, minZ: -75, maxZ: -42 },
     { id: 'nuremberg', name: 'Nuremberg Christkindlesmarkt', strip: 'Nuremberg', minX: 5.3, maxX: 41, minZ: -88, maxZ: -42 },
     // centre: hallway (|x| < 5); the glass hall comes first because it is wider than the hallway
     { id: 'market-hall', name: 'Glass Market Hall', strip: 'Hallway', minX: -7, maxX: 7, minZ: 33, maxZ: 42 },

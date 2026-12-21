@@ -71,6 +71,14 @@ export function LightPools() {
     add(LAYOUT.strasbourg.cathedral.x, LAYOUT.strasbourg.cathedral.z + 6.2, 4.2, P.warmLight, 0.2)
     add(LAYOUT.strasbourg.crib.x, LAYOUT.strasbourg.crib.z + 1.6, 2.4, P.goldLight, 0.22)
 
+    // Nuremberg: lamps, the striped stalls, the fountain, the church front, the castle foot and the grill
+    for (const l of LAYOUT.nuremberg.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const s of LAYOUT.nuremberg.stalls) add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    add(LAYOUT.nuremberg.fountain.x, LAYOUT.nuremberg.fountain.z, 5.0, P.goldLight, 0.24)
+    add(LAYOUT.nuremberg.frauenkirche.x, LAYOUT.nuremberg.frauenkirche.z + 8.2, 4.4, P.warmLight, 0.2)
+    add(LAYOUT.nuremberg.kaiserburg.x, LAYOUT.nuremberg.kaiserburg.z + 5.2, 4.2, P.warmLight, 0.18)
+    add(LAYOUT.nuremberg.grill.x, LAYOUT.nuremberg.grill.z + 1.8, 2.6, P.ember, 0.2)
+
     add(LAYOUT.bigTree.x, LAYOUT.bigTree.z, 5.4, P.goldLight, 0.22)
     add(LAYOUT.lightTree.x, LAYOUT.lightTree.z, 4.0, P.goldLight, 0.2)
     add(LAYOUT.cocoaHut.x, LAYOUT.cocoaHut.z + 2.8, 3.0, P.warmLight, 0.24)

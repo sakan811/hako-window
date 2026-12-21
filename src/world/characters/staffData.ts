@@ -271,7 +271,88 @@ const sbCartKeeper: Staff = {
   outfit: o(P.snow, P.cream, P.clay, P.skin, P.woodDark, 'none', ['apron', 'moustache'], 'stout'),
 }
 
-const ALL: readonly Staff[] = [...chaletKeepers, ...yataiKeepers, ...izakayaKeepers, ...cartKeepers, ...sbKeepers, sbCartKeeper]
+// ---------------- Nuremberg (north-east): the striped Christkindlesmarkt stalls and the Rostbratwurst grill ----------------
+const NB_KEEPERS: Record<(typeof LAYOUT.nuremberg.stalls)[number]['kind'], { sells: Sell; prop?: HeldItem; lines: readonly (readonly string[])[] }> = {
+  lebkuchen: {
+    sells: { item: 'bag', need: 'food', what: 'a bag of Nuernberger Lebkuchen' },
+    lines: [
+      ['Elisen-Lebkuchen, the proper kind: nuts, honey and almost no flour. The law says so.', 'The wafer underneath is the secret. It keeps the whole thing from falling apart.'],
+      ['Gingerbread hearts with a sugar message. Write your own, or let me choose a kind one.', 'Baked in the old town since before my grandmother. The tin is the only thing that changes.'],
+    ],
+  },
+  wurst: {
+    sells: { item: 'bun', need: 'food', what: 'three Rostbratwuerste in a bun' },
+    lines: [
+      ['Three in a roll, never two and never four. Nuremberg sausages are small, so we count.', 'Beechwood fire, marjoram in the mince, and a dab of mustard. Nothing else belongs here.'],
+      ['A sausage as long as a finger, and a hundred years of arguments about the recipe.', 'The grill must be hot enough to hiss. If it is quiet, it is not ready.'],
+    ],
+  },
+  zwetschgen: {
+    sells: { item: 'gift', need: 'fun', what: 'a Zwetschgenmaennle' },
+    lines: [
+      ['Prune men, dried plums on a wire with a walnut head and a little top hat. Not for eating.', 'They have stood in Nuremberg windows every Advent for two hundred years. Hat on straight, please.'],
+      ['Each one has a different face. I paint the eyes myself, and they always look a bit surprised.', 'A prune man keeps watch on the shelf and brings luck to the kitchen. That is the whole job.'],
+    ],
+  },
+  feuerzangen: {
+    sells: { item: 'cup', need: 'warmth', what: 'a mug of Feuerzangenbowle', grownUps: true },
+    prop: 'ladle',
+    lines: [
+      ['A sugar loaf over red wine and rum, set alight. Drip, drip, and the whole stall smells of Christmas.', 'Mind the flame, it only looks gentle. Hot apple punch for the little ones, and no fire.'],
+      ['The sugar burns slowly, so we wait. Waiting is part of the recipe, like the orange peel.'],
+    ],
+  },
+  toys: {
+    sells: { item: 'bag', need: 'fun', what: 'a wooden nutcracker' },
+    lines: [
+      ['Nutcrackers, tin trains and little wooden angels. Nuremberg has made toys for six hundred years.', 'The nutcracker bites the hard ones. For the soft ones you can use your own teeth.'],
+      ['Every toy is stamped on the bottom, so you know which workshop it left. Check before you pay.'],
+    ],
+  },
+  glass: {
+    sells: { item: 'gift', need: 'fun', what: 'a glass bauble' },
+    lines: [
+      ['Glass baubles, blown thin enough to ring if you flick them. Gold for luck, red for company.', 'The candle stubs are for the windowsill. Light one, and the bauble glows from inside.'],
+      ['Hold it up to the lamps. The whole Hauptmarkt is in there, tiny and upside down.'],
+    ],
+  },
+}
+const NB_NAMES = ['Hannes', 'Kunigunde', 'Sepp', 'Walburga', 'Lorenz', 'Brunhilde', 'Konrad', 'Afra', 'Veit', 'Gerlinde', 'Ulrich', 'Sabine', 'Matthias', 'Rosl', 'Bastian', 'Traudl', 'Florian', 'Emma']
+const NB_OUTFITS: Outfit[] = [
+  o(P.coatGreen, P.cream, P.red, P.skin, P.woodDark, 'beanie', ['apron', 'moustache']),
+  o(P.plum, P.cream, P.gold, P.skin, P.snow, 'none', ['apron', 'bun-hair'], 'elder'),
+  o(P.coatBlue, P.clayLight, P.snow, P.skinTan, P.woodDark, 'beanie', ['apron', 'glasses']),
+  o(P.coatMustard, P.cream, P.clay, P.skin, P.iron, 'bobble', ['apron', 'long-hair']),
+  o(P.snow, P.cream, P.red, P.skin, P.woodDark, 'none', ['apron', 'beard'], 'stout'),
+]
+const nbKeepers: Staff[] = LAYOUT.nuremberg.stalls.map((s, i) => {
+  const spec = NB_KEEPERS[s.kind]
+  return {
+    id: `nb-keeper-${i}`,
+    name: NB_NAMES[i % NB_NAMES.length] ?? 'Hannes',
+    ...at(s.x, s.z, s.rotY, 0, 0.05),
+    rotY: s.rotY,
+    serveDist: 1.55,
+    lines: spec.lines[Math.floor(i / 6) % spec.lines.length] ?? spec.lines[0] ?? [],
+    outfit: NB_OUTFITS[i % NB_OUTFITS.length] ?? NB_OUTFITS[0]!,
+    sells: spec.sells,
+    prop: spec.prop,
+  }
+})
+const nbGrill = LAYOUT.nuremberg.grill
+const nbGrillKeeper: Staff = {
+  id: 'nb-grill',
+  name: 'Grillmeister Egon',
+  // beside the cart, 0.8 m clear of its two counter circles
+  ...at(nbGrill.x, nbGrill.z, nbGrill.rotY, 2.1, 0.3),
+  rotY: nbGrill.rotY,
+  serveDist: 1.9,
+  sells: { item: 'bun', need: 'food', what: 'Rostbratwuerste im Broetchen' },
+  lines: ['Thirty years at this grill and I still count the sausages twice. Eight in a row, never nine.', 'The embers do the work, I only turn. Beech wood, a little patience and a steady wrist.'],
+  outfit: o(P.coatRed, P.cream, P.snow, P.skin, P.woodDark, 'beanie', ['apron', 'moustache'], 'stout'),
+}
+
+const ALL: readonly Staff[] = [...chaletKeepers, ...yataiKeepers, ...izakayaKeepers, ...cartKeepers, ...sbKeepers, sbCartKeeper, ...nbKeepers, nbGrillKeeper]
 
 export const STAFF: readonly NpcDef[] = ALL.map((s) => ({
   id: s.id,

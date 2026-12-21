@@ -197,9 +197,8 @@ function StorkNest({ h }: { h: House }) {
   )
 }
 
-/** The two rows of half-timbered houses: Petite France along the canal (west) and on the cathedral forecourt (north). */
-export function PetiteFrance() {
-  const houses = LAYOUT.strasbourg.houses
+/** A set of half-timbered houses: instanced facades, roofs and windows, plus a collider ring per house. */
+function HouseRow({ houses }: { houses: readonly House[] }) {
   const built = useMemo(() => buildHouses(houses), [houses])
   const colliders = useMemo(() => {
     const pts: Array<[number, number]> = []
@@ -226,4 +225,14 @@ export function PetiteFrance() {
       ))}
     </group>
   )
+}
+
+/** The two rows of half-timbered houses: Petite France along the canal (west) and on the cathedral forecourt (north). */
+export function PetiteFrance() {
+  return <HouseRow houses={LAYOUT.strasbourg.houses} />
+}
+
+/** Nuremberg's old houses: two on the north edge and a row along the east edge, same builder as Petite France (own instance buckets). */
+export function NurembergHouses() {
+  return <HouseRow houses={LAYOUT.nuremberg.houses} />
 }
