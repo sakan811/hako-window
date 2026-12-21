@@ -136,7 +136,7 @@ function build(): Activity[] {
   const [tbx, tbz] = localToWorld(tp.x, tp.z, tp.rotY, -0.15, -0.85)
   const [tbfx, tbfz] = localToWorld(tp.x, tp.z, tp.rotY, -1.15, -1.25)
   add({ id: 'tea-brazier', kind: 'warm', x: tbx, z: tbz, tx: tbfx, tz: tbfz, label: 'warm hands by the tea brazier', secs: 9, sound: tone([196, 261.63]), fx: { kind: 'ember', x: tbfx, y: 0.75, z: tbfz } })
-  const [tsx, tsz] = localToWorld(tp.x, tp.z, tp.rotY, -0.22, 0.48)
+  const [tsx, tsz] = localToWorld(tp.x, tp.z, tp.rotY, 0.95, 1.35)
   const [tstx, tstz] = localToWorld(tp.x, tp.z, tp.rotY, 0.95, 0.45)
   add({ id: 'tea-sip', kind: 'sip', x: tsx, z: tsz, tx: tstx, tz: tstz, label: 'sip matcha in the tea pavilion', secs: 8, sound: chord([392.0, 493.88, 587.33]), fx: { kind: 'steam', x: tstx, y: 0.75, z: tstz } })
 
@@ -191,7 +191,7 @@ function build(): Activity[] {
   add({ id: 'warming-hut-bench', kind: 'sit', x: wex, z: wez, tx: wsx, tz: wsz, label: 'rest on the warming lodge bench', secs: 12, sound: tone([261.63]), seat: { x: wbx, y: 0.48, z: wbz, rotY: wh.rotY + Math.PI / 2 } })
 
   const iz = LAYOUT.flagshipIzakaya
-  const [izx, izz] = localToWorld(iz.x, iz.z, iz.rotY, 0.5, 0.65)
+  const [izx, izz] = localToWorld(iz.x, iz.z, iz.rotY, -0.2, 0.65)
   const [igx, igz] = localToWorld(iz.x, iz.z, iz.rotY, -1.75, -0.85)
   add({ id: 'izakaya-sake', kind: 'sip', x: izx, z: izz, tx: izx, tz: izz - 1.5, label: 'sip warm sake at the izakaya', secs: 8, sound: chord([392.0, 523.25]), fx: { kind: 'steam', x: igx, y: 1.35, z: igz } })
   const [isx, isz] = localToWorld(iz.x, iz.z, iz.rotY, -0.9, -0.15)
@@ -397,6 +397,28 @@ function build(): Activity[] {
     const [hx, hz] = localToWorld(wh.x, wh.z, wh.rotY, -0.4, -0.85)
     const [htx, htz] = localToWorld(wh.x, wh.z, wh.rotY, -1.35, -1.55)
     add({ id: 'hut-cocoa', kind: 'sip', x: hx, z: hz, tx: htx, tz: htz, label: 'ladle a mug of cocoa at the lodge', secs: 7, sound: tone([196, 261.63]), fx: { kind: 'steam', x: htx, y: 1.1, z: htz } })
+  }
+
+  // market hall: three seating nooks inside the glass hall (match MarketHall's NOOKS)
+  {
+    const mh = LAYOUT.marketHall
+    ;[
+      { nx: 2.55, nz: 0.35, rotY: 0, ex: 0, ez: -1.05 },
+      { nx: -5.9, nz: -1.85, rotY: Math.PI / 2, ex: -1.05, ez: 0.1 },
+      { nx: 5.65, nz: -1.65, rotY: -Math.PI / 2, ex: 1.05, ez: 0.1 },
+    ].forEach((n, i) => {
+      const [sx, sz] = localToWorld(mh.x + n.nx, mh.z + n.nz, n.rotY, 0, -0.42)
+      const [ex, ez] = localToWorld(mh.x + n.nx, mh.z + n.nz, n.rotY, n.ex, n.ez)
+      add({ id: `market-hall-nook-${i}`, kind: 'sit', x: ex, z: ez, tx: mh.x + n.nx, tz: mh.z + n.nz, label: 'sit in a market hall nook', secs: 13, sound: tone([261.63]), seat: { x: sx, y: 0.38, z: sz, rotY: n.rotY } })
+    })
+  }
+
+  // double-decker bus cafe: hot chocolate at the +z serving hatch
+  {
+    const dd = LAYOUT.doubleDecker
+    const [ddx, ddz] = localToWorld(dd.x, dd.z, dd.rotY, -0.4, 2.0)
+    const [ddtx, ddtz] = localToWorld(dd.x, dd.z, dd.rotY, -0.4, 1.2)
+    add({ id: 'bus-cafe-cocoa', kind: 'sip', x: ddx, z: ddz, tx: ddtx, tz: ddtz, label: 'get a hot chocolate at the bus cafe', secs: 7, sound: tone([196, 247]), fx: { kind: 'steam', x: ddtx, y: 1.4, z: ddtz } })
   }
 
   // christmas cottage: the sofa, the little tree, the kitchen counter
