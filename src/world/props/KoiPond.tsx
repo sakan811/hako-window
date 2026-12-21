@@ -151,10 +151,10 @@ export function KoiPond() {
       ))}
       <mesh geometry={snowGeo} material={pencil(P.snow, { kind: 'snow' })} position={[-r + 0.15, 0.36, 0.4]} scale={0.35} />
 
-      {/* arched bridge along x: stepped planks rising to the middle, red rails */}
-      {[-1.1, -0.65, -0.2, 0.2, 0.65, 1.1].map((px, i) => {
-        const h = [0.16, 0.34, 0.48, 0.48, 0.34, 0.16][i] ?? 0.2
-        return <Box key={px} size={[0.5, 0.1, 1.0]} pos={[px, h, 0]} color={P.vermilion} />
+      {/* arched bridge along x: stepped planks rising above the swimming koi, red rails */}
+      {[-1.12, -0.67, -0.22, 0.22, 0.67, 1.12].map((px, i) => {
+        const h = [0.22, 0.37, 0.5, 0.5, 0.37, 0.22][i] ?? 0.22
+        return <Box key={px} size={[0.43, 0.1, 1.0]} pos={[px, h, 0]} color={P.vermilion} />
       })}
       {[-1, 1].map((s) => (
         <group key={s}>

@@ -27,8 +27,8 @@ function KadomatsuPiece({ x, z }: { x: number; z: number }) {
         </group>
       ))}
       <Cyl r={0.2} h={0.07} pos={[0, 1.0, 0]} color={P.cream} seg={10} />
-      {[-0.28, 0.28].map((sx, i) => (
-        <mesh key={sx} geometry={sprigGeo} material={pencil(P.pine, { kind: 'foliage' })} position={[sx, 0.7, i === 0 ? 0.08 : -0.08]} rotation={[0, 0, sx > 0 ? -0.55 : 0.55]} castShadow />
+      {[-0.24, 0.24].map((sx, i) => (
+        <mesh key={sx} geometry={sprigGeo} material={pencil(P.pine, { kind: 'foliage' })} position={[sx, 0.62, i === 0 ? 0.07 : -0.07]} rotation={[0, 0, sx > 0 ? -0.45 : 0.45]} castShadow />
       ))}
       <Cyl r={0.2} h={0.03} pos={[0, 0.48, 0]} color={P.snow} seg={10} />
       <Collide x={x} z={z} r={0.35} />
