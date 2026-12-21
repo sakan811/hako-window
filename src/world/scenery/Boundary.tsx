@@ -16,13 +16,15 @@ const INSET = 0.5
 
 /** Each side of the walkable area that gets a fence. The river is closed off by the embankment and `NO_GO`, not by a fence. */
 const [WATER_N, WATER_S] = LAYOUT.north.waterZ
-const SIDES: Array<{ ax: number; az: number; bx: number; bz: number }> = [
+const SIDES: Array<{ ax: number; az: number; bx: number; bz: number; /** extra openings, as x along the side (besides the gates) */ openings?: readonly number[] }> = [
   // west and east run from the north edge past the far bank, then (after the river, which has no fence) on from the embankment
   { ax: WORLD.minX - INSET, az: WORLD.minZ - INSET, bx: WORLD.minX - INSET, bz: WATER_N }, // west, north of the river
   { ax: WORLD.minX - INSET, az: WATER_S, bx: WORLD.minX - INSET, bz: WORLD.maxZ + INSET }, // west, south of the river
   { ax: WORLD.maxX + INSET, az: WORLD.minZ - INSET, bx: WORLD.maxX + INSET, bz: WATER_N }, // east, north of the river
   { ax: WORLD.maxX + INSET, az: WATER_S, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // east, south of the river
-  { ax: WORLD.minX - INSET, az: WORLD.maxZ + INSET, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // south
+  // the old south fence (the original edge of the walkable area) stays, with openings at the two south gates and beside the hall
+  { ax: WORLD.minX - INSET, az: LAYOUT.south.oldFenceZ, bx: WORLD.maxX + INSET, bz: LAYOUT.south.oldFenceZ, openings: LAYOUT.south.fenceGaps.map((x) => x - (WORLD.minX - INSET)) },
+  { ax: WORLD.minX - INSET, az: WORLD.maxZ + INSET, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // south, closing the South sections
   { ax: WORLD.minX - INSET, az: WORLD.minZ - INSET, bx: WORLD.maxX + INSET, bz: WORLD.minZ - INSET }, // north
 ]
 
@@ -35,6 +37,7 @@ function gapsFor(s: (typeof SIDES)[number]): number[] {
   return LAYOUT.gates
     .filter((g) => (vertical ? Math.abs(g.x - s.ax) < 1.5 : Math.abs(g.z - s.az) < 1.5))
     .map((g) => (vertical ? g.z - s.az : g.x - s.ax))
+    .concat(s.openings ?? [])
     .filter((d) => d >= 0 && d <= Math.hypot(s.bx - s.ax, s.bz - s.az))
 }
 

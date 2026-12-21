@@ -134,6 +134,16 @@ const STRIP_SUMMARIES: Record<StripKind, { title: string; subtitle: string; zoom
     subtitle: 'North-east · beyond the river and the promenade',
     zoom: 24,
   },
+  Prague: {
+    title: 'Prague Old Town Square',
+    subtitle: 'South-west · beyond the market hall and the boulevard',
+    zoom: 24,
+  },
+  Vienna: {
+    title: 'Vienna Rathausplatz',
+    subtitle: 'South-east · beyond the market hall and the boulevard (not built yet)',
+    zoom: 24,
+  },
 }
 
 interface InteriorEntry {
@@ -163,7 +173,7 @@ interface ResidentEntry {
 }
 
 function buildStripEntries(): readonly StripEntry[] {
-  const order: readonly StripKind[] = ['London', 'Hallway', 'Tokyo', 'Strasbourg', 'Nuremberg']
+  const order: readonly StripKind[] = ['London', 'Hallway', 'Tokyo', 'Strasbourg', 'Nuremberg', 'Prague', 'Vienna']
   return order.map((strip) => {
     const rects = LAYOUT.regions.filter((r) => r.strip === strip)
     let minX = Infinity
@@ -961,7 +971,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
       <div className="hud-pamphlet-body">
         {tab === 'strips' && (
           <>
-            <p className="hud-pamphlet-note">Three miniature strips stand side by side inside the vitrine, with two more to the north.</p>
+            <p className="hud-pamphlet-note">Three miniature strips stand side by side inside the vitrine, with two more to the north and two to the south.</p>
             {STRIP_ENTRIES.map((s) => (
               <button
                 key={s.strip}

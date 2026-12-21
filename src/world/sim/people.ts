@@ -79,6 +79,13 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'tourist-theo': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-mei', 'christkind'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
   'tourist-mei': { role: 'visitor', roams: true, friends: ['tourist-theo', 'kunigunde', 'fritzi'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
 
+  // ---- south-west: Prague ----
+  zdenka: { role: 'visitor', roams: true, homebody: 16, friends: ['honza', 'bara', 'eliska'], drain: { rest: 1.4, warmth: 1.1, company: 1.0 } },
+  honza: { role: 'visitor', roams: true, homebody: 12, friends: ['eliska', 'zdenka'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
+  bara: { role: 'kid', roams: true, friends: ['milos', 'zdenka', 'eliska'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
+  milos: { role: 'visitor', roams: true, homebody: 8, friends: ['bara', 'zdenka'], drain: { rest: 1.3, warmth: 1.2, company: 1.0 } },
+  eliska: { role: 'visitor', roams: true, friends: ['honza', 'zdenka', 'bara'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
+
   // ---- strollers ----
   'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol', 'hut-astrid'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
   'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko', 'jizo-haru'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },
@@ -179,6 +186,24 @@ export const TALKS: readonly Talk[] = [
     [1, 'It is evening, Theo. The emperor has gone home, and I want sausages.'],
     [0, 'Three in a roll is the local rule. I read it on the sign.'],
     [1, 'Then lead on. The castle can wait until the mustard is finished.'],
+  ] },
+  { who: ['honza', 'eliska'], kind: 'chat', lines: [
+    [0, 'Eliska, look up. The little windows above the dial are about to open.'],
+    [1, 'Honza, that is the third time you have said it, and the third time they were closed.'],
+    [0, 'The hour has not struck yet. Patience is the whole attraction.'],
+    [1, 'Then patience can have a klobasa while it waits.'],
+  ] },
+  { who: ['bara', 'milos'], kind: 'chat', lines: [
+    [0, 'Pan Milos, the lamb followed me to the fence and then pretended she had not.'],
+    [1, 'That is a sheep for you, Bara. She follows the whole flock, and takes the credit for the lead.'],
+    [0, 'Can I give her the apple this time?'],
+    [1, 'Flat hand, like a plate. Fingers tucked away, and she will be a gentleman about it.'],
+  ] },
+  { who: ['zdenka', 'honza'], kind: 'chat', lines: [
+    [0, 'Honza, the tower is not going anywhere. Your trdelnik is, if you let it cool.'],
+    [1, 'Zdenka, I am studying the Astronomical Clock. It shows twelve different kinds of time at once.'],
+    [0, 'And I show one kind, warm. It has never been wrong.'],
+    [1, 'Fair. Cinnamon, please.'],
   ] },
   // ---------------- friends: chat ----------------
   { who: ['skater', 'skater-elsie'], kind: 'chat', lines: [

@@ -67,7 +67,13 @@ import { PetiteFrance } from './PetiteFrance'
 import { StrasbourgMarket } from './AlsaceStalls'
 import { StrasbourgTree } from './StrasbourgTree'
 import { NurembergMarket } from './NurembergMarket'
-import { NurembergHouses } from './PetiteFrance'
+import { NurembergHouses, PragueHouses } from './PetiteFrance'
+import { TynChurch } from './TynChurch'
+import { TownHall } from './TownHall'
+import { HusMonument } from './HusMonument'
+import { PragueTree } from './PragueTree'
+import { PragueMarket } from './PragueMarket'
+import { PragueCrib } from './PragueCrib'
 import { SchoenerBrunnen } from './SchoenerBrunnen'
 import { Frauenkirche } from './Frauenkirche'
 import { Kaiserburg } from './Kaiserburg'
@@ -153,6 +159,13 @@ export function Props() {
       <SchoenerBrunnen />
       <Frauenkirche />
       <Kaiserburg />
+      <TynChurch />
+      <TownHall />
+      <PragueHouses />
+      <HusMonument />
+      <PragueTree />
+      <PragueMarket />
+      <PragueCrib />
       <BurstEffects />
     </group>
   )

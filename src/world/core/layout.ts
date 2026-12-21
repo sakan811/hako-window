@@ -26,7 +26,16 @@
 // 16 red-and-white striped stalls along the south lane, half-timbered houses (north and east edges), a bratwurst grill and the
 // Kaiserburg castle (35, -82.8) on the north edge.
 //
+// SOUTH (z > 41.5, beyond the market hall and the old south fence): a hedge-lined boulevard (z 45.2) joins the two south gates and
+// two openings beside the hall (x +-18); the main street continues the hallway axis to z 86. West of it is PRAGUE (x -41..-5.3):
+// the Tyn church (-29, 52.5) with twin spires and the Old Town Hall with the Astronomical Clock (-13.5, 52.5) at the north edge,
+// a cobbled square with the Jan Hus monument (-21.5, 67.6), a big tree (-13.5, 67.6), 14 wooden stalls in two facing rows, a
+// nativity crib with a small animal pen, and pastel burgher houses along the west and south edges. East of it is VIENNA (not built yet).
+//
 // Anything with a collider registers it itself (see core/useCollider.ts).
+
+/** A tall townhouse of the House builder (props/PetiteFrance.tsx): front on local +z. `plain` drops the timber frame (Prague's painted plaster). */
+export type HouseDef = { x: number; z: number; rotY: number; w: number; d: number; floors: 2 | 3; plaster: 'cream' | 'pink' | 'sage' | 'beige' | 'tangerine'; roof: 'clay' | 'clayDeep'; stork: boolean; plain?: boolean }
 
 const HW = 4.4 // hallway lamp rows sit at x = ±HW
 const HALL_LAMP_ZS = [-8.5, -1.5, 12.2, 16.0, 25.0, 33] as const
@@ -182,6 +191,125 @@ const nbHouses = [
   { x: 38.0, z: -67.8, rotY: -Math.PI / 2, w: 4.6, d: 4.4, floors: 3, plaster: 'cream', roof: 'clay', stork: false },
 ] as ReadonlyArray<{ x: number; z: number; rotY: number; w: number; d: number; floors: 2 | 3; plaster: 'cream' | 'pink' | 'sage' | 'beige' | 'tangerine'; roof: 'clay' | 'clayDeep'; stork: boolean }>
 
+// ---- south: the boulevard, the main street and Prague (west half of the South section) ----
+/** The old south fence (z WORLD.maxZ + 0.5 before the section grew) stays where it was; the new fence closes the section. */
+const OLD_FENCE_Z = 41.5
+const SOUTH_STREET = {
+  kerbX: 5.3,
+  /** the boulevard's south hedge line; the main street starts here */
+  minZ: 47.3,
+  /** closing hedge across the south end of the street */
+  maxZ: 86,
+  gaps: [
+    [50.5, 55.5], // west: beside the Old Town Hall.  east: Vienna
+    [62, 73], // west: into the Old Town Square, between the stall rows.  east: Vienna
+    [78, 83], // west: the south lane before the houses.  east: Vienna
+  ] as const,
+  lampZs: [49.5, 58, 67, 76, 84] as const,
+}
+const southBoulevard = {
+  /** cobbled promenade between the old fence / pine row (north) and the hedge (south): z 43.4..47.0 */
+  z: 45.2,
+  width: 3.6,
+  minX: -39.5,
+  maxX: 39.5,
+  /** x ranges where the south hedge is open: the Prague and Vienna lanes (the main street opens it between its own kerbs) */
+  gaps: [
+    [-24, -19],
+    [19, 24],
+  ] as const,
+  lampXs: [-37.5, -32, -13.5, -8, 8, 13.5, 32, 38.5] as const,
+}
+const southLamps = [
+  ...southBoulevard.lampXs.map((x) => ({ x, z: 46.4 })),
+  ...[-1, 1].flatMap((s) => SOUTH_STREET.lampZs.map((z) => ({ x: s * 4.4, z }))),
+]
+
+// Prague Old Town Square (x -35.4..-5.9, z 56.6..85.6); props in props/PragueMarket.tsx, TynChurch.tsx, TownHall.tsx, HusMonument.tsx, PragueTree.tsx
+const PG_SQUARE = { minX: -35.4, maxX: -5.9, minZ: 56.6, maxZ: 85.6 } as const
+const PG_KINDS = ['trdelnik', 'klobasa', 'medovina', 'toys', 'glass'] as const
+type PgStallKind = (typeof PG_KINDS)[number]
+/** Two rows of stalls face each other across the square (z 59.2 faces +z, z 76 faces -z), split by the lane axis x -21.5; two more flank the monument. */
+const PG_ROW_XS = [-33.0, -29.6, -26.2, -17.0, -13.6, -10.2] as const
+const PG_ROW_N_KINDS: readonly PgStallKind[] = ['trdelnik', 'klobasa', 'medovina', 'toys', 'glass', 'trdelnik']
+const PG_ROW_S_KINDS: readonly PgStallKind[] = ['klobasa', 'trdelnik', 'glass', 'medovina', 'toys', 'klobasa']
+const pgStalls = [
+  ...PG_ROW_XS.map((x, i) => ({ x, z: 59.2, rotY: 0, kind: PG_ROW_N_KINDS[i] ?? 'trdelnik' })),
+  ...PG_ROW_XS.map((x, i) => ({ x, z: 76.0, rotY: Math.PI, kind: PG_ROW_S_KINDS[i] ?? 'klobasa' })),
+  { x: -27.5, z: 65.8, rotY: Math.PI / 2, kind: 'trdelnik' },
+  { x: -27.5, z: 69.4, rotY: Math.PI / 2, kind: 'medovina' },
+] as ReadonlyArray<{ x: number; z: number; rotY: number; kind: PgStallKind }>
+const pgLamps = [
+  // mouth of the Prague lane and the north row
+  { x: -23.6, z: 57.4 },
+  { x: -19.4, z: 57.4 },
+  { x: -35.2, z: 57.4 },
+  { x: -9.0, z: 57.4 },
+  // west edge (in front of the houses), east edge (along the kerb), south row (in front of the houses)
+  { x: -34.8, z: 62.0 },
+  { x: -34.8, z: 73.2 },
+  { x: -34.8, z: 80.0 },
+  { x: -6.6, z: 64.0 },
+  { x: -6.6, z: 72.0 },
+  { x: -6.6, z: 80.5 },
+  { x: -28.9, z: 84.4 },
+  { x: -19.5, z: 84.4 },
+  { x: -10.5, z: 84.4 },
+]
+const pgFestoons = [
+  [{ x: -35.2, z: 57.4 }, { x: -23.6, z: 57.4 }] as const,
+  [{ x: -23.6, z: 57.4 }, { x: -19.4, z: 57.4 }] as const,
+  [{ x: -19.4, z: 57.4 }, { x: -9.0, z: 57.4 }] as const,
+  [{ x: -35.2, z: 57.4 }, { x: -34.8, z: 62.0 }] as const,
+  [{ x: -34.8, z: 62.0 }, { x: -34.8, z: 73.2 }] as const,
+  [{ x: -34.8, z: 73.2 }, { x: -34.8, z: 80.0 }] as const,
+  [{ x: -34.8, z: 80.0 }, { x: -28.9, z: 84.4 }] as const,
+  [{ x: -28.9, z: 84.4 }, { x: -19.5, z: 84.4 }] as const,
+  [{ x: -19.5, z: 84.4 }, { x: -10.5, z: 84.4 }] as const,
+  [{ x: -10.5, z: 84.4 }, { x: -6.6, z: 80.5 }] as const,
+  [{ x: -6.6, z: 80.5 }, { x: -6.6, z: 72.0 }] as const,
+  [{ x: -6.6, z: 72.0 }, { x: -6.6, z: 64.0 }] as const,
+  [{ x: -6.6, z: 64.0 }, { x: -9.0, z: 57.4 }] as const,
+]
+const southFestoons = [
+  // along the boulevard (between neighbouring lamps) and down the main street's lamp rows
+  ...[[-37.5, -32], [-13.5, -8], [8, 13.5], [32, 38.5]].map(([a, b]) => [{ x: a ?? 0, z: 46.4 }, { x: b ?? 0, z: 46.4 }] as const),
+  ...[-1, 1].flatMap((s) => SOUTH_STREET.lampZs.slice(1).map((z, i) => [{ x: s * 4.4, z: SOUTH_STREET.lampZs[i] ?? z }, { x: s * 4.4, z }] as const)),
+  ...SOUTH_STREET.lampZs.map((z) => [{ x: -4.4, z }, { x: 4.4, z }] as const),
+  ...pgFestoons,
+]
+/** Burgher houses (painted plaster, no timber): the west edge faces +x onto the square, the south edge faces -z (backs to the default camera, kept to two floors). */
+const pgHouses: ReadonlyArray<HouseDef> = [
+  ...[51.5, 56.0, 60.5, 65.0, 69.5, 74.0, 78.5, 83.0].map(
+    (z, i): HouseDef => ({
+      x: -38.0,
+      z,
+      rotY: Math.PI / 2,
+      w: [4.4, 4.6, 4.2, 4.8, 4.4, 4.6, 4.2, 4.4][i] ?? 4.4,
+      d: 4.4,
+      floors: i % 2 === 0 ? 3 : 2,
+      plaster: (['pink', 'sage', 'tangerine', 'cream', 'beige', 'pink', 'sage', 'tangerine'] as const)[i] ?? 'cream',
+      roof: i % 3 === 1 ? 'clayDeep' : 'clay',
+      stork: false,
+      plain: true,
+    }),
+  ),
+  ...[-31.0, -26.4, -21.9, -17.3, -12.9, -8.5].map(
+    (x, i): HouseDef => ({
+      x,
+      z: 87.8,
+      rotY: Math.PI,
+      w: [4.6, 4.2, 4.8, 4.4, 4.2, 4.6][i] ?? 4.4,
+      d: 4.4,
+      floors: 2,
+      plaster: (['cream', 'pink', 'beige', 'sage', 'tangerine', 'cream'] as const)[i] ?? 'cream',
+      roof: i % 2 === 0 ? 'clayDeep' : 'clay',
+      stork: false,
+      plain: true,
+    }),
+  ),
+]
+
 /**
  * The model base and glass vitrine the whole map stands in (a museum diorama on a table).
  * Everything drawn, backdrops included, stays inside minX..maxX / minZ..maxZ; the river, bridge, grass and far bank span it edge to edge.
@@ -321,6 +449,53 @@ export const LAYOUT = {
   },
 
   /**
+   * The way south: the hedge-lined boulevard (z 45.2) behind the old south fence and pine row, reached through the two south gates
+   * and two openings beside the hall (`fenceGaps`), and the main street along the hallway axis (x 0, z 47.3..86) between the two
+   * halves (Prague west, Vienna east). The old fence and pine row stay; `pineGaps` are the stretches of that pine dressing left out
+   * so the openings read (rects: centre x, z and half sizes). See scenery/SouthStreet.tsx.
+   */
+  south: {
+    oldFenceZ: OLD_FENCE_Z,
+    /** x of the extra openings in the old fence, on either flank of the market hall (the gates have their own) */
+    fenceGaps: [-18, 18] as const,
+    pineGaps: [
+      { x: -27.5, z: 42.55, hx: 2.2, hz: 1.1 },
+      { x: -18, z: 42.55, hx: 2.2, hz: 1.1 },
+      { x: 18, z: 42.55, hx: 2.2, hz: 1.1 },
+      { x: 36.5, z: 42.55, hx: 2.2, hz: 1.1 },
+      { x: 0, z: 45.2, hx: 41, hz: 2.2 }, // the boulevard strip itself (the south-strip clump pines stood on it)
+    ] as readonly { x: number; z: number; hx: number; hz: number }[],
+    sectionZ: SOUTH_STREET.minZ,
+    boulevard: southBoulevard,
+    street: SOUTH_STREET,
+    lamps: southLamps,
+  },
+
+  /**
+   * Prague Old Town Square Christmas Market, the west half of the South section (x -41..-5.3, z 47.3..90). Reached from the
+   * boulevard by the Prague lane (x -21.5, between the church and the Old Town Hall) or from the main street's west kerb openings.
+   */
+  prague: {
+    square: PG_SQUARE,
+    /** the lane from the boulevard to the square, running between the church and the town hall */
+    lane: { x: -21.5, width: 4.0, minZ: 47.3, maxZ: 58.0 },
+    lamps: pgLamps,
+    /** Tyn church: front on +z, central stepped gable and two slim Gothic spires (~23 m); footprint 10 x 7 */
+    tynChurch: { x: -29, z: 52.5, rotY: 0, width: 10, depth: 7 },
+    /** Old Town Hall: a block with the ~24.5 m tower and the Astronomical Clock on its +z face; footprint 9 x 6 (tower at the west end) */
+    townHall: { x: -13.5, z: 52.5, rotY: 0, width: 9, depth: 6 },
+    /** Jan Hus monument, the bronze group on a stone plinth (~5.5 m) in the middle of the lane axis */
+    hus: { x: -21.5, z: 67.6 },
+    /** the square's Christmas tree (m) */
+    tree: { x: -13.5, z: 67.6, height: 12 },
+    /** nativity crib facing +x onto the square, and its small animal pen (sheep, goat) south of it; the pen's gate faces +x too */
+    crib: { x: -33.2, z: 63.3, rotY: Math.PI / 2 },
+    pen: { x: -33.0, z: 69.8, rotY: Math.PI / 2, halfX: 1.6, halfZ: 1.5 },
+    stalls: pgStalls,
+    houses: pgHouses,
+  },
+
+  /**
    * Six visitor entrances round the edge of the walkable area. (x, z) is the open threshold between the two posts (inside WORLD,
    * clear of colliders, opening 2.5 m); `out` is 3 m further out along the same line, where a visitor fades in or out.
    * rotY 0 = passage along z (north / south gates), PI/2 = passage along x (west / east gates).
@@ -352,7 +527,7 @@ export const LAYOUT = {
   },
   riversideLamps,
   hallwayLamps,
-  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons, ...nbFestoons],
+  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons, ...nbFestoons, ...southFestoons],
   bigTree: { x: 0, z: -3 },
   plazaRadius: 5,
   statue: { x: 0, z: 7 },
@@ -786,6 +961,15 @@ export const LAYOUT = {
    * before the big ones around them. Anything left over falls back to its strip (see core/regions.ts).
    */
   regions: [
+    // south: the boulevard, the main street and the two sections beyond the old fence (Vienna is not built yet)
+    { id: 'south-promenade', name: 'South Promenade', strip: 'Hallway', minX: -41, maxX: 41, minZ: 42, maxZ: 47.3 },
+    { id: 'south-street', name: 'South Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: 47.3, maxZ: 92 },
+    { id: 'tyn-church', name: 'Tyn Church', strip: 'Prague', minX: -41, maxX: -20, minZ: 47.3, maxZ: 58 },
+    { id: 'old-town-hall', name: 'Old Town Hall & Astronomical Clock', strip: 'Prague', minX: -20, maxX: -5.3, minZ: 47.3, maxZ: 58 },
+    { id: 'old-town-square', name: 'Old Town Square', strip: 'Prague', minX: -41, maxX: -5.3, minZ: 58, maxZ: 86 },
+    { id: 'prague-houses', name: 'Prague Burgher Houses', strip: 'Prague', minX: -41, maxX: -5.3, minZ: 86, maxZ: 92 },
+    { id: 'prague', name: 'Prague Old Town Square', strip: 'Prague', minX: -41, maxX: -5.3, minZ: 42, maxZ: 92 },
+    { id: 'vienna', name: 'Vienna Rathausplatz', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 42, maxZ: 92 },
     // north: the promenade and the two sections beyond the far bank (nothing is built there yet)
     { id: 'north-promenade', name: 'North Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: -88, maxZ: -12 },
     { id: 'cathedral-square', name: 'Cathedral Forecourt', strip: 'Strasbourg', minX: -41, maxX: -5.3, minZ: -88, maxZ: -70 },
@@ -821,7 +1005,7 @@ export const LAYOUT = {
     { id: 'illumination', name: 'Illumination Tunnel', strip: 'Tokyo', minX: 5, maxX: 31, minZ: 8.2, maxZ: 13.5 },
     { id: 'izakaya-alley', name: 'Izakaya Alley', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 13.5, maxZ: 28 },
     { id: 'konbini-plaza', name: 'Konbini Plaza', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 28, maxZ: 42 },
-  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'London' | 'Tokyo' | 'Strasbourg' | 'Nuremberg'; minX: number; maxX: number; minZ: number; maxZ: number }>,
+  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'London' | 'Tokyo' | 'Strasbourg' | 'Nuremberg' | 'Prague' | 'Vienna'; minX: number; maxX: number; minZ: number; maxZ: number }>,
   /** Where the camera looks when the page opens and after Home. */
   cameraStart: { x: 0, z: 10 },
 } as const

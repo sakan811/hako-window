@@ -12,9 +12,9 @@ const SHEEP: V3[] = [[-0.55, 0.17, 0.95], [-0.2, 0.17, 1.1], [0.3, 0.17, 0.98]]
 const SHEEP_HEADS: V3[] = SHEEP.map(([a, b, c]) => [a + 0.02, b + 0.02, c + 0.2] as V3)
 const STAR_Y = 3.1
 
-/** Nativity crib (a landmark of every Strasbourg Christmas market). */
-export function NativityCrib() {
-  const { x, z, rotY } = LAYOUT.strasbourg.crib
+/** Nativity crib (a landmark of every Strasbourg Christmas market); Prague has its own, `at` = LAYOUT.prague.crib. */
+export function NativityCrib({ at = LAYOUT.strasbourg.crib }: { at?: { x: number; z: number; rotY: number } }) {
+  const { x, z, rotY } = at
   const cols = [localToWorld(x, z, rotY, -0.65, 0.1), localToWorld(x, z, rotY, 0.65, 0.1)]
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>

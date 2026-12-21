@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { LAYOUT } from '../core/layout'
+import { LAYOUT, type HouseDef } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { rng, instanced, xf, type XfOpts } from '../scenery/util'
@@ -9,7 +9,7 @@ import { Box, Collide, Cyl, localToWorld } from './parts'
 // Petite France: tall half-timbered houses (cream / pastel plaster, dark timber frame, steep tiled roofs, lit windows, shutters,
 // flower boxes, a dormer, a chimney). All the repeated bits are instancedMeshes built once for the whole row.
 // House-local frame: centre of the footprint on the ground, front on +z, ridge along x.
-type House = (typeof LAYOUT.strasbourg.houses)[number]
+type House = HouseDef
 
 const FH = 2.3 // storey height
 const PLASTER: Record<House['plaster'], string> = {
@@ -86,10 +86,12 @@ function buildHouses(houses: readonly House[]) {
       const doorBay = face.front ? Math.floor(nb / 2) : -1
       // frame: base rail, a rail at each floor, top plate, posts at the bay edges
       const tp = (u: number, y: number, sx: number, sy: number, o: XfOpts = {}) => put(timber, u, y, 0.02, sx, sy, 0.08, o, undefined, F)
-      for (let f = 0; f <= floors; f++) tp(0, f === floors ? wallH - 0.07 : 0.38 + f * FH, face.w, 0.14)
-      for (let i = 0; i <= nb; i++) tp(-face.w / 2 + i * bw, wallH / 2, 0.14, wallH)
+      // (plain plaster houses, like Prague's, keep a cornice and floor bands but no posts or braces)
+      for (let f = 0; f <= floors; f++) tp(0, f === floors ? wallH - 0.07 : 0.38 + f * FH, face.w, h.plain && f > 0 && f < floors ? 0.07 : 0.14)
+      for (let i = 0; i <= nb; i++) if (!h.plain) tp(-face.w / 2 + i * bw, wallH / 2, 0.14, wallH)
       // diagonal braces in some upper bays
       for (let f = 1; f < floors; f++) {
+        if (h.plain) break
         for (let b = 0; b < nb; b++) {
           if ((b + f + fi) % 3 !== 0) continue
           const len = Math.hypot(bw, FH - 0.14)
@@ -230,6 +232,11 @@ function HouseRow({ houses }: { houses: readonly House[] }) {
 /** The two rows of half-timbered houses: Petite France along the canal (west) and on the cathedral forecourt (north). */
 export function PetiteFrance() {
   return <HouseRow houses={LAYOUT.strasbourg.houses} />
+}
+
+/** Prague's burgher houses: painted plaster in the Pastel Comfort tones, no timber frame (same builder and instance buckets per row). */
+export function PragueHouses() {
+  return <HouseRow houses={LAYOUT.prague.houses} />
 }
 
 /** Nuremberg's old houses: two on the north edge and a row along the east edge, same builder as Petite France (own instance buckets). */

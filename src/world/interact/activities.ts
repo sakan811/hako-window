@@ -459,6 +459,31 @@ function build(): Activity[] {
     })
   }
 
+  // ---- Prague Old Town Square (south-west): the Astronomical Clock, the Tyn church, the Hus monument, the tree, the crib and pen, the wooden stalls ----
+  {
+    const pg = LAYOUT.prague
+    const th = pg.townHall
+    const cx = th.x - 2.5
+    const cz = th.z + 3.3
+    add({ id: 'pg-clock', kind: 'admire', x: cx - 4.0, z: cz + 4.0, tx: cx, tz: cz, label: 'wait for the Astronomical Clock to strike', secs: 9, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: cx - 4.0, y: 1.8, z: cz + 3.2 } })
+    const ty = pg.tynChurch
+    add({ id: 'pg-tyn', kind: 'admire', x: ty.x + 1.0, z: ty.z + ty.depth / 2 + 0.8, tx: ty.x, tz: ty.z + ty.depth / 2, label: 'gaze up at the twin spires of the Tyn church', secs: 8, sound: chord([392.0, 493.88, 587.33]), fx: { kind: 'sparkle', x: ty.x + 1.0, y: 1.8, z: ty.z + ty.depth / 2 + 0.2 } })
+    add({ id: 'pg-hus', kind: 'admire', x: pg.hus.x, z: pg.hus.z + 2.7, tx: pg.hus.x, tz: pg.hus.z, label: 'look up at the Jan Hus monument', secs: 8, sound: tone([261.63, 392.0]), fx: { kind: 'sparkle', x: pg.hus.x, y: 1.8, z: pg.hus.z + 2.0 } })
+    add({ id: 'pg-tree', kind: 'admire', x: pg.tree.x, z: pg.tree.z + 3.7, tx: pg.tree.x, tz: pg.tree.z, label: 'look up at the Old Town Square tree', secs: 8, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: pg.tree.x, y: 1.8, z: pg.tree.z + 2.4 } })
+    const [crx, crz] = localToWorld(pg.crib.x, pg.crib.z, pg.crib.rotY, 0, 2.4)
+    add({ id: 'pg-crib', kind: 'wish', x: crx, z: crz, tx: pg.crib.x, tz: pg.crib.z, label: 'peek at the nativity crib', secs: 7, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: pg.crib.x, y: 1.1, z: pg.crib.z } })
+    // inside the pen, on the straw by the gate, facing the sheep
+    const [ppx, ppz] = localToWorld(pg.pen.x, pg.pen.z, pg.pen.rotY, 0, 0.7)
+    const [psx, psz] = localToWorld(pg.pen.x, pg.pen.z, pg.pen.rotY, 0.55, -0.1)
+    add({ id: 'pg-pen', kind: 'pet', x: ppx, z: ppz, tx: psx, tz: psz, label: 'pat the sheep and the goat', secs: 7, sound: (au) => au && softTone(330, 0.6), fx: { kind: 'heart', x: psx, y: 1.2, z: psz } })
+    const PG_LABEL = { trdelnik: 'wait for a trdelnik', klobasa: 'eat a klobasa in a roll', medovina: 'sip hot medovina', toys: 'look over the wooden toys', glass: 'hold a Bohemian glass ornament to the light' } as const
+    pg.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+      const browse = st.kind === 'toys' || st.kind === 'glass'
+      add({ id: `pg-stall-${i}`, kind: browse ? 'admire' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: PG_LABEL[st.kind], secs: 6, sound: tone([i % 2 ? 329.63 : 261.63, 392]), fx: { kind: st.kind === 'medovina' || st.kind === 'klobasa' || st.kind === 'trdelnik' ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+    })
+  }
+
   return out
 }
 

@@ -221,11 +221,13 @@ function BackdropPines() {
     // the corner lawn scenes (props/LawnScenes.tsx) get a wide clearing so no pine hides them from the default camera
     const lawnClear = (x: number, z: number) =>
       Object.values(LAYOUT.lawnScenes).some((l) => Math.abs(x - l.x) < LAWN_CLEAR_X && Math.abs(z - l.z) < LAWN_CLEAR_Z)
+    // the stretches of pine dressing left out so the South openings (gates, hall flanks, the boulevard) read; applied after the draws
+    const southGap = (x: number, z: number) => LAYOUT.south.pineGaps.some((g) => Math.abs(x - g.x) < g.hx && Math.abs(z - g.z) < g.hz)
     const add = (x: number, z: number) => {
       const s = 0.5 + r() * 0.4
       const m = xf(x, 0, z, { s, ry: r() * Math.PI })
       const isDark = r() < 0.5
-      if (lawnClear(x, z)) return
+      if (lawnClear(x, z) || southGap(x, z)) return
       ;(isDark ? darkMs : lightMs).push(m)
     }
     for (let z = -12; z <= 44; z += 3) add(41.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
@@ -261,7 +263,7 @@ function BackdropPines() {
         const s = 0.55 + r() * 0.5
         const isDark = r() < 0.5
         const m = xf(x, bermY(x, z) - 0.15, z, { s, ry: r() * Math.PI }) // sunk a little so slopes never show a gap
-        if (!lawnClear(x, z)) (isDark ? darkMs : lightMs).push(m)
+        if (!lawnClear(x, z) && !southGap(x, z)) (isDark ? darkMs : lightMs).push(m)
         n++
       }
     }

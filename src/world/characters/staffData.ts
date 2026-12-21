@@ -352,7 +352,69 @@ const nbGrillKeeper: Staff = {
   outfit: o(P.coatRed, P.cream, P.snow, P.skin, P.woodDark, 'beanie', ['apron', 'moustache'], 'stout'),
 }
 
-const ALL: readonly Staff[] = [...chaletKeepers, ...yataiKeepers, ...izakayaKeepers, ...cartKeepers, ...sbKeepers, sbCartKeeper, ...nbKeepers, nbGrillKeeper]
+// ---------------- Prague (south-west): the wooden stalls of the Old Town Square ----------------
+const PG_KEEPERS: Record<(typeof LAYOUT.prague.stalls)[number]['kind'], { sells: Sell; prop?: HeldItem; lines: readonly (readonly string[])[] }> = {
+  trdelnik: {
+    sells: { item: 'bun', need: 'food', what: 'a warm trdelnik' },
+    lines: [
+      ['Dough wound round the spit, rolled in sugar and walnuts, turned over the embers until it sings. Trdelnik.', 'Turn it slowly, always the same way. A hurried trdelnik is a sad one.'],
+      ['Ask for it plain, with cinnamon or with cream inside. The tourists ask for all three.', 'The chimney is the part you hold. Careful, it keeps the heat longer than the stall does.'],
+    ],
+  },
+  klobasa: {
+    sells: { item: 'bun', need: 'food', what: 'a klobasa in a roll' },
+    lines: [
+      ['Klobasa off the grill, mustard on the side and a roll to hold it. Czech fast food, six hundred years old.', 'Fat, smoke and a pinch of garlic. Do not ask for it without the mustard.'],
+      ['The sausage has to snap when you bite. If it does not snap, it was not mine.', 'Cold hands, hot grill, a queue that never quite ends. It is a good evening.'],
+    ],
+  },
+  medovina: {
+    sells: { item: 'cup', need: 'warmth', what: 'a mug of hot medovina', grownUps: true },
+    prop: 'ladle',
+    lines: [
+      ['Mead from the barrel, warmed with a little cinnamon. Honey, water and patience, nothing else.', 'Little ones get the hot apple, with a cloves star on top. No mead for you, small person.'],
+      ['The jars on the shelf are the same honey, in case you want to take the evening home.', 'Mead was drunk here long before beer, my grandmother liked to remind us. She was right about most things.'],
+    ],
+  },
+  toys: {
+    sells: { item: 'bag', need: 'fun', what: 'a wooden toy' },
+    lines: [
+      ['Czech wooden toys, carved in the mountains: a horse that rocks, a marionette that bows, a top that hums.', 'Pull the strings gently. He is a king and he has to keep his dignity.'],
+      ['Spejbl and Hurvinek on the left, the little mole on the right. Every child asks for the mole.', 'No batteries, no screens, just a string and a grandfather who knows how to whistle.'],
+    ],
+  },
+  glass: {
+    sells: { item: 'gift', need: 'fun', what: 'a Bohemian glass ornament' },
+    lines: [
+      ['Bohemian glass, blown in the north and carried down in straw. Hold it to the lamps and it glows by itself.', 'Cobalt, ruby and a green like a pine at night. The gold is real, painted on by hand.'],
+      ['Icicles and little birds, each one stamped underneath. Do not breathe on the shelf, they ring.', 'Glass is a patient material. It remembers every hand that has held it.'],
+    ],
+  },
+}
+const PG_NAMES = ['Vaclav', 'Jarmila', 'Pavel', 'Ludmila', 'Milan', 'Hana', 'Jiri', 'Eva', 'Tomas', 'Marketa', 'Karel', 'Dagmar', 'Ondrej', 'Bozena']
+const PG_OUTFITS: Outfit[] = [
+  o(P.coatBlue, P.cream, P.tangerine, P.skin, P.woodDark, 'beanie', ['apron', 'moustache']),
+  o(P.plum, P.cream, P.gold, P.skin, P.snow, 'none', ['apron', 'bun-hair'], 'elder'),
+  o(P.coatGreen, P.clayLight, P.snow, P.skinTan, P.iron, 'beanie', ['apron', 'glasses']),
+  o(P.coatMustard, P.cream, P.clay, P.skin, P.woodDark, 'bobble', ['apron', 'long-hair']),
+  o(P.coatRed, P.cream, P.snow, P.skin, P.woodDark, 'none', ['apron', 'beard'], 'stout'),
+]
+const pgKeepers: Staff[] = LAYOUT.prague.stalls.map((s, i) => {
+  const spec = PG_KEEPERS[s.kind]
+  return {
+    id: `pg-keeper-${i}`,
+    name: PG_NAMES[i % PG_NAMES.length] ?? 'Vaclav',
+    ...at(s.x, s.z, s.rotY, 0, 0.05),
+    rotY: s.rotY,
+    serveDist: 1.55,
+    lines: spec.lines[Math.floor(i / 5) % spec.lines.length] ?? spec.lines[0] ?? [],
+    outfit: PG_OUTFITS[i % PG_OUTFITS.length] ?? PG_OUTFITS[0]!,
+    sells: spec.sells,
+    prop: spec.prop,
+  }
+})
+
+const ALL: readonly Staff[] = [...chaletKeepers, ...yataiKeepers, ...izakayaKeepers, ...cartKeepers, ...sbKeepers, sbCartKeeper, ...nbKeepers, nbGrillKeeper, ...pgKeepers]
 
 export const STAFF: readonly NpcDef[] = ALL.map((s) => ({
   id: s.id,

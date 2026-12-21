@@ -1969,6 +1969,109 @@ const HAND_NPCS: readonly NpcDef[] = [
       ],
     },
   },
+  // ---------------- south-west: Prague ----------------
+  {
+    id: 'zdenka',
+    name: 'Zdenka',
+    lines: [
+      'The dough has to rest before it is wound. Resting is the hardest part of the recipe for everyone.',
+      'Sugar, walnuts and a little cinnamon. My mother added the cream at the end, and I add the stories.',
+      'A trdelnik is a chimney you can eat. It is warmer than the one on the Old Town Hall, I promise.',
+    ],
+    repeat: [['Honza, the clock is not going to strike any faster for staring at it. Come and have a cake.']],
+    outfit: { coat: P.cream, hat: P.tangerine, scarf: P.clay, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['apron', 'bun-hair'] },
+    hobbies: ['sip', 'admire', 'watch', 'sit'],
+    // up and down the open aisle between the two stall rows, north of the monument
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: -31.0, z: 62.6 },
+        { x: -21.5, z: 62.6 },
+        { x: -12.5, z: 62.6 },
+        { x: -21.5, z: 62.6 },
+      ],
+    },
+  },
+  {
+    id: 'honza',
+    name: 'Honza',
+    idle: 'look',
+    lines: [
+      'Two minutes to the hour. The skeleton rings his bell, the apostles file past, and a cockerel crows. I read it all in a book.',
+      'The blue circle is the sky, the gold ring is the sun, and the little moon turns inside. A clockmaker made it six hundred years ago.',
+      'The tower keeps the time, and I am keeping the tower. The two of us are very punctual.',
+    ],
+    repeat: [['Eliska, they say the clockmaker was blinded so he could never build another. I hope it is only a story.']],
+    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.gold, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'glasses'] },
+    // in the lane mouth, looking up at the Astronomical Clock on the tower (-16, 55.8)
+    route: { kind: 'idle', x: -22.6, z: 60.4, rotY: 2.18 },
+    hobbies: ['admire', 'watch', 'sip', 'wish'],
+  },
+  {
+    id: 'bara',
+    name: 'Bara',
+    lines: [
+      'The sheep let me pat their noses, and the goat only pretends to bite. Mostly pretends.',
+      'I counted the apostles at the clock. There are twelve, and they do not wave back.',
+      'Dedecek says the marionette can dance if you do not look at the strings. I always look.',
+    ],
+    repeat: [['Pan Milos, the little lamb ate the straw hat of a visitor. I did not tell on her.']],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    hobbies: ['pet', 'wish', 'admire', 'sip', 'watch'],
+    // round the crib and the pen, out to the tree and back
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: -30.4, z: 62.6 },
+        { x: -30.4, z: 72.4 },
+        { x: -24.6, z: 72.4 },
+        { x: -24.6, z: 62.6 },
+      ],
+    },
+  },
+  {
+    id: 'milos',
+    name: 'Milos',
+    idle: 'sway',
+    lines: [
+      'Three sheep, one lamb and one goat who thinks she is a sheep. They get fresh straw at five and an apple at six.',
+      'The goat knows the gate latch better than I do. I have stopped locking it, and she has stopped using it.',
+      'A manger with live animals is the oldest kind of Christmas market. We just brought a fence.',
+    ],
+    repeat: [['Bara, mind her horns when you pat the goat. They look soft, and they are not.']],
+    outfit: { coat: P.coatGreen, hat: P.clayLight, scarf: P.cream, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['beard', 'cane'] },
+    // outside the pen gate, facing the animals
+    route: { kind: 'idle', x: -30.5, z: 72.0, rotY: -2.25 },
+    hobbies: ['pet', 'watch', 'admire', 'sit'],
+  },
+  {
+    id: 'eliska',
+    name: 'Eliska',
+    lines: [
+      'Two towers like pointed pencils, and the church between them. Prague is drawn in a very sharp hand.',
+      'Klobasa first, mead second, and then I am allowed to look at the monument. That is the order.',
+      'The glass ornaments ring when you flick them. I have flicked nine, and I have bought none of them.',
+    ],
+    repeat: [['Honza, do not tell me about the clock again. I have heard the story three times and the hour has not changed.']],
+    outfit: { coat: P.plum, hat: P.goldLight, scarf: P.snow, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'adult', wear: ['satchel', 'long-hair'] },
+    hobbies: ['admire', 'sip', 'wish', 'watch', 'sit'],
+    // from the lane through the square, down the east side and back along the south lane
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: -21.0, z: 50.0 },
+        { x: -21.0, z: 61.0 },
+        { x: -9.0, z: 63.0 },
+        { x: -7.6, z: 66.0 },
+        { x: -7.6, z: 81.0 },
+        { x: -12.0, z: 81.0 },
+        { x: -24.0, z: 81.0 },
+      ],
+    },
+  },
 ]
 
 /** Everyone: the hand-written people above, then a shopkeeper for every stall (staffData.ts). */

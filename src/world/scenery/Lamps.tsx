@@ -29,6 +29,8 @@ const LAMPS: LampSpot[] = [
   ...LAYOUT.streetLamps.map((l) => ({ x: l.x, z: l.z, light: l.light })),
   ...LAYOUT.strasbourg.lamps.map((l) => ({ x: l.x, z: l.z, light: false })),
   ...LAYOUT.nuremberg.lamps.map((l) => ({ x: l.x, z: l.z, light: false })),
+  ...LAYOUT.south.lamps.map((l) => ({ x: l.x, z: l.z, light: false })),
+  ...LAYOUT.prague.lamps.map((l) => ({ x: l.x, z: l.z, light: false })),
 ]
 
 const LANTERN_Y = 2.95

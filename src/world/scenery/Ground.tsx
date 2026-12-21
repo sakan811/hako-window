@@ -232,7 +232,7 @@ function Snowdrifts() {
       const x = D.minX + 1 + r() * (D.maxX - D.minX - 2)
       const z = -11 + r() * (LAYOUT.fuyuCore.maxZ - 1 + 11)
       const out = z < 46 ? Math.max(x - 41, 0) : 0
-      const margin = x < WORLD.minX - 1 || x > WORLD.maxX + 1 || z > WORLD.maxZ + 1
+      const margin = x < WORLD.minX - 1 || x > WORLD.maxX + 1 || z > LAYOUT.south.oldFenceZ + 0.5
       const onDome = Math.abs(x - LAYOUT.domedHall.x) < 4.5 && Math.abs(z - LAYOUT.domedHall.z) < LAYOUT.domedHall.length / 2 + 1.5
       if (!margin || onDome || (out > 0 && out < 4.5) || blocked(x, z) || cover(x, z) < 0.3 + r() * 0.3) continue
       const s = 0.6 + r() * 0.9

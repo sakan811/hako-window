@@ -79,6 +79,16 @@ export function LightPools() {
     add(LAYOUT.nuremberg.kaiserburg.x, LAYOUT.nuremberg.kaiserburg.z + 5.2, 4.2, P.warmLight, 0.18)
     add(LAYOUT.nuremberg.grill.x, LAYOUT.nuremberg.grill.z + 1.8, 2.6, P.ember, 0.2)
 
+    // South: the boulevard and street lamps, Prague's lamps, stalls, tree, monument, church and the Old Town Hall front
+    for (const l of LAYOUT.south.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.2)
+    for (const l of LAYOUT.prague.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const s of LAYOUT.prague.stalls) add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    add(LAYOUT.prague.tree.x, LAYOUT.prague.tree.z, 5.0, P.goldLight, 0.24)
+    add(LAYOUT.prague.hus.x, LAYOUT.prague.hus.z, 4.4, P.warmLight, 0.2)
+    add(LAYOUT.prague.tynChurch.x, LAYOUT.prague.tynChurch.z + 5.6, 4.2, P.warmLight, 0.2)
+    add(LAYOUT.prague.townHall.x - 2.5, LAYOUT.prague.townHall.z + 6.4, 4.2, P.warmLight, 0.2)
+    add(LAYOUT.prague.crib.x + 1.6, LAYOUT.prague.crib.z, 2.4, P.goldLight, 0.22)
+
     add(LAYOUT.bigTree.x, LAYOUT.bigTree.z, 5.4, P.goldLight, 0.22)
     add(LAYOUT.lightTree.x, LAYOUT.lightTree.z, 4.0, P.goldLight, 0.2)
     add(LAYOUT.cocoaHut.x, LAYOUT.cocoaHut.z + 2.8, 3.0, P.warmLight, 0.24)

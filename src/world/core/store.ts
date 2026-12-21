@@ -324,7 +324,7 @@ export function clampToWorld(x: number, z: number) {
 }
 
 /** Walkable bounds for NPCs (the river and far bank inside it are carved out by NO_GO). */
-export const WORLD = { minX: -40, maxX: 40, minZ: -86, maxZ: 41 } as const
+export const WORLD = { minX: -40, maxX: 40, minZ: -86, maxZ: 90 } as const
 
 /** Rectangles inside WORLD that nobody can enter: the river and the far bank, apart from the footbridge and promenade (LAYOUT.north). */
 export const NO_GO = LAYOUT.north.noGo
