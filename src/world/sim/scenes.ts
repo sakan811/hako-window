@@ -20,7 +20,10 @@ export const FILLS: Record<ActivityKind, Partial<Record<Need, number>>> = {
 }
 
 const KID_PACE = 1.35
-export const pace = (a: Agent) => (a.def.route.kind === 'wander' ? Math.max(0.7, a.def.route.speed) : a.person.role === 'kid' ? KID_PACE : 0.95)
+export const pace = (a: Agent) => {
+  const base = a.def.route.kind === 'wander' ? Math.max(0.7, a.def.route.speed) : a.person.role === 'kid' ? KID_PACE : 0.95
+  return sim.heavySnow ? base * 1.12 : base
+}
 const name = (a: Agent) => a.def.name
 
 /** Turn to face someone or something. */
@@ -287,15 +290,23 @@ function* approach(a: Agent, b: Agent): Generator<void, boolean> {
   b.status = `waiting for ${name(a)}`
   const d = dist(a, b)
   if (d > 1.4) {
-    // `b` stands still, so the meeting point is fixed: a step short of them on this side
-    const dirs = [0, 0.7, -0.7, 1.4, -1.4, 2.4]
-    const base = yawTo(b, a)
-    let goal = { x: b.x + Math.sin(base) * 1.15, z: b.z + Math.cos(base) * 1.15 }
-    for (const off of dirs) {
-      const p = { x: b.x + Math.sin(base + off) * 1.15, z: b.z + Math.cos(base + off) * 1.15 }
-      if (isFree(p.x, p.z)) {
-        goal = p
-        break
+    // Vendors behind a counter (serveDist) must be approached from the front of their booth, never from behind the wall.
+    let goal: Point
+    if (b.def.serveDist && b.def.route.kind === 'idle') {
+      const front = b.def.route.rotY
+      const dFront = b.def.serveDist + 0.35
+      goal = { x: b.x + Math.sin(front) * dFront, z: b.z + Math.cos(front) * dFront }
+    } else {
+      // `b` stands still, so the meeting point is fixed: a step short of them on this side
+      const dirs = [0, 0.7, -0.7, 1.4, -1.4, 2.4]
+      const base = yawTo(b, a)
+      goal = { x: b.x + Math.sin(base) * 1.15, z: b.z + Math.cos(base) * 1.15 }
+      for (const off of dirs) {
+        const p = { x: b.x + Math.sin(base + off) * 1.15, z: b.z + Math.cos(base + off) * 1.15 }
+        if (isFree(p.x, p.z)) {
+          goal = p
+          break
+        }
       }
     }
     const walk = goTo(a, goal.x, goal.z, pace(a) * 1.1, 1, 45)
@@ -605,13 +616,13 @@ export function* snowballFight(a: Agent, b: Agent): Gen {
   clearCarry(a)
   clearCarry(b)
   a.status = b.status = 'plotting something with snow'
-  if (dist(a, b) > 5) yield* goTo(a, b.x, b.z, KID_PACE, 5)
+  if (dist(a, b) > 5) yield* goTo(a, b.x, b.z, KID_PACE, 5, 16)
   // find a clear throwing distance
   for (const ang of [0, 0.8, 1.6, 2.4, 3.1, 3.9, 4.7, 5.5]) {
     const x = b.x + Math.sin(ang) * 4
     const z = b.z + Math.cos(ang) * 4
     if (!isFree(x, z) || !canSee(x, z, b.x, b.z)) continue
-    yield* goTo(a, x, z, KID_PACE)
+    yield* goTo(a, x, z, KID_PACE, 0.8, 12)
     break
   }
   if (dist(a, b) < 1.5 || !canSee(a.x, a.z, b.x, b.z)) return
@@ -1005,6 +1016,10 @@ const STROLL_SPOTS: readonly Point[] = [
   { x: 10.5, z: 5.5 },
   { x: -16.5, z: 33.5 },
   { x: 20.5, z: 14.5 },
+  { x: -20.5, z: 22.0 },
+  { x: 22.0, z: -4.5 },
+  { x: 0, z: 22.0 },
+  { x: -2.0, z: -6.0 },
 ]
 
 /** High-talk friends take a relaxed stroll together across the market. */
@@ -1027,7 +1042,7 @@ export function* strollTogether(a: Agent, b: Agent): Gen {
       if (dist(b, a) > 2.8) aim = { x: a.x, z: a.z }
       else {
         const side = { x: a.x - Math.cos(a.yaw) * 0.85, z: a.z + Math.sin(a.yaw) * 0.85 }
-        aim = isFree(side.x, side.z) ? side : { x: a.x, z: a.z }
+        aim = isFree(side.x, side.z) && canSee(a.x, a.z, side.x, side.z) ? side : { x: a.x, z: a.z }
       }
     }
     if (dist(b, aim) > 0.25 && dist(b, a) > 0.8) {
@@ -1431,7 +1446,7 @@ export function* closingStroll(s: Script, a: Agent, b: Agent): Gen {
       if (dist(b, a) > 2.8) aim = { x: a.x, z: a.z }
       else {
         const side = { x: a.x - Math.cos(a.yaw) * 0.85, z: a.z + Math.sin(a.yaw) * 0.85 }
-        aim = isFree(side.x, side.z) ? side : { x: a.x, z: a.z }
+        aim = isFree(side.x, side.z) && canSee(a.x, a.z, side.x, side.z) ? side : { x: a.x, z: a.z }
       }
     }
     if (dist(b, aim) > 0.25 && dist(b, a) > 0.8) {

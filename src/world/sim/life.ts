@@ -1,7 +1,7 @@
 import { ACTIVITIES, occupied, type ActivityKind } from '../interact/activities'
 import { LAYOUT } from '../core/layout'
 import { cat, petCat } from './cat'
-import { activeRoute, clearCarry, dist, fill, giveCarry, goTo, puff, rnd, run, say, sim, wait, type Agent, type Gen, type Script } from './core'
+import { activeRoute, clearCarry, dist, fill, giveCarry, goTo, noveltyOf, puff, rememberPlace, rnd, run, say, sim, wait, type Agent, type Gen, type Script } from './core'
 import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, hallSpotFor, invite, onRink, pace, pickShelter, QUEUE_MAX, ride, RIDE_CENTER, rideQueues, SEATS, shelterSnow, snowballFight, strollTogether, tag, talkCount, tidyStall, watchShow } from './scenes'
 import type { Need } from './types'
 
@@ -49,18 +49,33 @@ function choose(a: Agent): Idea | null {
     if (!hobbies.includes(spot.kind) && !isCross && !(isStageSpot && sim.stages.size === 0 && Math.random() < 0.35)) continue
     const d = dist(a, spot)
     if (d > Math.min(reach, isCross ? 85 : isStageSpot ? 26 : RANGE) || d < 1) continue
-    if (isCross && Math.random() > 0.35) continue
+    if (isCross && Math.random() > 0.65) continue
     // encourage stepping inside warm buildings from the snow, and heading back outside once thawed
     const sOut = outdoors(spot)
-    const bias = (aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1) * (isCross ? 1.45 : isStageSpot ? 1.2 : spot.id === 'omikuji' ? 1.85 : spot.id.startsWith('lawn-') ? 2.8 : 1)
-    const dEff = isCross ? Math.min(d, 14) : d
+    const phaseBias =
+      sim.phase === 0
+        ? spot.kind === 'play' || spot.kind === 'admire' ? 1.2 : 1
+        : sim.phase === 1
+          ? spot.kind === 'watch' || spot.kind === 'wish' || spot.kind === 'ring' ? 1.25 : 1
+          : spot.kind === 'warm' || spot.kind === 'sip' || spot.kind === 'sit' ? 1.3 : 0.85
+    const snowBias = sim.heavySnow && sOut && spot.kind === 'admire' ? 0.5 : sim.heavySnow && !sOut ? 1.35 : 1
+    const novelty = noveltyOf(a, spot.id)
+    const bias =
+      (aOut && !sOut ? 1.55 : !aOut && sOut ? 1.3 : 1) *
+      phaseBias *
+      snowBias *
+      novelty *
+      (isCross ? 1.75 : isStageSpot ? 1.25 : spot.id === 'omikuji' ? 1.85 : spot.id.startsWith('lawn-') ? 2.8 : 1)
+    const dEff = isCross ? Math.min(d, 11) : d
     offer(gain(a, FILLS[spot.kind]) * bias, dEff, () => {
+      rememberPlace(a, spot.id)
       if (isCross) {
-        crossCooldown.set(a.id, sim.t + 70)
+        crossCooldown.set(a.id, sim.t + 50)
         sim.counts.crossStrip = (sim.counts.crossStrip ?? 0) + 1
       }
       // better with a friend, if one is about (except solo stage performers who draw an audience instead)
       const pal = isStageSpot || d > 24 ? null : nearestFree(a, 16, (b) => areFriends(a, b) && canRoam(b) && !sim.reserved.has(b.id))
+      if (pal) rememberPlace(pal, spot.id)
       claim(pal ? run('invite', [a, pal], (s) => invite(s, a, pal, spot)) : run('activity', [a], () => doActivity(a, spot)), spot.id, a)
     }, () => !occupied.has(spot.id))
   }
@@ -88,12 +103,14 @@ function choose(a: Agent): Idea | null {
     if (d > Math.min(reach, isCross ? 85 : RANGE)) continue
     const { sells, plays } = b.person
     if (sells && !b.closed && !(sells.grownUps && isKid(a)) && b.queue.length < QUEUE_MAX && (b.def.route.kind !== 'idle' || dist(b, b.def.route) < 1.5)) {
-      if (!isCross || Math.random() < 0.35) {
-        const vBias = (aOut && !outdoors(b) ? 1.45 : 1) * (isCross ? 1.4 : 1)
-        const dEff = isCross ? Math.min(d, 14) : d
+      if (!isCross || Math.random() < 0.65) {
+        const vPhase = sim.phase === 2 && sells.need === 'warmth' ? 1.25 : 1
+        const vBias = (aOut && !outdoors(b) ? 1.45 : 1) * (isCross ? 1.7 : 1) * vPhase * noveltyOf(a, b.id)
+        const dEff = isCross ? Math.min(d, 11) : d
         offer(0.76 * urge(a, sells.need) * vBias, dEff, () => {
+          rememberPlace(a, b.id)
           if (isCross) {
-            crossCooldown.set(a.id, sim.t + 70)
+            crossCooldown.set(a.id, sim.t + 50)
             sim.counts.crossStrip = (sim.counts.crossStrip ?? 0) + 1
           }
           run('buy', [a], (s) => buy(s, a, b))
@@ -106,15 +123,16 @@ function choose(a: Agent): Idea | null {
       offer(((0.55 + 0.1 * b.audience.size) * urge(a, 'fun') + 0.1 * urge(a, 'company')) * crowdBoost, d, () => run('audience', [a], () => watchShow(a, b)))
     }
     if (b.free && !sim.reserved.has(b.id) && isKid(a) && isKid(b) && d < 26) {
-      const game = canRoam(b) && Math.random() < 0.5
-      offer(2.4 * urge(a, 'fun'), d, () => (game ? run('tag', [a, b], () => tag(a, b)) : run('snowballs', [a, b], () => snowballFight(a, b))), () => b.free)
+      const preferTag = canRoam(b) && !sim.heavySnow && Math.random() < 0.65
+      offer(2.4 * urge(a, 'fun'), d, () => (preferTag ? run('tag', [a, b], () => tag(a, b)) : run('snowballs', [a, b], () => snowballFight(a, b))), () => b.free)
     }
     if (b.free && !sim.reserved.has(b.id) && d < 20 && canTalk(a, b)) {
       const pals = areFriends(a, b)
       const n = talkCount(a, b)
-      if (pals || d < 10) offer(((pals ? 1.95 : 0.9) + Math.min(0.8, n * 0.25)) * urge(a, 'company'), d, () => run('chat', [a, b], (s) => chat(s, a, b)), () => b.free)
+      const carryBoost = a.carry ? 1.18 : 1
+      if (pals || d < 10) offer(((pals ? 1.85 : 0.9) + Math.min(0.6, n * 0.15)) * carryBoost * urge(a, 'company'), d, () => run('chat', [a, b], (s) => chat(s, a, b)), () => b.free)
       if (pals && canRoam(b) && n >= 1 && d < 24) {
-        offer((1.0 + Math.min(0.6, n * 0.2)) * urge(a, 'company'), d, () => run('strollTogether', [a, b], () => strollTogether(a, b)), () => b.free)
+        offer((2.35 + Math.min(0.85, n * 0.25)) * urge(a, 'company'), d, () => run('strollTogether', [a, b], () => strollTogether(a, b)), () => b.free)
       }
     }
   }
@@ -127,7 +145,10 @@ function choose(a: Agent): Idea | null {
   }
 
   if (cat.still && !occupied.has('cat') && (isKid(a) || hobbies.includes('pet'))) {
-    offer(gain(a, { fun: 1.2, company: 0.6 }) + 0.15, dist(a, cat), () => claim(run('pet-cat', [a], () => petCat(a)), 'cat', a), () => !occupied.has('cat'))
+    offer((gain(a, { fun: 1.2, company: 0.6 }) + 0.15) * noveltyOf(a, 'cat'), dist(a, cat), () => {
+      rememberPlace(a, 'cat')
+      claim(run('pet-cat', [a], () => petCat(a)), 'cat', a)
+    }, () => !occupied.has('cat'))
   }
   return best
 }

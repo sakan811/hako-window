@@ -91,6 +91,8 @@ export type Agent = Mover & {
   closed: boolean
   /** Vendors: true once counter tidying ran for this closing cycle. */
   tidied: boolean
+  /** Last few activity or vendor ids visited, most recent last, so errands vary naturally. */
+  recent: string[]
 }
 
 export type Ball = { x0: number; z0: number; x1: number; z1: number; at: number; secs: number }
@@ -186,6 +188,7 @@ function newAgent(def: NpcDef): Agent {
     ride: null,
     closed: false,
     tidied: false,
+    recent: [],
   }
 }
 for (const def of NPCS) sim.agents.set(def.id, newAgent(def))
@@ -241,6 +244,22 @@ export function giveCarry(a: Agent, item: HeldItem, secs: number): void {
 export function clearCarry(a: Agent): void {
   a.carry = null
   a.held = a.person.prop ?? null
+}
+
+/** Remember a visited activity or vendor (capped at 4) so NPCs explore instead of repeating the same spot. */
+export function rememberPlace(a: Agent, key: string): void {
+  const prev = a.recent.indexOf(key)
+  if (prev >= 0) a.recent.splice(prev, 1)
+  a.recent.push(key)
+  if (a.recent.length > 4) a.recent.shift()
+}
+
+/** Multiplier (0.35..1) lowering the pull of recently visited places. */
+export function noveltyOf(a: Agent, key: string): number {
+  const idx = a.recent.indexOf(key)
+  if (idx < 0) return 1
+  const age = a.recent.length - 1 - idx // 0 = most recent
+  return age === 0 ? 0.35 : age === 1 ? 0.55 : 0.78
 }
 
 function settle(a: Agent): void {
