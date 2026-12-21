@@ -42,8 +42,15 @@ const GAIN = new Float32Array(LAMPS.length).fill(1)
 const FLICKER_OPTS = { gain: GAIN }
 const RIVER_N = LAYOUT.riversideLamps.length
 
-/** Victorian iron street lamps. Posts are instanced; a few carry warm point lights. */
-export function Lamps() {
+/** Victorian iron street lamps. Posts are instanced; optionally filtered to a city section's bounds. */
+export function Lamps({ bounds }: { bounds?: { minX: number; maxX: number; minZ: number; maxZ: number } }) {
+  const activeLamps = useMemo(
+    () =>
+      bounds
+        ? LAMPS.filter((l) => l.x >= bounds.minX && l.x <= bounds.maxX && l.z >= bounds.minZ && l.z <= bounds.maxZ)
+        : LAMPS,
+    [bounds],
+  )
   const built = useMemo(() => {
     const iron: Array<{ geo: THREE.BufferGeometry; local: THREE.Matrix4 }> = [
       { geo: new THREE.CylinderGeometry(0.22, 0.26, 0.3, 8), local: xf(0, 0.15, 0) },
@@ -57,14 +64,14 @@ export function Lamps() {
       instanced(
         geo,
         material,
-        LAMPS.map((l) => new THREE.Matrix4().makeTranslation(l.x, 0, l.z).multiply(local)),
+        activeLamps.map((l) => new THREE.Matrix4().makeTranslation(l.x, 0, l.z).multiply(local)),
       )
 
     const out: THREE.Object3D[] = iron.map((p) => place(p.geo, p.local, pencil(P.iron)))
     const lit = place(new THREE.BoxGeometry(0.2, 0.3, 0.2), xf(0, LANTERN_Y, 0), glow(P.warmLight, 2.2)) as THREE.InstancedMesh
     out.push(lit)
     return { out, lit }
-  }, [])
+  }, [activeLamps])
   const objects = built.out
   // riverside lamps (the first RIVER_N instances) ease toward lampGoal, which the lamplighter sets one lamp at a time
   useFlicker([built.lit], 0.1, 3, FLICKER_OPTS)
@@ -82,7 +89,7 @@ export function Lamps() {
       {objects.map((o, i) => (
         <primitive key={i} object={o} />
       ))}
-      {LAMPS.map((l, i) => (
+      {activeLamps.map((l, i) => (
         <Collide key={`c${i}`} x={l.x} z={l.z} r={0.25} />
       ))}
     </group>

@@ -6,7 +6,6 @@ import { ACTIVE_MAP } from './world/core/mapConfig'
 import { quality } from './world/core/quality'
 import { AUTO_MAX_DPR, useSettings } from './world/core/settings'
 import { useRabbit } from './world/core/rabbit'
-import { sectionDef } from './world/core/sections'
 import { DisplayCase } from './world/scenery/DisplayCase'
 import { OverviewHub } from './world/scenery/OverviewHub'
 import { SectionStage } from './world/scenery/SectionStage'
@@ -88,7 +87,7 @@ export default function App() {
   const [msaa, setMsaa] = useState(PHONE ? 0 : 2)
   const section = useRabbit((s) => s.section)
   const inside = useRabbit((s) => s.inside)
-  const showDioramaCase = !section || !!sectionDef(section)?.usesDioramaCase
+  const showDioramaCase = !section
   // sync browser tab title with the active diorama
   useEffect(() => {
     document.title = `${ACTIVE_MAP.displayName} · Hako Window`

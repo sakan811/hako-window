@@ -18,13 +18,26 @@ const BULB_SPACING = 0.45
 const WAVE = { wave: { amp: 0.22, speed: 0.9, k: 1.0 } }
 
 /** Strings of warm and tangerine festoon bulbs looping between lamp posts. */
-export function Festoon() {
+export function Festoon({ bounds }: { bounds?: { minX: number; maxX: number; minZ: number; maxZ: number } }) {
   useWindUniforms()
   const { wires, warmMesh, redMesh, mats } = useMemo(() => {
     const wires: THREE.TubeGeometry[] = []
     const warm: V3[] = []
     const red: V3[] = []
     for (const [a, b] of LAYOUT.festoons) {
+      if (
+        bounds &&
+        (a.x < bounds.minX ||
+          a.x > bounds.maxX ||
+          b.x < bounds.minX ||
+          b.x > bounds.maxX ||
+          a.z < bounds.minZ ||
+          a.z > bounds.maxZ ||
+          b.z < bounds.minZ ||
+          b.z > bounds.maxZ)
+      ) {
+        continue
+      }
       const len = Math.hypot(b.x - a.x, b.z - a.z)
       wires.push(wireGeometry(a, b, SAG, HANG_Y))
       const n = Math.max(2, Math.round(len / BULB_SPACING))
@@ -38,7 +51,7 @@ export function Festoon() {
     const redMat = withWindSway(glow(P.tangerine, 2.6), sway)
     const mk = (pts: V3[], mat: THREE.Material) => instanced(BULB_GEO, mat, pts.map((p) => xf(p[0], p[1], p[2])))
     return { wires, warmMesh: mk(warm, warmMat), redMesh: mk(red, redMat), mats: [warmMat, redMat] }
-  }, [])
+  }, [bounds])
   useEffect(
     () => () => {
       wires.forEach((g) => g.dispose())

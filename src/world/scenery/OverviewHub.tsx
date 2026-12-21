@@ -86,25 +86,45 @@ function DistrictSilhouette({ id }: { id: SectionId }) {
           <Box size={[7, 1.6, 2.2]} pos={[5, 0.8, 10]} color={P.cream} />
         </group>
       )
-    case 'fuyu':
+    case 'london':
       return (
         <group position={[0, 0.4, 0]}>
-          {/* Central hallway big tree + market hall */}
-          <Spire rBot={3.2} rTop={0.25} h={9.5} pos={[0, 4.75, -6]} color={P.pine} seg={10} />
-          <Cyl r={0.6} h={0.8} pos={[0, 9.8, -6]} color={P.goldLight} lit={1.8} seg={6} />
-          <Box size={[9, 3.8, 6]} pos={[0, 1.9, 18]} color={P.cream} />
-          <Cyl r={3.2} h={9} pos={[0, 5.2, 18]} rot={[Math.PI / 2, 0, 0]} color={P.coolLight} seg={12} />
-          {/* London west: Elizabeth Tower + wheel */}
-          <Box size={[2.6, 11.5, 2.6]} pos={[-26, 5.75, -14]} color={P.beige} />
-          <Spire rBot={1.8} rTop={0.15} h={4} pos={[-26, 13.5, -14]} color={P.sage} seg={4} />
-          <Cyl r={6.2} h={1.2} pos={[-16, 8.2, 2]} rot={[Math.PI / 2, 0, 0]} color={P.snow} seg={16} />
-          <Box size={[7, 3.2, 5]} pos={[-18, 1.6, 18]} color={P.clay} />
-          {/* Tokyo east: Kaminarimon torii + pagoda + Tokyo Tower */}
-          <Box size={[7, 4.2, 1.8]} pos={[16, 2.1, -12]} color={P.red} />
-          <Box size={[9, 0.8, 2.4]} pos={[16, 4.5, -12]} color={P.woodDark} />
-          <Box size={[3.6, 8.5, 3.6]} pos={[28, 4.25, -16]} color={P.red} />
-          <Spire rBot={2.4} rTop={0.25} h={12.5} pos={[28, 6.25, 2]} color={P.tangerine} seg={4} />
-          <Box size={[7, 3.0, 5]} pos={[20, 1.5, 16]} color={P.cream} />
+          {/* Elizabeth Tower */}
+          <Box size={[2.6, 11.5, 2.6]} pos={[-8, 5.75, -10]} color={P.beige} />
+          <Spire rBot={1.8} rTop={0.15} h={4} pos={[-8, 13.5, -10]} color={P.sage} seg={4} />
+          {/* London Eye wheel */}
+          <Cyl r={6.0} h={1.2} pos={[5, 8.0, -2]} rot={[Math.PI / 2, 0, 0]} color={P.snow} seg={16} />
+          {/* Double-decker & pub + chalets */}
+          <Box size={[4.5, 2.8, 2.2]} pos={[-2, 1.4, -10]} color={P.red} />
+          <Box size={[6.5, 3.0, 4.5]} pos={[-5, 1.5, 9]} color={P.clay} />
+          <Box size={[5.5, 1.8, 3.0]} pos={[6, 0.9, 10]} color={P.cream} />
+        </group>
+      )
+    case 'hall':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* Central promenade big tree */}
+          <Spire rBot={3.0} rTop={0.25} h={9.5} pos={[0, 4.75, -10]} color={P.pine} seg={10} />
+          <Cyl r={0.6} h={0.8} pos={[0, 9.8, -10]} color={P.goldLight} lit={1.8} seg={6} />
+          {/* Light tree */}
+          <Spire rBot={1.6} rTop={0.15} h={6.0} pos={[0, 3.0, 1]} color={P.goldLight} seg={8} />
+          {/* Glass Market Hall */}
+          <Box size={[9.5, 3.6, 6.0]} pos={[0, 1.8, 11]} color={P.cream} />
+          <Cyl r={3.2} h={9.2} pos={[0, 5.0, 11]} rot={[Math.PI / 2, 0, 0]} color={P.coolLight} seg={12} />
+        </group>
+      )
+    case 'tokyo':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* Kaminarimon gate */}
+          <Box size={[7, 4.0, 1.8]} pos={[-5, 2.0, -9]} color={P.red} />
+          <Box size={[8.6, 0.8, 2.4]} pos={[-5, 4.3, -9]} color={P.woodDark} />
+          {/* Pagoda + Tokyo Tower */}
+          <Box size={[3.4, 8.2, 3.4]} pos={[7, 4.1, -11]} color={P.red} />
+          <Spire rBot={2.4} rTop={0.25} h={12.0} pos={[7, 6.0, 2]} color={P.tangerine} seg={4} />
+          {/* Izakaya alley & shrine */}
+          <Box size={[6.5, 2.8, 4.2]} pos={[-4, 1.4, 8]} color={P.cream} />
+          <Box size={[5.0, 2.2, 3.2]} pos={[5, 1.1, 11]} color={P.clayDeep} />
         </group>
       )
     case 'prague':

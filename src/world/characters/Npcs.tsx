@@ -203,7 +203,7 @@ function Cat() {
     if (useWorld.getState().photoPaused) return
     const g = root.current
     if (g) {
-      g.visible = !rabbit.id && rabbit.section === 'fuyu'
+      g.visible = !rabbit.id && rabbit.section !== '' && inSection(rabbit.section, cat.x, cat.z)
       g.position.set(cat.x, 0, cat.z)
       g.rotation.y = cat.yaw
     }
@@ -268,13 +268,14 @@ const BALLS = 6
 function Snowballs() {
   const refs = useRef<(Mesh | null)[]>([])
   useFrame(() => {
-    const show = !rabbit.id && rabbit.section === 'fuyu'
+    const show = !rabbit.id && rabbit.section !== ''
     for (let i = 0; i < BALLS; i++) {
       const m = refs.current[i]
       if (!m) continue
       const b = show ? sim.balls[i] : undefined
-      m.visible = b !== undefined
-      if (!b) continue
+      const inActive = b !== undefined && inSection(rabbit.section, b.x0, b.z0)
+      m.visible = inActive
+      if (!b || !inActive) continue
       const k = Math.min(1, (sim.t - b.at) / b.secs)
       m.position.set(b.x0 + (b.x1 - b.x0) * k, 1.1 + Math.sin(Math.PI * k) * 0.9 - 0.1 * k, b.z0 + (b.z1 - b.z0) * k)
     }
