@@ -8,9 +8,9 @@ import { particleShare } from '../core/quality'
 import { gust, weatherAt } from '../core/wind'
 import { rng } from './util'
 
-const COUNT = 1500
+const COUNT = 3000 // the case is about twice as deep since the North and South sections
 const HALF_X = 46 // inside the case (LAYOUT.diorama x ±56)
-const Z0 = -20
+const Z0 = LAYOUT.diorama.minZ + 1
 // stop 1 m short of the case's near edge so no flake (swaying up to ~0.5 m) leaves the glass
 const Z_SPAN = LAYOUT.diorama.maxZ - 1 - Z0
 const TOP = 14 // well under LAYOUT.diorama.glassTop

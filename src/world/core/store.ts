@@ -222,6 +222,15 @@ function colliderGrid(): Map<number, Collider[]> {
   return cachedGrid
 }
 
+/** True when a walker of radius `selfR` centred at (x, z) overlaps a no-go rectangle (strictly inside its padded edge). */
+function inNoGo(x: number, z: number, selfR: number): boolean {
+  for (let i = 0; i < NO_GO.length; i++) {
+    const n = NO_GO[i]!
+    if (x > n.minX - selfR && x < n.maxX + selfR && z > n.minZ - selfR && z < n.maxZ + selfR) return true
+  }
+  return false
+}
+
 /** Push a point out of every collider and clamp to world bounds. Repeats so a push never ends inside a neighbour. */
 export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number; z: number } {
   const grid = colliderGrid()
@@ -246,6 +255,36 @@ export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number;
           }
           moved = true
         }
+      }
+    }
+    // No-go rectangles (water, far bank): leave by the nearest side that stays inside WORLD and is not inside another rectangle.
+    for (let i = 0; i < NO_GO.length; i++) {
+      const n = NO_GO[i]!
+      const x0 = n.minX - selfR
+      const x1 = n.maxX + selfR
+      const z0 = n.minZ - selfR
+      const z1 = n.maxZ + selfR
+      if (x <= x0 || x >= x1 || z <= z0 || z >= z1) continue
+      let best = Infinity
+      let nx = x
+      let nz = z
+      // a shallow overlap leaves by the nearest side (the next pass settles a corner between two rectangles); a deep one
+      // (a teleport or a spawn) must land on a spot that is not inside another rectangle
+      const shallow = Math.min(x - x0, x1 - x, z - z0, z1 - z) < 0.5
+      for (let k = 0; k < 4; k++) {
+        const cx = k === 0 ? x0 : k === 1 ? x1 : Math.max(WORLD.minX, Math.min(WORLD.maxX, x))
+        const cz = k === 2 ? z0 : k === 3 ? z1 : Math.max(WORLD.minZ, Math.min(WORLD.maxZ, z))
+        const d = k === 0 ? x - x0 : k === 1 ? x1 - x : k === 2 ? z - z0 : z1 - z
+        if (d >= best || cx < WORLD.minX || cx > WORLD.maxX || cz < WORLD.minZ || cz > WORLD.maxZ) continue
+        if (!shallow && inNoGo(cx, cz, selfR)) continue
+        best = d
+        nx = cx
+        nz = cz
+      }
+      if (best < Infinity) {
+        x = nx
+        z = nz
+        moved = true
       }
     }
     // Clamp inside the loop without per-pass object allocations.
@@ -284,5 +323,8 @@ export function clampToWorld(x: number, z: number) {
   }
 }
 
-/** Walkable bounds for NPCs. The river (z < minZ) is not walkable. */
-export const WORLD = { minX: -40, maxX: 40, minZ: -11, maxZ: 41 } as const
+/** Walkable bounds for NPCs (the river and far bank inside it are carved out by NO_GO). */
+export const WORLD = { minX: -40, maxX: 40, minZ: -86, maxZ: 90 } as const
+
+/** Rectangles inside WORLD that nobody can enter: the river and the far bank, apart from the footbridge and promenade (LAYOUT.north). */
+export const NO_GO = LAYOUT.north.noGo

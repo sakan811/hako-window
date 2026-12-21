@@ -36,7 +36,7 @@ function HallGate({ g }: { g: Gate }) {
       <Cyl r={0.2} h={0.38} pos={[0, 2.45, 0]} color={P.warmLight} lit={2.2} seg={10} />
       <Cyl r={0.15} h={0.05} pos={[0, 2.68, 0]} color={P.iron} seg={10} />
       <Cyl r={0.15} h={0.05} pos={[0, 2.24, 0]} color={P.iron} seg={10} />
-      <Posts g={g} r={0.3} />
+      <Posts g={g} r={0.2} />
     </group>
   )
 }

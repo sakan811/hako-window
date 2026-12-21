@@ -63,6 +63,43 @@ export function LightPools() {
       add(iz.x + Math.sin(iz.rotY) * 1.6, iz.z + Math.cos(iz.rotY) * 1.6, 2.6, P.ember, 0.2)
     }
 
+    // Strasbourg: lamps, the stalls round the giant tree, the tree itself, the oven cart and the cathedral forecourt
+    for (const l of LAYOUT.strasbourg.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const s of LAYOUT.strasbourg.stalls) add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    add(LAYOUT.strasbourg.tree.x, LAYOUT.strasbourg.tree.z, 7.5, P.goldLight, 0.24)
+    add(LAYOUT.strasbourg.ovenCart.x, LAYOUT.strasbourg.ovenCart.z + 1.8, 2.6, P.ember, 0.2)
+    add(LAYOUT.strasbourg.cathedral.x, LAYOUT.strasbourg.cathedral.z + 6.2, 4.2, P.warmLight, 0.2)
+    add(LAYOUT.strasbourg.crib.x, LAYOUT.strasbourg.crib.z + 1.6, 2.4, P.goldLight, 0.22)
+
+    // Nuremberg: lamps, the striped stalls, the fountain, the church front, the castle foot and the grill
+    for (const l of LAYOUT.nuremberg.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const s of LAYOUT.nuremberg.stalls) add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    add(LAYOUT.nuremberg.fountain.x, LAYOUT.nuremberg.fountain.z, 5.0, P.goldLight, 0.24)
+    add(LAYOUT.nuremberg.frauenkirche.x, LAYOUT.nuremberg.frauenkirche.z + 8.2, 4.4, P.warmLight, 0.2)
+    add(LAYOUT.nuremberg.kaiserburg.x, LAYOUT.nuremberg.kaiserburg.z + 5.2, 4.2, P.warmLight, 0.18)
+    add(LAYOUT.nuremberg.grill.x, LAYOUT.nuremberg.grill.z + 1.8, 2.6, P.ember, 0.2)
+
+    // South: the boulevard and street lamps, Prague's lamps, stalls, tree, monument, church and the Old Town Hall front
+    for (const l of LAYOUT.south.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.2)
+    for (const l of LAYOUT.prague.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const s of LAYOUT.prague.stalls) add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    add(LAYOUT.prague.tree.x, LAYOUT.prague.tree.z, 5.0, P.goldLight, 0.24)
+    add(LAYOUT.prague.hus.x, LAYOUT.prague.hus.z, 4.4, P.warmLight, 0.2)
+    add(LAYOUT.prague.tynChurch.x, LAYOUT.prague.tynChurch.z + 5.6, 4.2, P.warmLight, 0.2)
+    add(LAYOUT.prague.townHall.x - 2.5, LAYOUT.prague.townHall.z + 6.4, 4.2, P.warmLight, 0.2)
+    add(LAYOUT.prague.crib.x + 1.6, LAYOUT.prague.crib.z, 2.4, P.goldLight, 0.22)
+
+    // Vienna: lamps, the huts, the park tree, the Rathaus front, the skating trail, the choir stage, the carousel, the crib and the wheel
+    for (const l of LAYOUT.vienna.lamps) add(l.x, l.z, 3.0, P.warmLight, 0.22)
+    for (const s of LAYOUT.vienna.stalls) add(s.x + Math.sin(s.rotY) * 1.5, s.z + Math.cos(s.rotY) * 1.5, 2.4, P.warmLight, 0.18)
+    add(LAYOUT.vienna.tree.x, LAYOUT.vienna.tree.z, 4.6, P.goldLight, 0.24)
+    add(LAYOUT.vienna.rathaus.x, LAYOUT.vienna.rathaus.z + 6.0, 5.2, P.warmLight, 0.2)
+    add(LAYOUT.vienna.rathaus.x - 4.5, LAYOUT.vienna.rathaus.z + 5.6, 3.6, P.warmLight, 0.18)
+    add(LAYOUT.vienna.choir.x + 2.6, LAYOUT.vienna.choir.z, 3.0, P.goldLight, 0.22)
+    add(LAYOUT.vienna.crib.x + 1.6, LAYOUT.vienna.crib.z, 2.4, P.goldLight, 0.22)
+    add(LAYOUT.vienna.carousel.x, LAYOUT.vienna.carousel.z, 3.6, P.warmLight, 0.2)
+    add(LAYOUT.vienna.riesenrad.x + 1.4, LAYOUT.vienna.riesenrad.z, 4.2, P.coolLight, 0.16)
+
     add(LAYOUT.bigTree.x, LAYOUT.bigTree.z, 5.4, P.goldLight, 0.22)
     add(LAYOUT.lightTree.x, LAYOUT.lightTree.z, 4.0, P.goldLight, 0.2)
     add(LAYOUT.cocoaHut.x, LAYOUT.cocoaHut.z + 2.8, 3.0, P.warmLight, 0.24)

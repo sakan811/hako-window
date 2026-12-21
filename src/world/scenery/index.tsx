@@ -8,6 +8,12 @@ import { Festoon } from './Festoon'
 import { Boundary } from './Boundary'
 import { DomedHall } from './DomedHall'
 import { Hallway } from './Hallway'
+import { NorthPromenade } from './NorthPromenade'
+import { StrasbourgStreet } from './StrasbourgStreet'
+import { NurembergStreet } from './NurembergStreet'
+import { SouthStreet } from './SouthStreet'
+import { PragueSquare } from './PragueSquare'
+import { ViennaSquare } from './ViennaSquare'
 import { Bunting, LanternRuns } from './Strings'
 import { Pagoda } from './Pagoda'
 import { YukitsuriPines } from './YukitsuriPines'
@@ -36,6 +42,12 @@ export function Scenery() {
       <Pagoda />
       <TokyoTower />
       <Hallway />
+      <NorthPromenade />
+      <StrasbourgStreet />
+      <NurembergStreet />
+      <SouthStreet />
+      <PragueSquare />
+      <ViennaSquare />
       <Lamps />
       <Festoon />
       <Bunting />

@@ -66,6 +66,33 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'cottage-nils': { role: 'kid', roams: true, homebody: 9, friends: ['cottage-bjorn', 'cottage-baker', 'snow-kid'], drain: { fun: 1.7, food: 1.5, warmth: 1.0 } },
   'cottage-bjorn': { role: 'visitor', roams: true, homebody: 9, friends: ['cottage-nils', 'cottage-baker', 'cottage-traveller'], drain: { rest: 1.8, warmth: 1.3, company: 1.0 } },
 
+  // ---- north-west: Strasbourg ----
+  'stork-child': { role: 'kid', roams: true, friends: ['mamie-odile', 'tourist-ines'], drain: { fun: 1.8, food: 1.3, warmth: 1.0 } },
+  'mamie-odile': { role: 'visitor', roams: true, homebody: 14, friends: ['stork-child', 'tourist-paul'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'tourist-ines': { role: 'visitor', roams: true, friends: ['tourist-paul', 'stork-child'], drain: { food: 1.4, fun: 1.1, warmth: 1.0 } },
+  'tourist-paul': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-ines', 'mamie-odile'], drain: { fun: 1.2, rest: 1.3, food: 1.0 } },
+
+  // ---- north-east: Nuremberg ----
+  christkind: { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['kunigunde', 'fritzi', 'tourist-theo'], drain: { warmth: 1.1, food: 1.2 } },
+  kunigunde: { role: 'visitor', roams: true, homebody: 16, friends: ['christkind', 'fritzi', 'tourist-mei'], drain: { rest: 1.4, warmth: 1.1, company: 1.0 } },
+  fritzi: { role: 'kid', roams: true, friends: ['christkind', 'kunigunde', 'tourist-mei'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
+  'tourist-theo': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-mei', 'christkind'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
+  'tourist-mei': { role: 'visitor', roams: true, friends: ['tourist-theo', 'kunigunde', 'fritzi'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
+
+  // ---- south-west: Prague ----
+  zdenka: { role: 'visitor', roams: true, homebody: 16, friends: ['honza', 'bara', 'eliska'], drain: { rest: 1.4, warmth: 1.1, company: 1.0 } },
+  honza: { role: 'visitor', roams: true, homebody: 12, friends: ['eliska', 'zdenka'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
+  bara: { role: 'kid', roams: true, friends: ['milos', 'zdenka', 'eliska'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
+  milos: { role: 'visitor', roams: true, homebody: 8, friends: ['bara', 'zdenka'], drain: { rest: 1.3, warmth: 1.2, company: 1.0 } },
+  eliska: { role: 'visitor', roams: true, friends: ['honza', 'zdenka', 'bara'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
+
+  // ---- south-east: Vienna ----
+  'vn-anton': { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['vn-liesl', 'vn-poldi', 'vn-resi'], drain: { warmth: 1.1, food: 1.2 } },
+  'vn-liesl': { role: 'visitor', friends: ['vn-anton', 'vn-poldi'], drain: { fun: 0.5, food: 1.3, rest: 1.1 } },
+  'vn-resi': { role: 'visitor', roams: true, homebody: 16, friends: ['vn-anton', 'vn-hiro', 'vn-poldi'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'vn-hiro': { role: 'visitor', roams: true, homebody: 14, friends: ['vn-resi', 'vn-poldi'], drain: { fun: 1.2, food: 1.4, rest: 1.0 } },
+  'vn-poldi': { role: 'kid', roams: true, friends: ['vn-liesl', 'vn-anton', 'vn-resi', 'vn-hiro'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
+
   // ---- strollers ----
   'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol', 'hut-astrid'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
   'stroller-ken': { role: 'visitor', roams: true, friends: ['stroller-nan', 'stroller-mia', 'salaryman', 'miko', 'jizo-haru'], drain: { fun: 1.5, rest: 1.2, food: 0.9 } },
@@ -136,6 +163,54 @@ export const TALKS: readonly Talk[] = [
     [1, 'The cat has been very busy, Nils. Very, very busy.'],
     [0, 'The cat has crumbs on his whiskers and on mine.'],
     [1, 'Then we are all guilty. Take two, and say nothing.'],
+  ] },
+  { who: ['stork-child', 'mamie-odile'], kind: 'chat', lines: [
+    [0, 'Mamie, the stork put one foot up. Is she cold, or is she showing off?'],
+    [1, 'Both, Lotte. Storks do everything on one leg, even worrying.'],
+    [0, 'I will wave. If she waves back I get a bretzel.'],
+    [1, 'Then I hope she is feeling polite. Mind the ice, it is the canal.'],
+  ] },
+  { who: ['tourist-ines', 'tourist-paul'], kind: 'chat', lines: [
+    [0, 'Paul, you have photographed the same spire nine times.'],
+    [1, 'It is a different spire each time. The light moves, Ines.'],
+    [0, 'The light moves, and your tarte flambee is getting cold.'],
+    [1, 'Cold tarte flambee is a crime. Lead on.'],
+  ] },
+  { who: ['christkind', 'kunigunde'], kind: 'chat', lines: [
+    [0, 'Kunigunde, is the crown crooked? Tell me honestly, the whole square will see.'],
+    [1, 'Straight as a roof beam, Christkind. Take a lebkuchen, you have a long prologue ahead.'],
+    [0, 'Ginger and honey, and I am ready for the balcony.'],
+    [1, 'Mind the third step. It has been waiting for an angel since 1952.'],
+  ] },
+  { who: ['fritzi', 'kunigunde'], kind: 'chat', lines: [
+    [0, 'Frau Kunigunde, the golden ring turned twice. I counted.'],
+    [1, 'Then one more turn, Fritzi. Wishes like company, and so do lebkuchen.'],
+    [0, 'Can the wish be a very big gingerbread heart?'],
+    [1, 'It can, if you carry it flat. Flat, like a promise.'],
+  ] },
+  { who: ['tourist-theo', 'tourist-mei'], kind: 'chat', lines: [
+    [0, 'Mei, the Maenleinlaufen at noon. Seven electors walking in a circle round an emperor.'],
+    [1, 'It is evening, Theo. The emperor has gone home, and I want sausages.'],
+    [0, 'Three in a roll is the local rule. I read it on the sign.'],
+    [1, 'Then lead on. The castle can wait until the mustard is finished.'],
+  ] },
+  { who: ['honza', 'eliska'], kind: 'chat', lines: [
+    [0, 'Eliska, look up. The little windows above the dial are about to open.'],
+    [1, 'Honza, that is the third time you have said it, and the third time they were closed.'],
+    [0, 'The hour has not struck yet. Patience is the whole attraction.'],
+    [1, 'Then patience can have a klobasa while it waits.'],
+  ] },
+  { who: ['bara', 'milos'], kind: 'chat', lines: [
+    [0, 'Pan Milos, the lamb followed me to the fence and then pretended she had not.'],
+    [1, 'That is a sheep for you, Bara. She follows the whole flock, and takes the credit for the lead.'],
+    [0, 'Can I give her the apple this time?'],
+    [1, 'Flat hand, like a plate. Fingers tucked away, and she will be a gentleman about it.'],
+  ] },
+  { who: ['zdenka', 'honza'], kind: 'chat', lines: [
+    [0, 'Honza, the tower is not going anywhere. Your trdelnik is, if you let it cool.'],
+    [1, 'Zdenka, I am studying the Astronomical Clock. It shows twelve different kinds of time at once.'],
+    [0, 'And I show one kind, warm. It has never been wrong.'],
+    [1, 'Fair. Cinnamon, please.'],
   ] },
   // ---------------- friends: chat ----------------
   { who: ['skater', 'skater-elsie'], kind: 'chat', lines: [

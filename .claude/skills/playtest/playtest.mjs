@@ -76,6 +76,22 @@ const Q = Math.PI / 2
 const STOPS = {
   'chestnut-roaster': [-32.6, 15.6, 14], 'taiyaki-queue': [23.8, -5.2, 14], 'tokyo-bench': [35.5, 16.2, 14], 'snow-kids': [-36, 6.7, 14],
   'advent-stall': [-21.5, 28, 14], 'snow-globe-maker': [-4.6, 37.4, 12],
+  // Strasbourg (north-west): the giant tree square, the cathedral and its spire, Petite France and the stork, the crib, the oven cart, the main street
+  'strasbourg-square': [-20, -58, 26], 'strasbourg-cathedral': [-27.5, -78, 24], 'petite-france': [-35, -56, 28], 'strasbourg-crib': [-37, -75, 60],
+  'strasbourg-oven-cart': [-12.5, -76, 60], 'north-main-street': [0, -58, 30], 'strasbourg-from-se': [-22, -62, 14],
+  'strasbourg-from-nw': [-22, -62, 24, Math.PI],
+  // Nuremberg (north-east): the Hauptmarkt and its fountain, the Frauenkirche and its balcony, the castle, the striped stalls, the grill, the quay houses
+  'nuremberg-hauptmarkt': [21, -62, 26], 'nuremberg-fountain': [21, -60, 40], 'nuremberg-frauenkirche': [21, -79, 22], 'nuremberg-christkind': [21, -76, 55],
+  'nuremberg-kaiserburg': [35, -80, 26], 'nuremberg-stalls': [19, -47, 30], 'nuremberg-grill': [29, -76.5, 60], 'nuremberg-quay': [36, -58, 28],
+  'nuremberg-from-se': [24, -62, 14], 'nuremberg-from-nw': [24, -62, 24, Math.PI],
+  // South: the boulevard behind the old fence, the main street, and Prague (south-west): the square, the Astronomical Clock, the Tyn church, the monument, the tree, the crib and pen, the stalls, the houses
+  'south-boulevard': [-10, 45, 30], 'south-main-street': [0, 66, 30], 'prague-square': [-22, 68, 28], 'prague-clock': [-16, 54, 22], 'prague-tyn': [-29, 53, 22],
+  'prague-hus': [-21.5, 67.6, 40], 'prague-tree': [-13.5, 67.6, 30], 'prague-crib-pen': [-33, 67, 50], 'prague-stalls': [-21, 60, 40], 'prague-houses': [-37, 70, 30],
+  'prague-from-se': [-22, 68, 14], 'prague-from-nw': [-22, 68, 24, Math.PI],
+  // Vienna (south-east): the Rathaus, the Rathauspark trail and tree, the choir stage, the huts, the carousel, the Riesenrad, the crib, the townhouses
+  'vienna-square': [23, 68, 28], 'vienna-rathaus': [32, 54, 24], 'vienna-trail': [25.5, 71, 30], 'vienna-choir': [11, 67, 50], 'vienna-stalls': [20, 60, 40],
+  'vienna-carousel': [13.4, 76, 40], 'vienna-riesenrad': [37.5, 83.6, 24], 'vienna-crib': [7.8, 75.6, 55], 'vienna-houses': [30, 80, 30],
+  'vienna-from-se': [23, 68, 14], 'vienna-from-nw': [23, 68, 24, Math.PI],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],
   'river-w': [-20, -10], 'river-e': [20, -10], 'tower-bridge': [-8, -10], 'elizabeth-tower': [-33, -4],
@@ -152,7 +168,7 @@ try {
       const p = findPath(hub.x, hub.z, a.x, a.z)
       const last = p[p.length - 1]
       if (!last || Math.hypot(last.x - a.x, last.z - a.z) > 1.0) out.unreachable.push(a.id)
-      if (a.z < -11) out.inRiver.push(a.id)
+      if (a.z < window.__hako.world.minZ) out.inRiver.push(a.id)
     }
     const cs = Object.values(s.colliders)
     for (let i = 0; i < cs.length; i++) for (let j = i + 1; j < cs.length; j++) {
@@ -188,13 +204,14 @@ try {
       const inside = (x, z) => cs.find((c) => c.r + R - Math.hypot(x - c.x, z - c.z) > DEPTH)
       const out = { colliders: cs.length, results: [] }
       const add = (name, bad, info = false) => out.results.push({ name, ok: info || bad.length === 0, info, count: bad.length, detail: bad.slice(0, 5) })
-      const rx = () => -40 + rnd() * 80, rz = () => -11 + rnd() * 52
+      const W = window.__hako.world
+      const rx = () => W.minX + rnd() * (W.maxX - W.minX), rz = () => W.minZ + rnd() * (W.maxZ - W.minZ)
       // 1. a resolved position is never inside a collider or outside WORLD
       let bad = []
       for (let i = 0; i < 20000; i++) {
         const p = res(rx(), rz(), R)
         const c = inside(p.x, p.z)
-        if (c || p.x < -40 - EPS || p.x > 40 + EPS || p.z < -11 - EPS || p.z > 41 + EPS) bad.push({ at: [+p.x.toFixed(2), +p.z.toFixed(2)], c: c && [c.x, c.z, c.r], depth: c && +(c.r + R - Math.hypot(p.x - c.x, p.z - c.z)).toFixed(2) })
+        if (c || p.x < -40 - EPS || p.x > 40 + EPS || p.z < W.minZ - EPS || p.z > W.maxZ + EPS) bad.push({ at: [+p.x.toFixed(2), +p.z.toFixed(2)], c: c && [c.x, c.z, c.r], depth: c && +(c.r + R - Math.hypot(p.x - c.x, p.z - c.z)).toFixed(2) })
       }
       add('info: random points resolved inside a collider (mostly sealed building interiors, unreachable)', bad, true)
       // 2. idempotent: resolving twice moves nothing further
@@ -222,7 +239,7 @@ try {
       const seen = new Set()
       for (const c of cs) {
         const k = `${c.x.toFixed(2)},${c.z.toFixed(2)},${c.r.toFixed(2)}`
-        if (c.z - c.r < -11.5 || c.x < -41 || c.x > 41 || c.z > 42) bad.push({ id: c.id, at: [c.x, c.z], why: 'outside world' })
+        if (c.z - c.r < W.minZ - 0.5 || c.x < -41 || c.x > 41 || c.z > W.maxZ + 1) bad.push({ id: c.id, at: [c.x, c.z], why: 'outside world' })
         if (seen.has(k)) bad.push({ id: c.id, at: [c.x, c.z], why: 'duplicate' })
         seen.add(k)
       }
@@ -237,16 +254,16 @@ try {
       }
       add('activities: stand spots >= 0.4 m clear of colliders, target != stand spot', bad)
       // 5. flood fill from the hallway (cameraStart) over the real movement code (0.25 m cells): free cells no NPC can ever reach
-      const CELLS = 0.25, NX = Math.round(80 / CELLS) + 1, NZ = Math.round(52 / CELLS) + 1
+      const CELLS = 0.25, NX = Math.round(80 / CELLS) + 1, NZ = Math.round((W.maxZ - W.minZ) / CELLS) + 1
       const freeG = new Uint8Array(NX * NZ)
       for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-        const x = -40 + i * CELLS, z = -11 + j * CELLS
+        const x = -40 + i * CELLS, z = W.minZ + j * CELLS
         const r = res(x, z, R)
         if (Math.hypot(r.x - x, r.z - z) < 0.01) freeG[j * NX + i] = 1
       }
       const seenG = new Uint8Array(NX * NZ)
       const sp = layout.cameraStart
-      const start = Math.round((sp.z + 11) / CELLS) * NX + Math.round((sp.x + 40) / CELLS)
+      const start = Math.round((sp.z - W.minZ) / CELLS) * NX + Math.round((sp.x + 40) / CELLS)
       const q = [start]; seenG[start] = 1
       for (let h = 0; h < q.length; h++) {
         const k = q[h], i = k % NX, j = (k - i) / NX
@@ -271,7 +288,7 @@ try {
             if (freeG[nk] && !seenG[nk]) { seenG[nk] = 1; stack.push(nk) }
           }
         }
-        if (n >= 8) pockets.push({ at: [+(-40 + (sx / n) * CELLS).toFixed(1), +(-11 + (sz / n) * CELLS).toFixed(1)], m2: +(n * CELLS * CELLS).toFixed(1) })
+        if (n >= 8) pockets.push({ at: [+(-40 + (sx / n) * CELLS).toFixed(1), +(W.minZ + (sz / n) * CELLS).toFixed(1)], m2: +(n * CELLS * CELLS).toFixed(1) })
       }
       pockets.sort((a, b) => b.m2 - a.m2)
       out.reachable = { freeM2: +(freeG.reduce((a, b) => a + b, 0) * CELLS * CELLS).toFixed(0), reachedM2: +(q.length * CELLS * CELLS).toFixed(0), pockets: pockets.slice(0, 15) }
@@ -409,7 +426,7 @@ try {
       const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
       // 1) walkable cells: void / water / steps
       const voids = [], heights = new Map()
-      for (let x = -39; x <= 39; x += 1) for (let z = -10; z <= 40; z += 1) {
+      for (let x = -39; x <= 39; x += 1) for (let z = Math.ceil(window.__hako.world.minZ) + 1; z <= window.__hako.world.maxZ - 1; z += 1) {
         if (!free(x, z)) continue
         const h = under(x, z, 3)
         if (!h) voids.push({ x, z, why: 'nothing below' })
@@ -527,7 +544,7 @@ try {
         const n = Math.max(2, Math.ceil(r.len / 0.15)); let open = 0, first = null
         for (let i = 0; i <= n; i++) {
           const x = r.a.x + ((r.b.x - r.a.x) * i) / n, z = r.a.z + ((r.b.z - r.a.z) * i) / n
-          if (x < -39.9 || x > 39.9 || z > 40.9 || z < -10.9) continue
+          if (x < -39.9 || x > 39.9 || z > window.__hako.world.maxZ - 0.1 || z < -86.9) continue
           if (free(x, z)) { open++; first ??= [+x.toFixed(1), +z.toFixed(1)] }
         }
         const mx = (r.a.x + r.b.x) / 2, mz = (r.a.z + r.b.z) / 2
@@ -535,7 +552,7 @@ try {
         if (open / (n + 1) > 0.25) leaks.push({ at: first, open: +(open / (n + 1)).toFixed(2), len: +r.len.toFixed(1), where: r.where })
       }
       const open = []
-      for (const c of solids.values()) if (c.z > -10.6 && c.x > -39.5 && c.x < 39.5 && c.z < 40.5 && free(c.x, c.z)) open.push(c)
+      for (const c of solids.values()) if (c.z > -86.6 && c.x > -39.5 && c.x < 39.5 && c.z < window.__hako.world.maxZ - 0.5 && free(c.x, c.z)) open.push(c)
       const clusters = []
       for (const c of open) { let f = clusters.find((k) => Math.hypot(k.x - c.x, k.z - c.z) < 1.6); if (!f) clusters.push(f = { x: +c.x.toFixed(1), z: +c.z.toFixed(1), cells: 0, where: c.where }); f.cells++ }
       clusters.sort((a, b) => b.cells - a.cells)
@@ -580,7 +597,7 @@ try {
       const { resolveMovement } = window.__hako
       for (const [x, z] of [[-99, 0], [99, 0], [0, -99], [0, 99]]) {
         const o = resolveMovement(x, z, 0.4)
-        if (Math.abs(o.x) > 40.01 || o.z < -11.01 || o.z > 41.01) return Promise.reject(new Error(`(${x},${z}) -> (${o.x},${o.z})`))
+        if (Math.abs(o.x) > 40.01 || o.z < -86.01 || o.z > window.__hako.world.maxZ + 0.01) return Promise.reject(new Error(`(${x},${z}) -> (${o.x},${o.z})`))
       }
       return 'ok'
     }))
@@ -611,8 +628,8 @@ try {
           routes++
           const pts = route.kind === 'idle' ? [route] : route.points
           for (const p of pts) {
-            if (p.z < -10.5) bad.push(`${n.id} in river (${p.x},${p.z})`)
-            if (Math.abs(p.x) > 40 || p.z > 41) bad.push(`${n.id} out of world (${p.x},${p.z})`)
+            if (layout.north.noGo.some((r) => p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ)) bad.push(`${n.id} in river or on the far bank (${p.x},${p.z})`)
+            if (Math.abs(p.x) > 40 || p.z > window.__hako.world.maxZ || p.z < -86) bad.push(`${n.id} out of world (${p.x},${p.z})`)
             const hit = segHit(p, p)
             if (hit) bad.push(`${n.id} within 0.4 m of collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
             const path = findPath(hub.x, hub.z, p.x, p.z)

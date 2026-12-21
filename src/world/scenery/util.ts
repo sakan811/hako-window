@@ -118,9 +118,12 @@ export function spiral(
   return out
 }
 
-/** Height of the soft berm beyond the walkable area: only the east and south margins rise (west holds the dome, north is the river). */
+/**
+ * Height of the soft berm beyond the walkable area of the original map: only the east margin rises (west holds the dome, north is
+ * the river). It fades out toward the South section (z 42..46), which is open ground, so the south edge has no ridge.
+ */
 export function bermY(x: number, z: number): number {
-  const out = Math.max(x - 41, z - 42, 0)
+  const out = Math.max(x - 41, 0) * Math.min(1, Math.max(0, (46 - z) / 4))
   if (out <= 0) return 0
   const k = Math.min(1, out / 4)
   const noise = 0.65 + 0.35 * Math.sin(x * 0.37) * Math.cos(z * 0.29)

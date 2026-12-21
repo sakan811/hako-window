@@ -62,6 +62,27 @@ import { SnowGlobeMaker } from './SnowGlobeMaker'
 import { PocketProps } from './PocketProps'
 import { LawnScenes } from './LawnScenes'
 import { Vignettes } from './Vignettes'
+import { StrasbourgCathedral } from './Cathedral'
+import { PetiteFrance } from './PetiteFrance'
+import { StrasbourgMarket } from './AlsaceStalls'
+import { StrasbourgTree } from './StrasbourgTree'
+import { NurembergMarket } from './NurembergMarket'
+import { NurembergHouses, PragueHouses, ViennaHouses } from './PetiteFrance'
+import { TynChurch } from './TynChurch'
+import { TownHall } from './TownHall'
+import { HusMonument } from './HusMonument'
+import { PragueTree } from './PragueTree'
+import { PragueMarket } from './PragueMarket'
+import { PragueCrib } from './PragueCrib'
+import { SchoenerBrunnen } from './SchoenerBrunnen'
+import { Frauenkirche } from './Frauenkirche'
+import { Kaiserburg } from './Kaiserburg'
+import { NativityCrib } from './NativityCrib'
+import { Rathaus } from './Rathaus'
+import { ViennaMarket } from './ViennaMarket'
+import { KinderchorStage } from './KinderchorStage'
+import { ViennaCarousel } from './ViennaCarousel'
+import { Riesenrad } from './Riesenrad'
 import { BurstEffects } from '../interact/BurstEffects'
 
 export function Props() {
@@ -133,6 +154,31 @@ export function Props() {
       <PocketProps />
       <LawnScenes />
       <Vignettes />
+      <StrasbourgCathedral />
+      <PetiteFrance />
+      <StrasbourgMarket />
+      <StrasbourgTree />
+      <NativityCrib />
+      <NurembergMarket />
+      <NurembergHouses />
+      <SchoenerBrunnen />
+      <Frauenkirche />
+      <Kaiserburg />
+      <TynChurch />
+      <TownHall />
+      <PragueHouses />
+      <HusMonument />
+      <PragueTree />
+      <PragueMarket />
+      <PragueCrib />
+      <Rathaus />
+      <ViennaHouses />
+      <ViennaMarket />
+      <PragueTree at={LAYOUT.vienna.tree} scale={LAYOUT.vienna.tree.height / 12} />
+      <NativityCrib at={LAYOUT.vienna.crib} />
+      <KinderchorStage />
+      <ViennaCarousel />
+      <Riesenrad />
       <BurstEffects />
     </group>
   )

@@ -412,6 +412,107 @@ function build(): Activity[] {
     add({ id: 'cottage-kitchen', kind: 'sip', x: kx, z: kz, tx: ktx, tz: ktz, label: 'sneak a gingerbread man from the kitchen', secs: 6, sound: chord([587.33, 739.99]), fx: { kind: 'heart', x: kx, y: 1.6, z: kz } })
   }
 
+  // ---- Strasbourg Winter Market (north-west): the giant tree, the ring of chalets, the cathedral, the crib, the stork, the oven cart ----
+  {
+    const sb = LAYOUT.strasbourg
+    add({ id: 'sb-tree', kind: 'admire', x: sb.tree.x, z: sb.tree.z + 4.2, tx: sb.tree.x, tz: sb.tree.z, label: 'look up at the giant Christmas tree', secs: 8, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: sb.tree.x, y: 1.8, z: sb.tree.z + 2.6 } })
+    const cat = sb.cathedral
+    add({ id: 'sb-cathedral', kind: 'admire', x: cat.x - 2.2, z: cat.z + cat.depth / 2 + 2.2, tx: cat.x, tz: cat.z + cat.depth / 2, label: 'gaze up at the cathedral spire', secs: 8, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: cat.x - 2.2, y: 1.8, z: cat.z + cat.depth / 2 + 1.4 } })
+    const [crx, crz] = localToWorld(sb.crib.x, sb.crib.z, sb.crib.rotY, 0, 2.3)
+    add({ id: 'sb-crib', kind: 'wish', x: crx, z: crz, tx: sb.crib.x, tz: sb.crib.z, label: 'peek at the nativity crib', secs: 7, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: sb.crib.x, y: 1.1, z: sb.crib.z + 0.4 } })
+    const stork = sb.houses.find((h) => h.stork)
+    if (stork) add({ id: 'sb-stork', kind: 'watch', x: -33.4, z: stork.z, tx: stork.x, tz: stork.z, label: 'watch the stork on its chimney nest', secs: 9, sound: tone([329.63, 392.0]), fx: { kind: 'sparkle', x: -33.4, y: 1.7, z: stork.z } })
+    const cart = sb.ovenCart
+    const [cax, caz] = localToWorld(cart.x, cart.z, cart.rotY, 0.2, 1.7)
+    const [ckx, ckz] = localToWorld(cart.x, cart.z, cart.rotY, 0.45, 0.5)
+    add({ id: 'sb-flammekueche', kind: 'sip', x: cax, z: caz, tx: ckx, tz: ckz, label: 'share a tarte flambee', secs: 7, sound: tone([220, 293.66]), fx: { kind: 'steam', x: ckx, y: 1.8, z: ckz } })
+    const SB_LABEL = { bredele: 'buy a bag of bredele', vinchaud: 'sip vin chaud', bretzel: 'bite a warm bretzel', pain: 'buy pain d\'epices', baubles: 'pick a glass bauble', toys: 'look over the wooden storks', scarves: 'try on a kelsch scarf', sweets: 'buy a square of nougat', wine: 'taste Alsace wine' } as const
+    sb.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+      const browse = st.kind === 'baubles' || st.kind === 'toys' || st.kind === 'scarves'
+      add({ id: `sb-stall-${i}`, kind: browse ? 'admire' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: SB_LABEL[st.kind], secs: 6, sound: tone([i % 2 ? 329.63 : 261.63, 392]), fx: { kind: st.kind === 'vinchaud' || st.kind === 'wine' ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+    })
+  }
+
+  // ---- Nuremberg Christkindlesmarkt (north-east): the golden fountain and its wish ring, the Frauenkirche and its Christkind, the castle, the grill, the striped stalls ----
+  {
+    const nb = LAYOUT.nuremberg
+    const f = nb.fountain
+    add({ id: 'nb-fountain', kind: 'admire', x: f.x - 0.4, z: f.z + 3.4, tx: f.x, tz: f.z, label: 'gaze up the gilded spire of the Schoener Brunnen', secs: 8, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: f.x, y: 1.8, z: f.z + 2.4 } })
+    const rx = f.x + 2.3 * Math.SQRT1_2 + 0.8
+    const rz = f.z + 2.3 * Math.SQRT1_2 + 0.8
+    add({ id: 'nb-ring', kind: 'wish', x: rx, z: rz, tx: f.x + 1.6, tz: f.z + 1.6, label: 'turn the golden ring for a wish', secs: 7, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: f.x + 1.7, y: 0.9, z: f.z + 1.7 } })
+    const fk = nb.frauenkirche
+    add({ id: 'nb-frauenkirche', kind: 'admire', x: fk.x + 3.0, z: fk.z + fk.depth / 2 + 4.0, tx: fk.x, tz: fk.z + fk.depth / 2, label: 'watch the clock figures of the Frauenkirche', secs: 8, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: fk.x + 3.0, y: 1.8, z: fk.z + fk.depth / 2 + 3.2 } })
+    add({ id: 'nb-christkind', kind: 'watch', x: fk.x - 2.6, z: fk.z + fk.depth / 2 + 3.6, tx: fk.x, tz: fk.z + fk.depth / 2 + 1.2, label: 'wave up at the Christkind on the balcony', secs: 8, sound: tone([523.25, 659.25]), fx: { kind: 'heart', x: fk.x - 2.6, y: 1.8, z: fk.z + fk.depth / 2 + 3.0 } })
+    const kb = nb.kaiserburg
+    add({ id: 'nb-kaiserburg', kind: 'admire', x: kb.x - 1.5, z: kb.z + kb.depth / 2 + 3.3, tx: kb.x, tz: kb.z + kb.depth / 2, label: 'look up at the castle on its rock', secs: 8, sound: tone([261.63, 392.0]), fx: { kind: 'sparkle', x: kb.x - 1.5, y: 1.8, z: kb.z + kb.depth / 2 + 2.6 } })
+    const g = nb.grill
+    const [gax, gaz] = localToWorld(g.x, g.z, g.rotY, 0.2, 1.7)
+    const [gkx, gkz] = localToWorld(g.x, g.z, g.rotY, -0.35, 0.3)
+    add({ id: 'nb-grill', kind: 'sip', x: gax, z: gaz, tx: gkx, tz: gkz, label: 'eat three Rostbratwuerste in a bun', secs: 7, sound: tone([220, 293.66]), fx: { kind: 'steam', x: gkx, y: 1.8, z: gkz } })
+    const NB_LABEL = { lebkuchen: 'buy Nuernberger Lebkuchen', wurst: 'wait for a sausage roll', zwetschgen: 'admire the prune men', feuerzangen: 'sip a Feuerzangenbowle', toys: 'look over the nutcrackers', glass: 'pick a glass bauble' } as const
+    nb.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+      const browse = st.kind === 'zwetschgen' || st.kind === 'toys' || st.kind === 'glass'
+      add({ id: `nb-stall-${i}`, kind: browse ? 'admire' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: NB_LABEL[st.kind], secs: 6, sound: tone([i % 2 ? 329.63 : 261.63, 392]), fx: { kind: st.kind === 'feuerzangen' || st.kind === 'wurst' ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+    })
+  }
+
+  // ---- Prague Old Town Square (south-west): the Astronomical Clock, the Tyn church, the Hus monument, the tree, the crib and pen, the wooden stalls ----
+  {
+    const pg = LAYOUT.prague
+    const th = pg.townHall
+    const cx = th.x - 2.5
+    const cz = th.z + 3.3
+    add({ id: 'pg-clock', kind: 'admire', x: cx - 4.0, z: cz + 4.0, tx: cx, tz: cz, label: 'wait for the Astronomical Clock to strike', secs: 9, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: cx - 4.0, y: 1.8, z: cz + 3.2 } })
+    const ty = pg.tynChurch
+    add({ id: 'pg-tyn', kind: 'admire', x: ty.x + 1.0, z: ty.z + ty.depth / 2 + 0.8, tx: ty.x, tz: ty.z + ty.depth / 2, label: 'gaze up at the twin spires of the Tyn church', secs: 8, sound: chord([392.0, 493.88, 587.33]), fx: { kind: 'sparkle', x: ty.x + 1.0, y: 1.8, z: ty.z + ty.depth / 2 + 0.2 } })
+    add({ id: 'pg-hus', kind: 'admire', x: pg.hus.x, z: pg.hus.z + 2.7, tx: pg.hus.x, tz: pg.hus.z, label: 'look up at the Jan Hus monument', secs: 8, sound: tone([261.63, 392.0]), fx: { kind: 'sparkle', x: pg.hus.x, y: 1.8, z: pg.hus.z + 2.0 } })
+    add({ id: 'pg-tree', kind: 'admire', x: pg.tree.x, z: pg.tree.z + 3.7, tx: pg.tree.x, tz: pg.tree.z, label: 'look up at the Old Town Square tree', secs: 8, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: pg.tree.x, y: 1.8, z: pg.tree.z + 2.4 } })
+    const [crx, crz] = localToWorld(pg.crib.x, pg.crib.z, pg.crib.rotY, 0, 2.4)
+    add({ id: 'pg-crib', kind: 'wish', x: crx, z: crz, tx: pg.crib.x, tz: pg.crib.z, label: 'peek at the nativity crib', secs: 7, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: pg.crib.x, y: 1.1, z: pg.crib.z } })
+    // inside the pen, on the straw by the gate, facing the sheep
+    const [ppx, ppz] = localToWorld(pg.pen.x, pg.pen.z, pg.pen.rotY, 0, 0.7)
+    const [psx, psz] = localToWorld(pg.pen.x, pg.pen.z, pg.pen.rotY, 0.55, -0.1)
+    add({ id: 'pg-pen', kind: 'pet', x: ppx, z: ppz, tx: psx, tz: psz, label: 'pat the sheep and the goat', secs: 7, sound: (au) => au && softTone(330, 0.6), fx: { kind: 'heart', x: psx, y: 1.2, z: psz } })
+    const PG_LABEL = { trdelnik: 'wait for a trdelnik', klobasa: 'eat a klobasa in a roll', medovina: 'sip hot medovina', toys: 'look over the wooden toys', glass: 'hold a Bohemian glass ornament to the light' } as const
+    pg.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+      const browse = st.kind === 'toys' || st.kind === 'glass'
+      add({ id: `pg-stall-${i}`, kind: browse ? 'admire' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: PG_LABEL[st.kind], secs: 6, sound: tone([i % 2 ? 329.63 : 261.63, 392]), fx: { kind: st.kind === 'medovina' || st.kind === 'klobasa' || st.kind === 'trdelnik' ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+    })
+  }
+
+  // ---- Vienna Rathausplatz (south-east): the Rathaus, the park tree, the skating trail, the choir, the carousel, the Riesenrad, the crib, the huts ----
+  {
+    const vn = LAYOUT.vienna
+    const rh = vn.rathaus
+    add({ id: 'vn-rathaus', kind: 'admire', x: rh.x - 3.2, z: rh.z + rh.depth / 2 + 6.8, tx: rh.x, tz: rh.z + rh.depth / 2, label: 'gaze up the Rathaus tower to the golden Rathausmann', secs: 9, sound: chord([392.0, 493.88, 587.33, 783.99]), fx: { kind: 'sparkle', x: rh.x - 3.2, y: 1.8, z: rh.z + rh.depth / 2 + 6.0 } })
+    add({ id: 'vn-tree', kind: 'admire', x: vn.tree.x, z: vn.tree.z + 3.6, tx: vn.tree.x, tz: vn.tree.z, label: 'look up at the Rathauspark tree', secs: 8, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: vn.tree.x, y: 1.8, z: vn.tree.z + 2.4 } })
+    // watching the skaters from the lawn inside the trail's loop and from the north walk
+    add({ id: 'vn-trail-in', kind: 'watch', x: vn.tree.x - 3.6, z: vn.tree.z + 0.4, tx: vn.tree.x - 7.4, tz: vn.tree.z + 1.8, label: 'watch the skaters wind round the park', secs: 8, sound: chord([440, 659.25]), fx: { kind: 'snow', x: vn.tree.x - 3.6, y: 0.5, z: vn.tree.z + 0.4 } })
+    add({ id: 'vn-trail-out', kind: 'watch', x: vn.tree.x + 3.0, z: 62.1, tx: vn.tree.x + 3.0, tz: vn.tree.z - 5.6, label: 'cheer on the skaters from the north walk', secs: 7, sound: tone([392, 523.25]), fx: { kind: 'snow', x: vn.tree.x + 3.0, y: 0.5, z: 62.1 } })
+    const ch = vn.choir
+    const [chx, chz] = localToWorld(ch.x, ch.z, ch.rotY, 1.2, 3.2)
+    add({ id: 'vn-choir', kind: 'watch', x: chx, z: chz, tx: ch.x, tz: ch.z, label: "listen to the Vienna Children's Choir", secs: 10, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: chx, y: 1.8, z: chz } })
+    const [chx2, chz2] = localToWorld(ch.x, ch.z, ch.rotY, -1.2, 3.2)
+    add({ id: 'vn-choir-2', kind: 'watch', x: chx2, z: chz2, tx: ch.x, tz: ch.z, label: 'hum along with the choir', secs: 9, sound: chord([392.0, 523.25, 659.25]), fx: { kind: 'heart', x: chx2, y: 1.8, z: chz2 } })
+    const [cax, caz] = localToWorld(vn.crib.x, vn.crib.z, vn.crib.rotY, 0, 2.4)
+    add({ id: 'vn-crib', kind: 'wish', x: cax, z: caz, tx: vn.crib.x, tz: vn.crib.z, label: 'peek at the Krippe', secs: 7, sound: chord([523.25, 659.25, 783.99]), fx: { kind: 'sparkle', x: vn.crib.x, y: 1.1, z: vn.crib.z } })
+    const cr = vn.carousel
+    add({ id: 'vn-carousel', kind: 'play', x: cr.x + 3.7, z: cr.z + 1.2, tx: cr.x, tz: cr.z, label: 'wave at the children on the carousel', secs: 8, sound: tone([392, 523.25, 659.25]), fx: { kind: 'sparkle', x: cr.x + 3.4, y: 1.5, z: cr.z + 1.2 } })
+    add({ id: 'vn-carousel-2', kind: 'watch', x: cr.x - 1.0, z: cr.z - 4.1, tx: cr.x, tz: cr.z, label: 'watch the horses go round', secs: 8, sound: tone([329.63, 440]), fx: { kind: 'sparkle', x: cr.x - 1.0, y: 1.5, z: cr.z - 3.4 } })
+    const rr = vn.riesenrad
+    add({ id: 'vn-riesenrad', kind: 'admire', x: rr.x - 4.4, z: rr.z - 3.0, tx: rr.x, tz: rr.z, label: 'watch the Riesenrad turn against the night', secs: 9, sound: chord([329.63, 493.88, 659.25]), fx: { kind: 'sparkle', x: rr.x - 4.4, y: 1.8, z: rr.z - 3.0 } })
+    const VN_LABEL = { punsch: 'sip a hot Punsch', kaesekrainer: 'eat a Kaesekrainer in a roll', maroni: 'warm hands on a cone of Maroni', lebkuchen: 'pick out a gingerbread heart', glass: 'hold a glass bauble to the light', krippe: 'look over the carved crib figures' } as const
+    vn.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, 0, 1.6)
+      const browse = st.kind === 'lebkuchen' || st.kind === 'glass' || st.kind === 'krippe'
+      add({ id: `vn-stall-${i}`, kind: browse ? 'admire' : st.kind === 'maroni' ? 'warm' : 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: VN_LABEL[st.kind], secs: 6, sound: tone([i % 2 ? 329.63 : 261.63, 392]), fx: { kind: st.kind === 'punsch' || st.kind === 'kaesekrainer' || st.kind === 'maroni' ? 'steam' : 'sparkle', x: bx2, y: 1.5, z: bz2 } })
+    })
+  }
+
   return out
 }
 
