@@ -29,8 +29,6 @@ export interface SectionDef {
   readonly defaultZoom: number
   /** Minimum zoom allowed inside this city so it stays framed on its stage. */
   readonly minZoom: number
-  /** Whether the city renders the full diorama display case instead of a SectionStage table. */
-  readonly usesDioramaCase?: boolean
   /** Overview tile footprint on the Layer 0 hub plinth (centered inside LAYOUT.diorama). */
   readonly tile: {
     readonly x: number

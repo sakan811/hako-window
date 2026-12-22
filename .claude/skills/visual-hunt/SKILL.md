@@ -22,7 +22,7 @@ description: Strict visual bug hunt over the whole map. Runs the playtest screen
 
 ## Known / deliberate (skip these)
 - Near rows (chalet row B, yatai row B, izakaya row B) show their backs to the default camera.
-- The ground slab floats over a dark void at the south, west and east edges (open question, not a regression).
+- A district stands on its plinth in front of a plain wall, dark at night and pale by day (`fx/Lighting.tsx`).
 - The big tree, statue and light tree are solid on the hallway axis.
 - Zoomed-in shots of the pub, konbini and Xmas cottage show them cut away (low curbs on the camera side, no roof): intended.
 - HUD title card collapses to a small bar after about 11 s or on a key press; H toggles it.
