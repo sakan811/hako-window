@@ -1,34 +1,17 @@
 # Audit handoff: fix batches
 
-Findings from three read-only audits (3D models, graphics, performance) run on 2026-12-22 against the code merged in [PR 56](https://github.com/sakan811/hako-window/pull/56). Batches 1 (missing scenery and lights) and 2 (quality, shadows and small wins) have landed; the rest is open. Delete each batch when it lands, and this file with the last one.
+Findings from three read-only audits (3D models, graphics, performance) run on 2026-12-22 against the code merged in [PR 56](https://github.com/sakan811/hako-window/pull/56). Batches 1 (missing scenery and lights), 2 (quality, shadows and small wins) and 3 (colour, light and screen) have landed; the rest is open. Delete each batch when it lands, and this file with the last one.
 
 Line numbers are from that day, so search for the symbol if one has moved. "Checked" = confirmed in the code a second time by the main session. Everything else was confirmed by the auditing agent only, so read the cited lines before editing.
 
 ## How to work through it
 
 - One branch and one PR per batch, from `main`. Batch 5 is best split into one PR per item.
-- Suggested order: 3, 4, 5. Batch 6 is decisions for the owner. Ask before starting any of it.
+- Suggested order: 4, then 5. Batch 6 is decisions for the owner. Ask before starting any of it.
 - Run `pnpm verify` before each commit and `pnpm verify:full` (about 3.5 min) after batch 5. The people sim is not seeded, so rerun a section that fails once before blaming the change. Restart the dev server first if you edited shared modules: hot reloading can leave two copies of a store and report people inside walls.
 - Take before and after screenshots for every visual change. The audit screenshots were not kept.
 - No GPU was available, so no GPU time has been measured. If you have one, check batch 5 on it, and the shadow and quality changes that landed with batch 2.
 - PR 56 was merged without the independent review that CLAUDE.md asks for. A `bug-hunter` pass over `core/nav.ts`, `sim/core.ts` (`walkStep`), `sim/director.ts` and `sim/dog.ts` would close that gap.
-
-## Batch 3: colour, light and screen (S-M, needs a visual eye)
-
-| # | Problem | Where | Fix |
-|---|---|---|---|
-| 3.1 | Pencil constants are sRGB values in a linear buffer: night ink is lighter than what it outlines and blacks turn flat purple. | `fx/pencilEffect.ts:240, 245, 255` | Linear ink about (.043, .027, .023), graphite about (.022, .027, .064). Replace the black floor with a small lift near `P.gallery`. Then re-tune the hatch thresholds (`:203`, `:205`) and raise the night light a little in the same change. |
-| 3.2 | `glow()` falls to 10 % by day, so the London ice rink, igloo and hub portal rings turn black and flames go out. | `core/daycycle.ts:236, 388`; `core/materials.ts:301-306`; `props/IceRink.tsx:97, 174` | Ice and igloo: `pencil(P.coolLight, { kind: 'snow' })`. Add `glow(color, k, { always: true })` for flames, embers and portal rings. |
-| 3.3 | Trees and hedges look self-lit at night. | `core/materials.ts:176-177, 215` | Scale the foliage lift by current light and derive the 0.1-0.42 range from `day.keyI`. |
-| 3.4 | At night a room's empty table is brighter than the room. | `scenery/RoomStage.tsx:29` | Use `P.floorWood` or `P.wood`. The rooms have their warm light now (batch 1). |
-| 3.5 | Speech bubbles: washed-out glyphs in a square outline. | `characters/Bubble.tsx:26`, `characters/Npcs.tsx:184` | Set `colorSpace = SRGBColorSpace` and tag the quad `noNormalPass`. Same tag may be missing on `props/MarketHall.tsx:182` and `LightPools`. |
-| 3.6 | Phones do not open on the whole case (zoom 26.6 or 5; a 390 px screen needs about 1.7). First frame not reproduced. | `characters/CameraRig.tsx:297, 875-882`; `core/rabbit.ts:44` | On the hub use `Math.min(OVERVIEW_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H)` in all three places. Test with `phone.mjs`. |
-| 3.7 | The tilt-shift blur turns snowflakes into small X shapes. | `fx/pencilEffect.ts:98-108` | 8 taps in two staggered rings, or cut the radius from 3.5 to about 1.5 px. |
-| 3.8 | The outline wobble ignores reduced motion. | `fx/pencilEffect.ts:345` | Skip the time step when `motion.reduced`. |
-| 3.9 | No antialiasing on phones and low tiers. | `App.tsx:86, 138, 176`; `fx/PencilEffects.tsx:176` | Final SMAA or FXAA when `multisampling === 0`. Measure the cost first. |
-| 3.10 | Rim light uses a perspective view direction with an orthographic camera (tiny effect). | `core/materials.ts:263` | `vec3(0., 0., 1.)`, multiplied by `day.stars`. |
-
-Do 3.1 first and on its own: it shifts the whole night picture, and 3.3 and 3.4 should be judged after it. Read `docs/visuals/palette-pastel-comfort.md` before choosing colours.
 
 ## Batch 4: single model fixes (S each)
 
@@ -63,6 +46,11 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 
 1. **River, bridge and north promenade.** `River`, `RiverFx`, `RiverMist`, `Bridge`, `NorthPromenade`, `FarBankRocks`, `FarBankSkyline`, `Pagoda`, `TokyoTower` and `FarBankSetPieces` (`props/Streetscape.tsx`) are finished but no section covers z -41..-15. Restore them, or delete them and correct CLAUDE.md?
 2. **A glass case and sky per district.** `DisplayCase` mounts only on the hub, so stars, moon and aurora never show in a district and noon sits in a dark void. `usesDioramaCase` in `core/sections.ts:23` is read but never set. Full: a light case per section in `scenery/SectionStage.tsx`. Minimum: blend the background from `P.gallery` toward `day.skyLow`.
+
+## Found while fixing
+
+- `playtest/phone.mjs` is out of date: its "next / previous" and "tap follows a person" steps run on the hub, where nobody is drawn and a tap opens a district. They fail on `main` from before batch 3 as well. Enter a section first.
+- On a landscape phone the first whisper card sits under the gesture card (`l844 first load: overlap`).
 
 ## Not covered by the audits
 

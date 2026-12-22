@@ -181,7 +181,7 @@ function Person({ agent }: { agent: Agent }) {
         <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} userData={{ pickNpc: true }} {...pick} />
         {/* follow / hover ring: above the walk-in floors (top 0.06) and >= 10 mm clear of ground decals (~0.03), so it never hides or flickers */}
         <mesh ref={ring} geometry={RING_GEO} material={RING_MAT} position={[0, 0.075, 0]} visible={false} />
-        <mesh ref={bark} geometry={BUBBLE_GEO} material={bubbleMaterial('♪')} position={[0, 1.85, 0]} visible={false} />
+        <mesh ref={bark} geometry={BUBBLE_GEO} material={bubbleMaterial('♪')} position={[0, 1.85, 0]} visible={false} userData={{ noNormalPass: true }} />
         {agent.cart && (
           <group name="animated" position={[0, 0, 0.9]}>
             <CrateCart anim={cart} />

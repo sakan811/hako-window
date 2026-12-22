@@ -174,7 +174,7 @@ export function MarketHall() {
 
       {/* glass barrel vault */}
       {/* (the vault lifts away while you are inside, so its ribs never cut across the room) */}
-      {!here && <mesh geometry={glassGeo} material={glassMat} renderOrder={1} />}
+      {!here && <mesh geometry={glassGeo} material={glassMat} renderOrder={1} userData={{ noNormalPass: true }} />}
       {!here &&
         RIB_ZS.map((zc) => <mesh key={zc} geometry={ribGeo} material={pencil(P.iron)} position={[0, 0, zc]} castShadow />)}
 

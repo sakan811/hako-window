@@ -1,5 +1,5 @@
 import { MathUtils, OrthographicCamera, Points, Vector3, type Object3D, type Scene } from 'three'
-import type { BloomEffect, NormalPass } from 'postprocessing'
+import { EffectAttribute, FXAAEffect, type BloomEffect, type NormalPass } from 'postprocessing'
 import { useFrame, useThree } from '@react-three/fiber'
 import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import { Bloom, EffectComposer, EffectComposerContext, N8AO } from '@react-three/postprocessing'
@@ -93,6 +93,23 @@ const BAND_ZOOM_OFF = 34
 const BAND_TIER = [0, 0.5, 1] as const
 const COARSE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
 const _focusV = new Vector3()
+
+/**
+ * FXAA over the finished drawing. postprocessing does not mark its own FXAA as a convolution, so the composer would merge
+ * it into the pencil pass, where it reads the undrawn scene and paints over the outlines and bloom. The flag gives it its own pass.
+ */
+class DrawingFxaa extends FXAAEffect {
+  constructor() {
+    super()
+    this.setAttributes(EffectAttribute.CONVOLUTION)
+  }
+}
+
+function DrawingFxaaPass() {
+  const effect = useMemo(() => new DrawingFxaa(), [])
+  useEffect(() => () => effect.dispose(), [effect])
+  return <primitive object={effect} />
+}
 
 /** React wrapper for PencilEffect. The effect instance is created once per mount. */
 const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_props, ref) {
@@ -193,6 +210,8 @@ export function PencilEffects({ multisampling = 4 }: { multisampling?: number })
       />
       <Bloom ref={bloom} luminanceThreshold={1} luminanceSmoothing={0.2} mipmapBlur intensity={BLOOM_FAR} radius={0.6} />
       <PencilEffectPass />
+      {/* no MSAA on phones and low tiers: one cheap pass over the finished drawing smooths the stair steps instead */}
+      {multisampling === 0 ? <DrawingFxaaPass /> : <></>}
     </EffectComposer>
   )
 }

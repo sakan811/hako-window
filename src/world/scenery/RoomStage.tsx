@@ -23,7 +23,7 @@ export function RoomStage() {
     <group ref={ref} visible={false} userData={{ keepInRoom: true }}>
       {/* rim and top sit 10 mm apart so they never z-fight; the room's floors (top 0.06) stand above both */}
       <Cyl r={STAGE_RADIUS + 0.45} h={0.6} pos={[0, -0.32, 0]} color={P.woodDark} seg={56} />
-      <Cyl r={STAGE_RADIUS} h={0.6} pos={[0, -0.31, 0]} color={P.beige} seg={56} receive />
+      <Cyl r={STAGE_RADIUS} h={0.6} pos={[0, -0.31, 0]} color={P.floorWood} seg={56} receive />
     </group>
   )
 }
