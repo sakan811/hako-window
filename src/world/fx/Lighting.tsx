@@ -23,9 +23,10 @@ export function Lighting() {
   useFrame(({ clock, gl }) => {
     tickDay(clock.elapsedTime)
     tickSnowCover()
-    // the moon / sun shadow map is the single biggest GPU cost: redraw it every frame on a good GPU, every 2nd or 4th as quality drops
+    // the moon / sun shadow map is the single biggest GPU cost: redraw it every few frames (3 / 4 / 6 by quality tier);
+    // moving people and rides still get a shadow that follows them, only a touch less often
     gl.shadowMap.autoUpdate = false
-    const every = quality.level >= 2 ? 1 : quality.level === 1 ? 2 : 4
+    const every = quality.level >= 2 ? 3 : quality.level === 1 ? 4 : 6
     if (frame.current++ % every === 0) gl.shadowMap.needsUpdate = true
     fogRef.current?.color.copy(day.fog)
     const h = hemiRef.current

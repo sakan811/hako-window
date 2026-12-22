@@ -740,8 +740,9 @@ export function CameraRig() {
       const inInput = Boolean(t?.closest?.('input, select, textarea, [contenteditable]'))
       // a focused HUD control (volume slider, select) keeps the keys it uses itself
       if (CONTROL_KEYS.has(e.code) && inInput) return
-      // typing in a field must not pan the camera
-      if (inInput && PAN_KEYS.has(e.code)) return
+      // typing in a text field must not pan the camera (sliders and selects still pan: see the playtest)
+      const typing = Boolean(t?.closest?.('textarea, [contenteditable], input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button])'))
+      if (typing && PAN_KEYS.has(e.code)) return
       if (PAN_KEYS.has(e.code) || e.code === 'PageUp' || e.code === 'PageDown') e.preventDefault()
       keys.current.add(e.code)
       if (PAN_KEYS.has(e.code)) {
