@@ -12,6 +12,9 @@ import type { V3 } from './parts'
 
 // Shrine-local frame: the front (steps, offering box) faces +z. Floor at y = 0.
 const PLAT_H = 0.4
+/** The stone platform: the building's registered floor and (with the steps) its click box. */
+const PLAT_W = 5.4
+const PLAT_D = 4.4
 const WALL_TOP = 2.7
 const ROOF_R = 3.1 * Math.SQRT2 // 4-sided cone: half-side 3.1 once turned a quarter
 const ROOF_H = 2.3
@@ -27,12 +30,12 @@ export function Shrine() {
     ...[-2.3, 2.3].map((lx) => [...localToWorld(x, z, rotY, lx, 0.9), 0.5] as const),
   ]
   // a rabbit hole: from outside the open sanctuary, inside a bigger hall and a shrine-office annex (props/ShrineRooms.tsx).
-  // The registered floor is just the sanctuary, so people at the offering box still count as outdoors.
+  // The registered floor is the whole stone platform, so people anywhere on it count as inside.
   const here = useRabbit((s) => s.inside === 'shrine')
-  useEffect(() => registerFootprint('shrine', x, z, rotY, 3.6, 3.4), [x, z, rotY])
+  useEffect(() => registerFootprint('shrine', x, z, rotY, PLAT_W, PLAT_D), [x, z, rotY])
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'shrine' }}>
-      <InteriorDoor id="shrine" W={5.4} D={5.6} H={5} />
+      <InteriorDoor id="shrine" W={PLAT_W} D={PLAT_D + 1.2} H={5} />
       {here && (
         <>
           <ShrineRoom />
@@ -41,7 +44,7 @@ export function Shrine() {
       )}
       <group visible={!here}>
       {/* stone platform and steps */}
-      <Box size={[5.4, PLAT_H, 4.4]} pos={[0, PLAT_H / 2, 0]} color={P.stoneShade} receive />
+      <Box size={[PLAT_W, PLAT_H, PLAT_D]} pos={[0, PLAT_H / 2, 0]} color={P.stoneShade} receive />
       <Box size={[5.5, 0.05, 4.5]} pos={[0, PLAT_H + 0.01, 0]} color={P.snow} />
       <Box size={[2.2, 0.2, 1.0]} pos={[0, 0.1, 2.6]} color={P.stone} receive />
       <Box size={[1.8, 0.2, 0.7]} pos={[0, 0.3, 2.5]} color={P.stone} receive />

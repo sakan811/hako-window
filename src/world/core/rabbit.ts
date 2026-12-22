@@ -122,6 +122,7 @@ export function enterInterior(id: string): boolean {
   const ownerSection = sectionForInterior(id)
   // If we are already inside the building's district, require its mounted footprint; otherwise switch section first.
   if (rabbit.section === ownerSection && !footprintOf(id)) return false
+  // Entering from inside another building is fine: swap() restores everything the old room hid before isolating the new one.
   useWorld.getState().setWatching(null)
   begin({ section: ownerSection, id }, `Going inside ${def.name}`, 'loading the room…')
   return true
@@ -281,9 +282,9 @@ export function tickRabbit(dt: number, scene: Scene) {
   if (rabbit.id) {
     const w = useWorld.getState()
     const a = w.watching ? sim.agents.get(w.watching) : undefined
-    if (a && !insideFootprint(rabbit.id, a.x, a.z, 0.3)) w.setWatching(null)
+    if (a && !insideFootprint(rabbit.id, a.x, a.z, 0.3, true)) w.setWatching(null)
   }
 }
 
 /** Dev / test hook: is this world point on the floor of the room you are in? */
-export const inRoom = (x: number, z: number) => rabbit.id !== '' && insideFootprint(rabbit.id, x, z, 0.3)
+export const inRoom = (x: number, z: number) => rabbit.id !== '' && insideFootprint(rabbit.id, x, z, 0.3, true)
