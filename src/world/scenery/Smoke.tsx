@@ -5,6 +5,7 @@ import { LAYOUT } from '../core/layout'
 import { gust } from '../core/wind'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { PARTICLE_SHARE, quality } from '../core/quality'
 import { glow } from '../core/materials'
 import { occupied } from '../interact/activities'
@@ -22,7 +23,7 @@ interface Source {
 const PUFFS = 6
 const EMBERS = 5
 
-const SMOKE: Source[] = [
+const ALL_SMOKE: Source[] = [
   { x: LAYOUT.cocoaHut.x + 0.8, y: 3.9, z: LAYOUT.cocoaHut.z - 0.9 },
   { x: LAYOUT.warmingHut.x + 0.6, y: 2.8, z: LAYOUT.warmingHut.z, warmIds: ['warming-hut', 'warming-hut-bench'] },
   { x: LAYOUT.imagawayakiCart.x, y: 1.9, z: LAYOUT.imagawayakiCart.z },
@@ -52,7 +53,7 @@ function isHearthStoked(src: Source): boolean {
   return false
 }
 
-const EMBER_SRC: Source[] = [
+const ALL_EMBERS: Source[] = [
   { x: LAYOUT.warmingHut.x + 0.6, y: 2.8, z: LAYOUT.warmingHut.z },
   { x: LAYOUT.pub.x - 1.5, y: 6.4, z: LAYOUT.pub.z + 1 },
   { x: LAYOUT.cocoaHut.x + 0.8, y: 3.9, z: LAYOUT.cocoaHut.z - 0.9 },
@@ -61,7 +62,9 @@ const EMBER_SRC: Source[] = [
 ]
 
 /** Chimney and grill smoke columns that lean with the wind, plus a few embers drifting off the fires. No colliders. */
-export function Smoke() {
+export function Smoke({ bounds }: { bounds?: Bounds }) {
+  const SMOKE = useMemo(() => ALL_SMOKE.filter((s) => inBounds(bounds, s.x, s.z)), [bounds])
+  const EMBER_SRC = useMemo(() => ALL_EMBERS.filter((s) => inBounds(bounds, s.x, s.z)), [bounds])
   const smokeRef = useRef<THREE.InstancedMesh>(null)
   const emberRef = useRef<THREE.InstancedMesh>(null)
 
@@ -84,7 +87,7 @@ export function Smoke() {
       smokeSeed: mk(SMOKE.length * PUFFS),
       emberSeed: mk(EMBER_SRC.length * EMBERS),
     }
-  }, [])
+  }, [SMOKE, EMBER_SRC])
 
   useEffect(
     () => () => {

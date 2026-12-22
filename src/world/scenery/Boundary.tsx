@@ -2,8 +2,10 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
+import { clipSpan, inBounds, type Bounds } from '../core/sections'
 import { WORLD } from '../core/store'
 import { LAYOUT } from '../core/layout'
+import { Collide } from '../props/parts'
 import { instanced, xf } from './util'
 
 const POST_H = 0.62
@@ -28,6 +30,11 @@ const SIDES: Array<{ ax: number; az: number; bx: number; bz: number; /** extra o
   { ax: WORLD.minX - INSET, az: WORLD.minZ - INSET, bx: WORLD.maxX + INSET, bz: WORLD.minZ - INSET }, // north
 ]
 
+/** The old south fence no longer edges WORLD, so it needs colliders of its own: circles too close together to slip between. */
+const FENCE_R = 0.3
+const FENCE_STEP = 0.8
+const OLD_FENCE = SIDES.find((s) => s.openings)
+
 /** Half-width of the fence opening at each entrance gate (LAYOUT.gates). */
 const GATE_GAP = 1.5
 
@@ -42,7 +49,7 @@ function gapsFor(s: (typeof SIDES)[number]): number[] {
 }
 
 /** Low wooden post-and-rail fence with snow along the rails, on the open sides of the walkable area. */
-export function Boundary() {
+export function Boundary({ bounds }: { bounds?: Bounds }) {
   const { posts, caps } = useMemo(() => {
     const postMs: THREE.Matrix4[] = []
     const capMs: THREE.Matrix4[] = []
@@ -54,7 +61,7 @@ export function Boundary() {
         const x = s.ax + (s.bx - s.ax) * t
         const z = s.az + (s.bz - s.az) * t
         const d = i * (len / count)
-        if (gapsFor(s).some((c) => Math.abs(d - c) < GATE_GAP)) continue
+        if (gapsFor(s).some((c) => Math.abs(d - c) < GATE_GAP) || !inBounds(bounds, x, z)) continue
         postMs.push(xf(x, POST_H / 2, z))
         capMs.push(xf(x, POST_H + 0.02, z))
       }
@@ -63,7 +70,7 @@ export function Boundary() {
       posts: instanced(new THREE.BoxGeometry(0.1, POST_H, 0.1), pencil(P.woodDark), postMs),
       caps: instanced(new THREE.BoxGeometry(0.2, 0.05, 0.2), pencil(P.snow, { kind: 'snow' }), capMs),
     }
-  }, [])
+  }, [bounds])
 
   const rails = useMemo(
     () =>
@@ -80,7 +87,17 @@ export function Boundary() {
           from = c + GATE_GAP
         }
         cuts.push([from, len])
-        return cuts.map(([a, b]) => {
+        // the stretch of this side (metres from its start) that lies on the section's slab; sides are axis-aligned
+        const along = (lo: number, hi: number, at: number, d: number): [number, number] => (d > 0 ? [lo - at, hi - at] : [at - hi, at - lo])
+        const [lo, hi] = !bounds
+          ? [0, len]
+          : dx !== 0
+            ? inBounds(bounds, bounds.minX, s.az) ? along(bounds.minX, bounds.maxX, s.ax, dx) : [0, 0]
+            : inBounds(bounds, s.ax, bounds.minZ) ? along(bounds.minZ, bounds.maxZ, s.az, dz) : [0, 0]
+        return cuts.flatMap(([from, to]) => {
+          const part = clipSpan(from, to, lo, hi)
+          if (!part) return []
+          const [a, b] = part
           const m = (a + b) / 2 / len
           return {
             x: s.ax + dx * m,
@@ -91,11 +108,25 @@ export function Boundary() {
           }
         })
       }),
-    [],
+    [bounds],
   )
+
+  const fence = useMemo(() => {
+    const out: number[] = []
+    if (!OLD_FENCE || !inBounds(bounds, bounds?.minX ?? 0, OLD_FENCE.az)) return out
+    const gaps = gapsFor(OLD_FENCE)
+    for (let x = WORLD.minX; x <= WORLD.maxX + 0.01; x += FENCE_STEP) {
+      // one step past each end of the slab, so the chain has no gap at the cut
+      if (inBounds(bounds, x, OLD_FENCE.az, FENCE_STEP) && !gaps.some((c) => Math.abs(x - OLD_FENCE.ax - c) < GATE_GAP + 0.1)) out.push(x)
+    }
+    return out
+  }, [bounds])
 
   return (
     <group>
+      {fence.map((x) => (
+        <Collide key={x} x={x} z={LAYOUT.south.oldFenceZ} r={FENCE_R} />
+      ))}
       <primitive object={posts} />
       <primitive object={caps} />
       {rails.map((r, i) => (

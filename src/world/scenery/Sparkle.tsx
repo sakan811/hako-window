@@ -3,11 +3,14 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { particleShare } from '../core/quality'
+import { inBounds, type Bounds } from '../core/sections'
 import { rng } from './util'
 
-const GROUND_COUNT = 220
+/** Ground glints round each lamp, and frost glints on the glass roof. */
+const PER_LAMP = 8
 const HALL_COUNT = 48
-const COUNT = GROUND_COUNT + HALL_COUNT
+/** Furthest a glint lands from its lamp. */
+const REACH = 3.4
 const TIME = { value: 0 }
 
 // Matches MarketHall.tsx barrel-vault geometry
@@ -44,25 +47,27 @@ const FRAG = /* glsl */ `
   }
 `
 
-/** Tiny glints on the ground snow near lamps, plus subtle frost glints on the glass market hall roof. */
-export function Sparkle() {
-  const { geometry, material } = useMemo(() => {
+/** Tiny glints on the ground snow near the lamps inside `bounds`, plus subtle frost glints on the glass market hall roof if it is there. */
+export function Sparkle({ bounds }: { bounds?: Bounds }) {
+  const { geometry, material, count } = useMemo(() => {
     const r = rng(2024)
-    const spots = [...LAYOUT.hallwayLamps, ...LAYOUT.streetLamps]
+    const spots = [...LAYOUT.hallwayLamps, ...LAYOUT.streetLamps].filter((l) => inBounds(bounds, l.x, l.z))
     const hall = LAYOUT.marketHall
+    const hallCount = inBounds(bounds, hall.x, hall.z) ? HALL_COUNT : 0
+    const count = spots.length * PER_LAMP + hallCount
     const halfW = hall.width / 2
     const halfD = hall.depth / 2
     const arcR = (halfW * halfW + (HALL_APEX_Y - HALL_BASE_Y) ** 2) / (2 * (HALL_APEX_Y - HALL_BASE_Y))
     const arcCy = HALL_APEX_Y - arcR
 
-    const pos = new Float32Array(COUNT * 3)
-    const phase = new Float32Array(COUNT)
-    const frost = new Float32Array(COUNT)
+    const pos = new Float32Array(count * 3)
+    const phase = new Float32Array(count)
+    const frost = new Float32Array(count)
 
     let hallPlaced = 0
-    for (let i = 0; i < COUNT; i++) {
+    for (let i = 0; i < count; i++) {
       // Interleave hall roof frost glints evenly so quality scaling keeps both ground and roof glints proportional
-      const isHall = hallPlaced < HALL_COUNT && (i % Math.floor(COUNT / HALL_COUNT) === 0 || COUNT - i <= HALL_COUNT - hallPlaced)
+      const isHall = hallPlaced < hallCount && (i % Math.floor(count / hallCount) === 0 || count - i <= hallCount - hallPlaced)
       if (isHall) {
         const lx = (r() * 2 - 1) * (halfW - 0.3)
         const lz = (r() * 2 - 1) * (halfD - 0.25)
@@ -77,7 +82,7 @@ export function Sparkle() {
         const s = spots[Math.floor(r() * spots.length)]
         if (!s) continue
         const a = r() * Math.PI * 2
-        const d = 0.4 + r() * 3
+        const d = 0.4 + r() * (REACH - 0.4)
         pos[i * 3] = s.x + Math.cos(a) * d
         pos[i * 3 + 1] = 0.05 + r() * 0.25
         pos[i * 3 + 2] = s.z + Math.sin(a) * d
@@ -98,8 +103,8 @@ export function Sparkle() {
       blending: THREE.AdditiveBlending,
       toneMapped: false,
     })
-    return { geometry, material }
-  }, [])
+    return { geometry, material, count }
+  }, [bounds])
 
   useEffect(
     () => () => {
@@ -111,7 +116,7 @@ export function Sparkle() {
 
   useFrame(({ clock }) => {
     TIME.value = clock.elapsedTime
-    const n = Math.floor(COUNT * particleShare())
+    const n = Math.floor(count * particleShare())
     if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })
 

@@ -48,7 +48,7 @@ function LaneStrip({ lane }: { lane: readonly [number, number, number, number, n
 
 /**
  * Everything on the ground of the Nuremberg half: the cobbled lanes (the stall aisle, the way into the Hauptmarkt, the church
- * forecourt and the quay), the Hauptmarkt square with its inlay ring, and snow. The main street's kerbs are drawn by StrasbourgStreet.
+ * forecourt and the quay), the Hauptmarkt square with its inlay ring, and snow. The main street is scenery/NorthStreet.tsx.
  */
 export function NurembergStreet() {
   const { square } = NB

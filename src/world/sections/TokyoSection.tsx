@@ -32,23 +32,36 @@ import { Kotatsu } from '../props/Kotatsu'
 import { Mochitsuki } from '../props/Mochitsuki'
 import { KumadeStall } from '../props/KumadeStall'
 import { JoyaBell } from '../props/JoyaBell'
+import { sectionDef } from '../core/sections'
+import { EntranceGates } from '../props/EntranceGate'
+import { Boundary } from '../scenery/Boundary'
+import { Trees } from '../scenery/Trees'
+import { PocketProps } from '../props/PocketProps'
+import { LawnScenes } from '../props/LawnScenes'
+import { Vignettes } from '../props/Vignettes'
+import { Pavilions } from '../props/Pavilion'
+import { Smoke } from '../scenery/Smoke'
+import { Birds } from '../scenery/Birds'
+import { PathLanterns } from '../props/PathLanterns'
+import { SnowGarden } from '../props/Streetscape'
+import { CrateStalls } from '../props/CrateStalls'
 import { BurstEffects } from '../interact/BurstEffects'
 
-const TOKYO_RANGE = [5, 45] as const
-const TOKYO_BOUNDS = { minX: 5, maxX: 45, minZ: -15, maxZ: 44 }
+const TOKYO_RANGE = [5, 55] as const
+const BOUNDS = sectionDef('tokyo')
 
 export default function TokyoSection() {
   return (
     <group name="section-tokyo">
       <Ground xRange={TOKYO_RANGE} />
-      <Lamps bounds={TOKYO_BOUNDS} />
-      <Festoon bounds={TOKYO_BOUNDS} />
+      <Lamps bounds={BOUNDS} />
+      <Festoon bounds={BOUNDS} />
       <LanternRuns />
       <YukitsuriPines />
       <BambooGroves />
       <GoldTrees />
       <Fireflies />
-      <LightPools />
+      <LightPools bounds={BOUNDS} />
       <CocoaHut />
       <StandingTables />
       <StarFlyer />
@@ -74,7 +87,19 @@ export default function TokyoSection() {
       <Mochitsuki />
       <KumadeStall />
       <JoyaBell />
-      <Sparkle />
+      <Sparkle bounds={BOUNDS} />
+      <SnowGarden />
+      <CrateStalls />
+      <PathLanterns bounds={BOUNDS} />
+      <EntranceGates bounds={BOUNDS} />
+      <Boundary bounds={BOUNDS} />
+      <Trees bounds={BOUNDS} />
+      <PocketProps bounds={BOUNDS} />
+      <LawnScenes bounds={BOUNDS} />
+      <Vignettes bounds={BOUNDS} />
+      <Pavilions bounds={BOUNDS} />
+      <Smoke bounds={BOUNDS} />
+      <Birds bounds={BOUNDS} />
       <BurstEffects />
     </group>
   )

@@ -5,14 +5,16 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { motion } from '../core/motion'
 import { particleShare } from '../core/quality'
+import { useRabbit } from '../core/rabbit'
+import { sectionDef, type Bounds } from '../core/sections'
 import { gust, weatherAt } from '../core/wind'
 import { rng } from './util'
 
-const COUNT = 3000 // the case is about twice as deep since the North and South sections
-const HALF_X = 46 // inside the case (LAYOUT.diorama x ±56)
-const Z0 = LAYOUT.diorama.minZ + 1
-// stop 1 m short of the case's near edge so no flake (swaying up to ~0.5 m) leaves the glass
-const Z_SPAN = LAYOUT.diorama.maxZ - 1 - Z0
+/** Flakes over the whole case; a section gets its share by area, so the snowfall looks equally dense everywhere. */
+const COUNT = 3000
+/** The whole case, stopping 1 m short of its near and far edge so no flake (swaying up to ~0.5 m) leaves the glass. */
+const CASE: Bounds = { minX: -46, maxX: 46, minZ: LAYOUT.diorama.minZ + 1, maxZ: LAYOUT.diorama.maxZ - 1 }
+const area = (b: Bounds) => (b.maxX - b.minX) * (b.maxZ - b.minZ)
 const TOP = 14 // well under LAYOUT.diorama.glassTop
 
 /** Soft round white sprite for each flake. */
@@ -33,20 +35,24 @@ function makeFlakeTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Gentle falling snow over the map. Flake motion runs in the vertex shader (fall, sway and wind drift are pure
+ * Gentle falling snow over the active section (the whole case on the hub). Flake motion runs in the vertex shader (fall, sway and wind drift are pure
  * functions of time), so the CPU only updates four uniforms per frame.
  * The stock PointsMaterial is kept (patched with onBeforeCompile) so fog, the sprite map and sizing still work.
  */
 export function Snow() {
+  const section = useRabbit((s) => s.section)
+  const b: Bounds = sectionDef(section) ?? CASE
+  const count = Math.round((COUNT * area(b)) / area(CASE))
   const { geometry, material, uniforms } = useMemo(() => {
+    const spanX = (b.maxX - b.minX).toFixed(1)
     const r = rng(99)
-    const pos = new Float32Array(COUNT * 3)
+    const pos = new Float32Array(count * 3)
     // per flake: fall speed, sway phase, sway amplitude
-    const drift = new Float32Array(COUNT * 3)
-    for (let i = 0; i < COUNT; i++) {
-      pos[i * 3] = (r() * 2 - 1) * HALF_X
+    const drift = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = b.minX + r() * (b.maxX - b.minX)
       pos[i * 3 + 1] = r() * TOP
-      pos[i * 3 + 2] = Z0 + r() * Z_SPAN
+      pos[i * 3 + 2] = b.minZ + r() * (b.maxZ - b.minZ)
       drift[i * 3] = 0.3 + r() * 0.35
       drift[i * 3 + 1] = r() * Math.PI * 2
       drift[i * 3 + 2] = 0.2 + r() * 0.4
@@ -84,13 +90,18 @@ uniform float uTime, uFall, uWind, uSway, uCalm;`,
           `vec3 transformed = position;
 transformed.y = mod(position.y - aDrift.x * uFall, ${TOP.toFixed(1)});
 float sway = -cos(uTime * 0.6 + aDrift.y) / 0.6 * aDrift.z * 0.5 * uSway * uCalm;
-transformed.x = mod(position.x + sway + uWind + ${HALF_X.toFixed(1)}, ${(2 * HALF_X).toFixed(1)}) - ${HALF_X.toFixed(1)};`,
+transformed.x = mod(position.x + sway + uWind - (${b.minX.toFixed(1)}), ${spanX}) + (${b.minX.toFixed(1)});`,
         )
     }
+    // the bounds are baked into the shader text, so each area needs its own program
+    material.customProgramCacheKey = () => `snow-${b.minX}-${spanX}`
     return { geometry, material, uniforms }
-  }, [])
+  }, [b, count])
 
   const u = useRef(uniforms)
+  useEffect(() => {
+    u.current = uniforms
+  }, [uniforms])
 
   useEffect(
     () => () => {
@@ -113,14 +124,14 @@ transformed.x = mod(position.x + sway + uWind + ${HALF_X.toFixed(1)}, ${(2 * HAL
     u.current.uSway.value = 0.85 + w.windScale * 0.25 + 2 * g
     u.current.uCalm.value = calm
     const density = Math.min(1, Math.max(0.2, w.snowRate / 1.35))
-    const n = Math.floor(COUNT * particleShare() * density)
+    const n = Math.floor(count * particleShare() * density)
     if (geometry.drawRange.count !== n) geometry.setDrawRange(0, n)
   })
 
   return (
     <>
       <points geometry={geometry} material={material} frustumCulled={false} />
-      <HallwayGust map={material.map} />
+      {(section === '' || section === 'hall') && <HallwayGust map={material.map} />}
     </>
   )
 }

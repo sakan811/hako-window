@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { pencil } from '../core/materials'
 import { rng } from './util'
 import { quality } from '../core/quality'
@@ -103,8 +104,10 @@ function buildPerches(): Perch[] {
 }
 
 /** Tiny stylized winter birds (robins & sparrows) that perch, hop, and flutter between landmarks. */
-export function Birds() {
-  const perches = useMemo(() => buildPerches(), [])
+export function Birds({ bounds }: { bounds?: Bounds }) {
+  const perches = useMemo(() => buildPerches().filter((p) => inBounds(bounds, p.x, p.z)), [bounds])
+  const hasFeeder = FEED_SPOT !== null && inBounds(bounds, FEED_SPOT.x, FEED_SPOT.z)
+  const hasSparrows = inBounds(bounds, SPARROW_HOME_X, SPARROW_HOME_Z)
   // the feeder perch is one past the static ones: on the ground in front of grandpa, moved every frame
   const regular = perches.length
   const FEED = regular
@@ -112,7 +115,7 @@ export function Birds() {
   const perchAt = (k: number): Perch | undefined => (k === FEED ? feedPerch.current : perches[k])
   const states = useMemo<BirdState[]>(() => {
     const r = rng(404)
-    return Array.from({ length: BIRD_COUNT }, (_, i) => {
+    return Array.from({ length: Math.min(BIRD_COUNT, regular) }, (_, i) => {
       const p = i % regular
       return {
         perch: p,
@@ -131,7 +134,7 @@ export function Birds() {
 
   const sparrowStates = useMemo<SparrowState[]>(() => {
     const r = rng(709)
-    return Array.from({ length: SPARROW_COUNT }, (_, i) => {
+    return Array.from({ length: hasSparrows ? SPARROW_COUNT : 0 }, (_, i) => {
       const a = (i / SPARROW_COUNT) * Math.PI * 2 + 0.4
       const rad = 0.24 + (i % 2) * 0.14
       const sx = SPARROW_HOME_X + Math.cos(a) * rad
@@ -151,7 +154,7 @@ export function Birds() {
         seed: r() * 6.28,
       }
     })
-  }, [])
+  }, [hasSparrows])
 
   const geos = useMemo(() => {
     const body = new THREE.SphereGeometry(0.11, 7, 5)
@@ -243,7 +246,7 @@ export function Birds() {
     const fd = feed.current
     const pose = npcPoses.get(FEEDER_ID)
     const standing =
-      !!pose && !!FEED_SPOT && marketPhase(now) === FEED_PHASE && !pose.moving && Math.hypot(pose.x - FEED_SPOT.x, pose.z - FEED_SPOT.z) < 0.8
+      hasFeeder && !!pose && !!FEED_SPOT && marketPhase(now) === FEED_PHASE && !pose.moving && Math.hypot(pose.x - FEED_SPOT.x, pose.z - FEED_SPOT.z) < 0.8
     if (pose && standing) {
       fp.x = pose.x + Math.sin(pose.yaw) * CRUMB_AHEAD
       fp.z = pose.z + Math.cos(pose.yaw) * CRUMB_AHEAD
@@ -413,6 +416,7 @@ export function Birds() {
         return (
           <group
             key={i}
+            name="animated"
             ref={(el) => {
               birdRefs.current[i] = el
             }}
@@ -443,7 +447,7 @@ export function Birds() {
         )
       })}
       {/* roasted-chestnut crumbs and winter sparrows near the chestnut cart */}
-      <group position={[SPARROW_HOME_X, 0, SPARROW_HOME_Z]}>
+      <group position={[SPARROW_HOME_X, 0, SPARROW_HOME_Z]} visible={hasSparrows}>
         {SPARROW_CRUMBS.map(([cx, cz], k) => (
           <mesh key={k} geometry={geos.nutCrumb} material={pencil(k % 2 === 0 ? P.beige : P.clay)} position={[cx, 0.025, cz]} />
         ))}
@@ -451,6 +455,7 @@ export function Birds() {
       {sparrowStates.map((sp, i) => (
         <group
           key={`sparrow-${i}`}
+          name="animated"
           ref={(el) => {
             sparrowRefs.current[i] = el
           }}

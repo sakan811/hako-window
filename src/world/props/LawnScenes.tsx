@@ -1,5 +1,6 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { glow, pencil } from '../core/materials'
 import { bermY } from '../scenery/util'
 import { Box, Chochin, Cyl } from './parts'
@@ -405,15 +406,15 @@ function TeaCorner({ x, z }: { x: number; z: number }) {
 }
 
 /** Corner-lawn set pieces: London (south-west) and Tokyo (south-east) margins of the base board. */
-export function LawnScenes() {
+export function LawnScenes({ bounds }: { bounds?: Bounds }) {
   return (
     <>
-      <Picnic {...K.picnic} />
-      <Sledges {...K.sledges} />
-      <Woodpile {...K.woodpile} />
-      <Jizo {...K.jizo} />
-      <BambooPath {...K.bambooPath} />
-      <TeaCorner {...K.teaCorner} />
+      {inBounds(bounds, K.picnic.x, K.picnic.z) && <Picnic {...K.picnic} />}
+      {inBounds(bounds, K.sledges.x, K.sledges.z) && <Sledges {...K.sledges} />}
+      {inBounds(bounds, K.woodpile.x, K.woodpile.z) && <Woodpile {...K.woodpile} />}
+      {inBounds(bounds, K.jizo.x, K.jizo.z) && <Jizo {...K.jizo} />}
+      {inBounds(bounds, K.bambooPath.x, K.bambooPath.z) && <BambooPath {...K.bambooPath} />}
+      {inBounds(bounds, K.teaCorner.x, K.teaCorner.z) && <TeaCorner {...K.teaCorner} />}
     </>
   )
 }

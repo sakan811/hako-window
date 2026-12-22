@@ -10,6 +10,8 @@ import { eventSignals, tickEvents } from '../core/events'
 import { chime } from '../../audio/ambience'
 import { debug } from '../core/debug'
 import { tierShare } from '../core/quality'
+import { rabbit } from '../core/rabbit'
+import { inBounds, sectionDef } from '../core/sections'
 
 /** Lamp lantern height (scenery/Lamps.tsx LANTERN_Y). */
 const LAMP_Y = 2.95
@@ -22,6 +24,8 @@ const SPARKS = 32
 const SHELL_TIMES = [0, 1.7, 3.1, 4.9, 7.2] as const
 const RISE = 1.5
 const BURST_LIFE = 2.6
+/** Room a shell needs to every side (m): the burst radius plus the scatter of its launch point. */
+const BURST_REACH = 5.5
 const SHELL_COLORS = [P.goldLight, P.tangerine, P.beige, P.sageMist, P.goldLight] as const
 
 /**
@@ -50,7 +54,7 @@ export function EventFx() {
     }
     return out
   }, [])
-  const show = useRef({ seen: 0, t0: -1e9, x: new Float32Array(SHELLS), z: new Float32Array(SHELLS), y: new Float32Array(SHELLS), popped: new Uint8Array(SHELLS), active: false })
+  const show = useRef({ seen: 0, t0: -1e9, x: new Float32Array(SHELLS), z: new Float32Array(SHELLS), y: new Float32Array(SHELLS), popped: new Uint8Array(SHELLS), active: false, section: '' })
   const haloOn = useRef(false)
 
   // per-instance colours for the sparks (set once)
@@ -80,6 +84,8 @@ export function EventFx() {
     syncMarketClock(t)
     tickEvents(t)
 
+    const section = sectionDef(rabbit.section)
+
     // ---- lamp light wave: each lamp swells and fades as the wave front (from the river, z -11) passes it ----
     const hm = haloRef.current
     if (hm) {
@@ -91,8 +97,9 @@ export function EventFx() {
         for (let i = 0; i < lamps.length; i++) {
           const l = lamps[i]
           if (!l) continue
+          const lit = on && (section === undefined || inBounds(section, l.x, l.z))
           const local = age - (l.z - LAYOUT.hallway.minZ) / WAVE_SPEED - Math.abs(l.x) * 0.012
-          const k = on && local > 0 && local < HALO_LIFE ? Math.sin((local / HALO_LIFE) * Math.PI) : 0
+          const k = lit && local > 0 && local < HALO_LIFE ? Math.sin((local / HALO_LIFE) * Math.PI) : 0
           dummy.position.set(l.x, LAMP_Y, l.z)
           dummy.rotation.set(0, 0, 0)
           dummy.scale.setScalar(Math.max(0.0001, k * amp))
@@ -113,16 +120,25 @@ export function EventFx() {
       sh.seen = eventSignals.fireworks
       sh.t0 = eventSignals.fireworksAt
       sh.active = true
-      const { minX, maxX } = LAYOUT.diorama
-      const spread = Math.min(16, (maxX - minX) / 2 - 8)
+      sh.section = rabbit.section
+      // over the river on the hub; inside a section, over the edge of its slab nearest the river
+      const { minX, maxX, minZ, maxZ } = section ?? LAYOUT.diorama
+      const spread = Math.min(16, (maxX - minX) / 2 - BURST_REACH)
+      const z = THREE.MathUtils.clamp(LAYOUT.river.z, minZ + BURST_REACH, maxZ - BURST_REACH)
       for (let s = 0; s < SHELLS; s++) {
-        sh.x[s] = (s / (SHELLS - 1) - 0.5) * 2 * spread * 0.8 + (Math.random() - 0.5) * 3
-        sh.z[s] = LAYOUT.river.z + (Math.random() - 0.5) * 2
+        sh.x[s] = (minX + maxX) / 2 + (s / (SHELLS - 1) - 0.5) * 2 * spread * 0.8 + (Math.random() - 0.5) * 3
+        sh.z[s] = z + (Math.random() - 0.5) * 2
         sh.y[s] = 13 + Math.random() * 4
         sh.popped[s] = 0
       }
     }
     if (!sh.active) return
+    if (sh.section !== rabbit.section) {
+      // stepped into another section mid-show: its shells hang over the old slab
+      sh.active = false
+      fm.visible = false
+      return
+    }
     if (debug.hold?.fireworks !== undefined) sh.t0 = t - debug.hold.fireworks
     const reduced = motion.reduced
     const shells = reduced ? 3 : SHELLS

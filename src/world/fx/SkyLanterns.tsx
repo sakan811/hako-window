@@ -8,6 +8,7 @@ import { quality, PARTICLE_SHARE } from '../core/quality'
 import { LAYOUT } from '../core/layout'
 import { eventSignals } from '../core/events'
 import { debug } from '../core/debug'
+import { rabbit } from '../core/rabbit'
 
 const MAX = 9
 /** extra slots for the late-phase release (core/events.ts 'lantern-release'): a cluster let go together from the hall plaza */
@@ -83,6 +84,8 @@ export function SkyLanterns() {
     let dirty = false
     for (let i = 0; i < TOTAL; i++) {
       const cluster = i >= MAX
+      // the single lanterns rise over Tokyo, the cluster over the hall plaza: drawn only where that ground is
+      const here = rabbit.section === '' || rabbit.section === (cluster ? 'hall' : 'tokyo')
       const shown = cluster ? i - MAX < clusterShare : i < share
       if (!shown) {
         if (s.born[i] === -1e10) continue
@@ -98,7 +101,7 @@ export function SkyLanterns() {
       const age = Math.min(LIFE, Math.max(0, (t - (s.born[i] as number)) * slow))
       const k = age / LIFE
       // fades in over the first and out over the last few seconds by scaling
-      const vis = k > 0 && k < 1 ? Math.min(1, k * 12, (1 - k) * 8) : 0
+      const vis = here && k > 0 && k < 1 ? Math.min(1, k * 12, (1 - k) * 8) : 0
       dummy.position.set(
         (s.x[i] as number) - age * 0.22 + Math.sin(age * 0.5 + (s.ph[i] as number)) * 0.5,
         TOP + age * RISE + Math.sin(age * 1.3 + (s.ph[i] as number)) * 0.08,

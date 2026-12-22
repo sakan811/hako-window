@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
+import { inBounds, type Bounds } from '../core/sections'
 import { Collide } from '../props/parts'
 import { useFlicker } from './flicker'
 import { bermY, coneRadiusAt, faceted, instanced, rng, spiral, xf } from './util'
@@ -211,8 +212,9 @@ const EDGE_PINE_SCALE = 0.55
  * Backdrop ring of pines just outside the walkable bounds (west, east and south).
  * Instanced, no colliders. Spaced out and about 55% of full height so they read as a
  * low tree line, not a wall. The west ring skips the z range of the domed hall.
+ * `bounds` keeps the pines of one section; the random draws stay the same, so every pine keeps its place.
  */
-function BackdropPines() {
+export function BackdropPines({ bounds }: { bounds?: Bounds }) {
   useWindUniforms()
   const { dark, light, mats } = useMemo(() => {
     const r = rng(777)
@@ -227,7 +229,7 @@ function BackdropPines() {
       const s = 0.5 + r() * 0.4
       const m = xf(x, 0, z, { s, ry: r() * Math.PI })
       const isDark = r() < 0.5
-      if (lawnClear(x, z) || southGap(x, z)) return
+      if (lawnClear(x, z) || southGap(x, z) || !inBounds(bounds, x, z)) return
       ;(isDark ? darkMs : lightMs).push(m)
     }
     for (let z = -12; z <= 44; z += 3) add(41.4 + r() * 1.2, z + (r() - 0.5) * 0.8) // east
@@ -263,7 +265,7 @@ function BackdropPines() {
         const s = 0.55 + r() * 0.5
         const isDark = r() < 0.5
         const m = xf(x, bermY(x, z) - 0.15, z, { s, ry: r() * Math.PI }) // sunk a little so slopes never show a gap
-        if (!lawnClear(x, z) && !southGap(x, z)) (isDark ? darkMs : lightMs).push(m)
+        if (!lawnClear(x, z) && !southGap(x, z) && inBounds(bounds, x, z, -1)) (isDark ? darkMs : lightMs).push(m)
         n++
       }
     }
@@ -279,7 +281,7 @@ function BackdropPines() {
       light: instanced(geo, lightMat, lightMs),
       mats: [darkMat, lightMat],
     }
-  }, [])
+  }, [bounds])
   useEffect(
     () => () => {
       dark.geometry.dispose()
@@ -295,25 +297,32 @@ function BackdropPines() {
   )
 }
 
-export function Trees() {
+/** The big tree on the plaza and the little decorated ones beside the market hall. */
+export function PlazaTrees() {
   return (
     <group>
       <BigTree />
       {LAYOUT.hallTrees.map((t, i) => (
         <HallTree key={i} x={t.x} z={t.z} />
       ))}
-      {LAYOUT.bareTrees.map((t, i) => (
-        <BareTree key={i} x={t.x} z={t.z} seed={i + 1} />
-      ))}
+    </group>
+  )
+}
+
+/** The bare lit trees, the trees just inside the fence and the backdrop pines of one section. */
+export function Trees({ bounds }: { bounds?: Bounds }) {
+  return (
+    <group>
+      {LAYOUT.bareTrees.map((t, i) => inBounds(bounds, t.x, t.z) && <BareTree key={i} x={t.x} z={t.z} seed={i + 1} />)}
       {LAYOUT.perimeterTrees.map((t, i) =>
-        i % 3 === 0 ? (
+        !inBounds(bounds, t.x, t.z) ? null : i % 3 === 0 ? (
           <BareTree key={`p${i}`} x={t.x} z={t.z} seed={i + 20} />
         ) : (
           // edge conifers are kept low so they don't wall off the buildings behind them
           <HallTree key={`p${i}`} x={t.x} z={t.z} s={EDGE_PINE_SCALE} />
         ),
       )}
-      <BackdropPines />
+      <BackdropPines bounds={bounds} />
     </group>
   )
 }

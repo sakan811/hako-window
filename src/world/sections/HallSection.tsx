@@ -10,26 +10,43 @@ import { Bells } from '../props/Bells'
 import { LightTree } from '../props/LightTree'
 import { Statue } from '../props/Statue'
 import { SnowGlobeMaker } from '../props/SnowGlobeMaker'
+import { sectionDef } from '../core/sections'
+import { Benches } from '../props/Bench'
+import { Signboards } from '../props/Signboards'
+import { PathLanterns } from '../props/PathLanterns'
+import { PlazaTrees } from '../scenery/Trees'
+import { EntranceGates } from '../props/EntranceGate'
+import { Boundary } from '../scenery/Boundary'
+import { Vignettes } from '../props/Vignettes'
+import { Birds } from '../scenery/Birds'
 import { BurstEffects } from '../interact/BurstEffects'
 
-const HALL_RANGE = [-8, 8] as const
-const HALL_BOUNDS = { minX: -8, maxX: 8, minZ: -15, maxZ: 44 }
+const HALL_RANGE = [-10, 10] as const
+const BOUNDS = sectionDef('hall')
 
 export default function HallSection() {
   return (
     <group name="section-hall">
       <Ground xRange={HALL_RANGE} />
       <Hallway />
-      <Lamps bounds={HALL_BOUNDS} />
-      <Festoon bounds={HALL_BOUNDS} />
-      <LightPools />
+      <Lamps bounds={BOUNDS} />
+      <Festoon bounds={BOUNDS} />
+      <LightPools bounds={BOUNDS} />
       <MarketHall />
       <Sleigh />
       <Bells />
       <LightTree />
       <Statue />
       <SnowGlobeMaker />
-      <Sparkle />
+      <Sparkle bounds={BOUNDS} />
+      <PlazaTrees />
+      <Benches />
+      <Signboards />
+      <PathLanterns bounds={BOUNDS} />
+      <EntranceGates bounds={BOUNDS} />
+      <Boundary bounds={BOUNDS} />
+      <Vignettes bounds={BOUNDS} />
+      <Birds bounds={BOUNDS} />
       <BurstEffects />
     </group>
   )

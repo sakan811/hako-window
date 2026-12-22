@@ -3,6 +3,14 @@ import { interiorDef } from './interiors'
 
 export type SectionId = 'strasbourg' | 'nuremberg' | 'london' | 'hall' | 'tokyo' | 'prague' | 'vienna'
 
+/** A rectangle on the XZ plane (metres). */
+export interface Bounds {
+  readonly minX: number
+  readonly maxX: number
+  readonly minZ: number
+  readonly maxZ: number
+}
+
 export interface SectionDef {
   readonly id: SectionId
   readonly name: string
@@ -46,9 +54,9 @@ export const SECTIONS: readonly SectionDef[] = [
     maxX: 6,
     minZ: -88,
     maxZ: -41,
-    cx: -21,
-    cz: -62,
-    defaultZoom: 18,
+    cx: -23,
+    cz: -65,
+    defaultZoom: 13,
     minZoom: 11,
     tile: { x: -23, z: -62, w: 36, d: 40, colorKey: 'sage' },
   },
@@ -62,7 +70,7 @@ export const SECTIONS: readonly SectionDef[] = [
     maxZ: -41,
     cx: 22,
     cz: -62,
-    defaultZoom: 18,
+    defaultZoom: 14,
     minZoom: 11,
     tile: { x: 23, z: -62, w: 36, d: 40, colorKey: 'clay' },
   },
@@ -70,13 +78,14 @@ export const SECTIONS: readonly SectionDef[] = [
     id: 'london',
     name: 'London',
     subtitle: 'Elizabeth Tower · Eye · Ice Rink · Chalets',
-    minX: -45,
+    // wider than the walkable ground (x -40): the margin beyond the fence holds the domed hall, pines and corner lawn scenes
+    minX: -55,
     maxX: -5,
     minZ: -15,
     maxZ: 44,
-    cx: -24,
-    cz: 12,
-    defaultZoom: 18,
+    cx: -33,
+    cz: 6,
+    defaultZoom: 13,
     minZoom: 10,
     tile: { x: -33, z: 11, w: 32, d: 42, colorKey: 'clay' },
   },
@@ -84,13 +93,13 @@ export const SECTIONS: readonly SectionDef[] = [
     id: 'hall',
     name: 'Market Hall',
     subtitle: 'Promenade · Glass Hall · Big Tree',
-    minX: -8,
-    maxX: 8,
+    minX: -10, // room for the pair of firs on the market hall's flanks (x +-8.2)
+    maxX: 10,
     minZ: -15,
-    maxZ: 44,
+    maxZ: 42, // just past the old south fence; the strip behind it belongs to London and Tokyo
     cx: 0,
     cz: 14,
-    defaultZoom: 20,
+    defaultZoom: 18,
     minZoom: 12,
     tile: { x: 0, z: 11, w: 22, d: 42, colorKey: 'teaGreen' },
   },
@@ -99,12 +108,12 @@ export const SECTIONS: readonly SectionDef[] = [
     name: 'Tokyo',
     subtitle: 'Kaminarimon · Shrine · Izakaya Alley',
     minX: 5,
-    maxX: 45,
+    maxX: 55, // the margin beyond the fence, as in London
     minZ: -15,
     maxZ: 44,
     cx: 24,
     cz: 12,
-    defaultZoom: 18,
+    defaultZoom: 14,
     minZoom: 10,
     tile: { x: 33, z: 11, w: 32, d: 42, colorKey: 'tangerine' },
   },
@@ -116,9 +125,9 @@ export const SECTIONS: readonly SectionDef[] = [
     maxX: 6,
     minZ: 41,
     maxZ: 91,
-    cx: -21,
-    cz: 66,
-    defaultZoom: 18,
+    cx: -23,
+    cz: 63,
+    defaultZoom: 13,
     minZoom: 11,
     tile: { x: -23, z: 64, w: 36, d: 42, colorKey: 'beige' },
   },
@@ -132,7 +141,7 @@ export const SECTIONS: readonly SectionDef[] = [
     maxZ: 91,
     cx: 22,
     cz: 66,
-    defaultZoom: 18,
+    defaultZoom: 14,
     minZoom: 11,
     tile: { x: 23, z: 64, w: 36, d: 42, colorKey: 'sage' },
   },
@@ -145,8 +154,18 @@ export const sectionDef = (id: string): SectionDef | undefined => BY_ID.get(id)
 /** True when world (x, z) lies inside section `id` (optionally expanded by `pad` metres). */
 export function inSection(id: string, x: number, z: number, pad = 0): boolean {
   const s = BY_ID.get(id)
-  if (!s) return false
-  return x >= s.minX - pad && x <= s.maxX + pad && z >= s.minZ - pad && z <= s.maxZ + pad
+  return s !== undefined && inBounds(s, x, z, pad)
+}
+
+/** True when (x, z) lies inside `b` (grown by `pad` metres), or when there are no bounds at all (the whole map). */
+export const inBounds = (b: Bounds | undefined, x: number, z: number, pad = 0): boolean =>
+  !b || (x >= b.minX - pad && x <= b.maxX + pad && z >= b.minZ - pad && z <= b.maxZ + pad)
+
+/** The part of [a, b] inside [lo, hi], or null when nothing is left. */
+export function clipSpan(a: number, b: number, lo: number, hi: number): [number, number] | null {
+  const from = Math.max(a, lo)
+  const to = Math.min(b, hi)
+  return to > from ? [from, to] : null
 }
 
 const HALL_HW = LAYOUT.hallway.halfWidth

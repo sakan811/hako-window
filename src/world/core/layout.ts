@@ -212,6 +212,12 @@ const SOUTH_STREET = {
     [78, 83], // west: the south lane before the houses.  east: Vienna
   ] as const,
   lampZs: [49.5, 58, 67, 76, 84] as const,
+  /** snow shovelled off the street, heaped behind the closing hedge (it fills the strip up to the fence, which nobody could reach) */
+  snowHeaps: [
+    { x: -3.9, z: 88.2, r: 1.65 },
+    { x: 0, z: 88.2, r: 1.65 },
+    { x: 3.9, z: 88.2, r: 1.65 },
+  ],
 }
 const southBoulevard = {
   /** cobbled promenade between the old fence / pine row (north) and the hedge (south): z 43.4..47.0 */

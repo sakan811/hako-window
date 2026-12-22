@@ -1,5 +1,6 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { glow, pencil } from '../core/materials'
 import { SnowmanFigure } from './Snowman'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
@@ -141,23 +142,22 @@ function ChestnutRoaster({ x, z, rotY }: { x: number; z: number; rotY: number })
   )
 }
 
-/** Small set pieces on formerly empty grass in the London and Tokyo strips (LAYOUT.pockets). */
-export function PocketProps() {
+/** Small set pieces on formerly empty grass in the London and Tokyo strips, and at the ends of the south boulevard (LAYOUT.pockets). */
+export function PocketProps({ bounds }: { bounds?: Bounds }) {
   const roaster = K.chestnutRoaster
   const east = K.eastSnowman
   return (
     <>
-      {K.benches.map((b, i) => (
-        <PocketBench key={i} {...b} />
-      ))}
-      {K.planters.map((p, i) => (
-        <Planter key={i} x={p.x} z={p.z} v={i} />
-      ))}
-      {K.snowKids.map((k, i) => (
-        <SnowmanFigure key={i} x={k.x} z={k.z} s={k.s} scarf={SCARVES[k.scarf]} hat={k.hat} r={0.4 * (k.s / 0.62) + 0.1} />
-      ))}
-      <ChestnutRoaster x={roaster.x} z={roaster.z} rotY={roaster.rotY} />
-      <SnowmanFigure x={east.x} z={east.z} s={east.s} scarf={P.clay} hat="bobble" r={0.5} />
+      {K.benches.map((b, i) => inBounds(bounds, b.x, b.z) && <PocketBench key={i} {...b} />)}
+      {K.planters.map((p, i) => inBounds(bounds, p.x, p.z, -0.5) && <Planter key={i} x={p.x} z={p.z} v={i} />)}
+      {K.snowKids.map(
+        (k, i) =>
+          inBounds(bounds, k.x, k.z) && (
+            <SnowmanFigure key={i} x={k.x} z={k.z} s={k.s} scarf={SCARVES[k.scarf]} hat={k.hat} r={0.4 * (k.s / 0.62) + 0.1} />
+          ),
+      )}
+      {inBounds(bounds, roaster.x, roaster.z) && <ChestnutRoaster x={roaster.x} z={roaster.z} rotY={roaster.rotY} />}
+      {inBounds(bounds, east.x, east.z) && <SnowmanFigure x={east.x} z={east.z} s={east.s} scarf={P.clay} hat="bobble" r={0.5} />}
     </>
   )
 }

@@ -496,7 +496,7 @@ const HAND_NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.dustyGreen, hat: P.dustyGreen, scarf: P.plum, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['beard'] },
-    route: { kind: 'idle', x: -21.6, z: -8.6, rotY: Math.PI / 4 },
+    route: { kind: 'idle', x: -31.4, z: -6.5, rotY: Math.PI / 4 },
   },
 
   // ---------------- far south-west: Christmas cottage (interior, centre -32.9, 32.6) ----------------
