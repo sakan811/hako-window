@@ -19,8 +19,8 @@ const TILE_COLOR: Record<SectionDef['tile']['colorKey'], string> = {
   clay: P.clay,
 }
 
-const PORTAL_GLOW = glow(P.goldLight, 1.3)
-const PORTAL_HOVER_GLOW = glow(P.warmLight, 2.0)
+const PORTAL_GLOW = glow(P.tangerine, 1.3, { always: true })
+const PORTAL_HOVER_GLOW = glow(P.warmLight, 2.0, { always: true })
 
 const coneCache = new Map<string, CylinderGeometry>()
 function coneGeo(rBot: number, rTop: number, h: number, seg: number): CylinderGeometry {

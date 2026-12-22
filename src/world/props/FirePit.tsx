@@ -95,7 +95,7 @@ export function FirePit() {
         <Cyl r={PIT.r - 0.4} h={0.03} pos={[0, 0.1, 0]} color={P.ember} seg={16} lit={1.8} />
         <Dots points={STONES_LOW} material={pencil(P.stoneShade)} radius={0.17} />
         <Dots points={STONES_TOP} material={pencil(P.stone)} radius={0.13} />
-        <Dots points={COALS} material={glow(P.tangerine, 2.4)} radius={0.06} />
+        <Dots points={COALS} material={glow(P.tangerine, 2.4, { always: true })} radius={0.06} />
         {/* crossed logs */}
         {[0, Math.PI / 3, (2 * Math.PI) / 3].map((a) => (
           <group key={a} rotation={[0, a, 0]}>
@@ -104,7 +104,7 @@ export function FirePit() {
         ))}
         {/* flame */}
         <group ref={flame} name="animated" position={[0, 0.22, 0]}>
-          <mesh geometry={outer} material={glow(P.tangerine, 1.2)} position={[0, 0.4, 0]} />
+          <mesh geometry={outer} material={glow(P.tangerine, 1.2, { always: true })} position={[0, 0.4, 0]} />
           <mesh geometry={inner} material={glow(P.flame, 1.6)} position={[0, 0.22, 0]} />
         </group>
         {/* toasting stick resting on the east stones, two marshmallows on its tip */}

@@ -94,7 +94,7 @@ export function IceRink() {
       <group position={[x, 0, z]}>
         {/* ice: pale blue slab with a thin glossy sheen on top */}
         <mesh geometry={iceGeo} material={pencil(P.coolLight)} position={[0, ICE_H / 2, 0]} receiveShadow />
-        <mesh geometry={sheenGeo} material={glow(P.coolLight, 0.9)} position={[0, ICE_H + 0.012, 0]} />
+        <mesh geometry={sheenGeo} material={pencil(P.coolLight, { kind: 'snow' })} position={[0, ICE_H + 0.012, 0]} />
         <Scratches w={w} d={d} />
 
         {/* wooden rail fence, north side open */}
@@ -156,7 +156,7 @@ const DOME_SEAM_ANGLES = [0.62, 1.02] // polar angles of the brick seams, from t
 const ARCH_Y = 0.9
 const ARCH_R = 0.5
 
-/** Translucent-looking glowing dome with a brick seam, a dark base ring and an arched doorway. */
+/** Snow dome with a brick seam, a dark base ring and an arched doorway. */
 function Igloo() {
   const { x, z, r: R } = LAYOUT.igloo
   const dome = useMemo(() => new THREE.SphereGeometry(R, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), [R])
@@ -171,7 +171,7 @@ function Igloo() {
   return (
     <group position={[x, 0, z]}>
       <Cyl r={R + 0.08} h={0.16} pos={[0, 0.08, 0]} color={P.iron} seg={24} />
-      <mesh geometry={dome} material={glow(P.coolLight, 1.2)} position={[0, 0, 0]} />
+      <mesh geometry={dome} material={pencil(P.coolLight, { kind: 'snow' })} position={[0, 0, 0]} />
       {seams.map((g, i) => (
         <mesh
           key={i}

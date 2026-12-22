@@ -25,7 +25,7 @@ const TEA_PAVILION_COLLIDERS: readonly (readonly [number, number, number])[] = [
   [-1.85, -1.85, 0.25],
 ]
 
-const EMBER_GLOW = glow(P.tangerine, 2.4)
+const EMBER_GLOW = glow(P.tangerine, 2.4, { always: true })
 const EMBER_CORE = glow(P.flame, 2.5)
 const EMBER_SPOTS: readonly { pos: V3; size: V3; core?: boolean }[] = [
   { pos: [0, 0.388, 0], size: [0.1, 0.045, 0.1], core: true },

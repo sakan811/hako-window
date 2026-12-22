@@ -115,7 +115,7 @@ export function LightPools({ bounds }: { bounds?: Bounds }) {
   })
 
   return (
-    <instancedMesh ref={meshRef} args={[geometry, undefined, pools.length]} frustumCulled={false} renderOrder={1}>
+    <instancedMesh ref={meshRef} args={[geometry, undefined, pools.length]} frustumCulled={false} renderOrder={1} userData={{ noNormalPass: true }}>
       <meshBasicMaterial
         map={texture}
         transparent

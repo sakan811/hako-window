@@ -12,6 +12,7 @@ import {
   OVERVIEW_CENTER_X,
   OVERVIEW_CENTER_Z,
   OVERVIEW_ZOOM,
+  overviewFit,
   ROOM_MIN_ZOOM,
   ROOM_PAN,
   ROOM_ZOOM,
@@ -294,7 +295,7 @@ export function CameraRig() {
     }
     target.current.x = OVERVIEW_CENTER_X
     target.current.z = OVERVIEW_CENTER_Z
-    zoomTarget.current = OVERVIEW_ZOOM
+    zoomTarget.current = overviewFit.zoom
   }
 
   /** [ / ] and the HUD's previous / next buttons: follow another person. */
@@ -873,10 +874,11 @@ export function CameraRig() {
       vp.h = height
       vp.compact = window.matchMedia('(pointer: coarse)').matches
       vp.minZoom = vp.compact ? Math.min(MIN_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H) : MIN_ZOOM
+      overviewFit.zoom = Math.max(vp.minZoom, Math.min(OVERVIEW_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H))
       vp.homeZoom = vp.compact ? ZOOM_DEFAULT * MathUtils.clamp(width / 560, 0.7, 1) : ZOOM_DEFAULT
       setCaseZoomScale(vp.minZoom / MIN_ZOOM)
       if (first && vp.compact) {
-        zoomTarget.current = cam.zoom = vp.homeZoom
+        zoomTarget.current = cam.zoom = overviewFit.zoom
         cam.updateProjectionMatrix()
       }
       zoomTarget.current = wasWhole ? vp.minZoom : Math.max(vp.minZoom, zoomTarget.current)

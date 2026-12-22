@@ -24,6 +24,7 @@ function glyphTexture(glyph: string): THREE.CanvasTexture {
       ctx.fillText(glyph, 32, 35)
     }
     tex = new THREE.CanvasTexture(c)
+    tex.colorSpace = THREE.SRGBColorSpace
     texCache.set(glyph, tex)
   }
   return tex

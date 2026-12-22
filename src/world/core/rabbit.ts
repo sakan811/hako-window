@@ -35,6 +35,8 @@ export const STAGE_RADIUS = ROOM_PAN + 3.5
 export const OVERVIEW_CENTER_X = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
 export const OVERVIEW_CENTER_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
 export const OVERVIEW_ZOOM = 5.0
+/** Zoom the hub opens at on this screen: OVERVIEW_ZOOM, or less where the whole case would not fit (CameraRig keeps it current). */
+export const overviewFit = { zoom: OVERVIEW_ZOOM }
 
 /** Seconds: the veil closing, holding on the loading card, and opening again (halved when motion is calmed). */
 const CLOSE_S = 0.5
@@ -235,7 +237,7 @@ function swap(scene: Scene): boolean {
     rabbit.section = ''
     rabbit.id = ''
     useRabbit.setState({ section: '', inside: '' })
-    camInput.jump = { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: OVERVIEW_ZOOM, yaw: 0 }
+    camInput.jump = { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: 0 }
   }
 
   w.setWatching(null)

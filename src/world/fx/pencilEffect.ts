@@ -1,5 +1,6 @@
 import { BlendFunction, Effect, EffectAttribute } from 'postprocessing'
 import { Uniform } from 'three'
+import { motion } from '../core/motion'
 import type { Texture, WebGLRenderer, WebGLRenderTarget } from 'three'
 
 // Post pass that turns the lit scene into a colored-pencil drawing:
@@ -82,7 +83,8 @@ vec3 pcFocusBlur(vec3 base, vec2 uv, float coc, float px) {
   return mix(base, sum / wsum, clamp(coc * 1.2, 0.0, 1.0));
 }
 
-// Screen-space tilt-shift band: soft towards the top and bottom of the frame (4 diagonal taps, single ring).
+// Screen-space tilt-shift band: soft towards the top and bottom of the frame (8 taps in two staggered rings, so a
+// snowflake smears into a soft dot and not a small X).
 float pcBandCoc(vec2 uv) {
   return smoothstep(0.3, 0.5, abs(uv.y - 0.5)) * uBand;
 }
@@ -96,7 +98,12 @@ vec3 pcBandBlur(vec3 base, vec2 uv, float bc, float px) {
   sum += texture2D(inputBuffer, uv + vec2(-o.x, o.y)).rgb;
   sum += texture2D(inputBuffer, uv + vec2(o.x, -o.y)).rgb;
   sum += texture2D(inputBuffer, uv + vec2(-o.x, -o.y)).rgb;
-  return mix(base, sum * 0.2, clamp(bc * 1.5, 0.0, 1.0) * 0.8);
+  vec2 h = o * 0.75;
+  sum += texture2D(inputBuffer, uv + vec2(h.x, 0.0)).rgb;
+  sum += texture2D(inputBuffer, uv + vec2(-h.x, 0.0)).rgb;
+  sum += texture2D(inputBuffer, uv + vec2(0.0, h.y)).rgb;
+  sum += texture2D(inputBuffer, uv + vec2(0.0, -h.y)).rgb;
+  return mix(base, sum / 9.0, clamp(bc * 1.5, 0.0, 1.0) * 0.8);
 }
 
 void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
@@ -343,6 +350,6 @@ export class PencilEffect extends Effect {
   }
 
   override update(_renderer: WebGLRenderer, _inputBuffer: WebGLRenderTarget, deltaTime = 0): void {
-    this.timeUniform.value += deltaTime
+    if (!motion.reduced) this.timeUniform.value += deltaTime // calm motion: the outlines hold still
   }
 }

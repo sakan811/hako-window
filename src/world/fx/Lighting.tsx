@@ -5,7 +5,7 @@ import { P } from '../core/palette'
 import { day, tickDay } from '../core/daycycle'
 import { interiorDef } from '../core/interiors'
 import { LAYOUT } from '../core/layout'
-import { tickSnowCover } from '../core/materials'
+import { tickSnowCover, tickSurfaceLight } from '../core/materials'
 import { quality } from '../core/quality'
 import { rabbit, STAGE_RADIUS } from '../core/rabbit'
 import { sectionDef } from '../core/sections'
@@ -55,6 +55,7 @@ export function Lighting() {
   useFrame(({ clock, gl }) => {
     tickDay(clock.elapsedTime)
     tickSnowCover()
+    tickSurfaceLight()
     // the moon / sun shadow map is the single biggest GPU cost: redraw it every few frames (3 / 4 / 6 by quality tier);
     // moving people and rides still get a shadow that follows them, only a touch less often
     gl.shadowMap.autoUpdate = false
