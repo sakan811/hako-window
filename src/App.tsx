@@ -4,8 +4,9 @@ import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from
 import { P } from './world/core/palette'
 import { ACTIVE_MAP } from './world/core/mapConfig'
 import { quality } from './world/core/quality'
+import { createTierHold } from './world/core/tierHold'
 import { AUTO_MAX_DPR, useSettings } from './world/core/settings'
-import { useRabbit } from './world/core/rabbit'
+import { rabbit, useRabbit } from './world/core/rabbit'
 import { DisplayCase } from './world/scenery/DisplayCase'
 import { OverviewHub } from './world/scenery/OverviewHub'
 import { SectionStage } from './world/scenery/SectionStage'
@@ -77,6 +78,11 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 const COARSE_QUERY = '(pointer: coarse)'
 /** PerformanceMonitor factor a touch device starts at: inside tier 1 (0.4..0.8). */
 const PHONE_FACTOR = 0.7
+/** Render scale at a PerformanceMonitor factor (0..1), in steps of 0.05. */
+const dprAt = (factor: number, phone: boolean) =>
+  Math.round((0.75 + (Math.min(phone ? 1.5 : 2, AUTO_MAX_DPR) - 0.75) * factor) * 20) / 20
+const startDpr = (phone: boolean) => dprAt(phone ? PHONE_FACTOR : 1, phone)
+const tierHold = createTierHold()
 const isCoarse = () => typeof window !== 'undefined' && !!window.matchMedia?.(COARSE_QUERY).matches
 if (isCoarse()) quality.level = 1
 
@@ -96,8 +102,7 @@ function useCoarsePointer(): boolean {
 export default function App() {
   // adaptive quality: PerformanceMonitor scales resolution and drops MSAA when the frame rate sags
   const PHONE = useCoarsePointer()
-  const MAX_DPR = PHONE ? 1.5 : 2
-  const [autoDpr, setAutoDpr] = useState(Math.min(MAX_DPR, AUTO_MAX_DPR))
+  const [autoDpr, setAutoDpr] = useState(() => startDpr(PHONE))
   const resolution = useSettings((s) => s.resolution)
   // a fixed render scale from the settings panel wins over the adaptive one
   const dpr = resolution === 'auto' ? autoDpr : resolution
@@ -107,7 +112,7 @@ export default function App() {
     const mq = window.matchMedia?.(COARSE_QUERY)
     if (!mq) return
     const retier = () => {
-      setAutoDpr(Math.min(mq.matches ? 1.5 : 2, AUTO_MAX_DPR))
+      setAutoDpr(startDpr(mq.matches))
       setMsaa(mq.matches ? 0 : 2)
       // only cap on a touch screen; the PerformanceMonitor raises it again by itself
       if (mq.matches) quality.level = Math.min(quality.level, 1)
@@ -170,11 +175,14 @@ export default function App() {
           <CameraRig />
           <PerformanceMonitor
             // start at the tier the device starts on: drei's default of 0.5 turned the first improvement into a drop.
-            // No `flipflops`: drei counts every steady window as one, so a smooth machine would hit the limit
+            // No `flipflops`: drei counts every steady window as one, so a smooth machine would hit the limit.
+            // `tierHold` settles a machine that sits between two tiers instead
             key={PHONE ? 'phone' : 'desktop'}
             factor={PHONE ? PHONE_FACTOR : 1}
+            onDecline={(api) => tierHold.drop(api, rabbit.section)}
+            onIncline={(api) => tierHold.climb(api, rabbit.section, performance.now())}
             onChange={({ factor }) => {
-              setAutoDpr(Math.round((0.75 + (Math.min(MAX_DPR, AUTO_MAX_DPR) - 0.75) * factor) * 20) / 20)
+              setAutoDpr(dprAt(factor, PHONE))
               setMsaa(!PHONE && factor > 0.8 ? 2 : 0)
               quality.level = factor > 0.8 ? 2 : factor > 0.4 ? 1 : 0
             }}

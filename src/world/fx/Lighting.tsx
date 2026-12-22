@@ -21,6 +21,8 @@ const SHADOW_RES: [number, number] = typeof window !== "undefined" && window.mat
 const KEY_DIST = 140
 /** Room around the ground circle for roofs and upper walls that catch a shadow. */
 const SHADOW_PAD = 6
+/** Least shadow normal bias, metres. */
+const NORMAL_BIAS = 0.04
 const _dir = new THREE.Vector3()
 
 /** Centres the shadow camera on the active room, section or whole case, just wide enough to cover it from any sun angle. */
@@ -31,6 +33,8 @@ function fitShadow(light: THREE.DirectionalLight) {
   const r = (room ? STAGE_RADIUS : Math.hypot((b.maxX - b.minX) / 2 + 3, (b.maxZ - b.minZ) / 2 + 3)) + SHADOW_PAD
   light.target.position.set(room?.x ?? (b.minX + b.maxX) / 2, 0, room?.z ?? (b.minZ + b.maxZ) / 2)
   light.target.updateMatrixWorld() // the target is not in the scene graph
+  // a coarse map (the whole case, or a phone) needs the bias to grow with its texels, or flat ground speckles at low sun
+  light.shadow.normalBias = Math.max(NORMAL_BIAS, ((2 * r) / SHADOW_RES[0]) * 0.9)
   const cam = light.shadow.camera
   cam.left = cam.bottom = -r
   cam.right = cam.top = r
@@ -104,7 +108,6 @@ export function Lighting() {
         position={[-24, 36, -16]}
         shadow-mapSize={SHADOW_RES}
         shadow-bias={-0.0005}
-        shadow-normalBias={0.04}
       />
 
       <directionalLight ref={fillRef} color={P.warmLight} intensity={0.35} position={[12, 6, 14]} />

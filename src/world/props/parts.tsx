@@ -58,8 +58,8 @@ const kindFor = (color: string, kind?: PencilKind): PencilKind => kind ?? (color
 
 /** Trim (thin strips, mullions, small knobs) casts no shadow: too small to see one, and there are thousands of them. */
 const TRIM = 0.05
-const TRIM_WIDTH = 0.3
-/** True when a box is under 5 cm thick and under 30 cm across; a thin but broad panel (awning, sign, roof sheet) still casts. */
+const TRIM_WIDTH = 0.15
+/** True when a box is under 5 cm thick and under 15 cm across; a thin but broad panel (awning, sign, roof sheet) still casts. */
 function isTrim(a: number, b: number, c: number): boolean {
   const thin = Math.min(a, b, c)
   const long = Math.max(a, b, c)
