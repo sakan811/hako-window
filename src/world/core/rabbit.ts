@@ -6,7 +6,9 @@ import { LAYOUT } from './layout'
 import { easeTo } from './math'
 import { motion } from './motion'
 import { SECTIONS, sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
-import { sim, type Agent } from '../sim/core'
+import { freeStranded, sim, type Agent } from '../sim/core'
+import { cat } from '../sim/cat'
+import { dog } from '../sim/dog'
 import { useWorld, type GlideTarget, type ViewSpot } from './store'
 
 /**
@@ -52,7 +54,7 @@ const LOAD_MAX_S = 15
 /** Someone you follow has to be through a door or over a border this long before the camera goes along. */
 const GO_ALONG_S = 0.6
 /** Frames between a district mounting and its buildings having registered (their effects run after the commit). */
-const SETTLE_FRAMES = 3
+const SETTLE_FRAMES = 8
 
 type Phase = 'steady' | 'closing' | 'loading' | 'opening'
 /** `follow`: the person to follow on arrival, at `zoom` (0: you go along with them and keep yours). `view`: what the camera looks at on arrival; `pitch`: only its tilt. */
@@ -404,6 +406,7 @@ export function tickRabbit(dt: number, scene: Scene) {
     const there = !rabbit.section || scene.getObjectByName(`section-${rabbit.section}`)?.visible === true
     rabbit.mounted = there ? rabbit.mounted + 1 : 0
     if (rabbit.t >= LOAD_S * k && (rabbit.mounted > SETTLE_FRAMES || rabbit.t >= LOAD_MAX_S)) {
+      freeStranded([cat, dog])
       const { follow } = rabbit.next
       const a = follow && !rabbit.next.id && useWorld.getState().watching === follow ? sim.agents.get(follow) : undefined
       // someone walking may only be cutting through (a district that is not open has no walls to stop them): goAlong decides

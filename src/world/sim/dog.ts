@@ -6,13 +6,14 @@ export type DogPose = 'walk' | 'sit' | 'sniff'
 /**
  * The visitor's dog: a small dog on a lead that trots beside one visitor for as long as they are inside the case,
  * and is gone (not drawn) when none is. Same shape as the cat: sim state here, drawing in characters/DogModel.
- * `lead` is the owner's hand while it is attached, for drawing the leash.
+ * `lead` is the owner's hand, for drawing the leash; `waiting`: off the lead while they are on a ride.
  */
-export const dog: Mover & { pose: DogPose; active: boolean; owner: string | null; lead: { x: number; z: number } } = {
+export const dog: Mover & { pose: DogPose; active: boolean; owner: string | null; waiting: boolean; lead: { x: number; z: number } } = {
   ...newMover('dog', 0, 0, 0),
   pose: 'sit',
   active: false,
   owner: null,
+  waiting: false,
   lead: { x: 0, z: 0 },
 }
 
@@ -47,6 +48,12 @@ export function stepDog(): void {
     dog.yaw = pick.yaw
     dog.follower.version = -1
     o = pick
+  }
+  // the owner is on a ride: it waits where it is, off the lead (their seat swings round overhead)
+  dog.waiting = o.ride !== null
+  if (dog.waiting) {
+    dog.pose = 'sit'
+    return
   }
   dog.lead.x = o.x
   dog.lead.z = o.z

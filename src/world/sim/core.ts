@@ -1,4 +1,4 @@
-import { newFollower, steerTarget, type Follower } from '../core/nav'
+import { newFollower, steerTarget, wayOut, type Follower } from '../core/nav'
 import { resolveMovement, useWorld } from '../core/store'
 import { marketPhase } from '../core/phase'
 import { weatherAt } from '../core/wind'
@@ -242,6 +242,12 @@ export function drop(s: Script): void {
   s.release?.()
 }
 
+/** End a scene for everyone in it: its steps move the whole cast, so nobody can be taken out of it and sent elsewhere. */
+export function end(s: Script): void {
+  for (const a of [...s.cast]) leave(s, a)
+  drop(s)
+}
+
 /** Let someone leave a running scene early. */
 export function leave(s: Script, a: Agent): void {
   s.cast = s.cast.filter((c) => c !== a)
@@ -322,6 +328,30 @@ export function stepScripts(life: (a: Agent) => Gen): void {
 export function* wait(secs: number): Gen {
   const end = sim.t + secs
   while (sim.t < end) yield
+}
+
+/**
+ * A district's walls exist only while it is open, so people elsewhere cut straight through its buildings. Call once its
+ * colliders are in, before it is seen: whoever is then inside something solid, or shut in where they have no business, is put outside.
+ */
+export function freeStranded(pets: readonly Mover[] = []): string[] {
+  const freed: string[] = []
+  const free = (m: Mover, home: readonly Point[]) => {
+    const out = wayOut(m.x, m.z, home)
+    if (!out) return
+    m.x = out.x
+    m.z = out.z
+    m.follower.version = -1
+    freed.push(m.id)
+  }
+  for (const a of sim.agents.values()) {
+    if (a.gone || a.ride || a.script?.name === 'arrive' || a.script?.name === 'leave') continue
+    const route = activeRoute(a.def)
+    free(a, route.kind === 'wander' ? route.points : [route])
+  }
+  for (const p of pets) free(p, [{ x: p.follower.gx, z: p.follower.gz }])
+  sim.counts.freed = (sim.counts.freed ?? 0) + freed.length
+  return freed
 }
 
 /** Walk to (x, z). Returns whether they got within `within` metres of it. */
@@ -419,6 +449,17 @@ export function activeRoute(def: NpcDef): NpcRoute {
 /** dev only: unreachable goals already reported */
 const warned = new Set<string>()
 
+/** Is (tx, tz) right ahead, and blocked by nothing but the collider that stands there for `m`? */
+function ownSpot(m: Mover, tx: number, tz: number): boolean {
+  const d = Math.hypot(tx - m.x, tz - m.z)
+  if (d < 0.08 || d > 1.5) return false
+  const off = (self?: string) => {
+    const p = resolveMovement(tx, tz, 0.4, self)
+    return Math.hypot(p.x - tx, p.z - tz)
+  }
+  return off(m.id) < 0.01 && off() > 0.01
+}
+
 /** Move one step toward (tx, tz) around colliders and people. True when there, unreachable, or stalled for 1.5 s. */
 export function walkStep(m: Mover, tx: number, tz: number, speed: number): boolean {
   const { dt } = sim
@@ -432,7 +473,9 @@ export function walkStep(m: Mover, tx: number, tz: number, speed: number): boole
     pinnedFrom.delete(m)
     return true
   }
-  const wp = steerTarget(m.follower, m.x, m.z, tx, tz, 0.08)
+  let wp = steerTarget(m.follower, m.x, m.z, tx, tz, 0.08)
+  // back at their own spot, the grid stops them at the edge of their own collider: only that one lets them in
+  if (!wp && ownSpot(m, tx, tz)) wp = { x: tx, z: tz }
   if (!wp) {
     // within 1 m the goal itself touches a prop and this is the nearest cell to it, not a stranded walker
     if (import.meta.env.DEV && m.follower.path.length === 0 && Math.hypot(tx - m.x, tz - m.z) > 1) {
@@ -466,7 +509,7 @@ export function walkStep(m: Mover, tx: number, tz: number, speed: number): boole
       vz += (dz / qd) * k
     }
   }
-  const next = resolveMovement(m.x + vx, m.z + vz, 0.4)
+  const next = resolveMovement(m.x + vx, m.z + vz, 0.4, m.id)
   const progress = d - Math.hypot(wp.x - next.x, wp.z - next.z)
   // pinned, sliding sideways or oscillating: re-plan once at 0.5 s, give up at 1.5 s
   const prev = m.stall
@@ -573,7 +616,7 @@ export function stepElbows(): void {
       const ux = d > 1e-3 ? dx / d : a.id < b.id ? 1 : -1
       const uz = d > 1e-3 ? dz / d : 0
       const push = d < 0.45 ? 1.1 : 0.6
-      const p = resolveMovement(a.x + ux * push * sim.dt, a.z + uz * push * sim.dt, 0.4)
+      const p = resolveMovement(a.x + ux * push * sim.dt, a.z + uz * push * sim.dt, 0.4, a.id)
       a.x = p.x
       a.z = p.z
     }

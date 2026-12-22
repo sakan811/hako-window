@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { LAYOUT } from './layout'
 
 /** Circle collider on the XZ ground plane. */
-export type Collider = { id: string; x: number; z: number; r: number }
+export type Collider = { id: string; x: number; z: number; r: number; /** the person standing here: it never pushes them */ owner?: string }
 
 /** Smooth camera glide destination consumed by CameraRig. */
 export type GlideTarget = { x: number; z: number; zoom?: number; yaw?: number; pitch?: number }
@@ -249,8 +249,8 @@ function inNoGo(x: number, z: number, selfR: number): boolean {
   return false
 }
 
-/** Push a point out of every collider and clamp to world bounds. Repeats so a push never ends inside a neighbour. */
-export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number; z: number } {
+/** Push a point out of every collider (but `self`'s own) and clamp to world bounds. Repeats so a push never ends inside a neighbour. */
+export function resolveMovement(x: number, z: number, selfR = 0.4, self?: string): { x: number; z: number } {
   const grid = colliderGrid()
   // Overlapping circles (shop fronts, rail chains) can push a point back and forth, so allow several passes.
   for (let pass = 0; pass < 8; pass++) {
@@ -259,6 +259,7 @@ export function resolveMovement(x: number, z: number, selfR = 0.4): { x: number;
     if (bucket) {
       for (let i = 0; i < bucket.length; i++) {
         const c = bucket[i]!
+        if (self !== undefined && c.owner === self) continue
         const dx = x - c.x
         const dz = z - c.z
         const min = c.r + selfR

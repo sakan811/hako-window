@@ -68,7 +68,7 @@ try {
     const h = window.__hako
     const { buskerPerformanceAt } = await import('/src/world/sim/director.ts')
     const seen = {} // id -> { scripts, dist, stuck, last }
-    const out = { each: [], bad: new Set(), overlap: {}, overlapAt: {}, partners: {}, stories: {}, items: new Set(), emotes: new Set(), maxMs: 0, ms: 0, cat: 0, steps: 0, unused: 0, free: 0, n: 0, buskerHit: null, farHit: null }
+    const out = { astray: {}, each: [], bad: new Set(), overlap: {}, overlapAt: {}, partners: {}, stories: {}, items: new Set(), emotes: new Set(), maxMs: 0, ms: 0, cat: 0, steps: 0, unused: 0, free: 0, n: 0, buskerHit: null, farHit: null }
     let pc = { x: h.cat.x, z: h.cat.z }
     // two people must never hold the same spot: watch every claim for one that overwrites someone else's
     const doubles = []
@@ -112,6 +112,12 @@ try {
       for (const [k, v] of Object.entries(rep.stories)) out.stories[k] = Math.max(out.stories[k] ?? 0, v)
       out.cat += Math.hypot(h.cat.x - pc.x, h.cat.z - pc.z)
       pc = { x: h.cat.x, z: h.cat.z }
+      // people with a fixed place who are off it with nothing on and not on their way back (they used to stay away for good)
+      for (const a of agents) {
+        const r = a.def.route
+        if (r.kind !== 'idle' || a.def.schedule || a.person.roams || a.person.sells) continue
+        if (a.script?.name === 'life' && a.status !== 'heading back' && Math.hypot(a.x - r.x, a.z - r.z) > 0.5) out.astray[a.id] = (out.astray[a.id] ?? 0) + 1
+      }
       if (t === 0) out.visitors.ids = visitorIds()
       for (const id of out.visitors.ids) {
         const a = h.sim.agents.get(id)
@@ -171,7 +177,7 @@ try {
     return {
       doubles, buried: Object.entries(buried).filter(([, b]) => b.n > 5).map(([id, b]) => `${id} ${b.n}s @${b.at}`),
       visitors: out.visitors,
-      counts: last.counts, stories: out.stories, bad: [...out.bad], emotes: [...out.emotes], items: [...out.items], cat: out.cat, ms: out.each.sort((a, b) => a - b)[Math.floor(out.each.length / 4)], maxMs: out.maxMs, busy: 1 - out.free / out.n,
+      astray: out.astray, counts: last.counts, stories: out.stories, bad: [...out.bad], emotes: [...out.emotes], items: [...out.items], cat: out.cat, ms: out.each.sort((a, b) => a - b)[Math.floor(out.each.length / 4)], maxMs: out.maxMs, busy: 1 - out.free / out.n,
       buskerHit: out.buskerHit, farHit: out.farHit,
       overlap: Object.entries(out.overlap).filter(([, n]) => n > 4).map(([k, n]) => [k, n, out.overlapAt[k]]),
       ghosts: out.ghosts,
@@ -212,6 +218,8 @@ try {
   check('nobody freezes mid-scene for more than 75 s', frozen.length === 0, frozen.map((p) => `${p.id} ${p.worstIn} ${p.worst}s ${p.worstDoing}`).join(' '))
   check('nobody is left behind in a ride queue', !r.ghosts, Object.entries(r.ghosts ?? {}).map(([k, t]) => `${k} t=${t}`).join(', '))
   check('people do not stand inside each other', r.overlap.length === 0, r.overlap.slice(0, 5).map(([k, v, at]) => `${k} ${v}s ${at}`).join(' '))
+  const astray = Object.entries(r.astray).filter(([, s]) => s > 15)
+  check('people with a fixed place go back to it', astray.length === 0, astray.map(([id, s]) => `${id} ${s}s`).join(' '))
   check('nobody stands inside a prop or wall', r.buried.length === 0, r.buried.slice(0, 8).join(' | '))
   check('people are busy with something 15-85 % of the time', r.busy > 0.15 && r.busy < 0.85, `${(r.busy * 100).toFixed(0)} %`)
   // the fast quarter: other work on the machine only ever adds time

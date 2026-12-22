@@ -95,8 +95,8 @@ function onPick(id: string) {
   }
 }
 
-function IdleCollider({ x, z }: { x: number; z: number }) {
-  useCollider(x, z, 0.4)
+function IdleCollider({ x, z, owner }: { x: number; z: number; owner?: string }) {
+  useCollider(x, z, 0.4, owner)
   return null
 }
 
@@ -228,7 +228,7 @@ const StandingColliders = memo(function StandingColliders({ agents }: { agents: 
     const fixed = !def.schedule && !person.roams && !person.sells
     return (
       <Fragment key={id}>
-        {fixed && <IdleCollider x={def.route.x} z={def.route.z} />}
+        {fixed && <IdleCollider x={def.route.x} z={def.route.z} owner={id} />}
         {def.companion && <IdleCollider x={def.companion.x} z={def.companion.z} />}
       </Fragment>
     )
