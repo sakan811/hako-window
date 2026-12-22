@@ -6,7 +6,12 @@
 //        [--zoom 38] [--list] [--checks-only] [--at x,z[,zoom[,yaw]]] [--logic] [--collision] [--invariants] [--zfight] [--geometry] [--no-shots]
 //        [--fast] [--metrics] [--no-png]   (--fast: fewer settle frames; --metrics: per-stop numbers in report.json and a table on stdout;
 //                                          --no-png: keep no PNGs, for number-only runs: add --metrics --fast --no-png --size 640x400)
-//        [--audits]   (= --checks-only --geometry --collision --zfight --invariants: every in-page audit, ~1 min)
+//        [--section prague,vienna]   (audits and data tests: only these sections; default all seven)
+//        [--tests 'regex']   (--logic: only the tests whose name matches, e.g. 'rabbit: pub'; see SKILL.md for the parallel split)
+//        [--audits]   (= --checks-only --geometry --collision --zfight --invariants: every in-page audit, in every section)
+//
+// The app mounts one section at a time (core/rabbit.ts) and the overview hub has no colliders or props at all, so the audits
+// and the --logic placement tests enter each section in turn and check only that section's ground, people and activities.
 //
 // Speed: render scale is pinned to --dpr (default 1, not App's auto 2x); runs without screenshots use a 640x400
 // viewport; the in-page audits run first with rendering paused (no frame competes for the 2 CPUs), then rendering
@@ -149,24 +154,114 @@ try {
     }
     return false
   }
+  // Enter a section and wait until its lazy chunk is mounted and its colliders have settled. An empty section is an error:
+  // every placement check would pass on it.
+  // Wall-clock limit, not frames: while the chunk loads the scene is nearly empty and frames fly by.
+  const goSection = async (id, ms = 90000) => {
+    if (await page.evaluate(() => window.__hako.rabbit.id)) { await page.evaluate(() => window.__hako.leave()); await waitUntilRoom('') }
+    let last = -1, seen
+    for (const t0 = Date.now(); Date.now() - t0 < ms; ) {
+      const r = await page.evaluate((id) => {
+        const { rabbit, debug, store, enterSection } = window.__hako
+        if (rabbit.section !== id && rabbit.phase === 'steady') enterSection(id)
+        return { at: `${rabbit.section || 'hub'}/${rabbit.id}/${rabbit.phase} -> ${rabbit.next.section}/${rabbit.next.id}`, there: rabbit.section === id && !rabbit.id && rabbit.phase === 'steady' && !!debug.scene?.getObjectByName(`section-${id}`), count: Object.values(store.getState().colliders).filter((c) => c.r !== 0.4).length } // not the r 0.4 bodies of people, which come and go
+      }, id)
+      seen = r
+      if (r.there && r.count > 0 && r.count === last) return r.count
+      last = r.there ? r.count : -1
+      await waitFrames(1)
+    }
+    throw new Error(`section ${id} never mounted with colliders (last seen: ${JSON.stringify(seen)})`)
+  }
+  const goHub = async () => {
+    for (let i = 0; i < 80; i++) {
+      const r = await page.evaluate(() => { const { rabbit, stepOut } = window.__hako; if (rabbit.phase !== 'steady') return 'busy'; return stepOut() ? 'busy' : 'hub' })
+      if (r === 'hub') return
+      await waitFrames(1)
+    }
+    throw new Error('never got back to the overview hub')
+  }
+  // In-page helpers for the mounted section, as window.__audit: its walkable bounds, which points it owns, and a flood fill
+  // over the real movement code (0.25 m cells) from its largest open area.
+  const prepareAudit = (id) => page.evaluate((id) => {
+    const { sections, sectionAt, resolveMovement, world: W } = window.__hako
+    const def = sections.find((d) => d.id === id)
+    const b = { minX: Math.max(def.minX, W.minX), maxX: Math.min(def.maxX, W.maxX), minZ: Math.max(def.minZ, W.minZ), maxZ: Math.min(def.maxZ, W.maxZ) }
+    const inBounds = (d, x, z) => x >= d.minX && x <= d.maxX && z >= d.minZ && z <= d.maxZ
+    // section bounds overlap a little: sectionAt decides if it mounts the point at all, else the first section that does
+    const owner = (x, z) => { const c = sections.filter((d) => inBounds(d, x, z)).map((d) => d.id); const at = sectionAt(x, z); return c.includes(at) ? at : c[0] ?? at }
+    const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
+    const C = 0.25, NX = Math.floor((b.maxX - b.minX) / C) + 1, NZ = Math.floor((b.maxZ - b.minZ) / C) + 1
+    const comp = new Int32Array(NX * NZ).fill(-1), areas = []
+    const px = (k) => b.minX + (k % NX) * C, pz = (k) => b.minZ + Math.floor(k / NX) * C
+    for (let k = 0; k < comp.length; k++) if (free(px(k), pz(k))) comp[k] = -2
+    for (let k = 0; k < comp.length; k++) {
+      if (comp[k] !== -2) continue
+      const n = areas.length, q = [k]; comp[k] = n
+      let sx = 0, sz = 0
+      for (let h = 0; h < q.length; h++) {
+        const m = q[h], i = m % NX, j = (m - i) / NX
+        sx += px(m); sz += pz(m)
+        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const ni = i + di, nj = j + dj
+          if (ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue
+          const nk = nj * NX + ni
+          if (comp[nk] === -2) { comp[nk] = n; q.push(nk) }
+        }
+      }
+      areas.push({ n, m2: +(q.length * C * C).toFixed(1), at: [+(sx / q.length).toFixed(1), +(sz / q.length).toFixed(1)] })
+    }
+    const main = areas.reduce((m, a) => (!m || a.m2 > m.m2 ? a : m), null)
+    let start = null
+    for (let k = 0; k < comp.length; k++) if (comp[k] === main?.n) { const d = Math.hypot(px(k) - def.cx, pz(k) - def.cz); if (!start || d < start.d) start = { x: px(k), z: pz(k), d } }
+    window.__audit = {
+      id, bounds: b, start, areas, main, free,
+      owns: (x, z) => owner(x, z) === id,
+      /** can someone walk from the section's open ground to within `tol` metres of (x, z)? */
+      reaches: (x, z, tol) => {
+        const ci = Math.round((x - b.minX) / C), cj = Math.round((z - b.minZ) / C), n = Math.ceil(tol / C)
+        for (let j = Math.max(0, cj - n); j <= Math.min(NZ - 1, cj + n); j++) for (let i = Math.max(0, ci - n); i <= Math.min(NX - 1, ci + n); i++) {
+          const k = j * NX + i
+          if (comp[k] === main?.n && Math.hypot(px(k) - x, pz(k) - z) <= tol) return true
+        }
+        return false
+      },
+    }
+  }, id)
+  const allSections = await (async () => { await page.goto(url); await page.waitForFunction(() => window.__hako?.sections, null, { timeout: 180000 }); return page.evaluate(() => window.__hako.sections.map((d) => d.id)) })()
+  // --tests: only the --logic tests whose name matches, so the suite can be split over parallel runs
+  const only = args.tests ? new RegExp(String(args.tests)) : null
+  const placement = !only || args.audits || only.test('npcs: spots') || only.test('activities: every stand spot')
+  const sections = !placement ? [] : args.section ? String(args.section).split(',') : allSections
+  const unknown = sections.filter((id) => !allSections.includes(id))
+  if (unknown.length) throw new Error(`unknown section ${unknown.join(', ')} (have ${allSections.join(', ')})`)
   // the tour and the logic suite want the scene warm (shaders compiled, NPCs placed); the in-page audits only need it mounted
   await boot(page, url, shots || args.logic ? 10 : 3)
   await page.waitForFunction(() => window.__hako.debug.scene, null, { timeout: 120000 })
   tick(`booted (${w}x${h} @ dpr ${args.dpr ?? 1})`)
+  report.sections = {}
+  report.checks = { colliders: 0, activities: 0, unreachable: [], inRiver: [], overlaps: [], npcRoutes: 0, npcBad: [] }
+  report.world = { colliders: [] }
+  for (const sec of sections) {
+  const R = (report.sections[sec] = {})
+  await goSection(sec)
   // in-page audits are pure JS over the scene graph and the colliders: no frame needs to render meanwhile
   await pauseRendering(page, true)
+  await prepareAudit(sec)
+  tick(`section ${sec}`)
 
   // ---- automated checks (in-page, no rendering needed) ----
-  report.checks = await page.evaluate(() => {
-    const { store, layout, findPath, activities } = window.__hako
+  R.checks = await page.evaluate(() => {
+    const { store, findPath, activities: every } = window.__hako
+    const { start: hub, owns, reaches } = window.__audit
+    const activities = every.filter((a) => owns(a.x, a.z))
     const s = store.getState()
     const out = { colliders: Object.keys(s.colliders).length, activities: activities.length, unreachable: [], inRiver: [], overlaps: [] }
-    // NPCs walk to activities with core/nav.ts: every stand spot must be reachable from the open hallway
-    const hub = layout.cameraStart
+    // NPCs walk to activities with core/nav.ts: every stand spot must be reachable from the section's open ground
     for (const a of activities) {
       const p = findPath(hub.x, hub.z, a.x, a.z)
       const last = p[p.length - 1]
-      if (!last || Math.hypot(last.x - a.x, last.z - a.z) > 1.0) out.unreachable.push(a.id)
+      if (!last || Math.hypot(last.x - a.x, last.z - a.z) > 1.0 || !reaches(a.x, a.z, 1.0)) out.unreachable.push(a.id)
       if (a.z < window.__hako.world.minZ) out.inRiver.push(a.id)
     }
     const cs = Object.values(s.colliders)
@@ -180,7 +275,7 @@ try {
   })
   // a snapshot of what read-only agents would otherwise reconstruct by reading source: colliders (world coords), activity
   // spots and every NPC route, so placement / NPC audits can compute clearances from report.json instead of guessing
-  report.world = await page.evaluate(() => {
+  const world = await page.evaluate(() => {
     const { store, activities, npcs } = window.__hako
     const r2 = (v) => Math.round(v * 100) / 100
     return {
@@ -189,11 +284,88 @@ try {
       npcs: npcs.map((n) => ({ id: n.id, hobbies: n.hobbies ?? [], routes: [n.route, ...(n.schedule ?? []).map((s) => s.route)].map((r) => (r.kind === 'idle' ? { kind: 'idle', x: r.x, z: r.z } : { kind: r.kind, points: r.points.map((p) => [p.x, p.z]) })) })),
     }
   })
-  tick('checks')
+  // every NPC spot, waypoint and leg in this section (the --logic suite reports it as a test)
+  const npcCheck = await page.evaluate(async () => {
+    const { INTERIORS, insideFootprint } = await import('/src/world/core/interiors.ts')
+    const { PEOPLE } = await import('/src/world/sim/people.ts')
+    // the landmarks and the bus are solid blocks to nav: whoever lives inside one never walks out, so only outdoor rules are skipped
+    const inSolid = (p) => INTERIORS.some((d) => insideFootprint(d.id, p.x, p.z, 0, true) && !window.__audit.reaches(p.x, p.z, 1.5) && !window.__audit.free(d.x, d.z))
+    const { store, npcs, npcPoses, findPath, layout } = window.__hako
+    const all = Object.values(store.getState().colliders)
+    // an NPC standing still registers its own r 0.4 body collider (idle spots, and scheduled NPCs once they settle):
+    // leave those out, keep everything else
+    const idleSpots = npcs.flatMap((n) => [n.route, ...(n.schedule ?? []).map((s) => s.route)]).filter((r) => r.kind === 'idle')
+    const isBody = (c) => c.r === 0.4 && (idleSpots.some((r) => Math.hypot(r.x - c.x, r.z - c.z) < 0.1) || [...npcPoses.values()].some((p) => Math.hypot(p.x - c.x, p.z - c.z) < 0.1))
+    const cs = all.filter((c) => !isBody(c))
+    // edge clearance (distance to the rim) of the nearest collider to segment a-b (a point when a === b); < 0.4 fails
+    const segHit = (a, b) => {
+      const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz
+      return cs.find((c) => {
+        const t = L ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.z - a.z) * dz) / L)) : 0
+        return Math.hypot(a.x + t * dx - c.x, a.z + t * dz - c.z) - c.r < 0.4
+      })
+    }
+    const { start: hub, owns, reaches, id: sec } = window.__audit
+    const bad = []
+    const ids = new Set()
+    let routes = 0
+    for (const n of npcs) {
+      if (ids.has(n.id)) bad.push(`dup id ${n.id}`)
+      ids.add(n.id)
+      for (const route of [n.route, ...(n.schedule ?? []).map((s) => s.route)]) {
+        const pts = route.kind === 'idle' ? [route] : route.points
+        if (!pts.some((p) => owns(p.x, p.z))) continue
+        routes++
+        for (const p of pts) {
+          if (!owns(p.x, p.z)) continue // a stretch in another section, checked there
+          if (route.kind === 'idle' && !PEOPLE[n.id]?.roams && inSolid(p)) continue
+          if (layout.north.noGo.some((r) => p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ)) bad.push(`${n.id} in river or on the far bank (${p.x},${p.z})`)
+          if (Math.abs(p.x) > 40 || p.z > window.__hako.world.maxZ || p.z < -86) bad.push(`${n.id} out of world (${p.x},${p.z})`)
+          const hit = segHit(p, p)
+          if (hit) bad.push(`${n.id} within 0.4 m of collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
+          const path = findPath(hub.x, hub.z, p.x, p.z)
+          const last = path[path.length - 1]
+          // an idle spot is blocked in the nav grid by the NPC's own body collider (r 0.4, padded by 0.4), so the path
+          // ends at the nearest free cell around it: allow 1.5 m there, 1.0 m for waypoints
+          // staff behind a counter ring (def.serveDist) stand inside the stall: the path ends at the counter, up to 2.2 m away
+          const tol = route.kind === 'idle' ? (n.serveDist || ['vendor', 'staff'].includes(PEOPLE[n.id]?.role) ? 2.2 : 1.5) : 1.0
+          if (!last || Math.hypot(last.x - p.x, last.z - p.z) > tol || !reaches(p.x, p.z, tol)) bad.push(`${n.id} unreachable by nav (${p.x},${p.z}) path ends ${last ? Math.hypot(last.x - p.x, last.z - p.z).toFixed(2) : '-'} m away`)
+        }
+        // straight legs between consecutive waypoints stay clear too
+        // (a wander route loops, so its last leg runs back to the first point)
+        for (let i = 0; i < (route.kind === 'wander' ? pts.length : 0); i++) {
+          const a = pts[i], z = pts[(i + 1) % pts.length]
+          if (!owns(a.x, a.z) || !owns(z.x, z.z)) continue
+          const hit = segHit(a, z)
+          if (hit) bad.push(`${n.id} leg (${a.x},${a.z})->(${z.x},${z.z}) within 0.4 m of ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
+        }
+      }
+    }
+    return { routes, bad: bad.map((t) => `${sec}: ${t}`) }
+  })
+  report.world.activities = world.activities
+  report.world.npcs = world.npcs
+  report.world.colliders.push(...world.colliders.map((c) => ({ ...c, section: sec })))
+  report.checks.colliders += R.checks.colliders
+  report.checks.activities += R.checks.activities
+  for (const k of ['unreachable', 'inRiver', 'overlaps']) report.checks[k].push(...R.checks[k])
+  // the --logic suite has tests for these two; an audit-only run has to fail on them itself
+  if (!args.logic) {
+    report.logic ??= []
+    report.logicSummary ??= { total: 0, failed: 0 }
+    for (const [name, bad] of [['activities: reachable', R.checks.unreachable], ['npcs: spots and routes', npcCheck.bad]]) {
+      report.logicSummary.total += 1
+      if (bad.length) { report.logicSummary.failed += 1; report.logic.push({ name: `${sec} ${name}`, ok: false, detail: `${bad.length}: ${bad.slice(0, 8).join('; ')}` }) }
+    }
+  }
+  report.checks.npcRoutes += npcCheck.routes
+  report.checks.npcBad.push(...npcCheck.bad)
+  tick(`${sec} checks: ${R.checks.colliders} colliders, ${R.checks.activities} activities (${R.checks.unreachable.length} unreachable), ${npcCheck.routes} NPC routes (${npcCheck.bad.length} bad)`)
   if (args.invariants) {
     // Property / fuzz checks over the movement + nav code. Seeded, so a failure reproduces. No rendering needed.
     const inv = await page.evaluate(() => {
-      const { store, resolveMovement: res, layout } = window.__hako
+      const { store, resolveMovement: res } = window.__hako
+      const { bounds: B, owns, areas, main } = window.__audit
       let seed = 12345
       const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296)
       const cs = Object.values(store.getState().colliders)
@@ -204,7 +376,7 @@ try {
       const out = { colliders: cs.length, results: [] }
       const add = (name, bad, info = false) => out.results.push({ name, ok: info || bad.length === 0, info, count: bad.length, detail: bad.slice(0, 5) })
       const W = window.__hako.world
-      const rx = () => W.minX + rnd() * (W.maxX - W.minX), rz = () => W.minZ + rnd() * (W.maxZ - W.minZ)
+      const rx = () => B.minX + rnd() * (B.maxX - B.minX), rz = () => B.minZ + rnd() * (B.maxZ - B.minZ)
       // 1. a resolved position is never inside a collider or outside WORLD
       let bad = []
       for (let i = 0; i < 20000; i++) {
@@ -247,66 +419,31 @@ try {
       // target differs from the stand spot (NPCs face atan2(target - stand), so equal points face a random way)
       bad = []
       for (const a of window.__hako.activities) {
+        if (!owns(a.x, a.z)) continue
         const near = cs.reduce((m, c) => { const e = Math.hypot(c.x - a.x, c.z - a.z) - c.r; return !m || e < m.e ? { e, c } : m }, null)
         if (near && near.e < 0.4) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], clearance: +near.e.toFixed(2), collider: [+near.c.x.toFixed(2), +near.c.z.toFixed(2), near.c.r] })
         if (Math.hypot(a.tx - a.x, a.tz - a.z) < 0.05) bad.push({ id: a.id, at: [+a.x.toFixed(2), +a.z.toFixed(2)], why: 'target equals stand spot' })
       }
       add('activities: stand spots >= 0.4 m clear of colliders, target != stand spot', bad)
-      // 5. flood fill from the hallway (cameraStart) over the real movement code (0.25 m cells): free cells no NPC can ever reach
-      const CELLS = 0.25, NX = Math.round(80 / CELLS) + 1, NZ = Math.round((W.maxZ - W.minZ) / CELLS) + 1
-      const freeG = new Uint8Array(NX * NZ)
-      for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) {
-        const x = -40 + i * CELLS, z = W.minZ + j * CELLS
-        const r = res(x, z, R)
-        if (Math.hypot(r.x - x, r.z - z) < 0.01) freeG[j * NX + i] = 1
-      }
-      const seenG = new Uint8Array(NX * NZ)
-      const sp = layout.cameraStart
-      const start = Math.round((sp.z - W.minZ) / CELLS) * NX + Math.round((sp.x + 40) / CELLS)
-      const q = [start]; seenG[start] = 1
-      for (let h = 0; h < q.length; h++) {
-        const k = q[h], i = k % NX, j = (k - i) / NX
-        for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-          const ni = i + di, nj = j + dj
-          if (ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue
-          const nk = nj * NX + ni
-          if (freeG[nk] && !seenG[nk]) { seenG[nk] = 1; q.push(nk) }
-        }
-      }
-      const pockets = []
-      for (let k = 0; k < freeG.length; k++) {
-        if (!freeG[k] || seenG[k]) continue
-        const stack = [k]; seenG[k] = 1; let n = 0, sx = 0, sz = 0
-        while (stack.length) {
-          const m = stack.pop(), i = m % NX, j = (m - i) / NX
-          n++; sx += i; sz += j
-          for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const ni = i + di, nj = j + dj
-            if (ni < 0 || nj < 0 || ni >= NX || nj >= NZ) continue
-            const nk = nj * NX + ni
-            if (freeG[nk] && !seenG[nk]) { seenG[nk] = 1; stack.push(nk) }
-          }
-        }
-        if (n >= 8) pockets.push({ at: [+(-40 + (sx / n) * CELLS).toFixed(1), +(W.minZ + (sz / n) * CELLS).toFixed(1)], m2: +(n * CELLS * CELLS).toFixed(1) })
-      }
-      pockets.sort((a, b) => b.m2 - a.m2)
-      out.reachable = { freeM2: +(freeG.reduce((a, b) => a + b, 0) * CELLS * CELLS).toFixed(0), reachedM2: +(q.length * CELLS * CELLS).toFixed(0), pockets: pockets.slice(0, 15) }
+      // 5. free ground no NPC can ever reach: open areas of the section cut off from its largest one (window.__audit's flood fill)
+      const pockets = areas.filter((a) => a !== main && a.m2 >= 0.5).sort((a, b) => b.m2 - a.m2).map(({ at, m2 }) => ({ at, m2 }))
+      out.reachable = { freeM2: Math.round(areas.reduce((t, a) => t + a.m2, 0)), reachedM2: Math.round(main?.m2 ?? 0), pockets: pockets.slice(0, 15) }
       // a sealed pocket of 3 m2 or more is a place no NPC could ever get to: usually a prop that walls something in
-      add('no free pocket of 3 m2+ is sealed off from the hallway', pockets.filter((p) => p.m2 >= 3))
+      add('no free pocket of 3 m2+ is sealed off from the open ground', pockets.filter((p) => p.m2 >= 3))
       return out
     })
-    report.invariants = inv
+    R.invariants = inv
     if (inv.reachable) console.error(`reachable ${inv.reachable.reachedM2} of ${inv.reachable.freeM2} m2 of free ground; pockets: ${JSON.stringify(inv.reachable.pockets.slice(0, 8))}`)
     report.logic = report.logic ?? []
     report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
     for (const r of inv.results) {
-      console.error(`${r.info ? 'INFO' : r.ok ? 'PASS' : 'FAIL'} invariant: ${r.name}${r.info ? ` (${r.count})` : r.ok ? '' : ` (${r.count}) e.g. ${JSON.stringify(r.detail.slice(0, 3))}`}`)
+      console.error(`${r.info ? 'INFO' : r.ok ? 'PASS' : 'FAIL'} ${sec} invariant: ${r.name}${r.info ? ` (${r.count})` : r.ok ? '' : ` (${r.count}) e.g. ${JSON.stringify(r.detail.slice(0, 3))}`}`)
       report.logicSummary.total += 1
-      if (!r.ok) { report.logicSummary.failed += 1; report.logic.push({ name: `invariant: ${r.name}`, ok: false, detail: `${r.count} counterexample(s)` }) }
+      if (!r.ok) { report.logicSummary.failed += 1; report.logic.push({ name: `${sec} invariant: ${r.name}`, ok: false, detail: `${r.count} counterexample(s)` }) }
     }
   }
 
-  if (args.invariants) tick('invariants')
+  if (args.invariants) tick(`${sec} invariants`)
   if (args.zfight) {
     // Z-fighting audit: flat, near-horizontal surfaces whose tops sit within 8 mm of each other and overlap in XZ flicker
     // against each other (ground decals, snow slabs, path layers). Reported with both owners' positions.
@@ -355,18 +492,18 @@ try {
       }
       return { flats: flats.length, hits: [...hits.values()].sort((a, b) => b.area - a.area) }
     })
-    report.zfight = zf
-    console.error(`zfight: ${zf.flats} flat surfaces, ${zf.hits.length} coplanar overlaps`)
+    R.zfight = zf
+    console.error(`${sec} zfight: ${zf.flats} flat surfaces, ${zf.hits.length} coplanar overlaps`)
     for (const h of zf.hits.slice(0, 25)) console.error(`  ${h.area >= 1 ? 'ZFIGHT' : 'warn zfight'} at (${h.at}) tops ${h.topA}/${h.topB} area ${h.area} ${h.a} | ${h.b}`)
     report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
     report.logic = report.logic ?? []
     report.logicSummary.total += 1
     // fail only on overlaps of 1 m2 or more (a visible flicker); smaller path-stone overlaps are listed as warnings above
     const big = zf.hits.filter((h) => h.area >= 1)
-    if (big.length) { report.logicSummary.failed += 1; report.logic.push({ name: 'zfight: coplanar surfaces', ok: false, detail: `${big.length} overlap(s) >= 1 m2` }) }
+    if (big.length) { report.logicSummary.failed += 1; report.logic.push({ name: `${sec} zfight: coplanar surfaces`, ok: false, detail: `${big.length} overlap(s) >= 1 m2` }) }
   }
 
-  if (args.zfight) tick('zfight')
+  if (args.zfight) tick(`${sec} zfight`)
   if (args.geometry) {
     // Geometry audit (in-page, no rendering): ground support and terrain sanity, found by raycasting the scene.
     //  - void: a walkable cell (free of colliders, inside WORLD) with nothing below it, or only water
@@ -425,7 +562,8 @@ try {
       const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
       // 1) walkable cells: void / water / steps
       const voids = [], heights = new Map()
-      for (let x = -39; x <= 39; x += 1) for (let z = Math.ceil(window.__hako.world.minZ) + 1; z <= window.__hako.world.maxZ - 1; z += 1) {
+      const B = window.__audit.bounds
+      for (let x = Math.ceil(B.minX) + 1; x <= B.maxX - 1; x += 1) for (let z = Math.ceil(B.minZ) + 1; z <= B.maxZ - 1; z += 1) {
         if (!free(x, z)) continue
         const h = under(x, z, 3)
         if (!h) voids.push({ x, z, why: 'nothing below' })
@@ -457,7 +595,8 @@ try {
           if (d > 0.005 && d < 0.06) gap = Math.max(gap ?? 0, d)
         }
         const key = label(o) + '|' + (bb.min.y).toFixed(2)
-        if (gap !== null && gap >= 0.02 && missing === 0) floats.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], y: +bb.min.y.toFixed(3), gap: +gap.toFixed(3), where: label(o) })
+        // (a base below y 0 is set into the ground: what lies under it there is only the plinth)
+        if (gap !== null && gap >= 0.02 && missing === 0 && bb.min.y >= 0) floats.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], y: +bb.min.y.toFixed(3), gap: +gap.toFixed(3), where: label(o) })
         else if (missing >= 2 && bb.min.y > 0.01 && bb.min.y < 0.3 && Math.min(ex, ez) >= 0.4 && ex * ez >= 1.2 && cz > -12 && Math.abs(cx) < 70) unsupported.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], missing, size: [+ex.toFixed(1), +ez.toFixed(1)], where: label(o) })
       }
       const inCharacter = (o) => { for (let n = o; n; n = n.parent) if (n.name === 'character' || n.name === 'animated') return true; return false }
@@ -469,8 +608,8 @@ try {
       }
       return { cells: heights.size, voids, steps: steps.slice(0, 60), floats: [...floats.values()].sort((a, b) => b.gap - a.gap), unsupported: [...unsupported.values()] }
     })
-    report.geometry = geo
-    console.error(`geometry: ${geo.cells} walkable cells, ${geo.voids.length} void, ${geo.steps.length} steps, ${geo.floats.length} floating, ${geo.unsupported.length} unsupported`)
+    R.geometry = geo
+    console.error(`${sec} geometry: ${geo.cells} walkable cells, ${geo.voids.length} void, ${geo.steps.length} steps, ${geo.floats.length} floating, ${geo.unsupported.length} unsupported`)
     for (const v of geo.voids.slice(0, 20)) console.error(`  VOID walkable (${v.x}, ${v.z}) ${v.why}`)
     for (const s of geo.steps.slice(0, 15)) console.error(`  STEP at (${s.x}, ${s.z}) dy ${s.dy}`)
     for (const f of geo.floats.filter((f) => f.y < 0.3 && f.gap >= 0.05)) console.error(`  GROUND-FLOAT at (${f.at}) y ${f.y} gap ${f.gap} ${f.where}`)
@@ -482,10 +621,10 @@ try {
     // stacked parts (lamp heads, roof trim) hover by design: only ground-level floats (<0.3 m, gap >= 5 cm) fail the run; 2-5 cm gaps are objects resting on decals
     const groundFloats = geo.floats.filter((f) => f.y < 0.3 && f.gap >= 0.05)
     const bad = geo.voids.length + groundFloats.length + geo.unsupported.length
-    if (bad) { report.logicSummary.failed += 1; report.logic.push({ name: 'geometry: ground support', ok: false, detail: `${geo.voids.length} void, ${groundFloats.length} ground-level floating, ${geo.unsupported.length} unsupported` }) }
+    if (bad) { report.logicSummary.failed += 1; report.logic.push({ name: `${sec} geometry: ground support`, ok: false, detail: `${geo.voids.length} void, ${groundFloats.length} ground-level floating, ${geo.unsupported.length} unsupported` }) }
   }
 
-  if (args.geometry) tick('geometry')
+  if (args.geometry) tick(`${sec} geometry`)
   if (args.collision) {
     // Footprint audit (in-page, no rendering): can an NPC (radius 0.4) stand where the scene has something solid?
     // Needs window.__hako.debug.scene (set by SceneProbe in App, dev only).
@@ -496,7 +635,7 @@ try {
       scene.updateMatrixWorld(true)
       const free = (x, z) => { const r = resolveMovement(x, z, 0.4); return Math.hypot(r.x - x, r.z - z) < 0.01 }
       const V = scene.position.constructor
-      const rails = [], solids = new Map()
+      const rails = [], solids = new Map(), B = window.__audit.bounds
       const label = (o) => { const c = []; let n = o; while (n && c.length < 4) { c.push(`${n.position.x.toFixed(1)},${n.position.z.toFixed(1)}`); n = n.parent } return c.join(' < ') }
       const visit = (o, mat) => {
         const bb = o.geometry.boundingBox
@@ -543,7 +682,7 @@ try {
         const n = Math.max(2, Math.ceil(r.len / 0.15)); let open = 0, first = null
         for (let i = 0; i <= n; i++) {
           const x = r.a.x + ((r.b.x - r.a.x) * i) / n, z = r.a.z + ((r.b.z - r.a.z) * i) / n
-          if (x < -39.9 || x > 39.9 || z > window.__hako.world.maxZ - 0.1 || z < -86.9) continue
+          if (x < B.minX + 0.1 || x > B.maxX - 0.1 || z > B.maxZ - 0.1 || z < B.minZ - 0.9) continue
           if (free(x, z)) { open++; first ??= [+x.toFixed(1), +z.toFixed(1)] }
         }
         const mx = (r.a.x + r.b.x) / 2, mz = (r.a.z + r.b.z) / 2
@@ -551,23 +690,25 @@ try {
         if (open / (n + 1) > 0.25) leaks.push({ at: first, open: +(open / (n + 1)).toFixed(2), len: +r.len.toFixed(1), where: r.where })
       }
       const open = []
-      for (const c of solids.values()) if (c.z > -86.6 && c.x > -39.5 && c.x < 39.5 && c.z < window.__hako.world.maxZ - 0.5 && free(c.x, c.z)) open.push(c)
+      for (const c of solids.values()) if (c.z > B.minZ && c.x > B.minX + 0.5 && c.x < B.maxX - 0.5 && c.z < B.maxZ - 0.5 && free(c.x, c.z)) open.push(c)
       const clusters = []
       for (const c of open) { let f = clusters.find((k) => Math.hypot(k.x - c.x, k.z - c.z) < 1.6); if (!f) clusters.push(f = { x: +c.x.toFixed(1), z: +c.z.toFixed(1), cells: 0, where: c.where }); f.cells++ }
       clusters.sort((a, b) => b.cells - a.cells)
       return { rails: rails.length, solidCells: solids.size, leaks, openSolids: clusters.slice(0, 25) }
     })
-    report.collision = col
-    console.error(`collision: ${col.rails} rails, ${col.solidCells} solid cells, ${col.leaks.length} rail leaks, ${col.openSolids.length} walkable solid clusters`)
+    R.collision = col
+    console.error(`${sec} collision: ${col.rails} rails, ${col.solidCells} solid cells, ${col.leaks.length} rail leaks, ${col.openSolids.length} walkable solid clusters`)
     for (const l of col.leaks) console.error(`  LEAK rail near (${l.at}) len ${l.len} open ${l.open} ${l.where}`)
     for (const c of col.openSolids.slice(0, 10)) console.error(`  warn walkable solid ~(${c.x}, ${c.z}) ${c.cells} cells ${c.where}`)
     report.logicSummary = report.logicSummary ?? { total: 0, failed: 0 }
     report.logicSummary.total += 1
-    if (col.leaks.length) { report.logicSummary.failed += 1; report.logic = [...(report.logic ?? []), { name: 'collision: fence rails', ok: false, detail: `${col.leaks.length} leaking rail(s)` }] }
+    if (col.leaks.length) { report.logicSummary.failed += 1; report.logic = [...(report.logic ?? []), { name: `${sec} collision: fence rails`, ok: false, detail: `${col.leaks.length} leaking rail(s)` }] }
   }
-  if (args.collision) tick('collision')
-  // everything below needs frames: resume rendering
+  if (args.collision) tick(`${sec} collision`)
   await pauseRendering(page, false)
+  }
+  // everything below needs frames; the camera, watch and key tests start on the overview hub
+  if (args.logic || shots) await goHub()
   if (args.logic) tick('logic suite')
   if (args.logic) {
     const logicStart = (report.logic ??= []).length
@@ -579,7 +720,10 @@ try {
     // poll a condition once per rendered frame, up to n frames; returns the last value
     const until = async (fn, n) => { let v = await fn(); for (let i = 0; i < n && !v?.ok; i++) { await waitFrames(1); v = await fn() } return v }
     const realErrors = () => report.console.filter((c) => c.type !== 'warning' && !/ERR_CONNECTION_REFUSED/.test(c.text))
+    let ran = 0
     const test = async (name, fn) => {
+      if (only && !only.test(name) && !name.startsWith('console:')) return
+      if (!name.startsWith('console:')) ran += 1
       current = `logic:${name}`
       const errs0 = realErrors().length
       let ok = true, detail = ''
@@ -600,55 +744,13 @@ try {
       }
       return 'ok'
     }))
-    await test('npcs: spots/waypoints (every schedule) clear of colliders and reachable by nav', () => page.evaluate(() => {
-      const { store, npcs, npcPoses, findPath, layout } = window.__hako
-      const all = Object.values(store.getState().colliders)
-      // an NPC standing still registers its own r 0.4 body collider (idle spots, and scheduled NPCs once they settle):
-      // leave those out, keep everything else
-      const idleSpots = npcs.flatMap((n) => [n.route, ...(n.schedule ?? []).map((s) => s.route)]).filter((r) => r.kind === 'idle')
-      const isBody = (c) => c.r === 0.4 && (idleSpots.some((r) => Math.hypot(r.x - c.x, r.z - c.z) < 0.1) || [...npcPoses.values()].some((p) => Math.hypot(p.x - c.x, p.z - c.z) < 0.1))
-      const cs = all.filter((c) => !isBody(c))
-      // edge clearance (distance to the rim) of the nearest collider to segment a-b (a point when a === b); < 0.4 fails
-      const segHit = (a, b) => {
-        const dx = b.x - a.x, dz = b.z - a.z, L = dx * dx + dz * dz
-        return cs.find((c) => {
-          const t = L ? Math.max(0, Math.min(1, ((c.x - a.x) * dx + (c.z - a.z) * dz) / L)) : 0
-          return Math.hypot(a.x + t * dx - c.x, a.z + t * dz - c.z) - c.r < 0.4
-        })
-      }
-      const hub = layout.cameraStart
-      const bad = []
-      const ids = new Set()
-      let routes = 0
-      for (const n of npcs) {
-        if (ids.has(n.id)) bad.push(`dup id ${n.id}`)
-        ids.add(n.id)
-        for (const route of [n.route, ...(n.schedule ?? []).map((s) => s.route)]) {
-          routes++
-          const pts = route.kind === 'idle' ? [route] : route.points
-          for (const p of pts) {
-            if (layout.north.noGo.some((r) => p.x > r.minX && p.x < r.maxX && p.z > r.minZ && p.z < r.maxZ)) bad.push(`${n.id} in river or on the far bank (${p.x},${p.z})`)
-            if (Math.abs(p.x) > 40 || p.z > window.__hako.world.maxZ || p.z < -86) bad.push(`${n.id} out of world (${p.x},${p.z})`)
-            const hit = segHit(p, p)
-            if (hit) bad.push(`${n.id} within 0.4 m of collider (${p.x},${p.z}) ~ ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
-            const path = findPath(hub.x, hub.z, p.x, p.z)
-            const last = path[path.length - 1]
-            // an idle spot is blocked in the nav grid by the NPC's own body collider (r 0.4, padded by 0.4), so the path
-            // ends at the nearest free cell around it: allow 1.5 m there, 1.0 m for waypoints
-            // staff behind a counter ring (def.serveDist) stand inside the stall: the path ends at the counter, up to 2.2 m away
-            const tol = route.kind === 'idle' ? (n.serveDist ? 2.2 : 1.5) : 1.0
-            if (!last || Math.hypot(last.x - p.x, last.z - p.z) > tol) bad.push(`${n.id} unreachable by nav (${p.x},${p.z}) path ends ${last ? Math.hypot(last.x - p.x, last.z - p.z).toFixed(2) : '-'} m away`)
-          }
-          // straight legs between consecutive waypoints stay clear too
-          for (let i = 0; i + 1 < pts.length; i++) {
-            const hit = segHit(pts[i], pts[i + 1])
-            if (hit) bad.push(`${n.id} leg (${pts[i].x},${pts[i].z})->(${pts[i + 1].x},${pts[i + 1].z}) within 0.4 m of ${hit.id}@${hit.x.toFixed(1)},${hit.z.toFixed(1)} r${hit.r}`)
-          }
-        }
-      }
-      return bad.length ? Promise.reject(new Error(bad.slice(0, 8).join('; '))) : `${npcs.length} npcs, ${routes} routes ok`
-    }))
-    await test('activities: every stand spot reachable by NPC nav from the hallway', async () => {
+    await test('npcs: spots/waypoints (every schedule) clear of colliders and reachable, in every section', async () => {
+      const { npcBad, npcRoutes } = report.checks
+      expect(npcRoutes > 0, 'no NPC route was checked')
+      expect(!npcBad.length, npcBad.slice(0, 8).join('; '))
+      return `${npcRoutes} routes ok`
+    })
+    await test('activities: every stand spot reachable by NPC nav, in every section', async () => {
       const { unreachable, inRiver, activities } = report.checks
       expect(!unreachable.length && !inRiver.length, `unreachable: ${unreachable.join(', ')} in river: ${inRiver.join(', ')}`)
       return `${activities} activities ok`
@@ -699,16 +801,18 @@ try {
       const cx = (d.minX + d.maxX) / 2, cz = (d.minZ + d.maxZ) / 2
       expect(Math.hypot(c.x - cx, c.z - cz) < 0.5, `focus (${c.x.toFixed(1)}, ${c.z.toFixed(1)}) not on the case centre (${cx}, ${cz}) at zoom ${c.zoom.toFixed(1)}`)
     })
-    await test('camera: Home resets focus, zoom, yaw and pitch', async () => {
-      const start = await page.evaluate(() => window.__hako.layout.cameraStart)
-      await look(20, 20, 80, 1.0, 1.2)
+    // Home goes back to the framing of the layer you are on: the whole case on the hub, the district inside one
+    const homeTest = (target) => async () => {
       await page.evaluate(() => window.__hako.look(20, 20, 80, 1.0, 1.2)); await waitFrames(2)
       const p0 = (await cam()).pitch
       await key('Home')
-      const c = await until(async () => { const c = await cam(); return { ...c, ok: Math.abs(c.zoom - 38) < 1 && Math.abs(c.yaw) < 0.03 && Math.abs(c.pitch - p0) > 0.3 } }, 40)
-      expect(Math.hypot(c.x - start.x, c.z - start.z) < 0.05, `focus (${c.x.toFixed(2)}, ${c.z.toFixed(2)}) != cameraStart`)
-      expect(c.ok, `after Home: zoom ${c.zoom.toFixed(1)} yaw ${c.yaw.toFixed(3)} pitch ${c.pitch.toFixed(3)} (was ${p0.toFixed(3)})`)
-    })
+      const at = await target()
+      const c = await until(async () => { const c = await cam(); return { ...c, ok: Math.hypot(c.x - at.x, c.z - at.z) < 0.05 && Math.abs(c.zoom - at.zoom) < 1 && Math.abs(c.yaw) < 0.03 && Math.abs(c.pitch - p0) > 0.3 } }, 40)
+      expect(c.ok, `after Home: focus (${c.x.toFixed(2)}, ${c.z.toFixed(2)}) zoom ${c.zoom.toFixed(1)} yaw ${c.yaw.toFixed(3)} pitch ${c.pitch.toFixed(3)} (was ${p0.toFixed(3)}), expected (${at.x}, ${at.z}) zoom ${at.zoom}`)
+    }
+    await test('camera: Home on the overview hub frames the whole case', homeTest(() => page.evaluate(async () => { const m = await import('/src/world/core/rabbit.ts'); return { x: m.OVERVIEW_CENTER_X, z: m.OVERVIEW_CENTER_Z, zoom: m.OVERVIEW_ZOOM } })))
+    await goSection('london')
+    await test('camera: Home inside a section resets to its framing', homeTest(() => page.evaluate(() => { const d = window.__hako.sections.find((d) => d.id === 'london'); return { x: d.cx, z: d.cz, zoom: d.defaultZoom } })))
 
     // ---- watching a person ----
     // pick a wanderer that is out on the open ground (not mid-activity in a building)
@@ -824,7 +928,7 @@ try {
       for (const yaw of b.id === 'pub' ? [0, Math.PI] : [0]) {
         const tag = yaw ? ` (orbited ${Math.round((yaw * 180) / Math.PI)} deg)` : ''
         await test(`rabbit: ${b.id} stays closed from outside, however close${tag}`, async () => {
-          await page.evaluate(() => window.__hako.rabbit.id && window.__hako.leave()); await waitUntilRoom('')
+          await goSection(await page.evaluate(([x, z]) => window.__hako.sectionAt(x, z), [b.x, b.z]))
           await look(b.x, b.z, 110, yaw, 2)
           await waitFrames(6)
           const t = await tallParts(b)
@@ -841,7 +945,7 @@ try {
           return `camera side ${r.near}, far side ${r.far}`
         })
         await test(`rabbit: ${b.id} hides the rest of the world while inside, and shows it again outside${tag}`, async () => {
-          const other = id === 'pub' ? 'konbini' : 'pub'
+          const other = { pub: 'doubleDecker', konbini: 'teaPavilion', flagshipIzakaya: 'konbini', teaPavilion: 'konbini' }[id] ?? 'pub' // a neighbour in the same section
           expect(!(await shownRoot(other)), `${other} is still drawn while inside ${id}`)
           const bodies = await page.evaluate(() => [...window.__hako.sim.agents.values()].filter((a) => !a.gone).length)
           expect(bodies > 0, 'no people to check')
@@ -855,6 +959,7 @@ try {
       }
     }
     await test('rabbit: Esc and the I key climb back out, I goes in near a building', async () => {
+      await goSection('london')
       await look(-27, -4.2, 50, 0, 2)
       await key('KeyI')
       expect(await waitUntilRoom('pub'), 'I did not go into the pub')
@@ -874,6 +979,7 @@ try {
     })
 
     // ---- keys ----
+    await goHub()
     await test('controls: photo mode P toggles and Escape leaves', async () => {
       await look(0, 10, 38, 0, 1)
       await key('KeyP'); expect((await st()).photo, 'P did not enter photo')
@@ -905,6 +1011,7 @@ try {
       const errs = realErrors()
       expect(!errs.length, `${errs.length} error(s): ${errs.slice(0, 3).map((e) => `[${e.at}] ${e.text}`).join(' | ')}`)
     })
+    if (!ran) throw new Error(`--tests ${args.tests} matches no test`)
     // the audits above only push their failures; add this suite's tests (passes and failures) to the same summary
     const mine = report.logic.slice(logicStart)
     report.logicSummary ??= { total: 0, failed: 0 }

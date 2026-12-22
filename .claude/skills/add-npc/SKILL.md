@@ -46,8 +46,8 @@ to try?"). Keep each line under ~90 characters (it is typed out in a small capti
 stand on its own, because the visitor may stop following mid-conversation. There are no questions or reply choices.
 
 ## Verify
-Run the `check` skill and `node .claude/skills/playtest/playtest.mjs --logic --no-shots` (the `npcs:` tests check
-every spot, leg and schedule for clearance and nav reachability). Then follow the NPC in a screenshot:
+Run the `check` skill and `node .claude/skills/playtest/playtest.mjs --audits --section <id>` (the `npcs:` test checks
+every spot, leg, closing leg and schedule in that section for clearance and nav reachability). Then follow the NPC in a screenshot:
 `node .claude/skills/screenshot/shot.mjs --out <scratchpad>/npc.png --eval "__hako.selectNpc('baker')" --frames 24`
 and confirm the caption shows the right name and the first line.
 

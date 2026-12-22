@@ -311,14 +311,11 @@ function build(): Activity[] {
     const [yx2, yz2] = localToWorld(y.x, y.z, y.rotY, 0.2, 2.4)
     add({ id: `yatai-${i}`, kind: y.kind === 'fukubukuro' || y.kind === 'mochi' ? 'wish' : 'sip', x: yx2, z: yz2, tx: y.x, tz: y.z, label: YATAI_LABEL[y.kind], secs: 6, sound: tone([246.94, 329.63]), fx: { kind: y.kind === 'fukubukuro' || y.kind === 'mochi' ? 'sparkle' : 'steam', x: y.x, y: 1.5, z: y.z + (y.rotY === 0 ? 0.6 : -0.6) } })
   })
-  // izakaya row shops are walk-in: sip at the counter, take the counter stool, or take the pavement stool outside
+  // izakaya row shops are closed boxes: sip at the barrel table by the door, or take the pavement stool
   LAYOUT.izakayas.forEach((iz2, i) => {
-    const [ox, oz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 1.1, -0.2)
-    const [tcx, tcz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 0.0, -1.2)
-    add({ id: `izakaya-bar-${i}`, kind: 'sip', x: ox, z: oz, tx: tcx, tz: tcz, label: 'have a warm sake at the counter', secs: 8, sound: chord([392.0, 523.25]), fx: { kind: 'steam', x: tcx, y: 1.3, z: tcz } })
-    const [csx, csz] = localToWorld(iz2.x, iz2.z, iz2.rotY, -0.9, -0.5)
-    const [cex, cez] = localToWorld(iz2.x, iz2.z, iz2.rotY, -0.9, 0.55)
-    add({ id: `izakaya-counter-${i}`, kind: 'sit', x: cex, z: cez, tx: tcx, tz: tcz, label: 'take the counter stool', secs: 12, sound: tone([293.66]), seat: { x: csx, y: 0.5, z: csz, rotY: iz2.rotY + Math.PI } })
+    const [ox, oz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 0.9, 3.5)
+    const [tcx, tcz] = localToWorld(iz2.x, iz2.z, iz2.rotY, 1.7, 2.9)
+    add({ id: `izakaya-bar-${i}`, kind: 'sip', x: ox, z: oz, tx: tcx, tz: tcz, label: 'have a warm sake at the barrel table', secs: 8, sound: chord([392.0, 523.25]), fx: { kind: 'steam', x: tcx, y: 1.0, z: tcz } })
     const [sx2, sz2] = localToWorld(iz2.x, iz2.z, iz2.rotY, -1.6, 2.8)
     const [ex2, ez2] = localToWorld(iz2.x, iz2.z, iz2.rotY, -1.6, 3.6)
     add({ id: `izakaya-stool-${i}`, kind: 'sit', x: ex2, z: ez2, tx: iz2.x, tz: iz2.z, label: 'take a pavement stool at the bar', secs: 12, sound: tone([293.66]), seat: { x: sx2, y: 0.5, z: sz2, rotY: iz2.rotY + Math.PI } })
