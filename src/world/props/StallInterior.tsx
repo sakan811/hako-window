@@ -17,7 +17,7 @@ const SHELF_X = [-1.0, -0.5, 0, 0.5, 1.0] as const
 
 /** Stock on the three back shelves, per chalet kind: colour of the boxes/jars lined along each shelf. */
 const CHALET_STOCK: Record<ChaletKind, readonly [string, string, string]> = {
-  toys: [P.teal, P.gold, P.purple],
+  toys: [P.teal, P.gold, P.dustyGreen],
   scarves: [P.tangerine, P.pink, P.coatGreen],
   sweets: [P.pink, P.cream, P.gold],
   wine: [P.clayDeep, P.woodDark, P.cream],

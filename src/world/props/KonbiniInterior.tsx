@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { P } from '../core/palette'
-import { glow, pencil } from '../core/materials'
+import { glow, pencil, lightPoolMaterial } from '../core/materials'
 import { motion } from '../core/motion'
 import { Box, Cyl, boxGeo, useDisposable } from './parts'
 import type { V3 } from './parts'
@@ -10,7 +10,7 @@ import { LocalColliders } from './Enterable'
 
 // Konbini-local frame (see Konbini.tsx): footprint 8 x 6 (x +-4, z +-3), door in the +z wall at x = 0.
 // Standing walls: -z (drink coolers) and -x (the counter, ATM). Camera-side (+x / +z) furniture stays waist high. The +x wall and the front drop while you're inside.
-const STOCK_COLORS = [P.red, P.coatBlue, P.bamboo, P.carrot, P.cream, P.teal, P.gold, P.pink] as const
+const STOCK_COLORS = [P.clay, P.coatBlue, P.bamboo, P.carrot, P.cream, P.teal, P.gold, P.pink] as const
 
 type Item = { p: V3; s: V3; c: string }
 
@@ -209,15 +209,7 @@ export function KonbiniInterior({ x, z, rotY }: { x: number; z: number; rotY: nu
   const cool = useMemo(() => glow(P.coolLight, 0.75), [])
   const warmPoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.warmLight,
-        transparent: true,
-        opacity: 0.2,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.warmLight, 0.2),
     [],
   )
   return (

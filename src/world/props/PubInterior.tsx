@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { P } from '../core/palette'
-import { glow } from '../core/materials'
+import { glow, lightPoolMaterial } from '../core/materials'
 import { motion } from '../core/motion'
 import { Box, Cyl, Dots, useDisposable } from './parts'
 import type { V3 } from './parts'
@@ -109,7 +109,7 @@ function Table({ x, z }: { x: number; z: number }) {
       <Cyl r={0.1} h={0.04} pos={[0.06, 0.89, 0.28]} color={P.clayLight} seg={10} />
       {[0.7, 2.4, 4.0].map((a) => (
         <group key={a} position={[Math.cos(a) * 0.9, 0, Math.sin(a) * 0.9]}>
-          <Cyl r={0.2} h={0.05} pos={[0, 0.5, 0]} color={P.red} seg={10} />
+          <Cyl r={0.2} h={0.05} pos={[0, 0.5, 0]} color={P.clayLight} seg={10} />
           <Cyl r={0.05} h={0.44} pos={[0, 0.25, 0]} color={P.woodDark} seg={6} />
         </group>
       ))}
@@ -124,28 +124,12 @@ export function PubInterior({ x, z, rotY }: { x: number; z: number; rotY: number
   const ember = useDisposable(() => glow(P.ember, 3.0).clone(), [])
   const hearthPoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.tangerine,
-        transparent: true,
-        opacity: 0.26,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.tangerine, 0.26),
     [],
   )
   const lampPoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.warmLight,
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.warmLight, 0.22),
     [],
   )
   const baseFireCol = useMemo(() => new THREE.Color(P.flame), [])
@@ -242,7 +226,7 @@ export function PubInterior({ x, z, rotY }: { x: number; z: number; rotY: number
       <group position={[2.6, 0, 0.2]}>
         <Box size={[0.8, 0.4, 0.8]} pos={[0, 0.25, 0]} color={P.redDeep} />
         <Box size={[0.8, 0.7, 0.18]} pos={[0.31, 0.6, 0]} color={P.red} rot={[0, 0, 0]} />
-        <Box size={[0.14, 0.3, 0.8]} pos={[0, 0.5, 0.0]} color={P.redDeep} />
+        <Box size={[0.14, 0.3, 0.8]} pos={[0, 0.5, 0.0]} color={P.clayDeep} />
       </group>
 
       {/* round tables with stools */}
