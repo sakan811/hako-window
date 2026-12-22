@@ -285,7 +285,6 @@ function* converse(s: Script, a: Agent, b: Agent, kind: Talk['kind']): Gen {
   for (const p of s.cast) p.emote = null
 }
 
-/** `a` walks over to `b`; `b` notices and waits. Returns whether they met. */
 /** True when nobody can walk up to `b`: they stand inside a closed building (the Old Town Hall's clerk, say). */
 export function walledIn(b: Agent): boolean {
   for (let i = 0; i < 16; i++) {
@@ -296,6 +295,7 @@ export function walledIn(b: Agent): boolean {
   return true
 }
 
+/** `a` walks over to `b`; `b` notices and waits. Returns whether they met. */
 function* approach(a: Agent, b: Agent): Generator<void, boolean> {
   b.status = `waiting for ${name(a)}`
   const d = dist(a, b)
@@ -339,7 +339,8 @@ function* approach(a: Agent, b: Agent): Generator<void, boolean> {
       yield
     }
   }
-  return dist(a, b) < 2
+  // across a deep counter they stand a little further apart
+  return dist(a, b) < Math.max(2, (b.def.serveDist ?? 0) + 0.6)
 }
 
 export function* chat(s: Script, a: Agent, b: Agent, kind: 'chat' | 'meet' = 'chat'): Gen {
@@ -964,6 +965,7 @@ export function* ride(a: Agent, kind: RideKind): Gen {
     const base = rideQueueBase(kind)
     let place = -1
     let slot = -1
+    let walkedOver = false
     const giveUp = sim.t + 35
     for (;;) {
       const now = q.indexOf(a.id)
@@ -972,7 +974,8 @@ export function* ride(a: Agent, kind: RideKind): Gen {
         const tx = base.x + base.dx * place * 0.9
         const tz = base.z + base.dz * place * 0.9
         // the walk over may take a while; after that, moving up is a step or two
-        const secs = Math.min(25, 5 + (1.5 * dist(a, { x: tx, z: tz })) / pace(a))
+        const secs = walkedOver ? Math.min(25, 5 + (1.5 * dist(a, { x: tx, z: tz })) / pace(a)) : 25
+        walkedOver = true
         const ok = yield* goTo(a, tx, tz, pace(a), 1.2, secs)
         // out of patience: only someone at the front still gets to look for a seat
         if (place === 0 ? !ok : sim.t > giveUp) return

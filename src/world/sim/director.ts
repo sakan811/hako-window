@@ -12,7 +12,7 @@ import { dog, stepDog } from './dog'
 import { canRoam, isClosing, life, outdoors } from './life'
 import { MEETINGS, STORIES } from './people'
 import { lampCue, lampGoal } from './lamplight'
-import { carolChoir, choirIds, dogWalk, lamplighter, rideQueues, santaWalk } from './scenes'
+import { carolChoir, choirIds, dogWalk, lamplighter, rideQueues, santaWalk, walledIn } from './scenes'
 import { areFriends, brazierWarm, canTalk, closingStroll, doActivity, groupPhoto, meeting, shrineBow, skateFall, skatePair, storyStep, watchShow } from './scenes'
 
 export { buskerPerformanceAt }
@@ -186,7 +186,7 @@ function stepPlans(): void {
       if (!a || !b || !a.status.startsWith('chatting')) continue
       for (const c of sim.agents.values()) {
         if (!c.free || c.gone || sim.reserved.has(c.id) || c.closed || c.def.serveDist || c === a || c === b) continue
-        if (dist(c, a) < 12 && (areFriends(c, a) || areFriends(c, b)) && canTalk(c, a)) {
+        if (dist(c, a) < 12 && (areFriends(c, a) || areFriends(c, b)) && canTalk(c, a) && (canRoam(c) || !walledIn(c))) {
           join(s, c)
           sim.counts.group3 = (sim.counts.group3 ?? 0) + 1
           break
