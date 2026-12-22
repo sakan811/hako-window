@@ -116,7 +116,7 @@ function Goods({ kind }: { kind: Kind }) {
       return (
         <>
           <Box size={[1.6, 0.2, 0.38]} pos={[-0.1, 1.1, 0.5]} color={P.iron} />
-          <Box size={[1.4, 0.03, 0.26]} pos={[-0.1, 1.215, 0.5]} color={P.tangerine} lit={2.2} />
+          <Box size={[1.4, 0.03, 0.26]} pos={[-0.1, 1.215, 0.5]} color={P.ember} lit={2.2} />
           <Dots points={SKEWERS} material={pencil(P.cocoa)} radius={0.07} />
           <Box size={[0.4, 0.3, 0.3]} pos={[1.0, 1.17, 0.5]} color={P.woodDark} />
         </>

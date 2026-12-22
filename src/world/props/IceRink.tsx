@@ -78,7 +78,7 @@ function rand(i: number, k: number) {
   return v - Math.floor(v)
 }
 
-/** Fenced ice rink with a glowing igloo beside it. Positions come from LAYOUT. */
+/** Fenced ice rink with a snow igloo beside it. Positions come from LAYOUT. */
 export function IceRink() {
   const { x, z, width: w, depth: d } = LAYOUT.iceRink
   const hw = w / 2 + RAIL_OFF
@@ -92,9 +92,9 @@ export function IceRink() {
   return (
     <>
       <group position={[x, 0, z]}>
-        {/* ice: pale blue slab with a thin glossy sheen on top */}
+        {/* ice: pale blue slab with a thin sheet of frosted ice on top */}
         <mesh geometry={iceGeo} material={pencil(P.coolLight)} position={[0, ICE_H / 2, 0]} receiveShadow />
-        <mesh geometry={sheenGeo} material={pencil(P.coolLight, { kind: 'snow' })} position={[0, ICE_H + 0.012, 0]} />
+        <mesh geometry={sheenGeo} material={pencil(P.coolLight, { kind: 'snow' })} position={[0, ICE_H + 0.012, 0]} receiveShadow />
         <Scratches w={w} d={d} />
 
         {/* wooden rail fence, north side open */}
