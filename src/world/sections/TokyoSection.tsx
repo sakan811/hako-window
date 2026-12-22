@@ -57,13 +57,10 @@ export default function TokyoSection() {
       <Ground xRange={TOKYO_RANGE} />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
-      <LanternRuns />
-      <YukitsuriPines />
       <BambooGroves />
       <GoldTrees />
       <Fireflies />
       <LightPools bounds={BOUNDS} />
-      <CocoaHut />
       <StaticBatch>
         <StandingTables />
         <ToriiGates />
@@ -92,15 +89,18 @@ export default function TokyoSection() {
         <PocketProps bounds={BOUNDS} />
         <LawnScenes bounds={BOUNDS} />
         <Pavilions bounds={BOUNDS} />
+        <LanternRuns />
+        <YukitsuriPines />
+        <CocoaHut />
+        <StarFlyer />
+        <KoiPond />
+        <Konbini />
+        <TeaPavilion />
+        <Ashiyu />
+        <JoyaBell />
+        <Vignettes bounds={BOUNDS} />
       </StaticBatch>
-      <StarFlyer />
-      <KoiPond />
-      <Konbini />
-      <TeaPavilion />
-      <Ashiyu />
-      <JoyaBell />
       <Sparkle bounds={BOUNDS} />
-      <Vignettes bounds={BOUNDS} />
       <Smoke bounds={BOUNDS} />
       <Birds bounds={BOUNDS} />
       <BurstEffects />

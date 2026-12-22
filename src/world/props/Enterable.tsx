@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { P } from '../core/palette'
 import { useWorld } from '../core/store'
 import { isCutaway, setCutawayShadow } from '../core/view'
@@ -20,6 +21,8 @@ import { Swept } from '../scenery/Swept'
 // While you are in this building (core/view.ts isCutaway), the walls facing the camera (decided per frame
 // from camYaw, so it works from every orbit angle) shrink to a low curb and the `roof` group squashes flat,
 // so the room and the people in it stay visible. Nothing else is on screen, so nothing can block the view.
+// Those parts are merged inside their own RIGID group (scenery/StaticBatch.tsx), one level below the group that drops:
+// `setCutawayShadow` keeps its state in the userData of the latter.
 
 const WALL_T = 0.3
 const DOOR_H = 2.3
@@ -130,7 +133,7 @@ function WallBody({
   const bh = h - baseY
   const doorTop = DOOR_H - baseY
   return (
-    <group>
+    <group userData={RIGID}>
       {segs.map(([a, b], i) => {
         const l = b - a
         const c = (a + b) / 2
@@ -330,7 +333,7 @@ export function Enterable({
 
   return (
     <>
-      <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: id }}>
+      <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: id, ...RIGID }}>
         <InteriorDoor id={id} W={W} D={D} H={wallH + 2} />
         {/* floor and doorstep */}
         <Box size={[W - WALL_T, 0.06, D - WALL_T]} pos={[0, 0.03, 0]} color={floor} receive />
@@ -438,14 +441,16 @@ export function Enterable({
                 cornerRefs.current[i] = g
               }}
             >
-              <Box size={[0.4, wallH + 0.06 - LOW_WALL, 0.4]} pos={[0, (wallH + 0.06 - LOW_WALL) / 2, 0]} color={trim} />
+              <group userData={RIGID}>
+                <Box size={[0.4, wallH + 0.06 - LOW_WALL, 0.4]} pos={[0, (wallH + 0.06 - LOW_WALL) / 2, 0]} color={trim} />
+              </group>
             </group>
           </group>
         ))}
 
         {/* upper floor + roof: squashes flat onto the wall tops */}
         <group position={[0, wallH, 0]} ref={roofRef}>
-          <group position={[0, -wallH, 0]}>{roof}</group>
+          <group position={[0, -wallH, 0]} userData={RIGID}>{roof}</group>
         </group>
 
         {children}

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
@@ -58,6 +59,7 @@ export function Bells() {
               ref={(el: THREE.Group | null) => {
                 refs.current[i] = el
               }}
+              userData={RIGID}
             >
               <mesh geometry={yokeGeo} material={pencil(P.gold)} position={[0, 0.05, 0]} />
               <group position={[0, -1.25, 0]}>

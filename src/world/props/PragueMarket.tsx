@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -47,7 +48,7 @@ function TrdelnikSpit({ phase }: { phase: number }) {
     <group>
       <Box size={[2.1, 0.07, 0.2]} pos={[0, 1.18, 0.45]} color={P.ember} lit={1.6} />
       <Box size={[2.2, 0.06, 0.28]} pos={[0, 1.1, 0.45]} color={P.iron} />
-      <group ref={spin} position={[0, 1.45, 0.45]} userData={{ live: true }}>
+      <group ref={spin} position={[0, 1.45, 0.45]} userData={RIGID}>
         <Cyl r={0.025} h={2.2} pos={[0, 0, 0]} rot={[0, 0, Math.PI / 2]} color={P.iron} seg={5} />
         {SPIT_X.map((x, k) => (
           <group key={x}>

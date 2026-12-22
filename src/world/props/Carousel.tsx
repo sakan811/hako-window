@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -44,7 +45,7 @@ export function Carousel() {
   return (
     <group position={[x, 0, z]}>
       <Collide x={x} z={z} r={2.8} />
-      <group ref={spinRef}>
+      <group ref={spinRef} userData={RIGID}>
         {/* platform */}
         <Cyl r={2.6} h={0.25} pos={[0, 0.125, 0]} color={P.beige} receive />
         <Cyl r={2.35} h={0.08} pos={[0, 0.29, 0]} color={P.clay} />
@@ -80,6 +81,7 @@ export function Carousel() {
                 ref={(el: THREE.Group | null) => {
                   horseRefs.current[i] = el
                 }}
+                userData={RIGID}
               >
                 <Horse color={HORSE_COLORS[i % HORSE_COLORS.length] ?? P.cream} />
               </group>

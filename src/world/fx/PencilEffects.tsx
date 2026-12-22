@@ -33,7 +33,7 @@ function trimNormalPass(pass: NormalPass, scene: Scene, camera: Camera, view: ()
   const original = pass.render.bind(pass)
   // cache matching nodes and only re-scan periodically or when top-level children change, avoiding a full scene.traverse() every frame
   const tracked: Object3D[] = []
-  const only: Object3D[] = []
+  const only: { o: Mesh; d: number }[] = []
   const small: { o: Mesh; d: number }[] = []
   const hidden: Object3D[] = []
   const hide = (o: Object3D) => {
@@ -47,7 +47,7 @@ function trimNormalPass(pass: NormalPass, scene: Scene, camera: Camera, view: ()
   let lastChild: Object3D | undefined
   const collect = (o: Object3D) => {
     if (o instanceof Points || o.userData.noNormalPass === true) tracked.push(o)
-    else if (o.userData.normalPassOnly === true) only.push(o)
+    else if (o.userData.normalPassOnly === true) only.push({ o: o as Mesh, d: sizeNow(o as Mesh) })
     // (a frozen world matrix marks an original that StaticBatch has merged: never drawn)
     else if (o instanceof Mesh && !(o instanceof InstancedMesh) && o.children.length === 0 && o.matrixWorldAutoUpdate) {
       const d = sizeNow(o)
@@ -79,7 +79,7 @@ function trimNormalPass(pass: NormalPass, scene: Scene, camera: Camera, view: ()
       // a puff of smoke or a crate being loaded may have grown since the last look
       if (o.visible && sizeNow(o) < limit) hide(o)
     }
-    for (let i = 0; i < only.length; i++) only[i]!.visible = true
+    for (let i = 0; i < only.length; i++) only[i]!.o.visible = only[i]!.d >= limit
     // the main pass has just updated every world matrix, and nothing moved since
     const auto = scene.matrixWorldAutoUpdate
     scene.matrixWorldAutoUpdate = false
@@ -88,7 +88,7 @@ function trimNormalPass(pass: NormalPass, scene: Scene, camera: Camera, view: ()
     } finally {
       scene.matrixWorldAutoUpdate = auto
       for (let i = 0; i < hidden.length; i++) hidden[i]!.visible = true
-      for (let i = 0; i < only.length; i++) only[i]!.visible = false
+      for (let i = 0; i < only.length; i++) only[i]!.o.visible = false
     }
   }
   return () => {

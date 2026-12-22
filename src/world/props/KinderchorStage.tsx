@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -40,7 +41,7 @@ function Singer({ x, z, riser, hair, phase }: { x: number; z: number; riser: boo
   })
   const y0 = STAGE_H
   return (
-    <group ref={ref} position={[x, riser ? RISER_H : 0, z]}>
+    <group ref={ref} userData={RIGID} position={[x, riser ? RISER_H : 0, z]}>
       <Box size={[0.3, 0.52, 0.22]} pos={[0, y0 + 0.44, 0]} color={P.coatBlue} />
       <Box size={[0.32, 0.1, 0.24]} pos={[0, y0 + 0.69, 0.005]} color={P.cream} />
       <Box size={[0.1, 0.26, 0.2]} pos={[-0.2, y0 + 0.42, 0.02]} color={P.coatBlue} rot={[0, 0, 0.12]} />

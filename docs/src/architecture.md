@@ -65,7 +65,7 @@ src/world/sections/         one lazy-loaded chunk per district (HallSection, Lon
 src/world/scenery/OverviewHub.tsx, SectionStage.tsx  the overview table with a clickable tile per section, and the plinth a district stands on
 src/world/scenery/RoomStage.tsx  the round table a room stands on while you are inside
 src/world/scenery/StaticBatch.tsx merges the props below it that never move into one mesh per material, shadow setting and 26 m square; the originals stay hidden in the tree.
-                            Moving parts inside it need `userData={{ live: true }}` or `name="animated"`; enterable buildings leave themselves out. `?batch=off` (dev) draws every prop on its own, as the audits do.
+                            A group that moves or drops as one (a ride's wheel, a lamp, a building's roof) is marked `userData={RIGID}` (core/batches.ts) and merged inside itself; a part that moves on its own is marked `LIVE` or `name="animated"`. Hide what goes away in a RIGID group, never unmount it. `?batch=off` (dev) draws every prop on its own, as the audits do.
                             One more merged mesh per square (`normalPassOnly`) stands in for them in the outline pass; core/batches.ts tells fx/PencilEffects.tsx to look again
 src/world/scenery/Swept.tsx frees every geometry below it when it unmounts; wraps each section and each room's inside-only parts
 src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)

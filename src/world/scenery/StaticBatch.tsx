@@ -15,7 +15,7 @@ interface Bucket {
 
 /** A branch that moves, hides or opens on its own keeps its own meshes. */
 const isLive = (o: THREE.Object3D) =>
-  !o.visible || o.name === 'animated' || o.name === 'character' || !!o.userData.live || !!o.userData.noNormalPass || o.userData.interiorId !== undefined
+  !o.visible || o.name === 'animated' || o.name === 'character' || !!o.userData.live || !!o.userData.noNormalPass
 
 /** Only plain meshes in a shared pencil() / glow() material: nothing instanced, transparent, mirrored or specially ordered. */
 function canMerge(o: THREE.Object3D): o is THREE.Mesh<THREE.BufferGeometry, THREE.Material> {
@@ -59,18 +59,41 @@ function merge(parts: Bucket['parts']): THREE.BufferGeometry {
   return out
 }
 
-/** Merges what stands still under `root` into `out`; returns an undo function. */
+/** Merges what stands still under `root` into `out`, and each rigid group below it on its own; returns an undo function. */
 function build(root: THREE.Group, out: THREE.Group): () => void {
   root.updateWorldMatrix(true, true)
+  const undos: (() => void)[] = []
+  const rigid: THREE.Object3D[] = []
+  undos.push(mergeInto(root, out, rigid, true))
+  // (a rigid group may hold more of them: a wheel and its cabins)
+  for (const group of rigid) {
+    const own = new THREE.Group()
+    undos.push(mergeInto(group, own, rigid, false))
+    if (own.children.length === 0) continue
+    group.add(own)
+    undos.push(() => group.remove(own))
+  }
+  batches.version++
+  return () => {
+    for (const undo of undos) undo()
+  }
+}
+
+/** One space's worth of merging: rigid groups met on the way are only noted in `rigid`. `split` cuts it into ground squares. */
+function mergeInto(root: THREE.Object3D, out: THREE.Group, rigid: THREE.Object3D[], split: boolean): () => void {
   const toLocal = root.matrixWorld.clone().invert()
   const buckets = new Map<string, Bucket>()
   const cells = new Map<string, Bucket['parts']>()
   const originals: THREE.Mesh[] = []
   const visit = (o: THREE.Object3D) => {
     if (isLive(o)) return
+    if (o.userData.rigid) {
+      rigid.push(o)
+      return
+    }
     if (canMerge(o)) {
       const matrix = toLocal.clone().multiply(o.matrixWorld)
-      const cell = `${Math.floor(matrix.elements[12]! / CELL)},${Math.floor(matrix.elements[14]! / CELL)}`
+      const cell = !split ? '' : `${Math.floor(matrix.elements[12]! / CELL)},${Math.floor(matrix.elements[14]! / CELL)}`
       const key = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${cell}`
       let b = buckets.get(key)
       if (!b) buckets.set(key, (b = { material: o.material, cast: o.castShadow, receive: o.receiveShadow, parts: [] }))
@@ -84,6 +107,8 @@ function build(root: THREE.Group, out: THREE.Group): () => void {
     for (const c of o.children) visit(c)
   }
   for (const c of root.children) visit(c)
+  // a lone part is as cheap as it is
+  if (originals.length < 2) return () => {}
   for (const b of buckets.values()) {
     const mesh = new THREE.Mesh(merge(b.parts), b.material)
     mesh.name = 'static-batch'
@@ -102,7 +127,6 @@ function build(root: THREE.Group, out: THREE.Group): () => void {
     mesh.matrixAutoUpdate = false
     out.add(mesh)
   }
-  batches.version++
   // the originals stay in the tree (React owns them, and clicks still land on them) but are neither drawn nor updated
   for (const o of originals) {
     o.visible = false
@@ -123,7 +147,8 @@ function build(root: THREE.Group, out: THREE.Group): () => void {
 /**
  * Draws the props below it as a few merged meshes, one per material, shadow setting and 26 m square, instead of one per
  * box. Merged once on mount, so only wrap props that never move or change after that. Parts that do (a swaying lantern,
- * a shutter) go in a group with `userData={{ live: true }}` or `name="animated"`; enterable buildings leave themselves out.
+ * a shutter) are marked `userData={LIVE}` or `name="animated"` and left alone, or `userData={RIGID}` (core/batches.ts) when a
+ * whole group moves as one: its contents are then merged inside it. Nothing below may unmount later: hide it in a RIGID group.
  */
 export function StaticBatch({ children }: { children: ReactNode }) {
   const root = useRef<THREE.Group>(null)

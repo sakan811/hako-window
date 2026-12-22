@@ -25,9 +25,9 @@ export default function StrasbourgSection() {
         <NativityCrib />
         <NorthStreet />
         <Boundary bounds={BOUNDS} />
+        <StrasbourgCathedral />
+        <StrasbourgTree />
       </StaticBatch>
-      <StrasbourgCathedral />
-      <StrasbourgTree />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={BOUNDS} />

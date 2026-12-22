@@ -42,12 +42,12 @@ export default function HallSection() {
         <PathLanterns bounds={BOUNDS} />
         <EntranceGates bounds={BOUNDS} />
         <Boundary bounds={BOUNDS} />
+        <MarketHall />
+        <Bells />
       </StaticBatch>
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={LIT} />
-      <MarketHall />
-      <Bells />
       <Sparkle bounds={BOUNDS} />
       <Birds bounds={BOUNDS} />
       <BurstEffects />

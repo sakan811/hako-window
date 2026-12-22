@@ -26,8 +26,8 @@ export default function NurembergSection() {
         <Kaiserburg />
         <NorthStreet />
         <Boundary bounds={BOUNDS} />
+        <Frauenkirche />
       </StaticBatch>
-      <Frauenkirche />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={BOUNDS} />

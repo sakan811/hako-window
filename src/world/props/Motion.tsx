@@ -2,12 +2,10 @@ import { useRef } from 'react'
 import type { ReactNode } from 'react'
 import { useFrame } from '@react-three/fiber'
 import type * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { gust, weatherAt } from '../core/wind'
 import { motion } from '../core/motion'
 import type { V3 } from './parts'
-
-/** Keeps the moving group out of a StaticBatch. */
-const LIVE = { live: true }
 
 interface SwayProps {
   /** Pivot point in the parent's local space; children keep their existing parent-space coordinates. */
@@ -41,7 +39,7 @@ export function Sway({ pivot, rx = 0, rz = 0, gustRx = 0, gustRz = 0, speed = 1,
     g.rotation.z = (rz * idleScale + gustRz * gustAmp) * s * k
   })
   return (
-    <group position={pivot} ref={ref} userData={LIVE}>
+    <group position={pivot} ref={ref} userData={RIGID}>
       <group position={[-pivot[0], -pivot[1], -pivot[2]]}>{children}</group>
     </group>
   )

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
@@ -522,7 +523,7 @@ export function DoubleDecker() {
   })
 
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'doubleDecker' }}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'doubleDecker', ...RIGID }}>
       <InteriorDoor id="doubleDecker" W={L} D={W} H={4.2} />
       {here && <Swept><DoubleDeckerAnnex /></Swept>}
       {/* chassis and wheels */}
@@ -550,23 +551,25 @@ export function DoubleDecker() {
                 sideRefs.current[i] = g
               }}
             >
-              <Box size={[sx, UPPER_WALL_H, sz]} pos={[0, UPPER_WALL_H / 2, 0]} color={P.red} />
-              {(sd.name === 'front' || sd.name === 'back') &&
-                WIN_XS.map((wx) => (
-                  <Box
-                    key={`u${sd.name}${wx}`}
-                    size={[1.3, 0.62, 0.165]}
-                    pos={[wx, 0.62 - SILL_H, sd.name === 'front' ? 0.0075 : -0.0075]}
-                    color={P.warmLight}
-                    lit={1.5}
-                  />
-                ))}
-              {sd.name === 'right' && (
-                <>
-                  <Box size={[0.165, 0.7, 1.9]} pos={[0.0075, 0.62 - SILL_H, 0]} color={P.warmLight} lit={1.4} />
-                  <Box size={[0.04, 0.26, 1.2]} pos={[0.07, 1.02 - SILL_H, 0]} color={P.gold} lit={2.2} />
-                </>
-              )}
+              <group userData={RIGID}>
+                <Box size={[sx, UPPER_WALL_H, sz]} pos={[0, UPPER_WALL_H / 2, 0]} color={P.red} />
+                {(sd.name === 'front' || sd.name === 'back') &&
+                  WIN_XS.map((wx) => (
+                    <Box
+                      key={`u${sd.name}${wx}`}
+                      size={[1.3, 0.62, 0.165]}
+                      pos={[wx, 0.62 - SILL_H, sd.name === 'front' ? 0.0075 : -0.0075]}
+                      color={P.warmLight}
+                      lit={1.5}
+                    />
+                  ))}
+                {sd.name === 'right' && (
+                  <>
+                    <Box size={[0.165, 0.7, 1.9]} pos={[0.0075, 0.62 - SILL_H, 0]} color={P.warmLight} lit={1.4} />
+                    <Box size={[0.04, 0.26, 1.2]} pos={[0.07, 1.02 - SILL_H, 0]} color={P.gold} lit={2.2} />
+                  </>
+                )}
+              </group>
             </group>
           </group>
         )
@@ -582,7 +585,9 @@ export function DoubleDecker() {
               cornerRefs.current[i] = g
             }}
           >
-            <Box size={[WALL_T, UPPER_WALL_H, WALL_T]} pos={[0, UPPER_WALL_H / 2, 0]} color={P.red} />
+            <group userData={RIGID}>
+              <Box size={[WALL_T, UPPER_WALL_H, WALL_T]} pos={[0, UPPER_WALL_H / 2, 0]} color={P.red} />
+            </group>
           </group>
         </group>
       ))}
@@ -594,7 +599,7 @@ export function DoubleDecker() {
 
       {/* upper-deck roof, snow cap, fairy lights and roof tree (squashes flat on cutaway) */}
       <group ref={roofRef} position={[0, ROOF_Y, 0]}>
-        <group position={[0, -ROOF_Y, 0]}>
+        <group position={[0, -ROOF_Y, 0]} userData={RIGID}>
           <Box size={[L + 0.1, 0.14, W + 0.1]} pos={[0, upperY + 1.27, 0]} color={P.redDeep} />
           <Box size={[L - 0.5, 0.09, W - 0.4]} pos={[0, upperY + 1.38, 0]} color={P.snow} />
           <Dots points={ROOF_BULBS} material={glow(P.warmLight, 2.4)} radius={0.05} />
