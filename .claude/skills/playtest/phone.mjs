@@ -306,7 +306,15 @@ async function runDevice(name, [width, height]) {
     check(b.zoom > a.zoom * 1.15, `zoom ${a.zoom} -> ${b.zoom}`)
   })
   await step('tap follows a person', async () => {
-    const start = await page.evaluate(() => { const h = window.__hako; const a = h.sim.agents.get(h.npcs[0].id); return [a.x, a.z, 60] })
+    await reset()
+    // only someone in the open part of the hall can be tapped here: not in another district, nor in the market hall (z > 30)
+    const start = await page.evaluate(() => {
+      const h = window.__hako
+      const near = [...h.sim.agents.values()].filter((a) => !a.gone && Math.abs(a.x) < 5 && a.z > -8 && a.z < 30)
+      const a = near.sort((p, q) => Number(p.moving) - Number(q.moving) || Math.hypot(p.x, p.z - 14) - Math.hypot(q.x, q.z - 14))[0]
+      return a && [a.x, a.z, 60]
+    })
+    check(start, 'nobody in the hall')
     await look(...start); await frames(5)
     // screen position of whoever is nearest the centre
     const p = await page.evaluate(() => {
@@ -314,7 +322,7 @@ async function runDevice(name, [width, height]) {
       const c = h.debug.cam
       let best = null
       for (const a of h.sim.agents.values()) {
-        if (a.gone) continue
+        if (a.gone || Math.abs(a.x) > 5 || a.z < -8 || a.z > 30) continue
         const v = c.position.clone().set(a.x, 0.8, a.z).project(c)
         const x = ((v.x + 1) / 2) * innerWidth
         const y = ((1 - v.y) / 2) * innerHeight
