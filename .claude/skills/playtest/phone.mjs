@@ -186,7 +186,9 @@ async function runDevice(name, [width, height]) {
   await step('postcard moves camera', async () => {
     await openSheet('.hud-dock-btn.hud-postcard-toggle')
     const a = await cam()
-    await tap('.hud-postcard-btn >> nth=2'); await closed(); await frames(25)
+    await tap('.hud-postcard-btn >> nth=2'); await closed()
+    // it may open another district first
+    await page.waitForFunction(() => window.__hako.rabbit.phase === 'steady', null, { timeout: 30000 }); await frames(25)
     const b = await cam()
     check(Math.hypot(a.x - b.x, a.z - b.z) > 0.5 || Math.abs(a.zoom - b.zoom) > 1, 'camera did not move')
   })

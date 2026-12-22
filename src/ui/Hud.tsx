@@ -30,7 +30,7 @@ import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
-import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, leaveSection, rabbit, useRabbit } from '../world/core/rabbit'
+import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, leaveSection, rabbit, showSpot, useRabbit } from '../world/core/rabbit'
 import { SECTIONS, sectionDef } from '../world/core/sections'
 import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
@@ -675,19 +675,16 @@ function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: 
 
 /** The curated viewpoints themselves. */
 function PostcardTray({ onPick }: { onPick?: () => void }) {
-  // keys 1-6 only glide inside a district; on the overview hub they do nothing, so hide the hint there
-  const inSection = useRabbit((st) => st.section) !== ''
   const handleSelect = (p: Postcard, e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
-    useWorld.getState().glideTo(p)
-    onPick?.()
+    if (showSpot(p)) onPick?.()
   }
 
   return (
     <div className="hud-card hud-postcard-tray" role="region" aria-label="Curated postcards">
       {POSTCARDS.map((p, idx) => (
         <button key={p.id} type="button" className="hud-postcard-btn" onClick={(e) => handleSelect(p, e)}>
-          {inSection && <kbd>{idx + 1}</kbd>}
+          <kbd>{idx + 1}</kbd>
           <span className="hud-postcard-copy">
             <strong>{p.label}</strong>
             <small>{p.subtitle}</small>
@@ -764,8 +761,7 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
 
   const handleInspect = (e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
-    useWorld.getState().glideTo({ x: whisper.x, z: whisper.z, zoom: whisper.zoom })
-    useWorld.getState().setEventWhisper(null)
+    if (showSpot({ x: whisper.x, z: whisper.z, zoom: whisper.zoom })) useWorld.getState().setEventWhisper(null)
   }
 
   const handleDismiss = (e: ReactMouseEvent<HTMLButtonElement>) => {

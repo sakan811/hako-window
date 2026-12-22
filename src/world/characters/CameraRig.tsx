@@ -17,11 +17,12 @@ import {
   ROOM_PAN,
   ROOM_ZOOM,
   rabbit,
+  showSpot,
   stepOut,
   tickRabbit,
   toggleInterior,
 } from '../core/rabbit'
-import { showsIn, sectionAt, sectionDef } from '../core/sections'
+import { showsIn, sectionDef } from '../core/sections'
 import { rideSeatPose } from '../props/rideState'
 import { sim } from '../sim/core'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW, setCaseZoomScale } from '../scenery/displayCaseShared'
@@ -787,16 +788,7 @@ export function CameraRig() {
         const pcIdx = POSTCARD_KEYS[e.code]
         if (pcIdx !== undefined) {
           const pc = POSTCARDS[pcIdx]
-          if (!pc || rabbit.id) return
-          // postcards glide within the active city section only
-          if (rabbit.section && sectionAt(pc.x, pc.z) !== rabbit.section) return
-          if (!rabbit.section) return
-          if (pc) {
-            clearVel()
-            const w = useWorld.getState()
-            if (w.watching) w.setWatching(null)
-            w.glideTo(pc)
-          }
+          if (pc && showSpot(pc)) clearVel()
           return
         }
         if (e.code === 'BracketLeft') cycleWatch(-1)
