@@ -20,6 +20,8 @@ export interface SectionDef {
   readonly maxX: number
   readonly minZ: number
   readonly maxZ: number
+  /** Outer strip (m) of the west and east edge that is only ground: the people, lights and props there belong to the neighbour, whose props are not mounted here. */
+  readonly sideMargin?: number
   /** Camera start focus when stepping into this city. */
   readonly cx: number
   readonly cz: number
@@ -95,6 +97,7 @@ export const SECTIONS: readonly SectionDef[] = [
     subtitle: 'Promenade · Glass Hall · Big Tree',
     minX: -10, // room for the pair of firs on the market hall's flanks (x +-8.2)
     maxX: 10,
+    sideMargin: 2,
     minZ: -15,
     maxZ: 42, // just past the old south fence; the strip behind it belongs to London and Tokyo
     cx: 0,
@@ -151,10 +154,12 @@ const BY_ID = new Map<string, SectionDef>(SECTIONS.map((s) => [s.id, s]))
 
 export const sectionDef = (id: string): SectionDef | undefined => BY_ID.get(id)
 
-/** True when world (x, z) lies inside section `id` (optionally expanded by `pad` metres). */
+/** True when the person, light or effect at world (x, z) shows in section `id` (optionally expanded by `pad` metres). Leaves out its `sideMargin`. */
 export function inSection(id: string, x: number, z: number, pad = 0): boolean {
   const s = BY_ID.get(id)
-  return s !== undefined && inBounds(s, x, z, pad)
+  if (!s) return false
+  const m = s.sideMargin ?? 0
+  return inBounds(s, x, z, pad) && x >= s.minX + m - pad && x <= s.maxX - m + pad
 }
 
 /** True when (x, z) lies inside `b` (grown by `pad` metres), or when there are no bounds at all (the whole map). */

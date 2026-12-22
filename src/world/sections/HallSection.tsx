@@ -17,12 +17,13 @@ import { PathLanterns } from '../props/PathLanterns'
 import { PlazaTrees } from '../scenery/Trees'
 import { EntranceGates } from '../props/EntranceGate'
 import { Boundary } from '../scenery/Boundary'
-import { Vignettes } from '../props/Vignettes'
 import { Birds } from '../scenery/Birds'
 import { BurstEffects } from '../interact/BurstEffects'
 
 const HALL_RANGE = [-10, 10] as const
 const BOUNDS = sectionDef('hall')
+/** Without the side strips, whose lights stand on props of London and Tokyo. */
+const LIT = BOUNDS && { ...BOUNDS, minX: -8, maxX: 8 }
 
 export default function HallSection() {
   return (
@@ -31,7 +32,7 @@ export default function HallSection() {
       <Hallway />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
-      <LightPools bounds={BOUNDS} />
+      <LightPools bounds={LIT} />
       <MarketHall />
       <Sleigh />
       <Bells />
@@ -45,7 +46,6 @@ export default function HallSection() {
       <PathLanterns bounds={BOUNDS} />
       <EntranceGates bounds={BOUNDS} />
       <Boundary bounds={BOUNDS} />
-      <Vignettes bounds={BOUNDS} />
       <Birds bounds={BOUNDS} />
       <BurstEffects />
     </group>
