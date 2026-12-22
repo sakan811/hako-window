@@ -69,7 +69,7 @@ const ROOMS = {
   'xmas-cottage-inside': 'christmasHouse', 'xmas-cottage-inside-orbit': 'christmasHouse', 'warming-hut-inside': 'warmingHut', 'warming-hut-inside-orbit': 'warmingHut',
   'izakaya-inside': 'flagshipIzakaya', 'izakaya-inside-orbit': 'flagshipIzakaya', 'tea-pavilion-inside': 'teaPavilion', 'tea-pavilion-inside-orbit': 'teaPavilion',
   'double-decker-inside': 'doubleDecker', 'double-decker-inside-orbit': 'doubleDecker',
-  'elizabeth-tower-inside': 'elizabethTower', 'elizabeth-tower-inside-orbit': 'elizabethTower', 'skate-hire-inside': 'skateHire', 'skate-hire-inside-orbit': 'skateHire', 'shrine-inside': 'shrine', 'shrine-inside-orbit': 'shrine',
+  'shrine-inside': 'shrine', 'shrine-inside-orbit': 'shrine',
 }
 const Q = Math.PI / 2
 // name: [x, z, zoom?, yaw?] -> __hako.look(x, z, zoom, yaw). The camera centres on (x, z).
@@ -116,8 +116,7 @@ const STOPS = {
   'izakaya-inside': [20.3, 17.8, INSIDE], 'izakaya-inside-orbit': [20.3, 17.8, INSIDE, -Q],
   'tea-pavilion-inside': [27.1, 38.0, INSIDE], 'tea-pavilion-inside-orbit': [27.1, 38.0, INSIDE, Q],
   'double-decker-inside': [-15, -7.2, INSIDE], 'double-decker-inside-orbit': [-15, -7.2, INSIDE, Math.PI],
-  'elizabeth-tower-inside': [-35, -6.8, INSIDE], 'elizabeth-tower-inside-orbit': [-35, -6.8, INSIDE, Math.PI * 0.75],
-  'skate-hire-inside': [-14.5, 8.3, INSIDE], 'skate-hire-inside-orbit': [-14.5, 8.3, INSIDE, -Q], 'shrine-inside': [36.2, -7.2, INSIDE], 'shrine-inside-orbit': [36.2, -7.2, INSIDE, -Q],
+  'shrine-inside': [36.2, -7.2, INSIDE], 'shrine-inside-orbit': [36.2, -7.2, INSIDE, -Q],
   // hidden vignettes (props/Vignettes.tsx), zoomed in and orbited to face each scene's front (yaw = front angle - PI/4)
   'vignette-fox': [38.4, 17.55, 90, Math.PI * 0.75 + 0.35], 'vignette-snowman-kit': [-37.5, 9.5, 90, -Q],
   'vignette-tanuki': [37.4, -10.1, 90, Math.PI * 0.75], 'vignette-lost-letter': [-7.95, 12.55, 90, -Math.PI],

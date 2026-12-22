@@ -5,7 +5,7 @@ import type * as THREE from 'three'
 import { P } from '../core/palette'
 import { useWorld } from '../core/store'
 import { isCutaway, setCutawayShadow } from '../core/view'
-import { registerFootprint } from '../core/interiors'
+import { registerFootprint, type InteriorId } from '../core/interiors'
 import { useRabbit } from '../core/rabbit'
 import { InteriorDoor } from './InteriorDoor'
 import { npcPoses } from '../characters/npcPoses'
@@ -44,7 +44,7 @@ const CORNERS: { sx: number; sz: number; a: number; b: number }[] = [
 
 export type EnterableProps = {
   /** key in core/interiors.ts INTERIORS: the click target, the footprint registry and the hide-the-world isolation use it */
-  id: string
+  id: InteriorId
   x: number
   z: number
   rotY: number

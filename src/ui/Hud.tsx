@@ -135,10 +135,8 @@ const INTERIOR_BLURB: Record<InteriorKind, string> = {
 }
 
 const INTERIOR_ENTRIES: readonly InteriorEntry[] = INTERIORS.filter((d) => d.enterable)
-  .map((d, _i, all) => {
-    const row = d.id.startsWith('izakaya-') ? Number(d.id.slice(8)) + 1 : 0
-    const rows = all.filter((o) => o.id.startsWith('izakaya-')).length
-    const name = row ? `Izakaya Row shop ${row} of ${rows}` : d.name.replace(/^the /i, '')
+  .map((d) => {
+    const name = d.name.replace(/^the /i, '')
     const strip: StripKind = d.x < -LAYOUT.hallway.halfWidth ? 'London' : d.x > LAYOUT.hallway.halfWidth ? 'Tokyo' : 'Hallway'
     return { id: d.id, kind: d.kind, name: name.charAt(0).toUpperCase() + name.slice(1), strip, x: d.x, z: d.z }
   })
