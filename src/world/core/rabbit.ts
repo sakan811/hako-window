@@ -307,8 +307,8 @@ function swap(scene: Scene): boolean {
 
   const { follow, zoom } = rabbit.next
   const at = follow ? sim.agents.get(follow) : undefined
-  // not if they went home meanwhile, or (going along, zoom 0) if the visitor let go of them while the veil closed
-  if (at && !at.gone && (zoom || w.watching === at.id)) {
+  // not if they went home meanwhile
+  if (at && !at.gone) {
     // a room keeps its own framing, and the street outside opens at the usual zoom
     if (!nextId) {
       camInput.jump = { x: at.x, z: at.z, zoom: prevId ? EXIT_ZOOM : undefined }
@@ -320,12 +320,31 @@ function swap(scene: Scene): boolean {
   return true
 }
 
+/**
+ * Is there still somewhere to go once the veil has closed? Going along with someone (zoom 0), the visitor may have let go of
+ * them meanwhile, or turned to someone else: then the card opens again on the same place, or goes to the new person.
+ */
+function stillGoing(): boolean {
+  const { follow, zoom } = rabbit.next
+  const { watching } = useWorld.getState()
+  if (!follow || zoom || watching === follow) return true
+  const a = watching ? sim.agents.get(watching) : undefined
+  const to = a && !a.gone ? layerOf(a) : undefined
+  if (!a || !to || onScreen(to)) return false
+  rabbit.next = { ...to, follow: a.id, zoom: 0 }
+  return true
+}
+
 /** Per frame (CameraRig): runs the veil timeline and swaps the world at the moment the card covers everything. */
 export function tickRabbit(dt: number, scene: Scene) {
   const k = scale()
   if (rabbit.phase === 'closing') {
     rabbit.t += dt
-    if (rabbit.t >= CLOSE_S * k) {
+    if (rabbit.t >= CLOSE_S * k && !stillGoing()) {
+      useRabbit.setState({ veil: false })
+      rabbit.phase = 'opening'
+      rabbit.t = 0
+    } else if (rabbit.t >= CLOSE_S * k) {
       swap(scene)
       rabbit.phase = 'loading'
       rabbit.t = 0
@@ -350,10 +369,12 @@ export function tickRabbit(dt: number, scene: Scene) {
     if (rabbit.t >= LOAD_S * k && (rabbit.mounted > SETTLE_FRAMES || rabbit.t >= LOAD_MAX_S)) {
       const { follow } = rabbit.next
       const a = follow && !rabbit.next.id && useWorld.getState().watching === follow ? sim.agents.get(follow) : undefined
-      const room = a ? roomOf(a) : ''
+      // someone walking may only be cutting through (a district that is not open has no walls to stop them): goAlong decides
+      const room = a && !a.moving ? roomOf(a) : ''
       if (room) {
         // the person you came for is indoors: go straight on into their room
         rabbit.next = { ...rabbit.next, id: room }
+        rabbit.t = 0
       } else {
         useRabbit.setState({ veil: false })
         rabbit.phase = 'opening'
