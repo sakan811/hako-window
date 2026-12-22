@@ -5,7 +5,7 @@ import { doorFront, footprintOf, insideFootprint, interiorDef, nearestInterior, 
 import { LAYOUT } from './layout'
 import { easeTo } from './math'
 import { motion } from './motion'
-import { sectionDef, sectionForInterior, type SectionId } from './sections'
+import { sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
 import { sim } from '../sim/core'
 import { useWorld } from './store'
 
@@ -40,13 +40,17 @@ export const OVERVIEW_ZOOM = 5.0
 /** Zoom the hub opens at on this screen: OVERVIEW_ZOOM, or less where the whole case would not fit (CameraRig keeps it current). */
 export const overviewFit = { zoom: OVERVIEW_ZOOM }
 
+/** Zoom a district opens at when it opens to follow someone: close enough to see who is saying what. */
+export const FOLLOW_ZOOM = 48
+
 /** Seconds: the veil closing, holding on the loading card, and opening again (halved when motion is calmed). */
 const CLOSE_S = 0.5
 const LOAD_S = 0.55
 const OPEN_S = 0.5
 
 type Phase = 'steady' | 'closing' | 'loading' | 'opening'
-type TargetLayer = { section: SectionId | ''; id: string }
+/** `follow`: the person to follow on arrival, at `zoom` (0 keeps the current one). */
+type TargetLayer = { section: SectionId | ''; id: string; follow?: string; zoom?: number }
 
 export const rabbit = {
   /** Layer 1: active district id ('' = Layer 0 Overview Hub). */
@@ -136,6 +140,35 @@ export function enterInterior(id: string): boolean {
 export function leaveInterior(): boolean {
   if (!rabbit.id || busy()) return false
   begin({ section: rabbit.section, id: '' }, 'Stepping back outside', 'loading the street…')
+  return true
+}
+
+/** The district to open to see this person, or '' when the layer on screen draws them already (or none does). */
+function districtToFollow(id: string): SectionId | '' {
+  const a = sim.agents.get(id)
+  if (!a || a.gone) return ''
+  if (rabbit.id ? inRoom(a.x, a.z) : rabbit.section !== '' && showsIn(rabbit.section, a.x, a.z)) return ''
+  const to = sectionAt(a.x, a.z)
+  return showsIn(to, a.x, a.z) ? to : ''
+}
+
+function beginFollow(section: SectionId, id: string, zoom: number) {
+  begin({ section, id: '', follow: id, zoom }, `Finding ${sim.agents.get(id)!.def.name}`, 'loading the district…')
+}
+
+/**
+ * Follow someone picked by name (the Places guide, the idle tour), wherever they are: opens their district first when it is
+ * not the layer on screen. `zoom` 0 keeps the current zoom where no district has to open.
+ */
+export function followPerson(id: string, zoom = 0): boolean {
+  if (busy()) return false
+  const to = districtToFollow(id)
+  if (to) {
+    beginFollow(to, id, zoom || FOLLOW_ZOOM)
+    return true
+  }
+  useWorld.getState().setWatching(id)
+  if (zoom) camInput.zoomTo = zoom
   return true
 }
 
@@ -247,7 +280,13 @@ function swap(scene: Scene): boolean {
     camInput.jump = { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: 0 }
   }
 
-  w.setWatching(null)
+  const { follow, zoom } = rabbit.next
+  const at = follow ? sim.agents.get(follow) : undefined
+  if (follow && at) {
+    camInput.jump = { x: at.x, z: at.z }
+    if (zoom) camInput.zoomTo = zoom
+  }
+  w.setWatching(follow ?? null)
   if (w.glideTarget) w.clearGlide()
   return true
 }
@@ -292,6 +331,11 @@ export function tickRabbit(dt: number, scene: Scene) {
     const w = useWorld.getState()
     const a = w.watching ? sim.agents.get(w.watching) : undefined
     if (a && !inRoom(a.x, a.z)) w.setWatching(null)
+  } else if (rabbit.section && rabbit.phase === 'steady') {
+    // the person you follow walked into the next district: go with them
+    const id = useWorld.getState().watching
+    const to = id ? districtToFollow(id) : ''
+    if (id && to && to !== rabbit.section) beginFollow(to, id, 0)
   }
 }
 

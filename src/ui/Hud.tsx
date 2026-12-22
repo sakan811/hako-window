@@ -30,7 +30,7 @@ import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
-import { rabbit, enterInterior, enterSection, leaveSection, useRabbit } from '../world/core/rabbit'
+import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, leaveSection, rabbit, useRabbit } from '../world/core/rabbit'
 import { SECTIONS, sectionDef } from '../world/core/sections'
 import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
@@ -57,7 +57,6 @@ const TITLE_DELAY_MS = 3000
 const TITLE_IDLE_MS = 8000
 const LEGEND_STORAGE_KEY = 'hako-window.legend.dismissed'
 /** Picking something from the "Now" list zooms to this. */
-const HAPPENING_ZOOM = 48
 /** Touch and narrow screens get the dock-and-sheets layout (TouchHud.tsx); everything else the desktop cards. */
 /** On compact screens the title chip shrinks to one line this soon. */
 const COMPACT_TITLE_IDLE_MS = 2000
@@ -966,9 +965,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
                   className={`hud-dir-item${isWatched ? ' is-active' : ''}`}
                   onClick={(e) => {
                     blurOnPointer(e)
-                    useWorld.getState().setWatching(h.leadId)
-                    // close enough to see who is saying what
-                    camInput.zoomTo = HAPPENING_ZOOM
+                    followPerson(h.leadId, FOLLOW_ZOOM)
                     closeOnCompactScreen()
                   }}
                 >
@@ -1012,7 +1009,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
                   className={`hud-dir-item${isWatched ? ' is-active' : ''}`}
                   onClick={(e) => {
                     blurOnPointer(e)
-                    useWorld.getState().setWatching(r.id)
+                    followPerson(r.id)
                     closeOnCompactScreen()
                   }}
                 >

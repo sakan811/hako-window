@@ -121,6 +121,6 @@ src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall
 src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
                             of the followed NPC's overheard lines. Touch or narrow screens get a compact layout (bottom dock, bottom sheets,
                             one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more. The pamphlet's "Interiors" tab lists every enterable building from `INTERIORS` and goes inside with `enterInterior`; it has a "Now" tab (sim/happening.ts)
-src/ui/useIdleTour.ts       optional (off by default) hands-free tour: after 45 s without input it follows one person after another; any input
+src/ui/useIdleTour.ts       optional (off by default) hands-free tour: after 45 s without input it follows one person after another (`followPerson` in `core/rabbit.ts` opens their district first); any input
                             ends it (dev: __hako.debug.tourIdleS shortens the wait)
 ```
