@@ -674,6 +674,8 @@ function TouchControls({ buttons = TOUCH_BUTTONS, className = '' }: { buttons?: 
 
 /** The curated viewpoints themselves. */
 function PostcardTray({ onPick }: { onPick?: () => void }) {
+  // keys 1-6 only glide inside a district; on the overview hub they do nothing, so hide the hint there
+  const inSection = useRabbit((st) => st.section) !== ''
   const handleSelect = (p: Postcard, e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
     useWorld.getState().glideTo(p)
@@ -684,7 +686,7 @@ function PostcardTray({ onPick }: { onPick?: () => void }) {
     <div className="hud-card hud-postcard-tray" role="region" aria-label="Curated postcards">
       {POSTCARDS.map((p, idx) => (
         <button key={p.id} type="button" className="hud-postcard-btn" onClick={(e) => handleSelect(p, e)}>
-          <kbd>{idx + 1}</kbd>
+          {inSection && <kbd>{idx + 1}</kbd>}
           <span className="hud-postcard-copy">
             <strong>{p.label}</strong>
             <small>{p.subtitle}</small>
@@ -1448,9 +1450,15 @@ export function Hud() {
     const t = window.setTimeout(dismissLegend, 15000)
     const onWheel = () => dismissLegend()
     window.addEventListener('wheel', onWheel, { passive: true, once: true })
+    // a click or the start of a drag on the scene counts too (not presses on the HUD itself, so the legend toggle still works)
+    const onPointerDown = (e: PointerEvent) => {
+      if ((e.target as HTMLElement | null)?.tagName === 'CANVAS') dismissLegend()
+    }
+    window.addEventListener('pointerdown', onPointerDown, { passive: true })
     return () => {
       window.clearTimeout(t)
       window.removeEventListener('wheel', onWheel)
+      window.removeEventListener('pointerdown', onPointerDown)
     }
   }, [legendOpen, dismissLegend])
 

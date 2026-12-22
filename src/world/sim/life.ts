@@ -1,6 +1,7 @@
 import { ACTIVITIES, occupied, type ActivityKind } from '../interact/activities'
 import { LAYOUT } from '../core/layout'
 import { cat, petCat } from './cat'
+import { isRinkRegular, isSkater, SKATER_LIESL } from './ids'
 import { activeRoute, clearCarry, dist, fill, giveCarry, goTo, noveltyOf, puff, rememberPlace, rnd, run, say, sim, wait, type Agent, type Gen, type Script } from './core'
 import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, hallSpotFor, invite, onRink, pace, pickShelter, QUEUE_MAX, ride, RIDE_CENTER, rideQueues, SEATS, shelterSnow, snowballFight, strollTogether, tag, talkCount, tidyStall, watchShow } from './scenes'
 import type { Need } from './types'
@@ -81,7 +82,7 @@ function choose(a: Agent): Idea | null {
   }
 
   // during heavy snow, free outdoor walkers duck under a nearby chalet, yatai or pavilion awning
-  if (sim.heavySnow && aOut && a.id !== 'skater' && a.id !== 'skater-elsie' && a.id !== 'vn-liesl') {
+  if (sim.heavySnow && aOut && !isSkater(a.id)) {
     const shelter = pickShelter(a)
     if (shelter) {
       offer(0.95 + 0.85 * urge(a, 'warmth'), dist(a, shelter), () => claim(run('shelterSnow', [a], () => shelterSnow(a, shelter)), `shelter:${shelter.id}`, a), () => !occupied.has(`shelter:${shelter.id}`))
@@ -210,10 +211,10 @@ function react(a: Agent): boolean {
   return true
 }
 
-/** A keeper standing inside the glass hall: boxed in behind their booth counter and already under cover. */
+/** A keeper standing inside the glass hall at their own booth: boxed in behind its counter and already under cover (a vendor strolling through the hall is not). */
 function hallKeeper(a: Agent): boolean {
   const { marketHall } = LAYOUT
-  return !!a.person.sells && Math.abs(a.x - marketHall.x) < marketHall.width / 2 + 0.2 && Math.abs(a.z - marketHall.z) < marketHall.depth / 2 + 0.2
+  return !!a.person.sells && a.def.route.kind === 'idle' && dist(a, a.def.route) < 2.5 && Math.abs(a.x - marketHall.x) < marketHall.width / 2 + 0.2 && Math.abs(a.z - marketHall.z) < marketHall.depth / 2 + 0.2
 }
 
 /** Not under the roof of a walk-in building. */
@@ -268,7 +269,7 @@ export function* life(a: Agent): Gen {
     if (route.kind === 'wander') {
       const pt = route.points[a.pointIdx % route.points.length]
       if (!pt) return
-      if (sim.t > 2 && !a.carry && !a.person.prop && !isKid(a) && a.id !== 'skater' && a.id !== 'skater-elsie' && a.id !== 'vn-liesl' && Math.random() < (sim.phase >= 1 ? 0.35 : 0.16)) {
+      if (sim.t > 2 && !a.carry && !a.person.prop && !isKid(a) && !isSkater(a.id) && Math.random() < (sim.phase >= 1 ? 0.35 : 0.16)) {
         giveCarry(a, 'lantern', rnd(22, 38))
       }
       a.status = 'strolling'
@@ -278,7 +279,7 @@ export function* life(a: Agent): Gen {
       const phase = sim.phase
       for (;;) {
         // the rink's two regulars glide on the rink, the Rathauspark skater (who never leaves the ice) glides on her trail
-        const skating = a.id === 'vn-liesl' || ((a.id === 'skater' || a.id === 'skater-elsie') && onRink(a))
+        const skating = a.id === SKATER_LIESL || (isRinkRegular(a.id) && onRink(a))
         if (skating && a.carry) clearCarry(a)
         a.emote = skating ? 'glide' : null
         if (walk.next().done) break
