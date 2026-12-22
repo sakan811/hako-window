@@ -1808,7 +1808,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     repeat: [['The nest is bigger than my whole bed. Imagine being that tall and still afraid of the wind.']],
     outfit: { coat: P.tangerine, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
     hobbies: ['watch', 'wave', 'admire', 'sip'],
-    // along the quay on the canal's east bank, from the south lane up to the cathedral forecourt (clear of the quay lamps at x -31.7)
+    // along the quay on the canal's east bank, from the south lane up to the cathedral forecourt (clear of the quay lamps at x -31.1)
     route: {
       kind: 'wander',
       speed: 1.1,

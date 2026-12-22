@@ -24,6 +24,7 @@ const HALL = LAYOUT.hallway
 const PATHS: Seg[] = [
   // the hallway: a broad paved promenade from the riverside walk to the market hall
   { ax: 0, az: HALL.minZ, bx: 0, bz: HALL.maxZ + 0.5, w: HALL.halfWidth * 2 },
+  { ax: 0, az: -22, bx: 0, bz: -42.4, w: 10.4 }, // north promenade over the far bank (the footbridge has its own deck, the streets their own planes)
   { ax: -39, az: -10.5, bx: 39, bz: -10.5, w: 1.4 }, // riverside walkway (full width)
   // west (London): lanes to the pub, wheel, carousel, rink and the chalet street
   { ax: -5, az: -4.5, bx: -22, bz: -4.5, w: 2.2 },
