@@ -10,13 +10,12 @@ const SQ = VN.square
 const TR = VN.trail
 
 // flat layers, each >= 10 mm above the one it overlaps: lane 18 mm, square / forecourt / apron 30 mm, lawn 45 mm, ice border 57 mm,
-// ice 68 mm, pale mid-line 79 mm (the light pools sit at 90 mm), scratches 108 mm; the cobble flecks (35 mm) and setts (60 mm) are kept off the lawn
+// ice 68 mm, the light pools sit at 90 mm, scratches 108 mm; the cobble flecks (35 mm) and setts (60 mm) are kept off the lawn
 const Y_LANE = 0.018
 const Y_SQUARE = 0.03
 const Y_LAWN = 0.045
 const Y_BORDER = 0.057
 const Y_ICE = 0.068
-const Y_SHEEN = 0.079
 const Y_SCRATCH = 0.108
 const LAWN_RX = 9.9
 const LAWN_RZ = 9.0
@@ -75,7 +74,7 @@ function ribbon(points: ReadonlyArray<{ x: number; z: number }>, hw: number): TH
 
 /**
  * The ground of Vienna: the cobbled Rathausplatz (with a forecourt in front of the Rathaus and an apron beside it), the lane from
- * the boulevard, the Rathauspark lawn and its winding ice trail (snowy border, glossy sheen, skate scratches), scattered cobbles and
+ * the boulevard, the Rathauspark lawn and its winding ice trail (snowy border, pale ice, skate scratches), scattered cobbles and
  * setts, and snow over the grass round the edges. Buildings, huts and the tree are props.
  */
 export function ViennaSquare() {
@@ -89,7 +88,6 @@ export function ViennaSquare() {
       lawn,
       border: ribbon(TR.points, HALF + 0.3),
       ice: ribbon(TR.points, HALF),
-      sheen: ribbon(TR.points, HALF - 0.75),
     }
   }, [])
 
@@ -119,7 +117,7 @@ export function ViennaSquare() {
       if (inLawn(x, z, 0.6)) continue
       settMs.push(xf(x, 0.06, z, { ry: r() * Math.PI }))
     }
-    // skate scratches: thin pale strokes along the trail
+    // skate scratches: thin cool strokes along the trail
     const scratchMs: THREE.Matrix4[] = []
     const n = TR.points.length
     for (let k = 0; k < 70; k++) {
@@ -144,7 +142,7 @@ export function ViennaSquare() {
     return {
       cobbles: instanced(new THREE.BoxGeometry(0.12, 0.02, 0.09), pencil(P.path), cobbleMs),
       setts: instanced(new THREE.BoxGeometry(0.22, 0.04, 0.16), pencil(P.stoneShade), settMs),
-      scratches: instanced(new THREE.BoxGeometry(0.9, 0.006, 0.025), pencil(P.snow), scratchMs),
+      scratches: instanced(new THREE.PlaneGeometry(0.9, 0.03).rotateX(-Math.PI / 2), pencil(P.waterLight), scratchMs),
       snow: instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), pencil(P.softSnow, { kind: 'snow' }), snowMs),
     }
   }, [])
@@ -161,7 +159,6 @@ export function ViennaSquare() {
       <mesh geometry={geos.lawn} material={lawnMat} position={[TR.x, Y_LAWN, TR.z]} receiveShadow />
       <mesh geometry={geos.border} material={pencil(P.snow, { kind: 'snow' })} position={[0, Y_BORDER, 0]} receiveShadow />
       <mesh geometry={geos.ice} material={pencil(P.coolLight)} position={[0, Y_ICE, 0]} receiveShadow />
-      <mesh geometry={geos.sheen} material={pencil(P.waterLight)} position={[0, Y_SHEEN, 0]} />
       <primitive object={parts.cobbles} />
       <primitive object={parts.setts} />
       <primitive object={parts.scratches} />

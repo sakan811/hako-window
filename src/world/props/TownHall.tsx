@@ -37,7 +37,14 @@ const ZODIAC: V3[] = ringPoints(12, 0.8, 0).map(([a, , c]) => [a, c, 0] as V3)
 const CAL_SIGNS: V3[] = ringPoints(12, 0.68, 0).map(([a, , c]) => [a, c, 0] as V3)
 const DISC_BLUE = new THREE.CylinderGeometry(1.1, 1.1, 0.06, 28)
 const BALL = new THREE.SphereGeometry(0.22, 10, 8)
-const WINDOW_XS = [0.3, 1.9, 3.5]
+const WINDOW_XS = [0.3, 1.9]
+// the hexagonal bay (oriel) that takes the place of a third window column: flat face to the front, half of it outside the wall
+const BAY_X = 3.5
+const BAY_R = 0.75
+const BAY_BODY = new THREE.CylinderGeometry(BAY_R, BAY_R, 3.0, 6).rotateY(Math.PI / 6)
+const BAY_CORBEL = new THREE.CylinderGeometry(BAY_R + 0.05, 0.2, 0.8, 6).rotateY(Math.PI / 6)
+const BAY_CAP = new THREE.ConeGeometry(BAY_R + 0.15, 0.8, 6).rotateY(Math.PI / 6)
+const BAY_FACE = (BAY_R * Math.sqrt(3)) / 2 // centre to the middle of a face
 
 const GABLE = (() => {
   const s = new THREE.Shape()
@@ -142,15 +149,30 @@ export function TownHall() {
           <Box size={[1.0, 0.14, 0.14]} pos={[wx, 4.8, FRONT + 0.08]} color={P.stoneShade} />
         </group>
       ))}
-      <Cyl r={0.75} h={3.2} pos={[3.9, 4.0, FRONT - 0.1]} color={P.cream} seg={6} />
-      <Cyl r={0.5} h={1.8} pos={[3.9, 4.0, FRONT + 0.52]} rot={[0, 0, 0]} color={P.warmLight} lit={0.9} seg={6} />
+      <group position={[BAY_X, 0, FRONT]}>
+        <mesh geometry={BAY_CORBEL} material={pencil(P.stoneShade)} position={[0, 2.5, 0]} castShadow />
+        <mesh geometry={BAY_BODY} material={pencil(P.cream)} position={[0, 4.4, 0]} castShadow receiveShadow />
+        <mesh geometry={BAY_CAP} material={pencil(P.clay)} position={[0, 6.3, 0]} castShadow />
+        {/* small lit panes, two rows on each of the three outer faces, with a sill under each */}
+        {[-1, 0, 1].map((k) => (
+          <group key={k} rotation={[0, (k * Math.PI) / 3, 0]}>
+            {[3.7, 5.1].map((y) => (
+              <group key={y}>
+                <Box size={[0.42, 0.9, 0.05]} pos={[0, y, BAY_FACE + 0.02]} color={P.warmLight} lit={1.5} />
+                <Box size={[0.6, 0.1, 0.1]} pos={[0, y - 0.5, BAY_FACE + 0.04]} color={P.stoneShade} />
+              </group>
+            ))}
+          </group>
+        ))}
+      </group>
       {[1, -1].map((s) => (
-        <group key={s}>
-          <Box size={[W + 0.4, 0.18, SLOPE_LEN]} pos={[0, BLOCK_H + 0.2 + ROOF_RISE / 2 + 0.15, s * (D / 4 + 0.05)]} rot={[s * SLOPE, 0, 0]} color={P.clay} />
-          <Box size={[W + 0.3, 0.08, SLOPE_LEN * 0.5]} pos={[0, BLOCK_H + 0.2 + ROOF_RISE * 0.68, s * (D / 4 + 0.15)]} rot={[s * SLOPE, 0, 0]} color={P.snow} />
+        // one roof slope, tilted as a whole so the snow lies on the tiles (local y is the slope's normal, z runs to the eave)
+        <group key={s} position={[0, BLOCK_H + 0.2 + ROOF_RISE / 2 + 0.15, s * (D / 4 + 0.05)]} rotation={[s * SLOPE, 0, 0]}>
+          <Box size={[W + 0.4, 0.18, SLOPE_LEN]} pos={[0, 0, 0]} color={P.clay} />
+          <Box size={[W + 0.3, 0.08, SLOPE_LEN * 0.5]} pos={[0, 0.125, -s * SLOPE_LEN * 0.2]} color={P.snow} />
         </group>
       ))}
-      <Box size={[W + 0.4, 0.2, 0.28]} pos={[0, BLOCK_H + 0.2 + ROOF_RISE + 0.1, 0]} color={P.clayDeep} />
+      <Box size={[W + 0.5, 0.2, 0.28]} pos={[0, BLOCK_H + 0.2 + ROOF_RISE + 0.25, 0]} color={P.clayDeep} />
       {[1, -1].map((s) => (
         <mesh key={s} geometry={GABLE} material={pencil(P.cream)} position={[s * (W / 2 - 0.05), BLOCK_H + 0.2, 0]} rotation={[0, Math.PI / 2, 0]} scale={[D, ROOF_RISE, 0.1]} castShadow />
       ))}

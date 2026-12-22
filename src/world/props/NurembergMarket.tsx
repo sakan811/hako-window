@@ -6,6 +6,7 @@ import { glow, pencil } from '../core/materials'
 import { instanced, xf } from '../scenery/util'
 import { BOOTH_R, Box, boothRing, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
+import { StallBacks } from './StallBacks'
 
 // The Christkindlesmarkt stalls of Nuremberg: small timber huts under a red-and-white striped cloth roof (stripes run down the
 // slope, ridge along the counter), a scalloped valance and a string of bulbs. Stall-local frame: the open counter faces +z, floor
@@ -297,6 +298,7 @@ export function NurembergMarket() {
       {Object.entries(roofs).map(([k, o]) => (
         <primitive key={k} object={o} />
       ))}
+      <StallBacks stalls={stalls} shutter={P.clay} />
       <BratwurstGrill />
     </group>
   )

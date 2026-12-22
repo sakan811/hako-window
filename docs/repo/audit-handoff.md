@@ -1,31 +1,17 @@
 # Audit handoff: fix batches
 
-Findings from three read-only audits (3D models, graphics, performance) run on 2026-12-22 against the code merged in [PR 56](https://github.com/sakan811/hako-window/pull/56). Batches 1 (missing scenery and lights), 2 (quality, shadows and small wins) and 3 (colour, light and screen) have landed; the rest is open. Delete each batch when it lands, and this file with the last one.
+Findings from three read-only audits (3D models, graphics, performance) run on 2026-12-22 against the code merged in [PR 56](https://github.com/sakan811/hako-window/pull/56). Batches 1 (missing scenery and lights), 2 (quality, shadows and small wins), 3 (colour, light and screen) and 4 (single model fixes) have landed; the rest is open. Delete each batch when it lands, and this file with the last one.
 
 Line numbers are from that day, so search for the symbol if one has moved. "Checked" = confirmed in the code a second time by the main session. Everything else was confirmed by the auditing agent only, so read the cited lines before editing.
 
 ## How to work through it
 
 - One branch and one PR per batch, from `main`. Batch 5 is best split into one PR per item.
-- Suggested order: 4, then 5. Batch 6 is decisions for the owner. Ask before starting any of it.
+- Next is batch 5. Batch 6 is decisions for the owner. Ask before starting any of it.
 - Run `pnpm verify` before each commit and `pnpm verify:full` (about 3.5 min) after batch 5. The people sim is not seeded, so rerun a section that fails once before blaming the change. Restart the dev server first if you edited shared modules: hot reloading can leave two copies of a store and report people inside walls.
 - Take before and after screenshots for every visual change. The audit screenshots were not kept.
 - No GPU was available, so no GPU time has been measured. If you have one, check batch 5 on it, and the shadow and quality changes that landed with batch 2.
 - PR 56 was merged without the independent review that CLAUDE.md asks for. A `bug-hunter` pass over `core/nav.ts`, `sim/core.ts` (`walkStep`), `sim/director.ts` and `sim/dog.ts` would close that gap.
-
-## Batch 4: single model fixes (S each)
-
-| # | Problem | Where | Fix |
-|---|---|---|---|
-| 4.1 | Snow slabs float above three landmark roofs (0.5 m on the Kaiserburg, 0.2 m on the others). | `props/Kaiserburg.tsx:75`, `TownHall.tsx:149`, `Rathaus.tsx:205` | Place snow at the roof slab's centre plus about 0.13 m along its normal. Kaiserburg slope: `atan2(2.6, 1.9)`. |
-| 4.2 | The Prague Town Hall bay is a grey drum covering a window and overhanging the corner. | `props/TownHall.tsx:39, 144-145` | Remove the x 3.5 window pair, centre the bay there, use small lit panes, add a corbel and cap. |
-| 4.3 | Koi pond bridge rails float above their posts. | end of `props/KoiPond.tsx` | Split the rail into 4 segments that follow the post tops; full-height end posts. |
-| 4.4 | Rink scratches look like brown planks. | `props/IceRink.tsx:132-152` | Copy the Vienna trail: `P.snow`, 0.006 high. |
-| 4.5 | The frozen canal and the Vienna skating trail read as grass. | `scenery/StrasbourgStreet.tsx`, `scenery/ViennaSquare.tsx` | `P.coolLight` for the ice, a few cracks. Do it with 3.2. |
-| 4.6 | Reindeer are all boxes, and the tail swings with the head. | `props/ReindeerPen.tsx` (about line 102) | Move the tail out of `<Sway>`; capsule body, sphere head. |
-| 4.7 | Sake barrels sit inside the charm counter; mug and jar shelves hang over low walls. | `props/ShrineRooms.tsx:148-150`; `props/MoreAnnexes.tsx:103, 124` | Move the barrels to a free corner; add shelf posts or lower the shelves to about 0.8. |
-| 4.8 | Many stalls show blank red backs to the default camera. The facings are documented exceptions, so do not rotate them. | `props/AlsaceStalls.tsx:115-128`, `NurembergMarket.tsx:220`, Prague stalls | Move the plank lines to z -1.01 (outside face); add a shutter, wreath or crates. |
-| 4.9 | Shrine roof slightly skewed (plausible, barely visible). | `props/Shrine.tsx:88-89` | Put the scale on an outer group, as Kaminarimon does. |
 
 ## Batch 5: draw calls (L, one PR per item)
 

@@ -100,9 +100,9 @@ export function CocoaHutAnnex() {
       {[0, 1, 2].map((i) => (
         <Cyl key={i} r={0.3} h={0.55} pos={[3.0 + i * 0.7, 0.34, 1.4 - (i % 2) * 0.3]} color={P.kraft} seg={8} />
       ))}
-      <Box size={[0.2, 0.06, 1.6]} pos={[6.35, 1.4, 0.4]} color={P.woodDark} />
+      <Box size={[0.2, 0.06, 1.6]} pos={[6.32, 0.76, 0.4]} color={P.woodDark} />
       {[-0.5, -0.1, 0.3, 0.7].map((dz, i) => (
-        <Cyl key={dz} r={0.09} h={0.13} pos={[6.3, 1.5, 0.4 + dz]} color={[P.cream, P.tangerine, P.teal, P.clay][i]!} seg={8} />
+        <Cyl key={dz} r={0.09} h={0.13} pos={[6.26, 0.855, 0.4 + dz]} color={[P.cream, P.tangerine, P.teal, P.clay][i]!} seg={8} />
       ))}
       {[0, 1].map((i) => (
         <Cyl key={i} r={0.16} h={0.3} pos={[4.1 + i * 0.5, 0.88, 1.5]} color={P.snow} seg={8} />
@@ -121,11 +121,14 @@ export function CocoaHutAnnex() {
         <Cyl key={i} r={0.07} h={0.5} pos={[2.35 + i * 0.16, 0.6, -0.5]} rot={[0, 0, 0.1]} color={P.kraft} seg={6} />
       ))}
       {/* jars of marshmallows on a rack, a tray of chocolate blocks and a scoop in an open sack of beans */}
-      <Box size={[1.2, 0.05, 0.3]} pos={[4.4, 1.5, 1.8]} color={P.woodDark} />
+      <Box size={[1.2, 0.05, 0.3]} pos={[4.4, 1.5, 1.7]} color={P.woodDark} />
+      {[3.84, 4.96].map((px) => (
+        <Box key={px} size={[0.06, 1.44, 0.06]} pos={[px, 0.78, 1.75]} color={P.woodDark} />
+      ))}
       {[0, 1, 2].map((i) => (
         <group key={i}>
-          <Cyl r={0.12} h={0.24} pos={[4.0 + i * 0.4, 1.65, 1.8]} color={P.snow} seg={8} />
-          <Cyl r={0.13} h={0.04} pos={[4.0 + i * 0.4, 1.79, 1.8]} color={P.clay} seg={8} />
+          <Cyl r={0.12} h={0.24} pos={[4.0 + i * 0.4, 1.65, 1.7]} color={P.snow} seg={8} />
+          <Cyl r={0.13} h={0.04} pos={[4.0 + i * 0.4, 1.79, 1.7]} color={P.clay} seg={8} />
         </group>
       ))}
       <Box size={[0.8, 0.05, 0.5]} pos={[5.6, 0.7, 1.3]} color={P.iron} />

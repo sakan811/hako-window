@@ -11,6 +11,7 @@ const { kerbX } = SB.street
 // lane strips sit 18 mm above the grass, the square above them, the canal ice on its own; all >= 10 mm apart
 const Y_LANE = 0.018
 const Y_ICE = 0.034
+const Y_CRACK = 0.046
 
 function distToLane(px: number, pz: number, l: readonly [number, number, number, number, number]): number {
   const [ax, az, bx, bz] = l
@@ -92,12 +93,22 @@ export function StrasbourgStreet() {
       snowMs.push(xf(x, 0.032, z, { sx: s * (1 + r() * 0.6), sz: s }))
     }
 
+    // hairline cracks in the canal ice: flat strips (no sides for the ink outline to catch), each a pair of joined strokes
+    const crackMs: THREE.Matrix4[] = []
+    for (let cz = canal.minZ + 1; cz < canal.maxZ - 1; cz += 1.1 + r() * 1.2) {
+      const cx = canal.x + (r() - 0.5) * (canal.width - 1.2)
+      const a = r() * Math.PI
+      const b = a + 0.5 + r() * 0.5
+      crackMs.push(xf(cx + Math.cos(a) * 0.3, Y_CRACK, cz - Math.sin(a) * 0.3, { ry: a, sx: 0.6 }))
+      crackMs.push(xf(cx - Math.cos(b) * 0.2, Y_CRACK, cz + Math.sin(b) * 0.2, { ry: b, sx: 0.4 }))
+    }
     return {
+      cracks: instanced(new THREE.PlaneGeometry(1, 0.035).rotateX(-Math.PI / 2), pencil(P.waterLight), crackMs),
       cobbles: instanced(new THREE.BoxGeometry(0.12, 0.02, 0.09), pencil(P.path), cobbleMs),
       setts: instanced(new THREE.BoxGeometry(0.22, 0.04, 0.16), pencil(P.stoneShade), settMs),
       snow: instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), pencil(P.softSnow, { kind: 'snow' }), snowMs),
     }
-  }, [square.x, square.z, square.r])
+  }, [square.x, square.z, square.r, canal.x, canal.width, canal.minZ, canal.maxZ])
 
   const geos = useMemo(() => {
     const iceLen = canal.maxZ - canal.minZ
@@ -122,7 +133,8 @@ export function StrasbourgStreet() {
       <primitive object={parts.snow} />
 
       {/* the frozen canal: pale ice between two stone copings */}
-      <mesh geometry={geos.ice} material={pencil(P.waterLight)} rotation={[-Math.PI / 2, 0, 0]} position={[canal.x, Y_ICE, (canal.minZ + canal.maxZ) / 2]} receiveShadow />
+      <mesh geometry={geos.ice} material={pencil(P.coolLight)} rotation={[-Math.PI / 2, 0, 0]} position={[canal.x, Y_ICE, (canal.minZ + canal.maxZ) / 2]} receiveShadow />
+      <primitive object={parts.cracks} />
       {[-1, 1].map((s) => (
         <mesh key={s} geometry={geos.edge} material={pencil(P.stone)} position={[canal.x + s * (canal.width / 2 + 0.1), 0.02, (canal.minZ + canal.maxZ) / 2]} castShadow receiveShadow />
       ))}

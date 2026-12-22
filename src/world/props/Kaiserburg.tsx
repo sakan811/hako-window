@@ -21,11 +21,16 @@ const ROUND = new THREE.CylinderGeometry(1.75, 1.95, ROUND_H, 12)
 const ROUND_ROOF = new THREE.ConeGeometry(2.3, 3.4, 12)
 const PENT = new THREE.CylinderGeometry(1.3, 1.45, PENT_H, 5)
 const PENT_ROOF = new THREE.ConeGeometry(1.8, 3.0, 5)
+// the keep's roof: half span and rise of its gable
+const KEEP_HALF = 1.9
+const KEEP_RISE = 2.6
+const KEEP_SLOPE = Math.atan2(KEEP_RISE, KEEP_HALF)
+const KEEP_SLOPE_LEN = Math.hypot(KEEP_HALF, KEEP_RISE)
 const KEEP_GABLE = (() => {
   const s = new THREE.Shape()
-  s.moveTo(-1.9, 0)
-  s.lineTo(1.9, 0)
-  s.lineTo(0, 2.6)
+  s.moveTo(-KEEP_HALF, 0)
+  s.lineTo(KEEP_HALF, 0)
+  s.lineTo(0, KEEP_RISE)
   s.closePath()
   return new THREE.ExtrudeGeometry(s, { depth: 0.25, bevelEnabled: false })
 })()
@@ -70,11 +75,13 @@ export function Kaiserburg() {
       <Box size={[4.4, KEEP_H, 3.0]} pos={[-1.9, ROCK_H + KEEP_H / 2, -0.8]} color={P.stone} />
       <Box size={[4.6, 0.2, 3.2]} pos={[-1.9, ROCK_H + KEEP_H + 0.05, -0.8]} color={P.stoneShade} />
       {[1, -1].map((s) => (
-        <group key={s}>
-          <Box size={[2.9, 0.18, 3.5]} pos={[-1.9 + s * 1.05, ROCK_H + KEEP_H + 1.25, -0.8]} rot={[0, 0, -s * 0.62]} color={P.brick} />
-          <Box size={[1.0, 0.07, 3.3]} pos={[-1.9 + s * 1.4, ROCK_H + KEEP_H + 1.75, -0.8]} rot={[0, 0, -s * 0.62]} color={P.snow} />
+        // one roof slope: origin on the middle of the gable edge, local y along its normal, so the snow lies on the tiles
+        <group key={s} position={[-1.9 + (s * KEEP_HALF) / 2, ROCK_H + KEEP_H + 0.15 + KEEP_RISE / 2, -0.8]} rotation={[0, 0, -s * KEEP_SLOPE]}>
+          <Box size={[KEEP_SLOPE_LEN + 0.2, 0.18, 3.5]} pos={[s * 0.1, 0.09, 0]} color={P.brick} />
+          <Box size={[KEEP_SLOPE_LEN * 0.5, 0.08, 3.4]} pos={[-s * 0.6, 0.215, 0]} color={P.snow} />
         </group>
       ))}
+      <Box size={[0.3, 0.2, 3.6]} pos={[-1.9, ROCK_H + KEEP_H + 0.15 + KEEP_RISE + 0.12, -0.8]} color={P.clayDeep} />
       <mesh geometry={KEEP_GABLE} material={pencil(P.stone)} position={[-1.9, ROCK_H + KEEP_H + 0.15, 0.62]} castShadow />
       <mesh geometry={KEEP_GABLE} material={pencil(P.stone)} position={[-1.9, ROCK_H + KEEP_H + 0.15, -2.4]} castShadow />
 

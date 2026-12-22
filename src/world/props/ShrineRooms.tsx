@@ -143,17 +143,18 @@ export function ShrineAnnex() {
           <Box size={[0.1, 0.2, 0.04]} pos={[4.6, 1.7, 1.1 + dz]} color={P.vermilion} />
         </group>
       ))}
-      {/* a stack of kazaridaru sake barrels with a straw rope, a rug runner and a broom and snow shovel */}
+      {/* a stack of kazaridaru sake barrels with straw ropes in the north-west corner, a rug runner and a broom and snow shovel */}
       {[0, 1].map((i) => (
-        <Cyl key={i} r={0.42} h={0.6} pos={[7.0, 0.36, 1.2 - i * 0.9]} color={P.wood} seg={12} />
+        <group key={i} position={[3.05, 0.06 + i * 0.52, -2.05]}>
+          <Cyl r={0.34} h={0.52} pos={[0, 0.26, 0]} color={P.wood} seg={12} />
+          <Cyl r={0.36} h={0.06} pos={[0, 0.26, 0]} color={P.cream} seg={12} />
+        </group>
       ))}
-      <Cyl r={0.42} h={0.6} pos={[7.0, 0.96, 0.75]} color={P.wood} seg={12} />
-      <Cyl r={0.44} h={0.05} pos={[7.0, 0.66, 0.75]} color={P.cream} seg={12} />
       <Box size={[3.4, 0.02, 0.9]} pos={[5.0, 0.08, 0.4]} color={P.vermilion} receive />
       <Box size={[3.2, 0.02, 0.7]} pos={[5.0, 0.1, 0.4]} color={P.cream} />
       <Box size={[0.05, 1.3, 0.05]} pos={[3.0, 0.7, 2.2]} color={P.bamboo} rot={[0, 0, 0.2]} />
       <Box size={[0.3, 0.3, 0.05]} pos={[2.85, 0.1, 2.2]} color={P.kraft} />
-      <Box size={[0.4, 0.3, 0.04]} pos={[3.2, 0.3, -2.45]} color={P.iron} rot={[0.2, 0, 0.3]} />
+      <Box size={[0.4, 0.3, 0.04]} pos={[3.75, 0.3, -2.45]} color={P.iron} rot={[0.2, 0, 0.3]} />
       {/* the shrine crest on the north wall, between the ema, where the camera sees it */}
       <Cyl r={0.46} h={0.05} pos={[4.95, 1.4, -2.47]} rot={[Math.PI / 2, 0, 0]} color={P.vermilion} seg={20} />
       <Cyl r={0.34} h={0.06} pos={[4.95, 1.4, -2.45]} rot={[Math.PI / 2, 0, 0]} color={P.goldLight} seg={20} />

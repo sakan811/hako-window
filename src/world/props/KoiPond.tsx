@@ -18,6 +18,12 @@ const KOI = [
   { a: 3.3, rx: 0.95, rz: 1.35, freq: -0.6, c: P.carrot },
 ]
 const RIPPLE_COUNT = 3
+// bridge railing: [x, foot, top] of each post (the end posts stand in the pond, the others on the planks); the rail runs from top to top
+const BRIDGE_POSTS = [[-1.35, 0, 0.62], [-1, 0.26, 0.7], [-0.45, 0.4, 0.84], [0, 0.54, 0.92], [0.45, 0.4, 0.84], [1, 0.26, 0.7], [1.35, 0, 0.62]] as const
+const BRIDGE_RAILS = BRIDGE_POSTS.slice(1).map(([bx, , by], i) => {
+  const [ax, , ay] = BRIDGE_POSTS[i]!
+  return { x: (ax + bx) / 2, y: (ay + by) / 2, len: Math.hypot(bx - ax, by - ay) + 0.04, tilt: Math.atan2(by - ay, bx - ax) }
+})
 
 /** Frozen koi pond: pale ice, a ring of rocks, swimming koi with wagging tails, ripples and a small red arched bridge. Walkable. */
 export function KoiPond() {
@@ -157,14 +163,16 @@ export function KoiPond() {
         return <Box key={px} size={[0.43, 0.1, 1.0]} pos={[px, h, 0]} color={P.vermilion} />
       })}
       {[-1, 1].map((s) => (
-        <group key={s}>
-          <Box size={[0.1, 0.1, 0.1]} pos={[-1.35, 0.62, s * 0.5]} color={P.vermilion} />
-          <Box size={[0.1, 0.1, 0.1]} pos={[1.35, 0.62, s * 0.5]} color={P.vermilion} />
-          {[-1.0, -0.45, 0, 0.45, 1.0].map((px, i) => (
-            <Box key={px} size={[0.08, 0.35, 0.08]} pos={[px, [0.44, 0.58, 0.74, 0.58, 0.44][i] ?? 0.5, s * 0.5]} color={P.vermilion} />
+        <group key={s} position={[0, 0, s * 0.5]}>
+          {BRIDGE_POSTS.map(([px, foot, top]) => (
+            <Box key={px} size={[0.08, top - foot, 0.08]} pos={[px, (top + foot) / 2, 0]} color={P.vermilion} />
           ))}
-          <Box size={[2.6, 0.07, 0.07]} pos={[0, 0.95, s * 0.5]} color={P.vermilion} rot={[0, 0, 0]} />
-          <Box size={[2.7, 0.04, 0.12]} pos={[0, 1.0, s * 0.5]} color={P.snow} />
+          {BRIDGE_RAILS.map((r) => (
+            <group key={r.x} position={[r.x, r.y, 0]} rotation={[0, 0, r.tilt]}>
+              <Box size={[r.len, 0.07, 0.07]} pos={[0, 0, 0]} color={P.vermilion} />
+              <Box size={[r.len, 0.04, 0.12]} pos={[0, 0.05, 0]} color={P.snow} />
+            </group>
+          ))}
         </group>
       ))}
     </group>

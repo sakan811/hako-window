@@ -54,6 +54,7 @@ const BALL = new THREE.SphereGeometry(0.2, 10, 8)
 
 // window columns of the two wings between the towers (x of each lit arch)
 const ARCH_XS = [-4.15, -2.7, 2.7, 4.15]
+const DORMER_XS = [-3.4, 3.4]
 // a bay of the block's side faces
 const SIDE_ZS = [-1.2, 1.2]
 
@@ -165,10 +166,10 @@ export function Rathaus() {
         bigGlow.push(xf(sx * (W / 2 + 0.05), BASE_H + 2.3, sz, { ry: (sx * Math.PI) / 2, sx: 0.9, sy: 3.0, sz: 0.05 }))
       }
     }
-    // dormers on the front slope
-    for (const dx of [-3.4, 3.4]) {
-      dormer.push(xf(dx, BASE_H + BLOCK_H + 1.15, 1.15, { sx: 1.2, sy: 1.1, sz: 0.9 }))
-      smallPane.push(xf(dx, BASE_H + BLOCK_H + 1.15, 1.62, { sx: 0.6, sy: 0.62, sz: 0.05 }))
+    // dormers on the front slope: the front stands clear of the tiles (about 0.97 above the block at z 2.3), the back runs into them
+    for (const dx of DORMER_XS) {
+      dormer.push(xf(dx, BASE_H + BLOCK_H + 1.3, 1.7, { sx: 1.2, sy: 1.4, sz: 1.2 }))
+      smallPane.push(xf(dx, BASE_H + BLOCK_H + 1.48, 2.32, { sx: 0.6, sy: 0.6, sz: 0.05 }))
     }
     return {
       pillar: instanced(UNIT_BOX, pencil(P.stoneShade), pillar, undefined, true),
@@ -201,12 +202,16 @@ export function Rathaus() {
         <Box size={[W + 0.2, 0.26, D + 0.2]} pos={[0, BASE_H + BLOCK_H, 0]} color={P.stoneShade} />
         <Box size={[W + 0.1, 0.14, D + 0.1]} pos={[0, BASE_H + ARCADE_H + 0.12, 0]} color={P.stoneShade} />
         {[1, -1].map((s) => (
-          <group key={s}>
-            <Box size={[W + 0.4, 0.18, SLOPE_LEN]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE / 2 + 0.15, s * (D / 4 + 0.05)]} rot={[s * SLOPE, 0, 0]} color={P.dustyGreen} />
-            <Box size={[W + 0.3, 0.08, SLOPE_LEN * 0.5]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE * 0.68, s * (D / 4 + 0.15)]} rot={[s * SLOPE, 0, 0]} color={P.snow} />
+          // one roof slope, tilted as a whole so the snow lies on the tiles (local y is the slope's normal, z runs to the eave)
+          <group key={s} position={[0, BASE_H + BLOCK_H + ROOF_RISE / 2 + 0.15, s * (D / 4 + 0.05)]} rotation={[s * SLOPE, 0, 0]}>
+            <Box size={[W + 0.4, 0.18, SLOPE_LEN]} pos={[0, 0, 0]} color={P.dustyGreen} />
+            <Box size={[W + 0.3, 0.08, SLOPE_LEN * 0.5]} pos={[0, 0.125, -s * SLOPE_LEN * 0.2]} color={P.snow} />
           </group>
         ))}
-        <Box size={[W + 0.4, 0.2, 0.28]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE + 0.1, 0]} color={P.teal} />
+        <Box size={[W + 0.5, 0.2, 0.28]} pos={[0, BASE_H + BLOCK_H + ROOF_RISE + 0.25, 0]} color={P.teal} />
+        {DORMER_XS.map((dx) => (
+          <Box key={dx} size={[1.36, 0.1, 1.3]} pos={[dx, BASE_H + BLOCK_H + 2.04, 1.72]} color={P.snow} />
+        ))}
         {[1, -1].map((s) => (
           <mesh key={s} geometry={UNIT_GABLE} material={pencil(P.stone)} position={[s * (W / 2 - 0.05), BASE_H + BLOCK_H, 0]} rotation={[0, Math.PI / 2, 0]} scale={[D, ROOF_RISE, 0.1]} castShadow />
         ))}

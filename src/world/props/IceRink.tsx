@@ -128,10 +128,10 @@ export function IceRink() {
   )
 }
 
-/** Thin scratch lines across the ice, one instancedMesh. */
+/** Thin scratch lines across the ice, one instancedMesh. Flat strips: a box's sides would catch the ink outline and read as sticks. */
 function Scratches({ w, d }: { w: number; d: number }) {
   const ref = useRef<THREE.InstancedMesh>(null)
-  const geo = useMemo(() => new THREE.BoxGeometry(1, 0.01, 0.025), [])
+  const geo = useMemo(() => new THREE.PlaneGeometry(1, 0.025).rotateX(-Math.PI / 2), [])
   useLayoutEffect(() => {
     const mesh = ref.current
     if (!mesh) return
@@ -149,7 +149,7 @@ function Scratches({ w, d }: { w: number; d: number }) {
     }
     mesh.instanceMatrix.needsUpdate = true
   }, [w, d, geo])
-  return <instancedMesh ref={ref} args={[geo, pencil(P.waterLight), SCRATCHES]} />
+  return <instancedMesh ref={ref} args={[geo, pencil(P.softSnow), SCRATCHES]} />
 }
 
 const DOME_SEAM_ANGLES = [0.62, 1.02] // polar angles of the brick seams, from the top
