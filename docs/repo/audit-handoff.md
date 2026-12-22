@@ -25,7 +25,7 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 
 ## Found while fixing
 
-- Following a resident or a "now happening" entry from the Places guide does not open their district: from the hall, someone in London leaves the camera on the hall's west edge with nobody in view. The click handlers in `ui/Hud.tsx` only call `setWatching`, and the camera is clamped to the current district.
+- Postcards and event whispers glide only within the open district: picking a postcard of another district, or a whisper on the overview, stops the camera at an edge (`handleSelect` and `handleInspect` in `ui/Hud.tsx`; the number keys skip such postcards already).
 
 ## Not covered by the audits
 

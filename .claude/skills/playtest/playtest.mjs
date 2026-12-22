@@ -874,6 +874,35 @@ try {
       await key('KeyD')
       expect((await st()).watching === null, 'still watching after panning')
     })
+    // someone in another district: theirs opens, and the camera arrives with them still followed
+    const followed = (id, section) => until(() => page.evaluate(([id, section]) => {
+      const { rabbit, sim, camera } = window.__hako
+      const a = sim.agents.get(id), c = camera()
+      const d = Math.hypot(a.x - c.x, a.z - c.z)
+      return { ok: rabbit.phase === 'steady' && rabbit.section === section && c.watching === id && d < 3, at: `${rabbit.section || 'hub'}/${rabbit.phase}, watching ${c.watching}, ${d.toFixed(1)} m away, zoom ${c.zoom.toFixed(0)}` }
+    }, [id, section]), 80)
+    const someoneIn = (section) => page.evaluate((section) => [...window.__hako.sim.agents.values()].find((a) => !a.gone && !a.moving && (a.script?.cast.length ?? 0) < 2 && window.__hako.sectionAt(a.x, a.z) === section)?.id, section)
+    await test('watch: following someone in another district opens it', async () => {
+      const id = await someoneIn('tokyo')
+      await page.evaluate((id) => window.__hako.selectNpc(id), id)
+      const r = await followed(id, 'tokyo')
+      expect(r.ok, `${id}: ${r.at}`)
+      return `${id}: ${r.at}`
+    })
+    await test('watch: a resident picked in the guide on the overview opens their district', async () => {
+      await goHub()
+      const id = await someoneIn('prague')
+      await page.click('.hud-pamphlet-toggle')
+      await page.getByRole('tab', { name: /residents/i }).click()
+      const name = await page.evaluate((id) => window.__hako.npcs.find((n) => n.id === id).name, id)
+      await page.locator('.hud-dir-item', { has: page.getByText(name, { exact: true }) }).first().click()
+      const r = await followed(id, 'prague')
+      expect(r.ok, `${id}: ${r.at}`)
+      await key('Escape')
+      return `${id}: ${r.at}`
+    })
+    await page.evaluate(() => window.__hako.selectNpc(null))
+    await goSection('london')
     await test('npcs: wanderers actually walk', async () => {
       const snap = () => page.evaluate(() => Object.fromEntries([...window.__hako.npcPoses].map(([id, p]) => [id, [p.x, p.z]])))
       const a = await snap()

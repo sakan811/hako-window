@@ -3,8 +3,8 @@
  * chats and performances. Any key, pointer or wheel input ends it and leaves the camera where it is.
  */
 import { useEffect, useState } from 'react'
-import { camInput } from '../world/core/camInput'
 import { debug } from '../world/core/debug'
+import { FOLLOW_ZOOM, followPerson, rabbit } from '../world/core/rabbit'
 import { useWorld } from '../world/core/store'
 import { sim } from '../world/sim/core'
 import { listHappenings } from '../world/sim/happening'
@@ -13,8 +13,6 @@ export const TOUR_IDLE_S = 45
 /** How long the tour stays with one person. */
 const DWELL_MS = 24000
 const POLL_MS = 500
-/** Close enough to see faces and gestures; CameraRig goes closer by itself for people indoors. */
-const TOUR_ZOOM = 48
 /** People visited this recently are passed over. */
 const RECENT = 6
 const INPUTS = ['pointerdown', 'pointermove', 'keydown', 'wheel'] as const
@@ -57,6 +55,7 @@ export function useIdleTour(enabled: boolean): boolean {
         lastInput = now
         return
       }
+      if (rabbit.phase !== 'steady') return // a district is opening
       const w = useWorld.getState()
       // someone else is being followed: that was not the tour's doing, so leave them be
       if (w.watching !== null && w.watching !== chosen) {
@@ -67,15 +66,13 @@ export function useIdleTour(enabled: boolean): boolean {
       if (!running && now - lastInput < (debug.tourIdleS ?? TOUR_IDLE_S) * 1000) return
       if (running && w.watching === chosen && now - since < DWELL_MS) return
       const id = nextPerson(recent)
-      if (!id) return
+      if (!id || !followPerson(id, FOLLOW_ZOOM)) return
       recent.push(id)
       if (recent.length > RECENT) recent.shift()
       chosen = id
       since = now
       running = true
       setTouring(true)
-      w.setWatching(id)
-      camInput.zoomTo = TOUR_ZOOM
     }
 
     for (const type of INPUTS) window.addEventListener(type, onInput, { capture: true, passive: true })
