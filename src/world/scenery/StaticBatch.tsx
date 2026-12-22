@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
+import { batches } from '../core/batches'
 import { isSharedMaterial } from '../core/materials'
 
 /** Side (m) of the ground squares a batch is split into, so what is off screen can still be culled. */
@@ -66,6 +67,7 @@ function build(root: THREE.Group, out: THREE.Group): () => void {
   root.updateWorldMatrix(true, true)
   const toLocal = root.matrixWorld.clone().invert()
   const buckets = new Map<string, Bucket>()
+  const cells = new Map<string, Bucket['parts']>()
   const originals: THREE.Mesh[] = []
   const visit = (o: THREE.Object3D) => {
     if (isLive(o)) return
@@ -75,7 +77,11 @@ function build(root: THREE.Group, out: THREE.Group): () => void {
       const key = `${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${cell}`
       let b = buckets.get(key)
       if (!b) buckets.set(key, (b = { material: o.material, cast: o.castShadow, receive: o.receiveShadow, parts: [] }))
-      b.parts.push({ geometry: o.geometry, matrix })
+      const part = { geometry: o.geometry, matrix }
+      b.parts.push(part)
+      const all = cells.get(cell)
+      if (all) all.push(part)
+      else cells.set(cell, [part])
       originals.push(o)
     }
     for (const c of o.children) visit(c)
@@ -84,11 +90,22 @@ function build(root: THREE.Group, out: THREE.Group): () => void {
   for (const b of buckets.values()) {
     const mesh = new THREE.Mesh(merge(b.parts), b.material)
     mesh.name = 'static-batch'
+    mesh.userData.noNormalPass = true
     mesh.castShadow = b.cast
     mesh.receiveShadow = b.receive
     mesh.matrixAutoUpdate = false
     out.add(mesh)
   }
+  // the outline pass ignores materials, so it gets one mesh per square (fx/PencilEffects.tsx shows these in that pass only)
+  for (const parts of cells.values()) {
+    const mesh = new THREE.Mesh(merge(parts), [...buckets.values()][0]!.material)
+    mesh.name = 'static-batch'
+    mesh.userData.normalPassOnly = true
+    mesh.visible = false
+    mesh.matrixAutoUpdate = false
+    out.add(mesh)
+  }
+  batches.version++
   // the originals stay in the tree (React owns them, and clicks still land on them) but are neither drawn nor updated
   for (const o of originals) {
     o.visible = false
