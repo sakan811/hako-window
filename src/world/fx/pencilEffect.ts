@@ -191,9 +191,9 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   col *= mix(1.0, 0.82 + 0.3 * streak, fg * (0.14 + 0.18 * uGrain));
 
   // Sparse hatching only in the deepest shadows. Skip contour gradient taps on lit/sky pixels.
-  float dark1 = 1.0 - smoothstep(0.03, 0.16, L);
+  float dark1 = 1.0 - smoothstep(0.012, 0.075, L);
   if (dark1 > 0.001 && fg > 0.5 && uHatch > 0.001) {
-    float dark2 = 1.0 - smoothstep(0.01, 0.07, L);
+    float dark2 = 1.0 - smoothstep(0.004, 0.03, L);
     vec2 wd = d * 5.0;
     vec2 g2 = vec2(
       pcLum(texture2D(inputBuffer, c + vec2(wd.x, 0.0)).rgb) - pcLum(texture2D(inputBuffer, c - vec2(wd.x, 0.0)).rgb),
@@ -221,12 +221,12 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
     }
 
     float hatch = clamp(max(h1, h2 * 0.8) * uHatch, 0.0, 1.0);
-    vec3 graphite = vec3(0.16, 0.18, 0.28);
+    vec3 graphite = vec3(0.022, 0.027, 0.064);
     col = mix(col, graphite, hatch * 0.45);
   }
 
-  // Ink outlines in dark brown-graphite.
-  vec3 ink = vec3(0.23, 0.18, 0.165);
+  // Ink outlines in dark brown-graphite. This buffer is linear, so every constant colour here is linear too.
+  vec3 ink = vec3(0.043, 0.027, 0.023);
   col = mix(col, ink, outlineMask * 0.9);
 
   // Slightly desaturated, mildly posterised pastel grade with a warm lift on lit areas.
@@ -234,9 +234,9 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   col = mix(col, floor(col * 12.0 + 0.5) / 12.0, 0.2);
   col += col * vec3(0.08, 0.04, 0.0) * smoothstep(0.45, 0.9, L);
 
-  // Pigment pools along edges (darker rim) and blacks are lifted to warm-cool paper indigo instead of pure dark.
+  // Pigment pools along edges (darker rim) and blacks are lifted to about P.gallery instead of pure dark.
   col *= 1.0 - 0.1 * edge * uOutline;
-  col = max(col, vec3(0.055, 0.05, 0.075));
+  col = max(col, vec3(0.012, 0.017, 0.015));
 
   // Soft vignette.
   vec2 vc = (uv - 0.5) * vec2(1.0, 0.85);
