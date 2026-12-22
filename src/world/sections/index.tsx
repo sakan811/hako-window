@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 import type { SectionId } from '../core/sections'
+import { Swept } from '../scenery/Swept'
 
 const SECTION_LOADERS: Record<SectionId, LazyExoticComponent<ComponentType>> = {
   strasbourg: lazy(() => import('./StrasbourgSection')),
@@ -21,7 +22,9 @@ export function ActiveSection({ section, children }: { section: SectionId; child
   const Component = SECTION_LOADERS[section]
   return (
     <Suspense fallback={null}>
-      <Component />
+      <Swept key={section}>
+        <Component />
+      </Swept>
       {children}
     </Suspense>
   )

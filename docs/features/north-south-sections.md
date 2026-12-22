@@ -22,7 +22,7 @@ Spares if a slot opens: Quebec City, Chicago (Christkindlmarket), Sapporo (Munic
 
 - `LAYOUT.diorama` is now z -92..97 (was -42..47). `LAYOUT.fuyuCore` keeps the original z -42..47: the far bank, river, pagoda, Tokyo Tower, hedge rows and margin pine clumps are laid out against it, so they did not move. **Nothing from the original layout is removed or relocated.**
 - New ground: `Ground.tsx` has a grass plane for the North (z -92..-42, beyond the far bank) and the grass plane already ran to `diorama.maxZ` (South). `bermY` now rises only on the east margin of the original map and fades out before z 46, so the South has no ridge.
-- `Snow` count doubled, shadow camera widened to +-100 with a 4096 map, original margin pine clumps and snow scatter pinned to `fuyuCore` so their layout is unchanged.
+- `Snow` count doubled, shadow camera widened to +-100 with a 4096 map (since replaced: `Lighting.tsx` now fits a 2048 map to the active section), original margin pine clumps and snow scatter pinned to `fuyuCore` so their layout is unchanged.
 - `WORLD` (walkable bounds, nav grid, fence) was extended in phases 2 and 3: it is now x ±40, z -86..90 (`core/store.ts`), and `NO_GO` keeps the river and far bank closed apart from the footbridge and promenade (`LAYOUT.north`).
 
 Original far-bank dressing (lamps, cottages, pines, skyline), pagoda and Tokyo Tower stay where they are; the North section starts beyond them (z < -42), reached over the bridge.

@@ -12,7 +12,8 @@ import { useWorld } from '../core/store'
  * The normal pass's override material draws every THREE.Points as solid squares (it ignores the sprite map),
  * and the Sobel outline then traces them. Hide points for that pass only, plus anything tagged
  * `userData.noNormalPass` (the display case's glass and backdrop would otherwise cover the whole map
- * in that buffer). Returns an undo function.
+ * in that buffer). The pass also reuses the main pass's
+ * world matrices instead of walking the scene again. Returns an undo function.
  */
 function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
   const original = pass.render.bind(pass)
@@ -38,9 +39,13 @@ function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
         hidden.push(o)
       }
     }
+    // the main pass has just updated every world matrix, and nothing moved since
+    const auto = scene.matrixWorldAutoUpdate
+    scene.matrixWorldAutoUpdate = false
     try {
       original(...args)
     } finally {
+      scene.matrixWorldAutoUpdate = auto
       for (let i = 0; i < hidden.length; i++) hidden[i]!.visible = true
     }
   }

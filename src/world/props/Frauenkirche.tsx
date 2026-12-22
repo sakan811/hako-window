@@ -11,6 +11,7 @@ import { instanced, xf } from '../scenery/util'
 import { InteriorDoor } from './InteriorDoor'
 import { FrauenkircheAnnex, FrauenkircheRoom } from './FrauenkircheRoom'
 import { Box, Collide, Cyl, localToWorld } from './parts'
+import { Swept } from '../scenery/Swept'
 
 // The Frauenkirche on the Hauptmarkt in miniature: a pale sandstone facade with a stepped gable, two slim corner turrets, a
 // clock with the Maenleinlaufen (the seven electors walking round the emperor) and a porch whose roof is the balcony where
@@ -144,10 +145,10 @@ export function Frauenkirche() {
     <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'nurembergFrauenkirche' }}>
       <InteriorDoor id="nurembergFrauenkirche" W={W + 0.6} D={D + 2.2} H={16} />
       {here && (
-        <>
+        <Swept>
           <FrauenkircheRoom />
           <FrauenkircheAnnex />
-        </>
+        </Swept>
       )}
       <group visible={!here}>
       {/* plinth and steps */}

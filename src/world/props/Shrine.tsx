@@ -9,6 +9,7 @@ import { InteriorDoor } from './InteriorDoor'
 import { ShrineAnnex, ShrineRoom } from './ShrineRooms'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
+import { Swept } from '../scenery/Swept'
 
 // Shrine-local frame: the front (steps, offering box) faces +z. Floor at y = 0.
 const PLAT_H = 0.4
@@ -37,10 +38,10 @@ export function Shrine() {
     <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'shrine' }}>
       <InteriorDoor id="shrine" W={PLAT_W} D={PLAT_D + 1.2} H={5} />
       {here && (
-        <>
+        <Swept>
           <ShrineRoom />
           <ShrineAnnex />
-        </>
+        </Swept>
       )}
       <group visible={!here}>
       {/* stone platform and steps */}

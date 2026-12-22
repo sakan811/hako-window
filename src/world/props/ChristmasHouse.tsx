@@ -17,6 +17,7 @@ import { InteriorDoor } from './InteriorDoor'
 import { ChristmasHouseAnnex } from './MoreAnnexes'
 import { useRabbit } from '../core/rabbit'
 import { registerFootprint } from '../core/interiors'
+import { Swept } from '../scenery/Swept'
 
 // Local frame: origin at the house centre on the ground, +z is the front (door), +x east.
 // When the camera zooms in close (core/view.ts isCutaway), the walls facing the current camera (from camYaw) drop to a
@@ -373,7 +374,7 @@ export function ChristmasHouse() {
     <>
       <group position={[x, 0, z]} userData={{ interiorId: 'christmasHouse' }}>
         <InteriorDoor id="christmasHouse" W={W} D={D} H={7} />
-        {here && <ChristmasHouseAnnex />}
+        {here && <Swept><ChristmasHouseAnnex /></Swept>}
         {/* floor */}
         <Box size={[W - T, FLOOR_TOP, D - T]} pos={[0, FLOOR_TOP / 2, 0]} color={P.wood} receive />
         <Box size={[doorWidth + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />

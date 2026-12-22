@@ -9,6 +9,7 @@ import { instanced, xf } from '../scenery/util'
 import { InteriorDoor } from './InteriorDoor'
 import { RathausAnnex, RathausRoom } from './RathausRoom'
 import { Box, Collide, Cyl, localToWorld } from './parts'
+import { Swept } from '../scenery/Swept'
 
 // The Vienna Rathaus in miniature: a neo-Gothic block of pale stone with a lit arcade along the ground floor, tall pointed windows,
 // a steep copper-green roof, two lower towers at the ends and the ~26 m central tower with a clock, a lit belfry, a slim green spire
@@ -187,10 +188,10 @@ export function Rathaus() {
     <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'viennaRathaus' }}>
       <InteriorDoor id="viennaRathaus" W={W + 0.6} D={D + 1.0} H={BASE_H + BLOCK_H + ROOF_RISE} />
       {here && (
-        <>
+        <Swept>
           <RathausRoom />
           <RathausAnnex />
-        </>
+        </Swept>
       )}
       <group visible={!here}>
         <Box size={[W + 0.6, BASE_H, D + 0.6]} pos={[0, BASE_H / 2, 0]} color={P.stoneShade} receive />
