@@ -15,13 +15,12 @@ Line numbers are from that day, so search for the symbol if one has moved. "Chec
 
 ## Batch 5: draw calls (L, one PR per item)
 
-Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow draws (the last every 3rd frame at best); Tokyo about the same; the four outer cities 1,900-2,340 colour. Simulating every fix cut main-thread time from 66-87 to 15-20 ms in London and 44-56 to 14-16 ms in Vienna. Those times come from a busy machine: trust the ratios. They were taken before batch 1 mounted the missing scenery, so measure again first. Item 5.1 (mount only the people near the active layer) has landed: a district now holds 26-63 bodies instead of 261, and script time per frame fell by a fifth to a half in every view. Item 5.2 (`scenery/StaticBatch.tsx`) has landed too: whole-frame draws at the opening view went from 10,183 to 6,611 in London, 9,505 to 6,346 in Tokyo and 4,300-5,010 to 2,601-3,668 in the outer cities.
+Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow draws (the last every 3rd frame at best); Tokyo about the same; the four outer cities 1,900-2,340 colour. Simulating every fix cut main-thread time from 66-87 to 15-20 ms in London and 44-56 to 14-16 ms in Vienna. Those times come from a busy machine: trust the ratios. They were taken before batch 1 mounted the missing scenery, so measure again first. Item 5.1 (mount only the people near the active layer) has landed: a district now holds 26-63 bodies instead of 261, and script time per frame fell by a fifth to a half in every view. Item 5.2 (`scenery/StaticBatch.tsx`) has landed too: whole-frame draws at the opening view went from 10,183 to 6,611 in London, 9,505 to 6,346 in Tokyo and 4,300-5,010 to 2,601-3,668 in the outer cities. Item 5.4 (`characters/mergeBody.ts`) went further than planned: each person is one skinned mesh, with the groups the poses already move as its bones, so no detail had to be hidden. With the quick half of 5.3, whole-frame draws at the opening view are now 2,886 in London, 2,817 in Tokyo, 1,129 in the Hall and 750-1,550 in the outer cities.
 
 | # | Problem | Where | Fix | Expected |
 |---|---|---|---|---|
-| 5.3 | Rest of the outline pass: people and moving props are still drawn a second time for the outline normals. The quick half has landed (merged props count once per square, parts under 3 pen strokes are skipped). | `fx/PencilEffects.tsx`, `trimNormalPass` | Write normals as a second output of the main pass. Touches every shader, MSAA and N8AO, so try 5.4 first and measure again on a GPU. | most of what the pass still costs (L) |
-| 5.4 | About 32 draws per person at every zoom. | `characters/CharacterParts.tsx:39` | Below zoom 35 hide face, mitten and boot detail and cut segments. Later merge or instance by bone. | 10-25 % (S, then L) |
-| 5.5 | Quality tiers never reduce draw calls. | `App.tsx:171-184`, `core/quality.ts` | At tiers 1 and 0 apply 5.3 and 5.4 and turn off small casters. The tiers themselves work since batch 2. | low tiers only (S) |
+| 5.3 | Rest of the outline pass: people, instanced and moving props are still drawn a second time for the outline normals. The quick half has landed (merged props count once per square, parts under 3 pen strokes are skipped). | `fx/PencilEffects.tsx`, `trimNormalPass` | Write normals as a second output of the main pass. Touches every shader, MSAA and N8AO, and people are one draw each since 5.4, so measure on a GPU first: it may no longer be worth it. | less than before (L) |
+| 5.5 | Quality tiers never reduce draw calls. | `App.tsx:171-184`, `core/quality.ts` | At tiers 1 and 0 turn off small casters, and cut what else is still drawn one by one (measure first). The tiers themselves work since batch 2. | low tiers only (S) |
 | 5.6 | Touch devices download AO code they do not use. | N8AO import | Lazy-load on first use. | about 65 of 610 kB gzip (S-M) |
 
 `setLook` in `Npcs.tsx` was measured and is fine. Leave it alone.
@@ -34,6 +33,7 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 ## Found while fixing
 
 - `playtest/phone.mjs` is out of date: its "next / previous" and "tap follows a person" steps run on the hub, where nobody is drawn and a tap opens a district. They fail on `main` from before batch 3 as well. Enter a section first.
+- `playtest/views.mjs` has the same problem: it never enters a section, so every view it measures is the hub.
 - On a landscape phone the first whisper card sits under the gesture card (`l844 first load: overlap`).
 
 ## Not covered by the audits

@@ -297,6 +297,18 @@ export function pencil(
   return m
 }
 
+let _painted: THREE.MeshToonMaterial | null = null
+/** pencil() for a mesh that carries its colours per vertex (characters/mergeBody.ts). */
+export function paintedPencil(): THREE.MeshToonMaterial {
+  if (_painted) return _painted
+  const m = new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: pencilGradient() })
+  m.userData.pencilKind = 'default'
+  m.onBeforeCompile = (shader) => applyPencilSurface(shader)
+  m.customProgramCacheKey = () => 'pencil_default'
+  _painted = m
+  return m
+}
+
 /**
  * Snow cover over the day: thin at the start of the evening, filling in through the night, full by morning, then
  * easing back toward the thin look through golden hour so the wrap into the next evening has no jump.

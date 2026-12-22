@@ -1,13 +1,10 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
-import { batches } from '../core/batches'
+import { BATCH_OFF, batches } from '../core/batches'
 import { isSharedMaterial } from '../core/materials'
 
 /** Side (m) of the ground squares a batch is split into, so what is off screen can still be culled. */
 const CELL = 26
-
-/** `?batch=off` (dev only) draws every prop on its own: the scene audits measure props one by one. */
-const OFF = import.meta.env.DEV && new URLSearchParams(window.location.search).get('batch') === 'off'
 
 interface Bucket {
   material: THREE.Material
@@ -132,7 +129,7 @@ export function StaticBatch({ children }: { children: ReactNode }) {
   const root = useRef<THREE.Group>(null)
   const out = useRef<THREE.Group>(null)
   useLayoutEffect(() => {
-    if (OFF || !root.current || !out.current) return
+    if (BATCH_OFF || !root.current || !out.current) return
     const [from, to] = [root.current, out.current]
     let undo = build(from, to)
     // dev: an edited prop only shows once it is merged again, after React has applied the edit

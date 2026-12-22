@@ -36,6 +36,8 @@ src/world/sim/              the people simulation, headless (no React, no three)
                             life.ts (what someone does on their own: `choose()` scores every errand by need, distance and luck), scenes.ts (things
                             people do together: chat, buy, audience, invite, snowballs, tag, meetings, story steps), director.ts (ticks it all, starts
                             meetings and stories), cat.ts (the market cat), people.ts (data: roles, friends, talks, meetings, stories), types.ts
+src/world/characters/mergeBody.ts  draws a figure as one skinned mesh: the groups Character.tsx poses are its bones, colours are per vertex. A part the animation moves by its own ref needs
+                            `userData={MOVES}`; one that swaps its shape or comes and goes needs `LOOSE`. `?batch=off` (dev) draws the parts one by one
 src/world/characters/       Character (chibi mesh + anim; CharacterParts, HeldItem), CatModel, Npcs (draws sim agents, no behaviour), npcData.ts (names,
                             overheard lines, outfits, routes, schedules, hobbies; click a person to follow them), CameraRig (the free camera: pan, orbit, tilt, zoom,
                             follow the watched NPC; writes useWorld.getState().focus every frame)
