@@ -1,5 +1,6 @@
 import { newFollower, steerTarget, wayOut, type Follower } from '../core/nav'
 import { resolveMovement, useWorld } from '../core/store'
+import { LAYOUT } from '../core/layout'
 import { marketPhase } from '../core/phase'
 import { weatherAt } from '../core/wind'
 import { rideSeatPose } from '../props/rideState'
@@ -334,7 +335,7 @@ export function* wait(secs: number): Gen {
  * A district's walls exist only while it is open, so people elsewhere cut straight through its buildings. Call once its
  * colliders are in, before it is seen: whoever is then inside something solid, or shut in where they have no business, is put outside.
  */
-export function freeStranded(pets: readonly Mover[] = []): string[] {
+export function freeStranded(cat?: Mover & { still: boolean }, dog?: Mover): string[] {
   const freed: string[] = []
   const free = (m: Mover, home: readonly Point[]) => {
     const out = wayOut(m.x, m.z, home)
@@ -345,11 +346,14 @@ export function freeStranded(pets: readonly Mover[] = []): string[] {
     freed.push(m.id)
   }
   for (const a of sim.agents.values()) {
-    if (a.gone || a.ride || a.script?.name === 'arrive' || a.script?.name === 'leave') continue
+    // on their way in or out through a gate, they are off the walkable ground on purpose
+    if (a.gone || a.ride || ((a.script?.name === 'arrive' || a.script?.name === 'leave') && LAYOUT.gates.some((g) => dist(a, g.out) < 4))) continue
     const route = activeRoute(a.def)
     free(a, route.kind === 'wander' ? route.points : [route])
   }
-  for (const p of pets) free(p, [{ x: p.follower.gx, z: p.follower.gz }])
+  // a cat at rest picked its spot; the dog belongs with its owner, who is outside by now
+  if (cat && !cat.still) free(cat, [])
+  if (dog) free(dog, [])
   sim.counts.freed = (sim.counts.freed ?? 0) + freed.length
   return freed
 }
