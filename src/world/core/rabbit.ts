@@ -7,7 +7,7 @@ import { easeTo } from './math'
 import { motion } from './motion'
 import { SECTIONS, sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
 import { sim, type Agent } from '../sim/core'
-import { useWorld } from './store'
+import { useWorld, type GlideTarget, type ViewSpot } from './store'
 
 /**
  * Multi-layer rabbit holes:
@@ -55,8 +55,8 @@ const GO_ALONG_S = 0.6
 const SETTLE_FRAMES = 3
 
 type Phase = 'steady' | 'closing' | 'loading' | 'opening'
-/** `follow`: the person to follow on arrival, at `zoom` (0: you go along with them and keep yours). */
-type TargetLayer = { section: SectionId | ''; id: string; follow?: string; zoom?: number }
+/** `follow`: the person to follow on arrival, at `zoom` (0: you go along with them and keep yours). `view`: what the camera looks at on arrival. */
+type TargetLayer = { section: SectionId | ''; id: string; follow?: string; zoom?: number; view?: GlideTarget }
 
 export const rabbit = {
   /** Layer 1: active district id ('' = Layer 0 Overview Hub). */
@@ -197,6 +197,34 @@ export function followPerson(id: string, zoom = 0): boolean {
   return true
 }
 
+/**
+ * Look at a postcard or a whisper's spot, wherever it is: glides there when it is on the layer on screen, else opens the
+ * overview, district or room that shows it. False while another layer is still opening.
+ */
+export function showSpot(spot: ViewSpot): boolean {
+  if (busy()) return false
+  const w = useWorld.getState()
+  const view: GlideTarget = { x: spot.x, z: spot.z, zoom: spot.zoom, yaw: spot.yaw, pitch: spot.pitch }
+  if (spot.overview) {
+    if (rabbit.section) return leaveSection()
+    w.glideTo({ ...view, zoom: overviewFit.zoom })
+    return true
+  }
+  if (spot.room) {
+    if (rabbit.id !== spot.room) return enterInterior(spot.room)
+    w.glideTo({ ...view, ...roomFocus(spot.room), zoom: interiorDef(spot.room)?.roomZoom ?? ROOM_ZOOM })
+    return true
+  }
+  const section = rabbit.section && showsIn(rabbit.section, spot.x, spot.z) ? rabbit.section : sectionAt(spot.x, spot.z)
+  if (section === rabbit.section && !rabbit.id) {
+    w.glideTo(view)
+    return true
+  }
+  w.setWatching(null)
+  begin({ section, id: '', view }, `Entering ${sectionDef(section)?.name}`, 'loading the district…')
+  return true
+}
+
 /** Pop one rabbit-hole layer: Building -> District -> Overview Hub. */
 export function stepOut(): boolean {
   if (rabbit.id) return leaveInterior()
@@ -305,7 +333,8 @@ function swap(scene: Scene): boolean {
     camInput.jump = { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: 0 }
   }
 
-  const { follow, zoom } = rabbit.next
+  const { follow, zoom, view } = rabbit.next
+  if (view) camInput.jump = { ...view }
   const at = follow ? sim.agents.get(follow) : undefined
   // not if they went home meanwhile
   if (at && !at.gone) {

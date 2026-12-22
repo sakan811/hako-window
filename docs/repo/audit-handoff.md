@@ -23,10 +23,6 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 
 `setLook` in `Npcs.tsx` was measured and is fine. Leave it alone.
 
-## Found while fixing
-
-- Postcards and event whispers glide only within the open district: picking a postcard of another district, or a whisper on the overview, stops the camera at an edge (`handleSelect` and `handleInspect` in `ui/Hud.tsx`; the number keys skip such postcards already).
-
 ## Not covered by the audits
 
 Real GPU time and flicker, real touch devices, AO and MSAA on screen, follow and photo cameras, fireworks and lantern events, full orbits, most rooms, evening and pre-dawn light, and close-ups of each NPC.

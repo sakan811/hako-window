@@ -7,8 +7,11 @@ export type Collider = { id: string; x: number; z: number; r: number }
 /** Smooth camera glide destination consumed by CameraRig. */
 export type GlideTarget = { x: number; z: number; zoom?: number; yaw?: number; pitch?: number }
 
+/** A place to look at, on whichever layer shows it (`showSpot`, core/rabbit.ts): inside building `room`, the `overview`, else its district. */
+export type ViewSpot = GlideTarget & { room?: string; overview?: boolean }
+
 /** Curated postcard viewpoint shown in the HUD and triggered by number keys 1-6. */
-export type Postcard = GlideTarget & { id: string; label: string; subtitle: string }
+export type Postcard = ViewSpot & { id: string; label: string; subtitle: string }
 
 /** Brief poetic notification emitted when an evening clock beat fires, with a location to jump to. */
 export type EventWhisper = { id: string; text: string; x: number; z: number; zoom: number; expiresAt: number }
@@ -37,6 +40,7 @@ export const POSTCARDS: readonly Postcard[] = [
     id: 'whole-case',
     label: 'Whole Case',
     subtitle: 'The Diorama',
+    overview: true,
     x: CASE_CX,
     z: CASE_CZ,
     zoom: 10,
@@ -77,6 +81,7 @@ export const POSTCARDS: readonly Postcard[] = [
     id: 'pub-interior',
     label: 'Pub Interior',
     subtitle: 'West Strip',
+    room: 'pub',
     x: LAYOUT.pub.x,
     z: LAYOUT.pub.z,
     zoom: 85,

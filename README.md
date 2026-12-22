@@ -51,7 +51,7 @@ A night-time winter market in eight sections under one glass case, joined by a h
 | `Home` | Reset the camera |
 | Click a person | Follow them and overhear what they say; the camera goes along when they walk into a building or another district |
 | `Esc` / click the ground / pan | Stop following |
-| `1`–`6` | Glide to a postcard vantage point |
+| `1`–`6` | Go to a postcard vantage point, in whichever district, room or overview it is |
 | `[` / `]` | Follow the previous / next person |
 | `P` | Photo Mode (`Enter` saves a PNG, `Space` pauses / resumes, `Esc` leaves) |
 | `M` | Mute / unmute audio |
