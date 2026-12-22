@@ -131,6 +131,7 @@ try {
           if (claims) out.visitors.leaks.push(id)
         }
       }
+      for (const [kind, q] of Object.entries(rideQueues)) for (const id of q) if (h.sim.agents.get(id)?.script?.name !== 'ride') (out.ghosts ??= {})[`${id} in the ${kind} queue`] = t
       for (const p of rep.people) {
         if (p.gone) continue
         if (!out.buskerHit && (p.id === 'carol' || p.id === 'busker' || p.id === 'thames-busker')) {
@@ -173,6 +174,7 @@ try {
       counts: last.counts, stories: out.stories, bad: [...out.bad], emotes: [...out.emotes], items: [...out.items], cat: out.cat, ms: out.each.sort((a, b) => a - b)[Math.floor(out.each.length / 4)], maxMs: out.maxMs, busy: 1 - out.free / out.n,
       buskerHit: out.buskerHit, farHit: out.farHit,
       overlap: Object.entries(out.overlap).filter(([, n]) => n > 4).map(([k, n]) => [k, n, out.overlapAt[k]]),
+      ghosts: out.ghosts,
       people: Object.entries(seen).map(([id, s]) => ({ id, scripts: [...s.scripts], dist: Math.round(s.dist), worst: s.worst, worstIn: s.worstIn, worstDoing: s.worstDoing, script: s.last.script, status: s.last.status, needs: s.last.needs })),
       occupied: [...h.occupied], roles: Object.fromEntries([...h.sim.agents.values()].map((a) => [a.id, { role: a.person.role, roams: !!a.person.roams, queue: a.queue.length }])),
     }
@@ -208,6 +210,7 @@ try {
   check('everyone who can leave their spot does at least two kinds of thing', idle.length === 0, idle.map((p) => `${p.id}:${p.scripts}`).join(' '))
   const frozen = r.people.filter((p) => p.worst > 75 && !['audience', 'life'].includes(p.worstIn))
   check('nobody freezes mid-scene for more than 75 s', frozen.length === 0, frozen.map((p) => `${p.id} ${p.worstIn} ${p.worst}s ${p.worstDoing}`).join(' '))
+  check('nobody is left behind in a ride queue', !r.ghosts, Object.entries(r.ghosts ?? {}).map(([k, t]) => `${k} t=${t}`).join(', '))
   check('people do not stand inside each other', r.overlap.length === 0, r.overlap.slice(0, 5).map(([k, v, at]) => `${k} ${v}s ${at}`).join(' '))
   check('nobody stands inside a prop or wall', r.buried.length === 0, r.buried.slice(0, 8).join(' | '))
   check('people are busy with something 15-85 % of the time', r.busy > 0.15 && r.busy < 0.85, `${(r.busy * 100).toFixed(0)} %`)

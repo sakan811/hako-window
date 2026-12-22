@@ -286,6 +286,16 @@ function* converse(s: Script, a: Agent, b: Agent, kind: Talk['kind']): Gen {
 }
 
 /** `a` walks over to `b`; `b` notices and waits. Returns whether they met. */
+/** True when nobody can walk up to `b`: they stand inside a closed building (the Old Town Hall's clerk, say). */
+export function walledIn(b: Agent): boolean {
+  for (let i = 0; i < 16; i++) {
+    const r = i < 8 ? 1.15 : 2
+    const yaw = (i * Math.PI) / 4
+    if (isFree(b.x + Math.sin(yaw) * r, b.z + Math.cos(yaw) * r)) return false
+  }
+  return true
+}
+
 function* approach(a: Agent, b: Agent): Generator<void, boolean> {
   b.status = `waiting for ${name(a)}`
   const d = dist(a, b)
@@ -961,8 +971,11 @@ export function* ride(a: Agent, kind: RideKind): Gen {
         place = now
         const tx = base.x + base.dx * place * 0.9
         const tz = base.z + base.dz * place * 0.9
-        const ok = yield* goTo(a, tx, tz, pace(a), 1.2, 25)
-        if ((!ok && place === 0) || sim.t > giveUp + 30) return
+        // the walk over may take a while; after that, moving up is a step or two
+        const secs = Math.min(25, 5 + (1.5 * dist(a, { x: tx, z: tz })) / pace(a))
+        const ok = yield* goTo(a, tx, tz, pace(a), 1.2, secs)
+        // out of patience: only someone at the front still gets to look for a seat
+        if (place === 0 ? !ok : sim.t > giveUp) return
         face(a, RIDE_CENTER[kind])
         a.status = `queueing for ${RIDE_LABEL[kind]}`
         continue

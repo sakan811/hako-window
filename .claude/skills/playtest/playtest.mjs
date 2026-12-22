@@ -819,10 +819,15 @@ try {
     await test('camera: Home inside a section resets to its framing', homeTest(() => page.evaluate(() => { const d = window.__hako.sections.find((d) => d.id === 'london'); return { x: d.cx, z: d.cz, zoom: d.defaultZoom } })))
 
     // ---- watching a person ----
-    // pick a wanderer that is out on the open ground (not mid-activity in a building)
+    // pick the wanderer nearest the middle of the district: the camera stops at its edge, so someone outside is never reached
     const subject = await page.evaluate(() => {
-      const { npcs, npcPoses } = window.__hako
-      const n = npcs.find((n) => n.route.kind === 'wander' && npcPoses.get(n.id)) ?? npcs.find((n) => npcPoses.get(n.id))
+      const { npcs, npcPoses, sections, rabbit, sim } = window.__hako
+      const d = sections.find((s) => s.id === rabbit.section)
+      const far = (n) => { const p = npcPoses.get(n.id); return Math.hypot(p.x - (d.minX + d.maxX) / 2, p.z - (d.minZ + d.maxZ) / 2) }
+      // not someone in a scene with others: the camera then frames the group, not the person
+      const free = npcs.filter((n) => npcPoses.get(n.id) && !sim.agents.get(n.id)?.gone && !((sim.agents.get(n.id)?.script?.cast.length ?? 0) > 1))
+      const wander = free.filter((n) => n.route.kind === 'wander')
+      const n = (wander.length ? wander : free).sort((a, b) => far(a) - far(b))[0]
       return n && { id: n.id, name: n.name }
     })
     await test('watch: selectNpc follows the person (focus converges on their pose)', async () => {
