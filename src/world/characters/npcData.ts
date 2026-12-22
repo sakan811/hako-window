@@ -785,6 +785,8 @@ const HAND_NPCS: readonly NpcDef[] = [
     outfit: { coat: P.dustyGreen, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['apron'] },
     // behind the checkout counter, local (-3.0, 1.1), facing the shop
     route: { kind: 'idle', x: 30.0, z: 32.6, rotY: Math.PI / 2 },
+    // customers stand on the shop side of the counter (colliders at x 30.8, r 0.38)
+    serveDist: 1.65,
   },
   {
     id: 'izakaya-master',

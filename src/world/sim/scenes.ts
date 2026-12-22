@@ -1463,7 +1463,7 @@ export function* closingStroll(s: Script, a: Agent, b: Agent): Gen {
     if (r.done || sim.t > walkEnd) break
     yield
   }
-  yield* goTo(b, spotB.x, spotB.z, pace(b), 0.45)
+  yield* goTo(b, spotB.x, spotB.z, pace(b), 0.45, 25)
   puff({ x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }, 'heart', 2)
   for (const p of s.cast) {
     fill(p, 'company', 0.5)

@@ -301,8 +301,9 @@ function stepClosing(): void {
     for (let i = 0; i < ready.length; i++) {
       const a = ready[i]!
       if (closingPaired.has(a.id)) continue
+      // one waits while the other walks over, so not from the far end of the market
       const b = ready
-        .filter((q, j) => j > i && !closingPaired.has(q.id) && areFriends(a, q) && dist(a, q) < 42)
+        .filter((q, j) => j > i && !closingPaired.has(q.id) && areFriends(a, q) && dist(a, q) < 28)
         .sort((p, q) => dist(a, p) - dist(a, q))[0]
       if (!b) continue
       closingPaired.add(a.id).add(b.id)
@@ -405,8 +406,19 @@ function* leaveScript(a: Agent, g: Gate | null): Gen {
     a.status = 'heading home'
     clearCarry(a)
     if (g) {
-      const got = yield* goTo(a, g.x, g.z, 1.1, 1.2, 40)
-      if (got || dist(a, g) < 4) yield* walkStraight(a, g.out.x, g.out.z, 1.1)
+      // near the gate is good enough: someone standing by it pushes a walker off its exact centre for as long as they stay
+      const walk = goTo(a, g.x, g.z, 1.1, 1.2, 40)
+      let best = Infinity
+      let since = sim.t
+      while (dist(a, g) >= 1.2 && !walk.next().done) {
+        if (dist(a, g) < best - 0.05) {
+          best = dist(a, g)
+          since = sim.t
+        }
+        if (best < 4 && sim.t - since > 2) break
+        yield
+      }
+      if (dist(a, g) < 4) yield* walkStraight(a, g.out.x, g.out.z, 1.1)
     }
   } finally {
     scrub(a)

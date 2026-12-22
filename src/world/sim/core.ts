@@ -420,7 +420,8 @@ export function walkStep(m: Mover, tx: number, tz: number, speed: number): boole
   const { dt } = sim
   const wp = steerTarget(m.follower, m.x, m.z, tx, tz, 0.08)
   if (!wp) {
-    if (import.meta.env.DEV && m.follower.path.length === 0 && Math.hypot(tx - m.x, tz - m.z) > 0.5) {
+    // within 1 m the goal itself touches a prop and this is the nearest cell to it, not a stranded walker
+    if (import.meta.env.DEV && m.follower.path.length === 0 && Math.hypot(tx - m.x, tz - m.z) > 1) {
       const key = `${m.id}#${tx.toFixed(1)},${tz.toFixed(1)}`
       if (!warned.has(key)) {
         warned.add(key)
