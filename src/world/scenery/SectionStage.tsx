@@ -3,12 +3,12 @@ import { sectionDef, type SectionId } from '../core/sections'
 import { Box } from '../props/parts'
 
 /**
- * Tailored wooden museum plinth table shown underneath outer districts (Strasbourg, Nuremberg, Prague, Vienna)
- * when entered on Layer 1. Fuyu Market keeps the full DisplayCase instead.
+ * Tailored wooden museum plinth shown underneath a district when entered on Layer 1. Only the overview has the full
+ * DisplayCase; the wall behind a district follows the time of day instead (fx/Lighting.tsx).
  */
 export function SectionStage({ section }: { section: SectionId }) {
   const def = sectionDef(section)
-  if (!def || def.usesDioramaCase) return null
+  if (!def) return null
   const w = def.maxX - def.minX + 6
   const d = def.maxZ - def.minZ + 6
   const cx = (def.minX + def.maxX) / 2

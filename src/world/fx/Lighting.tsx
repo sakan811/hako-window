@@ -23,6 +23,9 @@ const KEY_DIST = 140
 const SHADOW_PAD = 6
 /** Least shadow normal bias, metres. */
 const NORMAL_BIAS = 0.04
+/** How far the gallery wall behind a district turns to the colour of the sky in full daylight (0..1). */
+const DAY_WALL = 0.6
+const GALLERY = new THREE.Color(P.gallery)
 const _dir = new THREE.Vector3()
 
 /** Centres the shadow camera on the active room, section or whole case, just wide enough to cover it from any sun angle. */
@@ -52,7 +55,7 @@ export function Lighting() {
 
   const frame = useRef(0)
   const fitted = useRef<string | null>(null)
-  useFrame(({ clock, gl }) => {
+  useFrame(({ clock, gl, scene }) => {
     tickDay(clock.elapsedTime)
     tickSnowCover()
     tickSurfaceLight()
@@ -68,6 +71,11 @@ export function Lighting() {
     const every = quality.level >= 2 ? 3 : quality.level === 1 ? 4 : 6
     if (frame.current++ % every === 0) gl.shadowMap.needsUpdate = true
     fogRef.current?.color.copy(day.fog)
+    // a district has no glass case to show the sky, so the wall behind it brightens with the day instead. The gallery stays
+    // dim round the whole case (its sky shows through the glass) and round a single room
+    if (scene.background instanceof THREE.Color) {
+      scene.background.copy(GALLERY).lerp(day.skyLow, rabbit.section && !rabbit.id ? DAY_WALL * (1 - day.night) : 0)
+    }
     const h = hemiRef.current
     if (h) {
       h.color.copy(day.hemiSky)

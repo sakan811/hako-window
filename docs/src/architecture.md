@@ -41,7 +41,7 @@ src/world/characters/mergeBody.ts  draws a figure as one skinned mesh: the group
 src/world/characters/       Character (chibi mesh + anim; CharacterParts, HeldItem), CatModel, Npcs (draws sim agents, no behaviour), npcData.ts (names,
                             overheard lines, outfits, routes, schedules, hobbies; click a person to follow them), CameraRig (the free camera: pan, orbit, tilt, zoom,
                             follow the watched NPC; writes useWorld.getState().focus every frame)
-src/world/fx/               Lighting (moon + hemisphere + fog; the shadow map is fitted to the room, section or case on show), PencilEffects (Bloom, then a
+src/world/fx/               Lighting (moon + hemisphere + fog; the shadow map is fitted to the room, section or case on show; the wall behind a district brightens with the day), PencilEffects (Bloom, then a
                             custom PencilEffect: wobbly Sobel outlines, paper grain, pencil
                             tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette,
                             depth-based miniature focus blur around the camera focus that scales with zoom and is off at the whole-case view).
