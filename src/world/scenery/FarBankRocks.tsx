@@ -19,9 +19,11 @@ export function FarBankRocks() {
       const sc = 0.45 + s.k * 0.9
       const ry = r() * Math.PI * 2
       const sy = 0.55 + r() * 0.35
-      // centres sit just under the ground and caps well inside the rock, so no jittered facet overhangs the snow
-      rockMs.push(xf(s.x, -0.08 * sc, s.z, { sx: sc * (0.9 + r() * 0.4), sy: sc * sy, sz: sc, ry }))
-      capMs.push(xf(s.x, -0.08 * sc + sc * sy * 0.45, s.z, { sx: sc * 0.66, sy: sc * 0.52, sz: sc * 0.66, ry }))
+      // rock centres sit just under the ground, so no jittered facet overhangs the snow
+      const sx = sc * (0.9 + r() * 0.4)
+      rockMs.push(xf(s.x, -0.08 * sc, s.z, { sx, sy: sc * sy, sz: sc, ry }))
+      // the snow cap is the rock's own shape, a little smaller and raised: only its top shows
+      capMs.push(xf(s.x, (0.2 * sy - 0.08) * sc, s.z, { sx: sx * 0.9, sy: sc * sy * 0.9, sz: sc * 0.9, ry }))
       rockCols.push(s.k < 0.4 ? P.stoneShade : s.k < 0.75 ? P.cobble : P.stone)
     }
     const pineMs: THREE.Matrix4[] = []
@@ -36,7 +38,6 @@ export function FarBankRocks() {
       pineCols.push(s.k < 0.5 ? P.pine : P.pineLight)
     }
     const rockGeo = faceted(new THREE.IcosahedronGeometry(1, 1), 0.35, 91)
-    const capGeo = faceted(new THREE.IcosahedronGeometry(1, 0), 0.25, 92).scale(1, 0.6, 1)
     // faceted pine: three stacked jittered cones merged into one geometry
     const tiers = [
       { y: 0.0, h: 2.0, r: 1.05 },
@@ -49,7 +50,7 @@ export function FarBankRocks() {
     const capMat = pencil(P.snow, { kind: 'snow' })
     const pineMat = pencil(P.white, { kind: 'foliage' })
     const rocksMesh = instanced(rockGeo, rockMat, rockMs, rockCols)
-    const capsMesh = instanced(capGeo, capMat, capMs)
+    const capsMesh = instanced(rockGeo, capMat, capMs)
     const pinesMesh = instanced(pineGeo, pineMat, pineMs, pineCols)
     const topsMesh = instanced(topGeo, capMat, topMs)
     for (const m of [rocksMesh, capsMesh, pinesMesh, topsMesh]) m.frustumCulled = false
@@ -58,7 +59,7 @@ export function FarBankRocks() {
       caps: capsMesh,
       pines: pinesMesh,
       snowTops: topsMesh,
-      geos: [rockGeo, capGeo, pineGeo, topGeo],
+      geos: [rockGeo, pineGeo, topGeo],
       mats: [] as THREE.Material[],
     }
   }, [])
