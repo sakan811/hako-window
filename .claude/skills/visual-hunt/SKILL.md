@@ -10,7 +10,7 @@ description: Strict visual bug hunt over the whole map. Runs the playtest screen
    node .claude/skills/playtest/playtest.mjs --out <scratchpad>/vh-N > <scratchpad>/vh-N.log 2>&1   # run_in_background, 15-20 min headless (57 stops)
    ```
    Then read `report.json`: any non-noise `console` entry (ignore `GPU stall`, `THREE.Clock`, `PCFSoftShadowMap`) is a bug already.
-2. **Shard the PNGs** into 4 groups of about 15 by region and spawn one `general-purpose` agent per group with `model: "haiku"` (never Opus), in parallel, read-only (no edits, no dev server):
+2. **Shard the PNGs** into 4 groups of about 15 by region and spawn one `general-purpose` agent per group with `model: "haiku"`, in parallel, read-only (no edits, no dev server):
    - centre + river: `start big-tree hall-statue light-tree market-hall hall-south-end hall-bench-w river-w river-e tower-bridge elizabeth-tower pub double-decker cabs phone-boxes`
    - London west: `london-eye carousel ice-rink igloo warming-hut chalet-street festive-arch xmas-cottage bandstand snowman-family reindeer-pen sw-plaza w-edge sw-corner`
    - Tokyo east: `kaminarimon nakamise shrine ema-wall cocoa-hut koi-pond star-flyer tunnel gold-trees izakaya torii vending konbini imagawayaki e-edge se-corner`
@@ -32,4 +32,4 @@ description: Strict visual bug hunt over the whole map. Runs the playtest screen
 - 1 fps headless: shots show the scene after about 7 frames (16 for zoomed-in stops), so NPCs may be mid-stride; do not report animation as a bug.
 - Do not run `pkill -f playtest.mjs` from the shell tool: it matches its own command line and kills the shell.
 
-**Model rule:** see "Models" in `docs/agents/models-and-agents.md` (explicit `haiku` or `sonnet` on every Agent call, never `opus`).
+**Model rule:** see "Models" in `docs/agents/models-and-agents.md` (an explicit `model` that fits the task on every Agent call).

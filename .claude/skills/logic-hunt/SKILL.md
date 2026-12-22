@@ -1,6 +1,6 @@
 ---
 name: logic-hunt
-description: Strict gameplay and code logic hunt. Runs the scripted playtest logic suite (camera pan/clamp/reset, following an NPC and the overheard caption, building cut-aways, NPC route and activity reachability, keys), plus read-only Haiku bug-hunter and placement-auditor agents. Use after camera, store, collision, NPC, activity or input changes, or when asked to "hunt logic bugs" or "stress test the game".
+description: Strict gameplay and code logic hunt. Runs the scripted playtest logic suite (camera pan/clamp/reset, following an NPC and the overheard caption, building cut-aways, NPC route and activity reachability, keys), plus read-only bug-hunter (Opus) and placement-auditor (Sonnet) agents. Use after camera, store, collision, NPC, activity or input changes, or when asked to "hunt logic bugs" or "stress test the game".
 ---
 
 # Logic hunt
@@ -22,13 +22,13 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
    `__hako.enter(id)` opens its camera-side walls, hides every other building, and stepping out restores them; I / Esc; the
    camera is held on the room table); photo P / Esc, mute M, title H, WASD while the volume slider has focus; and no console error in the run.
    Any new console error during a test fails that test.
-2. **In parallel, read-only Haiku agents** (`model: "haiku"`; never Opus) (they must not start the dev server). Pass
+2. **In parallel, read-only agents** on their pinned models (they must not start the dev server). Pass
    them the path of `report.json` from the audit run: its `world` field holds every collider in world coordinates, every
    activity spot and NPC route, so they compute clearances instead of reconstructing colliders from source:
    - `bug-hunter`: "Hunt bugs in src/, focused on the latest commit then the rest. Report path:line with a concrete failure scenario."
    - `placement-auditor`: "Audit placement; resolve anonymous collider overlaps to props; report real defects only."
    - `npc-auditor` when `npcData.ts` changed.
-3. **Verify every finding** against the code before acting: read the cited lines, reproduce with `--logic` or a one-off `--at`. Haiku findings are often arithmetic guesses; mark them PLAUSIBLE until you have seen the failure.
+3. **Verify every finding** against the code before acting: read the cited lines, reproduce with `--logic` or a one-off `--at`. Findings can be arithmetic guesses; mark them PLAUSIBLE until you have seen the failure.
 4. **Add a test when you find a bug** that the suite missed: put a `test('name', ...)` in the `--logic` block of `playtest.mjs` (use `look(x, z, zoom, yaw)`, `cam()`, `st()`, `key()`, `until()`, `waitFrames()`, `expect()`), so it cannot regress.
 
 ## Known / deliberate
@@ -41,4 +41,4 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
 ## Extending
 `window.__hako` (src/world/core/debug.ts, dev only) exposes `store`, `layout`, `npcs`, `npcPoses`, `activities`, `occupied`, `findPath`, `resolveMovement`, `look(x, z, zoom?, yaw?, pitch?)`, `selectNpc(id)`, `camera()`, `debug.frames` and `debug.scene`. Add what a new test needs there, never to production code paths.
 
-**Model rule:** see "Models" in `docs/agents/models-and-agents.md` (explicit `haiku` or `sonnet` on every Agent call, never `opus`).
+**Model rule:** see "Models" in `docs/agents/models-and-agents.md` (an explicit `model` that fits the task on every Agent call).

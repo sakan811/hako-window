@@ -2,7 +2,7 @@
 name: visual-polisher
 description: Improves the look of the map: applies the Pastel Comfort palette, tunes lighting, fog, glow and the pencil shader, and fixes ugly or flat-looking props. Verifies every change with screenshots. Use for colour, mood and visual quality passes.
 tools: Read, Edit, Grep, Glob, Bash
-model: sonnet
+model: opus
 effort: medium
 ---
 

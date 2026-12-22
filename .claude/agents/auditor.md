@@ -2,8 +2,8 @@
 name: auditor
 description: Read-only pre-publish audit. Scans the working tree and git history for secrets, personal info (emails, home paths), hosting or infrastructure details, accidental or large files and .gitignore gaps. Use before committing or pushing to a public repo.
 tools: Bash, Read, Grep, Glob
-model: haiku
-effort: low
+model: sonnet
+effort: medium
 ---
 
 You audit the Hako Window repo to confirm it is safe to commit and push to a public GitHub repo. You never edit files, commit or push.
