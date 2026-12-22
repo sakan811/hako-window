@@ -21,7 +21,7 @@ import {
   tickRabbit,
   toggleInterior,
 } from '../core/rabbit'
-import { inSection, sectionAt, sectionDef } from '../core/sections'
+import { showsIn, sectionAt, sectionDef } from '../core/sections'
 import { rideSeatPose } from '../props/rideState'
 import { sim } from '../sim/core'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW, setCaseZoomScale } from '../scenery/displayCaseShared'
@@ -133,7 +133,7 @@ function buildCycleList(watchingId: string | null, fx: number, fz: number): stri
     if (seen.has(id)) return
     const a = sim.agents.get(id)
     if (!a || a.gone) return
-    if (rabbit.id ? !inSection(rabbit.section, a.x, a.z) : !inSection(rabbit.section, a.x, a.z)) return
+    if (!showsIn(rabbit.section, a.x, a.z)) return
     seen.add(id)
     out.push(id)
   }
@@ -211,7 +211,7 @@ function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number
       z = pose.z
     } else {
       // people outside the active district or inside a walled building cannot be picked from here
-      if (!rabbit.id && !inSection(rabbit.section, x, z)) continue
+      if (!rabbit.id && !showsIn(rabbit.section, x, z)) continue
       if (interiorAt(x, z, 0.2, !rabbit.id) !== (rabbit.id || null)) continue
     }
     const d = tapDistance(camera, x, y, z, w, h, px, py)

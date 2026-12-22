@@ -9,7 +9,7 @@ const BZ = LAYOUT.bridge.z
 const DECK_Y = 1.0
 const DECK_HALF = LAYOUT.diorama.maxX // spans the whole river to the rim of the display case, so the deck never ends in midair
 const CABLE_TOP_Y = 9.4
-const CABLE_MID_Y = 2.6
+const CABLE_MID_Y = 3.5 // over the heads of people on the footbridge (deck 1.4)
 const CABLE_END_Y = DECK_Y + 0.4
 
 /** Stylised Gothic stone tower with slate spire, corner turrets and lit windows. */
@@ -136,6 +136,7 @@ function Cables() {
 
       for (let x = -DECK_HALF + 1.5; x <= DECK_HALF - 1.5; x += 1.1) {
         if (Math.abs(Math.abs(x) - 8) < 1.5) continue
+        if (Math.abs(x) < LAYOUT.north.footbridge.halfWidth + 0.3) continue // the footbridge crosses here
         const top = cableYAt(x)
         const bottom = DECK_Y + 0.15
         const h = top - bottom

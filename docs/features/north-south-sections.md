@@ -29,11 +29,11 @@ Original far-bank dressing (lamps, cottages, pines, skyline), pagoda and Tokyo T
 
 ## Gates and regions
 
-Gates `north`/`north-east` (z -10.4) and `south-*` (z 40.6) stay as they are; the sections add their own openings (see 3a). Regions for the north and south sections are in `LAYOUT.regions`; `strips` in `mapConfig.ts` has all eight (London, Hallway, Tokyo, Strasbourg, Nuremberg, Riverside, Prague, Vienna).
+Gates `north` (z -8.6, at the foot of the footbridge ramp), `north-east` (z -10.4) and `south-*` (z 40.6) stay as they are; the sections add their own openings (see 3a). Regions for the north and south sections are in `LAYOUT.regions`; `strips` in `mapConfig.ts` has all eight (London, Hallway, Tokyo, Strasbourg, Nuremberg, Riverside, Prague, Vienna).
 
 ## Riverside (built)
 
-`sections/RiverSection.tsx` draws the strip between the hallway and the North sections: the river with its barge, floes and mist, Tower Bridge, the footbridge and promenade, the far bank's landmarks, and the riverside walk up to z -8 (`RiverBanks` in `Ground.tsx`). It spans the whole case, so `SectionStage` cuts its deck open for the water. Only the footbridge and promenade are walkable north of the embankment (`NO_GO`); the far bank is backdrop. `LAYOUT.farBank.keepOut` keeps the scattered rocks and pines off the promenade and the landmarks. Five people live there (`bridge-*`, `promenade-*`), with `river-*` ACTIVITIES.
+`sections/RiverSection.tsx` draws the strip between the hallway and the North sections: the river with its barge, floes and mist, Tower Bridge, the footbridge and promenade, the far bank's landmarks, and the riverside walk up to z -8.3 (`RiverBanks` in `Ground.tsx`). It spans the whole case, so `SectionStage` cuts its deck open for the water. Only the footbridge and promenade are walkable north of the embankment (`NO_GO`); the far bank is backdrop. `LAYOUT.farBank.keepOut` keeps the scattered rocks and pines off the promenade and the landmarks. Five people live there (`bridge-*`, `promenade-*`), with `river-*` ACTIVITIES.
 
 ## Phases (each lands as its own PR with `pnpm verify`)
 

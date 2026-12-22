@@ -30,7 +30,7 @@ import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
-import { enterInterior, enterSection, leaveSection, useRabbit } from '../world/core/rabbit'
+import { rabbit, enterInterior, enterSection, leaveSection, useRabbit } from '../world/core/rabbit'
 import { SECTIONS, sectionDef } from '../world/core/sections'
 import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
@@ -299,16 +299,20 @@ function useTitleCollapsed(idleMs: number) {
   return collapsed
 }
 
+/** The riverside walk belongs to London, the hallway and Tokyo, but seen from the river district it is part of the river. */
+function focusRegion(): Region {
+  const { x, z } = useWorld.getState().focus
+  return regionAt(x, rabbit.section === 'river' ? Math.min(z, LAYOUT.north.waterZ[1] - 0.1) : z)
+}
+
 /** The area the camera looks at, polled from the store's mutable focus (which never triggers re-renders itself). */
 function useRegion() {
   const [region, setRegion] = useState(() => {
-    const f = useWorld.getState().focus
-    return regionAt(f.x, f.z)
+    return focusRegion()
   })
   useEffect(() => {
     const timer = window.setInterval(() => {
-      const f = useWorld.getState().focus
-      const r = regionAt(f.x, f.z)
+      const r = focusRegion()
       setRegion((prev) => (prev.id === r.id ? prev : r))
     }, REGION_POLL_MS)
     return () => window.clearInterval(timer)

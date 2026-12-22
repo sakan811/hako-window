@@ -82,7 +82,7 @@ export const SECTIONS: readonly SectionDef[] = [
     minX: -53,
     maxX: 53,
     minZ: -42,
-    maxZ: -8,
+    maxZ: -8.3, // short of the phone boxes and whoever uses them
     cx: 0,
     cz: -22,
     defaultZoom: 13,
@@ -173,6 +173,15 @@ export function inSection(id: string, x: number, z: number, pad = 0): boolean {
   if (!s) return false
   const m = s.sideMargin ?? 0
   return inBounds(s, x, z, pad) && x >= s.minX + m - pad && x <= s.maxX - m + pad
+}
+
+/**
+ * True when a person or effect at (x, z) is drawn in section `id`. The footbridge and the promenade are drawn by the river
+ * section alone, so nobody shows there in its neighbours, whose bounds reach a little over it.
+ */
+export function showsIn(id: string, x: number, z: number, pad = 0): boolean {
+  if (id !== 'river' && z > LAYOUT.north.sectionZ + pad && z < LAYOUT.north.waterZ[1] - pad) return false
+  return inSection(id, x, z, pad)
 }
 
 /** True when (x, z) lies inside `b` (grown by `pad` metres), or when there are no bounds at all (the whole map). */

@@ -7,7 +7,7 @@ import { bursts, type Burst } from './bursts'
 import { quality } from '../core/quality'
 import { motion } from '../core/motion'
 import { rabbit } from '../core/rabbit'
-import { inSection } from '../core/sections'
+import { showsIn } from '../core/sections'
 
 const POOL = 32
 type Kind = Burst['kind']
@@ -88,7 +88,7 @@ export function BurstEffects() {
   useFrame(({ camera }, dt) => {
     while (bursts.length) {
       const b = bursts.pop()!
-      if (rabbit.section && !inSection(rabbit.section, b.x, b.z)) continue // the sim runs everywhere, only this section is drawn
+      if (rabbit.section && !showsIn(rabbit.section, b.x, b.z)) continue // the sim runs everywhere, only this section is drawn
       const sp = KINDS[b.kind]
       let n = b.n ?? sp.n
       if (quality.level === 0 || motion.reduced) n = Math.max(1, Math.ceil(n / 2))

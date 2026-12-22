@@ -397,7 +397,7 @@ function RiverBottle() {
   )
 }
 
-/** The hidden scenes of one section. The owl and the bottle sit on the river bridge, which no section draws yet. */
+/** The hidden scenes of one section. The owl and the bottle sit on the bridge piers of the river section. */
 export function Vignettes({ bounds }: { bounds?: Bounds }) {
   const has = (p: { x: number; z: number }) => inBounds(bounds, p.x, p.z)
   const tea = LAYOUT.hallwayBenches[V.teaParty.bench]

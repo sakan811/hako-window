@@ -1,5 +1,6 @@
 import { Ground } from '../scenery/Ground'
 import { Hallway } from '../scenery/Hallway'
+import { SouthRamp } from '../scenery/NorthPromenade'
 import { Lamps } from '../scenery/Lamps'
 import { Festoon } from '../scenery/Festoon'
 import { LightPools } from '../scenery/LightPools'
@@ -32,6 +33,7 @@ export default function HallSection() {
       <Ground xRange={HALL_RANGE} />
       <StaticBatch>
         <Hallway />
+        <SouthRamp />
         <Sleigh />
         <LightTree />
         <Statue />
