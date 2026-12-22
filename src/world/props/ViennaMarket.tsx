@@ -5,6 +5,7 @@ import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { BOOTH_R, Box, boothRing, Collide, Cyl, Dots } from './parts'
 import type { V3 } from './parts'
+import { StallBacks } from './StallBacks'
 
 export type ViennaKind = (typeof LAYOUT.vienna.stalls)[number]['kind']
 
@@ -159,7 +160,6 @@ export function ViennaStall({ x, z, rotY, kind }: { x: number; z: number; rotY: 
       <Box size={[0.12, 2.0, 2.0]} pos={[1.44, 1.0, 0]} color={P.wood} />
       {[0.4, 0.8, 1.2, 1.6].map((y) => (
         <group key={y}>
-          <Box size={[2.9, 0.035, 0.03]} pos={[0, y, -0.86]} color={P.woodDark} />
           <Box size={[0.03, 0.035, 1.96]} pos={[-1.51, y, 0]} color={P.woodDark} />
           <Box size={[0.03, 0.035, 1.96]} pos={[1.51, y, 0]} color={P.woodDark} />
         </group>
@@ -211,6 +211,7 @@ export function ViennaMarket() {
       {LAYOUT.vienna.stalls.map((s, i) => (
         <ViennaStall key={i} x={s.x} z={s.z} rotY={s.rotY} kind={s.kind} />
       ))}
+      <StallBacks stalls={LAYOUT.vienna.stalls} shutter={P.teal} />
     </group>
   )
 }

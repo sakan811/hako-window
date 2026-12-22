@@ -6,6 +6,7 @@ import { glow, pencil } from '../core/materials'
 import { instanced, xf } from '../scenery/util'
 import { BOOTH_R, Box, boothRing, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
+import { StallBacks } from './StallBacks'
 import { MarketStall } from './MarketStall'
 
 export type AlsaceKind = 'bredele' | 'vinchaud' | 'bretzel' | 'pain' | 'baubles'
@@ -128,7 +129,6 @@ export function AlsaceChalet({ x, z, rotY, kind }: { x: number; z: number; rotY:
       <Box size={[0.12, 2.0, 2.0]} pos={[1.44, 1.0, 0]} color={P.wood} />
       {[0.4, 0.8, 1.2, 1.6].map((y) => (
         <group key={y}>
-          <Box size={[2.9, 0.035, 0.03]} pos={[0, y, -0.86]} color={P.woodDark} />
           <Box size={[0.03, 0.035, 1.96]} pos={[-1.51, y, 0]} color={P.woodDark} />
           <Box size={[0.03, 0.035, 1.96]} pos={[1.51, y, 0]} color={P.woodDark} />
         </group>
@@ -235,6 +235,9 @@ export function FlammekuecheCart() {
   )
 }
 
+// the Alsatian chalets of the ring: their backs face outwards, towards the camera on the south and east sides
+const ALSACE_CHALETS = LAYOUT.strasbourg.stalls.filter((s) => !(MARKET_KINDS as readonly string[]).includes(s.kind))
+
 /** The ring of 12 chalets round the giant tree (a mix of the London-style chalets and the Alsatian ones) and the oven cart. */
 export function StrasbourgMarket() {
   return (
@@ -247,6 +250,7 @@ export function StrasbourgMarket() {
           <AlsaceChalet key={i} x={s.x} z={s.z} rotY={s.rotY} kind={s.kind as AlsaceKind} />
         )
       })}
+      <StallBacks stalls={ALSACE_CHALETS} shutter={P.teal} />
       <FlammekuecheCart />
     </group>
   )

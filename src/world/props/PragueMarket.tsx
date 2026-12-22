@@ -7,6 +7,7 @@ import { glow, pencil } from '../core/materials'
 import { motion } from '../core/motion'
 import { BOOTH_R, Box, boothRing, Collide, Cyl, Dots } from './parts'
 import type { V3 } from './parts'
+import { StallBacks } from './StallBacks'
 
 export type PragueKind = (typeof LAYOUT.prague.stalls)[number]['kind']
 
@@ -163,7 +164,6 @@ export function PragueStall({ x, z, rotY, kind, index }: { x: number; z: number;
       <Box size={[0.12, 2.0, 2.0]} pos={[1.44, 1.0, 0]} color={P.wood} />
       {[0.4, 0.8, 1.2, 1.6].map((y) => (
         <group key={y}>
-          <Box size={[2.9, 0.035, 0.03]} pos={[0, y, -0.86]} color={P.woodDark} />
           <Box size={[0.03, 0.035, 1.96]} pos={[-1.51, y, 0]} color={P.woodDark} />
           <Box size={[0.03, 0.035, 1.96]} pos={[1.51, y, 0]} color={P.woodDark} />
         </group>
@@ -215,6 +215,7 @@ export function PragueMarket() {
       {LAYOUT.prague.stalls.map((s, i) => (
         <PragueStall key={i} x={s.x} z={s.z} rotY={s.rotY} kind={s.kind} index={i} />
       ))}
+      <StallBacks stalls={LAYOUT.prague.stalls} shutter={P.sage} />
     </group>
   )
 }

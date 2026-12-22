@@ -86,8 +86,11 @@ export function Shrine() {
       <Box size={[5.2, 0.16, 4.6]} pos={[0, WALL_TOP + 0.08, 0]} color={P.vermilion} />
       <Box size={[5.0, 0.14, 4.4]} pos={[0, WALL_TOP + 0.23, 0]} color={P.roof} />
       <Box size={[4.8, 0.07, 4.2]} pos={[0, WALL_TOP + 0.34, 0]} color={P.snow} />
-      <mesh geometry={roofGeo} material={pencil(P.roof)} position={[0, WALL_TOP + 0.3 + ROOF_H / 2, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.74, 1, 0.66]} castShadow />
-      <mesh geometry={snowGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, WALL_TOP + 0.3 + ROOF_H * 0.78, 0]} rotation={[0, Math.PI / 4, 0]} scale={[0.74, 1, 0.66]} />
+      {/* the turned cones are squeezed by an outer group: scaling them directly would skew the roof */}
+      <group position={[0, WALL_TOP + 0.3, 0]} scale={[0.74, 1, 0.66]}>
+        <mesh geometry={roofGeo} material={pencil(P.roof)} position={[0, ROOF_H / 2, 0]} rotation={[0, Math.PI / 4, 0]} castShadow />
+        <mesh geometry={snowGeo} material={pencil(P.snow, { kind: 'snow' })} position={[0, ROOF_H * 0.78, 0]} rotation={[0, Math.PI / 4, 0]} />
+      </group>
       {/* upswept roof corners */}
       {[-1, 1].flatMap((sx) =>
         [-1, 1].map((sz) => (

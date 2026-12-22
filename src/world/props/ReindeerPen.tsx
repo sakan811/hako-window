@@ -58,13 +58,17 @@ const RAILS = SEGMENTS.map(({ a, b }) => {
   }
 })
 
-// Reindeer legs at the body corners.
+// Reindeer legs, set in under the round body.
 const LEGS: Array<[number, number]> = [
-  [-0.18, -0.28],
-  [0.18, -0.28],
-  [-0.18, 0.28],
-  [0.18, 0.28],
+  [-0.14, -0.24],
+  [0.14, -0.24],
+  [-0.14, 0.24],
+  [0.14, 0.24],
 ]
+const BODY_GEO = new THREE.CapsuleGeometry(0.24, 0.4, 5, 12).rotateX(Math.PI / 2)
+const HEAD_GEO = new THREE.SphereGeometry(0.19, 12, 9)
+const MUZZLE_GEO = new THREE.SphereGeometry(0.11, 10, 7)
+const TAIL_GEO = new THREE.SphereGeometry(0.08, 8, 6)
 
 // Antlers: a main beam and an outward branch per side (s = -1 left, +1 right).
 const ANTLERS: Array<{ size: V3; pos: V3; rot: V3 }> = [-1, 1].flatMap((s) => [
@@ -90,22 +94,23 @@ interface ReindeerProps {
   nose?: boolean
 }
 
-/** A chibi reindeer facing +z: box body, sphere-less box head, four legs, antlers. */
+/** A chibi reindeer facing +z: capsule body, round head with a muzzle, four legs, antlers, a white tail. */
 function Reindeer({ pos: [x, z], rotY, coat, nose = false }: ReindeerProps) {
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
-      <Box size={[0.5, 0.42, 0.84]} pos={[0, 0.62, 0]} color={coat} />
+      <mesh geometry={BODY_GEO} material={pencil(coat)} position={[0, 0.62, 0]} castShadow />
+      <mesh geometry={TAIL_GEO} material={pencil(P.snow)} position={[0, 0.7, -0.44]} castShadow />
       {LEGS.map(([lx, lz]) => (
-        <Box key={`${lx},${lz}`} size={[0.1, 0.42, 0.1]} pos={[lx, 0.21, lz]} color={P.woodDark} />
+        <Box key={`${lx},${lz}`} size={[0.1, 0.5, 0.1]} pos={[lx, 0.25, lz]} color={P.woodDark} />
       ))}
       <Box size={[0.22, 0.34, 0.22]} pos={[0, 0.86, 0.4]} rot={[-0.45, 0, 0]} color={coat} />
       <Sway pivot={[0, 0.9, 0.4]} rx={0.07} rz={0.03} gustRx={0.05} speed={0.8} phase={x * 3 + z}>
-        <Box size={[0.34, 0.32, 0.36]} pos={[0, 1.02, 0.52]} color={coat} />
-      <Box size={[0.1, 0.1, 0.12]} pos={[0, 0.7, -0.48]} color={P.snow} />
+        <mesh geometry={HEAD_GEO} material={pencil(coat)} position={[0, 1.02, 0.5]} castShadow />
+        <mesh geometry={MUZZLE_GEO} material={pencil(coat)} position={[0, 0.96, 0.66]} castShadow />
         {ANTLERS.map((a, i) => (
           <Box key={i} size={a.size} pos={a.pos} rot={a.rot} color={P.woodDark} />
         ))}
-        {nose && <Box size={[0.1, 0.1, 0.1]} pos={[0, 0.98, 0.72]} color={P.tangerine} lit={2.5} />}
+        {nose && <Box size={[0.1, 0.1, 0.1]} pos={[0, 1.0, 0.77]} color={P.tangerine} lit={2.5} />}
       </Sway>
     </group>
   )

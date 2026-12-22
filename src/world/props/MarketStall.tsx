@@ -87,7 +87,7 @@ export function MarketStall({ x, z, rotY, variant, fair = false }: MarketStallPr
       <Box size={[0.12, 2.0, 2.0]} pos={[1.44, 1.0, 0]} color={P.wood} />
       {[0.4, 0.8, 1.2, 1.6].map((y) => (
         <group key={y}>
-          <Box size={[2.9, 0.035, 0.03]} pos={[0, y, -0.86]} color={P.woodDark} />
+          <Box size={[2.9, 0.035, 0.03]} pos={[0, y, -1.01]} color={P.woodDark} />
           <Box size={[0.03, 0.035, 1.96]} pos={[-1.51, y, 0]} color={P.woodDark} />
           <Box size={[0.03, 0.035, 1.96]} pos={[1.51, y, 0]} color={P.woodDark} />
         </group>
