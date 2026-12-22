@@ -22,8 +22,8 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'bus-cafe': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'hot chocolate' }, friends: ['scarves', 'cab-driver', 'porter'], drain: { rest: 1.2, company: 1.1 } },
   'skate-hire': { role: 'vendor', sells: { item: 'bag', need: 'fun', what: 'a pair of hire skates' }, friends: ['skater', 'skater-elsie'], drain: { warmth: 1.4 } },
   'market-kid': { role: 'kid', roams: true, friends: ['kid', 'hall-kid', 'bobby', 'cottage-traveller'], drain: { fun: 1.8, food: 1.5, rest: 0.6 } },
-  kid: { role: 'kid', roams: true, friends: ['market-kid', 'hall-kid', 'snow-kid'], drain: { fun: 2.0, warmth: 1.2, company: 1.3 } },
-  'snow-kid': { role: 'kid', friends: ['kid', 'cottage-baker', 'cottage-traveller', 'cottage-nils'], drain: { fun: 1.6, warmth: 0.8 } },
+  kid: { role: 'kid', roams: true, friends: ['market-kid', 'hall-kid', 'snow-kid', 'sledge-wren'], drain: { fun: 2.0, warmth: 1.2, company: 1.3 } },
+  'snow-kid': { role: 'kid', friends: ['kid', 'cottage-baker', 'cottage-traveller', 'cottage-nils', 'sledge-wren'], drain: { fun: 1.6, warmth: 0.8 } },
   waiting: { role: 'visitor', roams: true, friends: ['cocoa-guest', 'thames-busker', 'stroller-mia'], drain: { company: 1.8, warmth: 1.2, fun: 0.9 }, crossStrip: ['tea-sip', 'konbini-oden', 'oden'] },
   busker: { role: 'performer', plays: 'strum', prop: 'guitar', friends: ['thames-busker', 'carol'], drain: { food: 1.3 } },
   'thames-busker': { role: 'performer', plays: 'strum', prop: 'guitar', friends: ['busker', 'waiting'], drain: { warmth: 1.5 } },
@@ -80,7 +80,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'tourist-mei': { role: 'visitor', roams: true, friends: ['tourist-theo', 'kunigunde', 'fritzi'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
 
   // ---- south-west: Prague ----
-  zdenka: { role: 'visitor', roams: true, homebody: 16, friends: ['honza', 'bara', 'eliska'], drain: { rest: 1.4, warmth: 1.1, company: 1.0 } },
+  zdenka: { role: 'visitor', roams: true, homebody: 16, friends: ['honza', 'bara', 'eliska', 'milos'], drain: { rest: 1.4, warmth: 1.1, company: 1.0 } },
   honza: { role: 'visitor', roams: true, homebody: 12, friends: ['eliska', 'zdenka'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
   bara: { role: 'kid', roams: true, friends: ['milos', 'zdenka', 'eliska'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
   milos: { role: 'visitor', roams: true, homebody: 8, friends: ['bara', 'zdenka'], drain: { rest: 1.3, warmth: 1.2, company: 1.0 } },
