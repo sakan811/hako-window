@@ -54,7 +54,7 @@ export function EventFx() {
     }
     return out
   }, [])
-  const show = useRef({ seen: 0, t0: -1e9, x: new Float32Array(SHELLS), z: new Float32Array(SHELLS), y: new Float32Array(SHELLS), popped: new Uint8Array(SHELLS), active: false, section: '' })
+  const show = useRef({ seen: 0, placed: 0, t0: -1e9, x: new Float32Array(SHELLS), z: new Float32Array(SHELLS), y: new Float32Array(SHELLS), popped: new Uint8Array(SHELLS), active: false, section: '' })
   const haloOn = useRef(false)
 
   // per-instance colours for the sparks (set once)
@@ -78,7 +78,7 @@ export function EventFx() {
     lastClock.current = clock.elapsedTime
   }, -10)
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const t = clock.elapsedTime
     debug.clockT = t
     syncMarketClock(t)
@@ -120,6 +120,13 @@ export function EventFx() {
       sh.seen = eventSignals.fireworks
       sh.t0 = eventSignals.fireworksAt
       sh.active = true
+      sh.popped.fill(0)
+    }
+    if (!sh.active) return
+    // the show waits behind a loading card, and goes along to the layer that opens (the whisper about it leads to the river)
+    if (rabbit.phase === 'closing' || rabbit.phase === 'loading') sh.t0 += delta
+    if (sh.placed !== eventSignals.fireworks || sh.section !== rabbit.section) {
+      sh.placed = eventSignals.fireworks
       sh.section = rabbit.section
       // over the river on the hub; inside a section, over the edge of its slab nearest the river
       const { minX, maxX, minZ, maxZ } = section ?? LAYOUT.diorama
@@ -129,15 +136,7 @@ export function EventFx() {
         sh.x[s] = (minX + maxX) / 2 + (s / (SHELLS - 1) - 0.5) * 2 * spread * 0.8 + (Math.random() - 0.5) * 3
         sh.z[s] = z + (Math.random() - 0.5) * 2
         sh.y[s] = 13 + Math.random() * 4
-        sh.popped[s] = 0
       }
-    }
-    if (!sh.active) return
-    if (sh.section !== rabbit.section) {
-      // stepped into another section mid-show: its shells hang over the old slab
-      sh.active = false
-      fm.visible = false
-      return
     }
     if (debug.hold?.fireworks !== undefined) sh.t0 = t - debug.hold.fireworks
     const reduced = motion.reduced

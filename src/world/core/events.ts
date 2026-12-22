@@ -71,7 +71,7 @@ function beatWhisperData(id: BeatId, phase: number): { text: string; x: number; 
         text: 'Soft fireworks bloom and drift above the river.',
         x: (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2,
         z: LAYOUT.river.z,
-        zoom: 24,
+        zoom: 16, // the shells burst 13-17 m up: closer in, they are above the screen
       }
   }
 }

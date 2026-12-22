@@ -55,8 +55,8 @@ const GO_ALONG_S = 0.6
 const SETTLE_FRAMES = 3
 
 type Phase = 'steady' | 'closing' | 'loading' | 'opening'
-/** `follow`: the person to follow on arrival, at `zoom` (0: you go along with them and keep yours). `view`: what the camera looks at on arrival. */
-type TargetLayer = { section: SectionId | ''; id: string; follow?: string; zoom?: number; view?: GlideTarget }
+/** `follow`: the person to follow on arrival, at `zoom` (0: you go along with them and keep yours). `view`: what the camera looks at on arrival; `pitch`: only its tilt. */
+type TargetLayer = { section: SectionId | ''; id: string; follow?: string; zoom?: number; view?: GlideTarget; pitch?: number }
 
 export const rabbit = {
   /** Layer 1: active district id ('' = Layer 0 Overview Hub). */
@@ -206,12 +206,19 @@ export function showSpot(spot: ViewSpot): boolean {
   const w = useWorld.getState()
   const view: GlideTarget = { x: spot.x, z: spot.z, zoom: spot.zoom, yaw: spot.yaw, pitch: spot.pitch }
   if (spot.overview) {
-    if (rabbit.section) return leaveSection()
+    if (leaveSection()) {
+      rabbit.next.pitch = spot.pitch
+      return true
+    }
     w.glideTo({ ...view, zoom: overviewFit.zoom })
     return true
   }
   if (spot.room) {
-    if (rabbit.id !== spot.room) return enterInterior(spot.room)
+    if (rabbit.id !== spot.room) {
+      const ok = enterInterior(spot.room)
+      if (ok) rabbit.next.pitch = spot.pitch
+      return ok
+    }
     w.glideTo({ ...view, ...roomFocus(spot.room), zoom: interiorDef(spot.room)?.roomZoom ?? ROOM_ZOOM })
     return true
   }
@@ -333,8 +340,9 @@ function swap(scene: Scene): boolean {
     camInput.jump = { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: 0 }
   }
 
-  const { follow, zoom, view } = rabbit.next
+  const { follow, zoom, view, pitch } = rabbit.next
   if (view) camInput.jump = { ...view }
+  if (pitch !== undefined && camInput.jump) camInput.jump.pitch = pitch
   const at = follow ? sim.agents.get(follow) : undefined
   // not if they went home meanwhile
   if (at && !at.gone) {
