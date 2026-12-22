@@ -3,24 +3,25 @@
 // Writes JSON (default /tmp/hako-views.json) and prints a table. Per view (a vantage point x an orbit angle):
 //   luma / dark / hot / edgeLuma   frame brightness stats (64x40 downsample; the HUD adds a ~0.09 `hot` floor)
 //   calls, tris                    renderer load of one whole frame
-//   npcsOn / npcsHidden            people inside the frustum, and how many of those have no clear line to the camera
+//   npcsOn / npcsHidden            people drawn inside the frustum, and how many of those have no clear line to the camera
 //   occluders                      the biggest things hiding people: [world x, z, top y, how many people] (trees, walls, roofs)
 //   cutaway                        whether walk-in buildings are open at this zoom / focus
-// --anim adds `animation`: every object that moved between rendered frames (world x/z, travel in m, kind of motion) plus each person's
+// --anim adds `animation`, sampled at the last district view of the run (`at`): every object that moved between rendered frames (world x/z, travel in m, kind of motion) plus each person's
 // movement over the sample (distance, moving flag, yaw change), so a model knows what is alive and where.
 import { writeFileSync } from 'node:fs'
-import { boot, ensureDev, openPage, parseArgs, pauseRendering, timer, waitFrames } from './harness.mjs'
+import { boot, ensureDev, goTo, openPage, parseArgs, pauseRendering, timer, waitFrames } from './harness.mjs'
 
 const args = parseArgs()
 const out = args.out ?? '/tmp/hako-views.json'
 const url = 'http://localhost:5173/'
 const N = Number(args.yaws ?? 4)
 const INSIDE = 90
-// [x, z, zoom]: the whole case, the three strips at the default zoom, and the walk-in buildings zoomed in
+// [x, z, zoom, district, room]: the overview hub (nobody is drawn there), three districts at the default zoom, and three rooms
 const SPOTS = {
-  case: [0, 2.5, 8], hallway: [0, 10, 38], london: [-20, 10, 38], tokyo: [20, 10, 38],
-  'pub-in': [-27, -4.2, INSIDE], 'konbini-in': [33, 31.5, INSIDE], 'cottage-in': [-32.9, 32.6, INSIDE],
+  case: [0, 2.5, 8, '', ''], hallway: [0, 10, 38, 'hall', ''], london: [-20, 10, 38, 'london', ''], tokyo: [20, 10, 38, 'tokyo', ''],
+  'pub-in': [-27, -4.2, INSIDE, 'london', 'pub'], 'konbini-in': [33, 31.5, INSIDE, 'tokyo', 'konbini'], 'cottage-in': [-32.9, 32.6, INSIDE, 'london', 'christmasHouse'],
 }
+if (args.only) for (const k of String(args.only).split(',')) if (!SPOTS[k]) throw new Error(`unknown view ${k}; have ${Object.keys(SPOTS)}`)
 const spots = args.only ? Object.fromEntries(String(args.only).split(',').map((k) => [k, SPOTS[k]])) : SPOTS
 const tick = timer()
 const dev = await ensureDev(url, {})
@@ -33,7 +34,8 @@ try {
   await page.waitForFunction(() => window.__hako.debug.cam && window.__hako.debug.info, null, { timeout: 120000 })
   tick('booted')
   const views = {}
-  for (const [name, [x, z, zoom]] of Object.entries(spots)) {
+  for (const [name, [x, z, zoom, section, room]] of Object.entries(spots)) {
+    await goTo(page, section, room)
     const yaws = name === 'case' ? 8 : N
     for (let i = 0; i < yaws; i++) {
       const yaw = (i * 2 * Math.PI) / yaws, key = `${name}@${Math.round((yaw * 180) / Math.PI)}`
@@ -63,11 +65,14 @@ try {
         // name the prop, not the merged mesh it is drawn in: scenery/StaticBatch.tsx hides the originals with their matrices frozen
         // a person counts through the click capsule: the parts of a merged body (characters/mergeBody.ts) have no place of their own
         const inBody = (o) => { for (let n = o; n; n = n.parent) if (n.name === 'character') return true; return false }
-        scene.traverse((o) => { if (o.isMesh && !inBody(o) && o.name !== 'static-batch' && (o.visible || !o.matrixWorldAutoUpdate) && !o.isInstancedMesh && !o.material?.transparent && o.geometry) targets.push(o) })
+        // inside a room the rest of the district is hidden by its groups, and a ray ignores that; click boxes draw nothing
+        const drawn = (o) => { for (let n = o.parent; n; n = n.parent) if (!n.visible && n.matrixWorldAutoUpdate) return false; return true }
+        scene.traverse((o) => { if (o.isMesh && !inBody(o) && o.name !== 'static-batch' && (o.visible || !o.matrixWorldAutoUpdate) && !o.isInstancedMesh && !o.material?.transparent && o.material?.colorWrite !== false && o.material?.visible !== false && o.geometry && drawn(o)) targets.push(o) })
+        const people = []
+        scene.traverse((o) => { if (o.name === 'character' && o.visible && drawn(o)) people.push(new V().setFromMatrixPosition(o.matrixWorld)) })
         let on = 0, hidden = 0; const occ = new Map()
-        for (const [id, p] of H.npcPoses) {
-          const a = H.sim.agents.get(id); if (!a || a.gone) continue
-          const head = new V(p.x, 1.1, p.z), s = head.clone().project(cam)
+        for (const p of people) {
+          const head = new V(p.x, p.y + 1.1, p.z), s = head.clone().project(cam)
           if (Math.abs(s.x) > 1 || Math.abs(s.y) > 1 || s.z > 1) continue
           on++
           const dir = head.clone().sub(camPos), dist = dir.length(); rc.set(camPos, dir.normalize()); rc.far = dist - 0.6
@@ -94,6 +99,10 @@ try {
   }
   const result = { views }
   if (args.anim) {
+    const at = Object.keys(spots).findLast((k) => spots[k][3] && !spots[k][4]) ?? Object.keys(spots).at(-1)
+    const [x, z, zoom, section, room] = spots[at]
+    await goTo(page, section, room)
+    await page.evaluate((a) => window.__hako.look(...a), [x, z, zoom, 0]); await waitFrames(page, 3)
     tick('sampling animation')
     await page.evaluate(() => {
       const H = window.__hako, scene = H.debug.scene, snap = new Map()
@@ -103,7 +112,7 @@ try {
       void snap
     })
     await waitFrames(page, 10)
-    result.animation = await page.evaluate(() => {
+    result.animation = { at, ...await page.evaluate(() => {
       const H = window.__hako, scene = H.debug.scene, r2 = (v) => Math.round(v * 100) / 100
       scene.updateMatrixWorld(true)
       const moved = new Map()
@@ -120,7 +129,7 @@ try {
       for (const m of moved.values()) { const c = cl.find((q) => Math.hypot(q.x - m.x, q.z - m.z) < 3); if (c) { c.meshes += m.meshes; c.travel = Math.max(c.travel, m.travel); c.rotate = Math.max(c.rotate, m.rotate) } else cl.push({ ...m }) }
       const people = [...H.npcPoses].map(([id, p]) => { const a = window.__animP.get(id); return a ? { id, moved: r2(Math.hypot(p.x - a.x, p.z - a.z)), moving: p.moving, dyaw: r2(p.yaw - a.yaw) } : null }).filter(Boolean)
       return { frames: 10, clockDt: r2(H.debug.clockT - window.__animT), movingObjects: cl.sort((a, b) => b.meshes - a.meshes).slice(0, 60), people: { total: people.length, walking: people.filter((p) => p.moving).length, list: people } }
-    })
+    }) }
   }
   writeFileSync(out, JSON.stringify(result))
   console.log('view'.padEnd(14) + 'luma  dark  hot   calls tris       on  hid  top occluders [x,z,topY,n]')

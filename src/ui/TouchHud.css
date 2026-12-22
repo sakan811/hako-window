@@ -85,6 +85,11 @@
   margin: -6px -8px 0 0;
 }
 
+/* back to map */
+.hud.is-compact .hud-action {
+  min-height: 44px;
+}
+
 /* ---- dock ---- */
 .hud.is-compact .hud-dock {
   position: absolute;
@@ -469,6 +474,12 @@
   /* off centre, clear of the title card (the dock is on the right) */
   .hud.is-compact .hud-coach {
     left: calc(50% + 32px);
+  }
+
+  /* the gesture card (330 px wide) starts at 50vw - 133px: a whisper under the title stays left of it */
+  .hud.is-compact:has(> .hud-coach) .hud-whisper {
+    box-sizing: border-box;
+    max-width: calc(50vw - 141px - var(--safe-l));
   }
 
   .hud.is-compact .hud-dock {

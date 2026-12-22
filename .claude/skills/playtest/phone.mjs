@@ -4,7 +4,7 @@
 // screen for touch targets under 44 px, covered / off-screen / overlapping controls and clipped text. Exit 1 on any.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { ensureDev, launchBrowser, parseArgs, timer, waitFrames } from './harness.mjs'
+import { ensureDev, goTo, launchBrowser, parseArgs, timer, waitFrames } from './harness.mjs'
 
 const DEVICES = {
   p320: [320, 568], p360: [360, 640], p375: [375, 667], p390: [390, 844], p430: [430, 932],
@@ -130,7 +130,8 @@ async function runDevice(name, [width, height]) {
     await frames(8)
   }
   const look = async (x, z, zoom, yaw) => { await page.evaluate((a) => window.__hako.look(...a), [x, z, zoom, yaw]); await frames(5) }
-  const reset = () => look(0, 8, 24, Math.PI / 4)
+  // people and the camera gestures belong to a district: on the hub nobody is drawn and a tap opens a district
+  const reset = async () => { await goTo(page, 'hall'); await look(0, 8, 24, Math.PI / 4) }
 
   await page.goto(url)
   await page.waitForFunction(() => window.__hako?.debug?.frames > 2, null, { timeout: 180000, polling: 200 })
@@ -144,6 +145,10 @@ async function runDevice(name, [width, height]) {
   })
   await page.waitForTimeout(5500) // the title chip collapses
   await shot('02-idle'); await audit('idle')
+  await step('enter a district', async () => {
+    await goTo(page, 'hall')
+    await shot('02-district'); await audit('district')
+  })
 
   for (const key of ['pamphlet', 'postcard', 'settings']) {
     await step(`${key} sheet`, async () => {
@@ -254,10 +259,11 @@ async function runDevice(name, [width, height]) {
     await tap('[aria-label="View controls"]')
   })
   await step('recenter', async () => {
-    await look(20, 25, 70)
+    await reset(); await look(3, 25, 70)
+    const a = await cam()
     await tap('[aria-label="Recenter view"]'); await frames(40)
     const c = await cam()
-    check(Math.abs(c.x - 20) > 2 || Math.abs(c.z - 25) > 2, 'camera did not recenter')
+    check(Math.abs(c.z - a.z) > 2 || Math.abs(c.zoom - a.zoom) > 5, `camera did not recenter: ${JSON.stringify(a)} -> ${JSON.stringify(c)}`)
   })
 
   const cx = width / 2
