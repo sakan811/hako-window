@@ -300,6 +300,19 @@ const HAND_NPCS: readonly NpcDef[] = [
     route: { kind: 'idle', x: -13.0, z: -5.1, rotY: 0 },
   },
   {
+    id: 'bus-kid',
+    name: 'Dot',
+    lines: [
+      'Doreen, the marshmallows are bouncing again. I did not do it. Well, only once.',
+      'The upstairs front seat is the warmest. I am keeping it for the next cocoa.',
+      'Hot chocolate tastes better on a bus that is not going anywhere.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    // inside the double-decker (centre -15, -7.2; footprint 9 x 2.5), beside the serving hatch
+    route: { kind: 'idle', x: -15.5, z: -7.2, rotY: Math.PI / 4 },
+    idle: 'sway',
+  },
+  {
     id: 'waiting',
     name: 'Sofie',
     lines: [
@@ -566,7 +579,21 @@ const HAND_NPCS: readonly NpcDef[] = [
       ],
     },
     outfit: { coat: P.snow, hat: P.clayLight, scarf: P.scarf, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['long-hair'] },
-    route: { kind: 'idle', x: 33.6, z: -4.6, rotY: 0 },
+    // on the shrine platform, in front of the sanctuary (shrine centre 36.2, -7.2; platform 5.4 x 4.4), clear of the sanctuary colliders
+    route: { kind: 'idle', x: 35.2, z: -5.7, rotY: 0.4 },
+  },
+  {
+    id: 'shrine-priest',
+    name: 'Tadashi',
+    lines: [
+      'Sakura, the shide on the rope need changing before the snow turns them grey.',
+      'Sweep the steps twice, once for the snow and once for the spirits.',
+      'The bell only has a voice on cold nights. Tonight it sounds nearly like a laugh.',
+    ],
+    outfit: { coat: P.cream, hat: P.iron, scarf: P.indigo, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['moustache'] },
+    // on the shrine platform beside the offering box, east of Sakura
+    route: { kind: 'idle', x: 37.2, z: -5.7, rotY: Math.PI / 4 },
+    idle: 'sway',
   },
   {
     id: 'sando-kid',
@@ -689,7 +716,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       'A stroll down Nakamise lane always feels warmer with a sweet rice cup in hand.',
     ],
     outfit: { coat: P.sage, hat: P.cream, scarf: P.scarf, skin: P.skin, hair: P.plum, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
-    route: { kind: 'idle', x: 19.6, z: 1.4, rotY: Math.PI / 4 },
+    // inside the cocoa cabin (centre 14, 3; footprint +-2 x +-1.9), open floor beside the bench and the door, local (-0.9, 1.1)
+    route: { kind: 'idle', x: 13.1, z: 4.1, rotY: Math.PI / 4 },
   },
   {
     id: 'star-operator',
@@ -1256,7 +1284,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Winifred',
     lines: [
       'Chins up, everyone, and hats straight. The chalet crowd always sits in the front.',
-      'Start on the low note, Bram. London likes a carol that begins in a fog.',
+      'Start on the low note, Basil. London likes a carol that begins in a fog.',
     ],
     outfit: { coat: P.clay, hat: P.clayDeep, scarf: P.snow, skin: P.skin, hair: P.snow, hatStyle: 'santa', build: 'adult' },
     // carol choir: waits by the chalets, then sings in a row north of the bandstand in evening phase 1 (sim/scenes.ts carolChoir)
@@ -1277,7 +1305,7 @@ const HAND_NPCS: readonly NpcDef[] = [
   },
   {
     id: 'choir-tenor',
-    name: 'Bram',
+    name: 'Basil',
     lines: [
       'Warmed up on a mince pie. Highly recommended vocal training.',
       'If I crack on the high note, blame the cold. And the pie.',
@@ -1316,7 +1344,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Nicholas',
     lines: [
       'Ho ho, mind the bells, Winifred. They tell the whole aisle I am coming.',
-      'The sleigh is parked by the hall, so the reindeer get a rest. Do not tell them about the stairs.',
+      'The sleigh is parked by the hall, so the reindeer get a rest.', 'Do not tell them about the stairs.',
       'Every chalet gets a wave and a jingle. That is the whole secret of Christmas.',
     ],
     outfit: { coat: P.clay, hat: P.clay, scarf: P.snow, skin: P.skin, hair: P.snow, hatStyle: 'santa', build: 'elder', wear: ['bun-hair'] },
@@ -1331,7 +1359,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Marge',
     lines: [
       'Stan has told the one about the horse three times. I counted, and I kept the change.',
-      'Hot pie, cold feet, warm company. Do not let anyone tell you the order matters.',
+      'Hot pie, cold feet, warm company, Stan. The order has never mattered.',
       'I come for the fire and stay for the gossip. The fire is the lesser draw.',
     ],
     outfit: { coat: P.plum, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['glasses', 'bun-hair'] },
@@ -1345,7 +1373,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Cyril',
     lines: [
       'Twelve years on the same stool and Reg still asks what I am having.',
-      'A quiz night is only fun if someone cheats. Tonight it is Marge, and I am watching her hands.',
+      'A quiz night is only fun if someone cheats.', 'Tonight it is Marge, and I am watching her hands.',
       'Last orders is a rumour. Reg has not said it once.',
     ],
     outfit: { coat: P.indigo, hat: P.iron, scarf: P.red, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'tall', wear: ['flat-cap'] },
@@ -1375,7 +1403,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Itsuki',
     lines: [
       'Every night I tell myself one onigiri. Every night the freezer has other plans.',
-      'Ice cream in winter is a very honest pleasure. Nobody judges you under these lights.',
+      'Ice cream in winter is a very honest pleasure. Nobody judges anyone under these lights.',
       'Study break, they said. I have been standing at this shelf for forty minutes.',
     ],
     outfit: { coat: P.roof, hat: P.snow, scarf: P.sage, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'glasses'] },
@@ -1391,7 +1419,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Daisuke',
     lines: [
       'Second round, and the grilled chicken skin is still the best part of the week.',
-      'Masaru remembers everyone\'s order. He does not remember my name. We both prefer it that way.',
+      'Masaru remembers everyone\'s order.', 'He does not remember my name. We both prefer it that way.',
       'Kampai first, complain about work second. That is the rule here.',
     ],
     outfit: { coat: P.coatMustard, hat: P.iron, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'none', build: 'stout', wear: ['happi'] },
@@ -1405,7 +1433,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Toru',
     lines: [
       'Just one cup, I said, three cups ago. Masaru pours as if the bottle has a mind of its own.',
-      'A good counter always has room for one more. That is how you tell.',
+      'A good counter always has room for one more. That is how I tell.',
       'Salted edamame is the only honest snack. Everything else is an excuse for more sake.',
     ],
     outfit: { coat: P.dustyGreen, hat: P.cream, scarf: P.redDeep, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['glasses', 'moustache'] },
@@ -1418,7 +1446,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'izakaya-emi',
     name: 'Emi',
     lines: [
-      'The grill smoke gets in your hair and you do not mind one bit.',
+      'The grill smoke gets in my hair and I do not mind one bit.',
       'Whoever said winter is quiet never sat at this counter on a Friday.',
       'I come for the stories. The sake is just the ticket.',
     ],
@@ -1451,8 +1479,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       'Sitting on the floor is an art. My knees have filed a complaint.',
     ],
     outfit: { coat: P.coatGreen, hat: P.pink, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'bobble', build: 'adult', wear: ['satchel'] },
-    // on the porch just outside the sliding door; he comes in for tea
-    route: { kind: 'idle', x: 30.8, z: 36.8, rotY: Math.PI / 4 },
+    // on the floor of the pavilion (footprint 27.1 +-2.5, 38 +-2.5), local (+0.7, +1.2): clear of the chabudai, cushions, hearth and doorway route
+    route: { kind: 'idle', x: 27.8, z: 39.2, rotY: Math.PI / 4 },
     idle: 'look',
     hobbies: ['sit', 'sip', 'warm'],
   },
@@ -1464,7 +1492,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     lines: [
       'Stove is stoked, cocoa is hot, and the boots by the door are not mine.',
       'Twenty winters keeping this lodge. The kettle still beats me to the whistle.',
-      'Come in, stamp your boots, sit by the stove. The rules are short here.',
+      'Astrid, stamp your boots and sit by the stove. The rules are short here.',
     ],
     outfit: { coat: P.coatGreen, hat: P.clay, scarf: P.cream, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie', build: 'stout', wear: ['beard', 'apron'] },
     // by the stove end, local (1.6, 0.6)
@@ -1485,6 +1513,20 @@ const HAND_NPCS: readonly NpcDef[] = [
     idle: 'look',
     hobbies: ['sit', 'sip', 'warm'],
   },
+  {
+    id: 'hut-stoker',
+    name: 'Ole',
+    lines: [
+      'Gus, the stove is hungry again. Two more logs and it will purr.',
+      'Oak burns slow and the ash lies soft. Birch is for show-offs.',
+      'Every skater thinks the stove is the warmest thing here. The woodpile knows better.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.iron, scarf: P.tangerine, skin: P.skin, hair: P.cobble, hatStyle: 'beanie', build: 'tall', wear: ['flat-cap', 'apron'] },
+    // by the woodpile west of the stove, local (-0.6, -0.9), over 1 m from the 'warming-hut' spot he steps to now and then
+    route: { kind: 'idle', x: -12.6, z: 12.7, rotY: Math.PI / 4 },
+    idle: 'sway',
+    hobbies: ['warm'],
+  },
 
   // christmas cottage (centre -32.9, 32.6, unrotated)
   {
@@ -1493,7 +1535,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     lines: [
       'I am not peeking. I am inspecting. For the family.',
       'The big one with the green bow is mine. I can tell by how it rattles.',
-      'Grandpa says Santa only comes if the biscuits are the good ones. Edith, are these the good ones?',
+      'Grandpa says Santa only comes if the biscuits are the good ones.', 'Edith, are these the good ones?',
     ],
     outfit: { coat: P.coatMustard, hat: P.red, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid' },
     // by the rug, local (-1.2, 0.3)
@@ -1506,7 +1548,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Bjorn',
     lines: [
       'A grandfather\'s duty: pretend not to see the biscuit crumbs on a very guilty chin.',
-      'Edith, a second cup, if the kettle is willing. Then the story of the winter the river froze.',
+      'Edith, a second cup, if the kettle is willing.', 'Then the story of the winter the river froze.',
       'There is nothing wrong with dozing in an armchair on a snowy night. Nothing at all.',
     ],
     outfit: { coat: P.cocoa, hat: P.beige, scarf: P.red, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['cane', 'glasses', 'moustache'] },
@@ -1559,7 +1601,7 @@ const HAND_NPCS: readonly NpcDef[] = [
   },
   {
     id: 'skater-pip',
-    name: 'Pip',
+    name: 'Tansy',
     lines: [
       'I can go backwards now! Only for three seconds, but it counts.',
       'Noor lets me hold her scarf on the corners. It is not cheating, it is teamwork.',
@@ -1580,7 +1622,7 @@ const HAND_NPCS: readonly NpcDef[] = [
   // Two more rink skaters: a pair weaving the inner ice and the diagonals, away from the trio's boards loop
   {
     id: 'skater-mei',
-    name: 'Mei',
+    name: 'Maya',
     lines: [
       'Inner ring is mine today. Ravi keeps the boards, I keep the middle.',
       'The ice sounds different at night. Softer, like a held breath.',
@@ -1602,7 +1644,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Oskar',
     lines: [
       'Diagonals only. It confuses the other skaters and delights me.',
-      'Mei says I carve like a man signing a cheque. I say it is elegant.',
+      'Maya says I carve like a man signing a cheque. I say it is elegant.',
     ],
     outfit: { coat: P.coatMustard, hat: P.snow, scarf: P.indigo, skin: P.skinTan, hair: P.cocoa, hatStyle: 'bobble', build: 'tall', wear: [] },
     route: {
@@ -1660,7 +1702,7 @@ const HAND_NPCS: readonly NpcDef[] = [
   // Two browsers at the Nakamise yatai rows (lane centre z -4.5, lantern poles at x 15 / 29.5 z -6.2 and (22, -2.8))
   {
     id: 'browse-kenji',
-    name: 'Kenji',
+    name: 'Kenta',
     lines: [
       'Takoyaki or yakitori. I have been deciding for ten minutes. The lane is patient.',
       'The lanterns make everything look like it has already been cooked just right.',
@@ -1681,19 +1723,19 @@ const HAND_NPCS: readonly NpcDef[] = [
   // Nakamise queue at the taiyaki yatai (LAYOUT.yatai[4], stand spot (22.2, -5.5)): three friends queued along the lane waiting their turn
   {
     id: 'queue-aiko',
-    name: 'Aiko',
+    name: 'Akane',
     lines: [
       'Three people ahead of me and I can already smell the red bean.',
-      'The queue is part of the taiyaki. Nobody warns you about that.',
+      'The queue is part of the taiyaki, Shota. Nobody warns anyone about that.',
     ],
     outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.clay, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
     route: { kind: 'idle', x: 23.1, z: -5.6, rotY: -1.46 },
   },
   {
     id: 'queue-sota',
-    name: 'Sota',
+    name: 'Shota',
     lines: [
-      'Aiko always picks the stall with the longest line. She says it means it is good.',
+      'Akane always picks the stall with the longest line. She says it means it is good.',
       'My hands are so cold I could hold the taiyaki like a hot water bottle.',
     ],
     outfit: { coat: P.teal, hat: P.snow, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'tall', wear: ['earmuffs'] },
@@ -1805,10 +1847,10 @@ const HAND_NPCS: readonly NpcDef[] = [
       'Grandpa says storks bring luck to the house. This house has been lucky since forever.',
       'If I stand very still she might clap her beak at me. That is how storks say hello.',
     ],
-    repeat: [['The nest is bigger than my whole bed. Imagine being that tall and still afraid of the wind.']],
+    repeat: [['The nest is bigger than my whole bed.', 'Imagine being that tall and still afraid of the wind.']],
     outfit: { coat: P.tangerine, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
     hobbies: ['watch', 'wave', 'admire', 'sip'],
-    // along the quay on the canal's east bank, from the south lane up to the cathedral forecourt (clear of the quay lamps at x -31.7)
+    // along the quay on the canal's east bank, from the south lane up to the cathedral forecourt (clear of the quay lamps at x -31.1)
     route: {
       kind: 'wander',
       speed: 1.1,
@@ -1828,7 +1870,7 @@ const HAND_NPCS: readonly NpcDef[] = [
       'Fifty winters on this quay, and the storks have never missed one. Not one.',
       'The houses lean towards each other like gossips. That is how Petite France keeps warm.',
     ],
-    repeat: [['Lotte, hold the bag with both hands. There is a bretzel in it, and it is still a little warm.']],
+    repeat: [['Lotte, hold the bag with both hands.', 'There is a bretzel in it, and it is still a little warm.']],
     outfit: { coat: P.plum, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['bun-hair', 'cane'] },
     // on the quay, facing the canal and the stork house (x -38, z -56.1)
     route: { kind: 'idle', x: -33.0, z: -54.3, rotY: -Math.PI / 2 },
@@ -1864,14 +1906,191 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Paul',
     idle: 'look',
     lines: [
-      'A hundred and forty-two metres of pink sandstone, Ines. They shrank it for the night, but still.',
+      'A hundred and forty-two metres of pink sandstone, Ines.', 'They shrank it for the night, but still.',
       'One spire, because the other tower never got finished. I rather like it lopsided.',
     ],
-    repeat: [['Hold the camera still. The rose window is the whole point, and the lamps are making it glow.']],
+    repeat: [['Ines, hold the camera still.', 'The rose window is the whole point, and the lamps are making it glow.']],
     outfit: { coat: P.coatGreen, hat: P.snow, scarf: P.scarf, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['glasses', 'backpack'] },
     // on the cathedral forecourt, looking up at the facade (centre -27.5, -77)
     route: { kind: 'idle', x: -25.2, z: -74.8, rotY: -2.33 },
     hobbies: ['admire', 'watch', 'sip', 'wish'],
+  },
+  // Strasbourg fill: people at the tree, the chalets, the quay, lane A and the forecourt. Chalet customers stand on the tree side
+  // of their stall (ring radius 10 round (-20, -60); the stall colliders reach 1.18 m in front of the stall centre, so r 7.8 is 1.0 m clear of them).
+  {
+    id: 'sb-etienne',
+    name: 'Etienne',
+    lines: [
+      'Odon, they hang four hundred baubles on that tree and I have counted the first nine.',
+      'The star on top is lit from inside. The stork on her nest glows without any help.',
+      'A full lap of the square before the vin chaud. That is the rule on this side of the Rhine.',
+    ],
+    repeat: [['Odon, the tree has a fir smell I would bottle if the bottle were big enough.']],
+    outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['satchel'] },
+    hobbies: ['admire', 'sip', 'watch', 'wish'],
+    // a slow lap along the south side of the square, inside the lamps (tree collider r 2.3, lamps r 0.25)
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: -25.0, z: -62.0 },
+        { x: -22.5, z: -65.4 },
+        { x: -17.5, z: -65.4 },
+        { x: -14.5, z: -62.0 },
+      ],
+    },
+  },
+  {
+    id: 'sb-odon',
+    name: 'Odon',
+    idle: 'look',
+    lines: [
+      'Etienne, the tree is a Vosges fir. In my grandfather\'s day it burned real candles.',
+      'Now it is lit by a hundred little bulbs and one nervous electrician.',
+      'The star was made in Meisenthal. Every ball on this tree was blown there by hand.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.clay, skin: P.skinTan, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'glasses'] },
+    hobbies: ['admire', 'wish', 'watch'],
+    // west of the tree, 4.3 m from its middle (collider edge 2.0 m away), looking up at it
+    route: { kind: 'idle', x: -24.3, z: -59.0, rotY: 1.8 },
+  },
+  {
+    id: 'sb-margaux',
+    name: 'Margaux',
+    lines: [
+      'Jules, one vin chaud and one hot apple, please. Cinnamon on both, and a clove for luck.',
+      'The mugs are the point. I collect one every year, and my shelf is a map by now.',
+      'Under the tree is where the evening starts, so I will take mine there.',
+    ],
+    outfit: { coat: P.plum, hat: P.goldLight, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    hobbies: ['sip', 'admire', 'wave'],
+    // customer at the vin chaud chalet (ring slot 2, tree side); late evening she joins the group under the tree
+    route: { kind: 'idle', x: -14.48, z: -54.48, rotY: Math.PI / 4 },
+    schedule: [{ phase: 2, route: { kind: 'idle', x: -19.0, z: -63.8, rotY: -0.26 } }],
+  },
+  {
+    id: 'sb-jules',
+    name: 'Jules',
+    idle: 'sway',
+    lines: [
+      'Margaux, a bag of bredele and then I am done. That is what I told Minou, anyway.',
+      'Anise stars, cinnamon stars, butter ones. Grandmother baked eleven kinds, hid the twelfth.',
+      'The trick is to eat the broken ones first. They taste exactly the same.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.red, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'stout', wear: ['moustache'] },
+    hobbies: ['sip', 'admire', 'watch'],
+    // customer at the bredele chalet (ring slot 1, tree side); late evening he stands under the tree beside Margaux
+    route: { kind: 'idle', x: -12.79, z: -57.02, rotY: 1.18 },
+    schedule: [{ phase: 2, route: { kind: 'idle', x: -21.0, z: -63.8, rotY: 0.26 } }],
+  },
+  {
+    id: 'sb-viviane',
+    name: 'Viviane',
+    idle: 'look',
+    lines: [
+      'Bruno, the dry Riesling from the cellar behind the chalet. The sweet one is for after.',
+      'They pour it in a glass with a green stem, the Alsace way. It looks like a little bell.',
+      'My mother says a glass of wine at dusk and the cathedral clock sounds kinder.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.plum, skin: P.skin, hair: P.cocoa, hatStyle: 'none', build: 'adult', wear: ['long-hair', 'satchel'] },
+    hobbies: ['sip', 'admire', 'watch'],
+    // customer at the wine chalet (ring slot 7, tree side)
+    route: { kind: 'idle', x: -25.5, z: -65.5, rotY: -2.36 },
+  },
+  {
+    id: 'sb-bruno',
+    name: 'Bruno',
+    lines: [
+      'Viviane, I am going to the tarte flambee cart and I am coming back with two.',
+      'The cathedral clock strikes the quarter and the whole forecourt looks up. Every time.',
+      'Pain d\'epices for the road, then the quay to see if the stork is home.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.snow, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack'] },
+    hobbies: ['sip', 'admire', 'watch', 'wave'],
+    // along lane C, from the cart pocket toward the crib; east of the cathedral colliders (front edge z -76.5)
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: -9.0, z: -73.5 },
+        { x: -16.0, z: -73.5 },
+        { x: -29.0, z: -73.5 },
+        { x: -16.0, z: -73.5 },
+      ],
+    },
+  },
+  {
+    id: 'sb-hansel',
+    name: 'Hansel',
+    idle: 'look',
+    lines: [
+      'Odile, she has not moved for an hour. A stork who holds still is a stork who is thinking.',
+      'My father fed the storks on the Strasbourg roofs. They always came back the next year.',
+      'The ice on the canal is thick enough for the pigeons and not one gram more.',
+    ],
+    outfit: { coat: P.woodDark, hat: P.sage, scarf: P.gold, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['beard', 'cane'] },
+    hobbies: ['watch', 'admire', 'wave'],
+    // on the quay at the canal edge, facing the ice; quay lamp (-31.1, -62.0) is 1.8 m away, Mamie Odile 6.7 m north
+    route: { kind: 'idle', x: -32.6, z: -61.0, rotY: -Math.PI / 2 },
+  },
+  {
+    id: 'sb-dario',
+    name: 'Dario',
+    idle: 'look',
+    lines: [
+      'Wen, this is the canal. The whole canal. It is the width of my hallway and frozen solid.',
+      'Look at the houses, every floor leans a little further out than the one below.',
+      'Three storks on the postcards and one on the chimney. I think the postcards are right.',
+    ],
+    outfit: { coat: P.indigo, hat: P.tangerine, scarf: P.snow, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'glasses'] },
+    hobbies: ['admire', 'watch', 'wish'],
+    // corner of lane A and the quay, looking west over the canal (quay lamp (-31.1, -48.5) is 2.0 m away)
+    route: { kind: 'idle', x: -31.6, z: -46.6, rotY: -Math.PI / 2 },
+  },
+  {
+    id: 'sb-wen',
+    name: 'Wen',
+    lines: [
+      'Dario, I want the one photo where the half-timbering looks like a gingerbread house.',
+      'We walked the whole of lane A and someone is selling nougat at the end of it. Fate.',
+      'Wait for the lamp to blink and then the canal looks like glass. Hold still.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.teal, skin: P.skin, hair: P.iron, hatStyle: 'bobble', build: 'adult', wear: ['long-hair', 'satchel'] },
+    hobbies: ['admire', 'sip', 'wish', 'watch'],
+    // up and down lane A (z -47, 3 m wide), clear of the quay lamps and of the chalets north of it
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: -27.0, z: -46.6 },
+        { x: -19.0, z: -46.6 },
+        { x: -11.0, z: -46.6 },
+        { x: -19.0, z: -46.6 },
+      ],
+    },
+  },
+  {
+    id: 'sb-minou',
+    name: 'Minou',
+    lines: [
+      'Papi Jules says the bredele are for after supper, but the after is very far away.',
+      'The wooden stork at the toy chalet has a bell on its leg. I rang it once. Quietly.',
+      'If I wish at the crib the star might blink twice. I am going to try.',
+    ],
+    repeat: [['Papi, I counted the lamps along the forecourt. There are two, and one is shy.']],
+    outfit: { coat: P.coatBlue, hat: P.clayLight, scarf: P.tangerine, skin: P.skinTan, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    hobbies: ['wish', 'watch', 'wave', 'admire'],
+    // lane C near the crib (spot at (-37, -73.9)), between the quay lamp-lit corner and the forecourt lamp (-33, -71.8)
+    route: {
+      kind: 'wander',
+      speed: 1.15,
+      points: [
+        { x: -36.0, z: -74.4 },
+        { x: -31.0, z: -74.4 },
+        { x: -31.0, z: -73.0 },
+        { x: -36.0, z: -73.0 },
+      ],
+    },
   },
   // ---------------- north-east: Nuremberg ----------------
   {
@@ -1880,10 +2099,10 @@ const HAND_NPCS: readonly NpcDef[] = [
     idle: 'sway',
     lines: [
       'Crown straight, wings straight. The prologue starts the moment the bells stop.',
-      'Nuremberg has had a Christkind every year since the war, and each one worries about the stairs.',
+      'Nuremberg has had a Christkind every year since the war.', 'And each one worries about the stairs.',
       'The gold hair is wool, the voice is my own. Both have to carry to the back of the square.',
     ],
-    repeat: [['Kunigunde, is there a lebkuchen going spare? Angels sing better with a little ginger in them.']],
+    repeat: [['Kunigunde, is there a lebkuchen going spare?', 'Angels sing better with a little ginger in them.']],
     outfit: { coat: P.cream, hat: P.goldLight, scarf: P.gold, skin: P.skin, hair: P.goldLight, hatStyle: 'none', build: 'adult', wear: ['long-hair', 'skirt'] },
     // on the forecourt in front of the Frauenkirche porch, facing the Hauptmarkt
     route: { kind: 'idle', x: 21.0, z: -74.6, rotY: Math.PI / 4 },
@@ -1892,8 +2111,8 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'kunigunde',
     name: 'Kunigunde',
     lines: [
-      'Fresh trays from the oven, and every lebkuchen has to be carried flat. Flat, like a promise.',
-      'The honey comes from the forest beyond the city. The spices come from further, and cost more.',
+      'Fresh trays from the oven, and every lebkuchen has to be carried flat.', 'Flat, like a promise.',
+      'The honey comes from the forest beyond the city.', 'The spices come from further, and cost more.',
       'My mother baked for the old market, and I bake for the new one. The recipe never noticed.',
     ],
     repeat: [['Fritzi, one heart, not three. The stall is counting, and so am I.']],
@@ -1939,8 +2158,8 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Theo',
     idle: 'look',
     lines: [
-      'The Frauenkirche clock has seven electors walking round an emperor. I am told it is punctual.',
-      'Gothic gable, brick roof, an angel on the balcony. Whoever drew this knew exactly what they were doing.',
+      'The Frauenkirche clock has seven electors walking round an emperor.', 'I am told it is punctual.',
+      'Gothic gable, brick roof, an angel on the balcony.', 'Whoever drew this knew exactly what they were doing.',
     ],
     repeat: [['Mei, the castle is up on its rock behind us. We can walk there after the sausages.']],
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.clay, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'glasses'] },
@@ -1953,8 +2172,8 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Mei',
     lines: [
       'Three sausages in one roll. In my country that would be a scandal, and here it is dinner.',
-      'Every stall has the same red and white stripes. It is like walking through a very tidy flag.',
-      'The castle on the rock, the golden fountain, a gingerbread heart. This is my kind of postcard.',
+      'Every stall has the same red and white stripes.', 'It is like walking through a very tidy flag.',
+      'The castle on the rock, the golden fountain, a gingerbread heart.', 'This is my kind of postcard.',
     ],
     repeat: [['Theo, I bought a prune man. He has a walnut face, and I think he is judging you.']],
     outfit: { coat: P.coatGreen, hat: P.tangerine, scarf: P.cream, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['satchel', 'long-hair'] },
@@ -1971,16 +2190,202 @@ const HAND_NPCS: readonly NpcDef[] = [
       ],
     },
   },
+  // Nuremberg fill: the fountain, the stalls, the Frauenkirche forecourt and the castle path. Stall customers stand 2.0 m in front of the
+  // stall centre (front colliders reach 1.18 m); fountain spots are >= 4.2 m from its middle (fence collider r 2.25); the church colliders end at z -77.85
+  // (porch -76.75), the castle's at z -79.2 and the east houses' at x 35.8.
+  {
+    id: 'nb-gustl',
+    name: 'Gerhard',
+    idle: 'look',
+    lines: [
+      'Irmgard, nineteen figures on the Schoener Brunnen and I have only ever found eighteen.',
+      'They say the golden ring has to be turned with the right hand and a quiet mind.',
+      'My father built the scaffolding when they restored it. He never let us touch the gold.',
+    ],
+    repeat: [['Irmgard, the spire is lit from inside tonight. It looks like a candle in a glass.']],
+    outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'moustache'] },
+    hobbies: ['admire', 'wish', 'watch'],
+    // south-west of the fountain, looking up at the spire (lamp (15.6, -54.6) is 3.4 m away)
+    route: { kind: 'idle', x: 17.6, z: -57.4, rotY: 2.22 },
+  },
+  {
+    id: 'nb-irmgard',
+    name: 'Irmgard',
+    lines: [
+      'Gerhard, you say eighteen every year and every year somebody finds a nineteenth.',
+      'Hot Gluehwein first, then the ring. A wish goes down better with something warm inside.',
+      'The cobbles here are older than the fountain. I like to think they remember the market.',
+    ],
+    outfit: { coat: P.plum, hat: P.goldLight, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'bobble', build: 'adult', wear: ['long-hair', 'satchel'] },
+    hobbies: ['sip', 'wish', 'admire', 'wave'],
+    // east side of the Hauptmarkt (4.5 m from the fountain's middle, lamp (26.4, -65.4) is 3.7 m away); in the late evening she joins Gerhard
+    route: { kind: 'idle', x: 25.0, z: -62.0, rotY: -1.11 },
+    schedule: [{ phase: 2, route: { kind: 'idle', x: 15.4, z: -58.8, rotY: 1.2 } }],
+  },
+  {
+    id: 'nb-hedwig',
+    name: 'Hedwig',
+    lines: [
+      'Leni, one more lap of the Hauptmarkt before the Rostbratwurst. It is a Franconian rule.',
+      'Three sausages in a bun, mustard on the side, and a paper napkin the size of a stamp.',
+      'The lamps are lit, the roofs have snow, and nobody here is in a hurry. Lovely.',
+    ],
+    repeat: [['Wolfram, the Christkind waved with the left hand tonight. The left is the good one.']],
+    outfit: { coat: P.coatRed, hat: P.snow, scarf: P.teal, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'long-hair'] },
+    hobbies: ['sip', 'admire', 'watch', 'wish'],
+    // a slow loop round the fountain inside the four corner lamps (fence collider r 2.25, loop legs 3.8 m from its middle)
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: 17.2, z: -64.4 },
+        { x: 24.8, z: -64.4 },
+        { x: 24.8, z: -55.6 },
+        { x: 17.2, z: -55.6 },
+      ],
+    },
+  },
+  {
+    id: 'nb-wolfram',
+    name: 'Wolfram',
+    lines: [
+      'Dorothea, from the forecourt to the castle is nine hundred paces, most of them uphill.',
+      'The imperial castle has watched this market since before there was a market to watch.',
+      'A Zwetschgenmaennle in my pocket, a bun in my hand, and the whole lane to myself.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.tangerine, scarf: P.snow, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'stout', wear: ['beard', 'satchel'] },
+    hobbies: ['admire', 'sip', 'watch', 'wish'],
+    // lane C' between the forecourt and the castle path (z -73.5, lamp (26.8, -71.8) is 1.7 m away, grill 2.3 m south)
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: 24.0, z: -73.5 },
+        { x: 30.0, z: -73.5 },
+        { x: 34.0, z: -73.5 },
+        { x: 30.0, z: -73.5 },
+      ],
+    },
+  },
+  {
+    id: 'nb-anselm',
+    name: 'Anselm',
+    idle: 'sway',
+    lines: [
+      'Leni, one Zwetschgenmaennle for the shelf, and I will name him after my accountant.',
+      'Prunes, a wire frame and a walnut head. Nobody has ever improved on it.',
+      'The stallholder says there are three hundred and sixty of him in this lane alone.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.red, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['glasses'] },
+    hobbies: ['admire', 'sip', 'watch'],
+    // customer at the Zwetschgenmaennle stall on the north row (stall (15.7, -49.6), front +z)
+    route: { kind: 'idle', x: 15.7, z: -47.6, rotY: Math.PI },
+  },
+  {
+    id: 'nb-leni',
+    name: 'Leni',
+    idle: 'look',
+    lines: [
+      'Anselm, a Rostbratwurst roll and one Lebkuchenherz. It says Fuer Dich in white icing.',
+      'The sausages are no longer than my finger, and that is exactly the point.',
+      'I will eat the heart last. Hearts are for the walk home.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    hobbies: ['sip', 'admire', 'watch', 'wave'],
+    // customer at the bratwurst stall on the south row (stall (22.5, -44), front -z); at dusk she moves up to the fountain
+    route: { kind: 'idle', x: 22.5, z: -46.0, rotY: 0 },
+    schedule: [{ phase: 1, route: { kind: 'idle', x: 24.6, z: -56.2, rotY: -0.76 } }],
+  },
+  {
+    id: 'nb-magnus',
+    name: 'Magnus',
+    idle: 'sway',
+    lines: [
+      'Anselm, the Feuerzangenbowle is lit by the stall next door. Watch the sugar loaf drip.',
+      'Rum, orange and cloves. The sugar burns blue, and the whole lane smells of Christmas.',
+      'Two mugs. One for my hands and one for the rest of me.',
+    ],
+    repeat: [['Wolfram, the Kaiserburg walls are lit again. Some nights the castle looks painted.']],
+    outfit: { coat: P.woodDark, hat: P.sage, scarf: P.gold, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'stout', wear: ['moustache'] },
+    hobbies: ['sip', 'admire', 'watch'],
+    // customer at the east bratwurst stall (30, -62.5, front +x), 0.8 m from its colliders; late evening he wanders onto the forecourt
+    route: { kind: 'idle', x: 32.0, z: -62.5, rotY: -Math.PI / 2 },
+    schedule: [{ phase: 2, route: { kind: 'idle', x: 25.0, z: -76.0, rotY: 0.3 } }],
+  },
+  {
+    id: 'nb-burkhard',
+    name: 'Burkhard',
+    idle: 'look',
+    lines: [
+      'Mathilde, the Frauenkirche was an emperor\'s gift to the town. Charles IV, 1358.',
+      'The Maenleinlaufen clock goes at noon. Seven electors walk round the emperor.',
+      'Eight centuries of Nuremberg in one square. And the Christkindlesmarkt since 1628.',
+    ],
+    outfit: { coat: P.indigo, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['glasses', 'backpack'] },
+    hobbies: ['admire', 'watch', 'sip'],
+    // tourist guide on the west side of the forecourt, facing the group (church colliders 2.9 m off, Theo 2.9 m east)
+    route: { kind: 'idle', x: 12.6, z: -75.4, rotY: 2.49 },
+  },
+  {
+    id: 'nb-mathilde',
+    name: 'Mathilde',
+    lines: [
+      'Burkhard, I have taken eleven photos of the gable and the angel keeps blinking.',
+      'The balcony is where the Christkind speaks. I am told she is very tall in person.',
+      'Wait, did that clock just move? No. Only the pigeon.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.goldLight, scarf: P.plum, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'adult', wear: ['satchel', 'long-hair'] },
+    hobbies: ['admire', 'watch', 'wish', 'sip'],
+    // second tourist on the forecourt, looking up at the facade (church corner collider 2.9 m away)
+    route: { kind: 'idle', x: 13.9, z: -77.1, rotY: 2.2 },
+  },
+  {
+    id: 'nb-dorothea',
+    name: 'Dorothea',
+    idle: 'look',
+    lines: [
+      'Burkhard, the castle sits on its rock like a hen on an egg. Look at the two towers.',
+      'The round one is the Sinwell tower. Climb it and the whole city is one red roof.',
+      'In the evening the walls turn the colour of gingerbread. I come for exactly that.',
+    ],
+    outfit: { coat: P.clay, hat: P.cream, scarf: P.teal, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['cane', 'bun-hair'] },
+    hobbies: ['admire', 'watch', 'wish'],
+    // castle path east of lane C', looking up at the Kaiserburg (castle colliders 5.2 m away, east houses 5.8 m)
+    route: { kind: 'idle', x: 37.5, z: -75.5, rotY: -2.8 },
+  },
+  {
+    id: 'nb-pepi',
+    name: 'Pepi',
+    lines: [
+      'Leni says the Lebkuchen heart is for later, but later is a very long way away.',
+      'I counted the stripes on the stall. Red, white, red, white, and one cheeky red twice.',
+      'If I turn the golden ring three times, the Christkind might see. I will ask her.',
+    ],
+    repeat: [['Fritzi, I found a prune man with no walnut. He is shy. I gave him a hat.']],
+    outfit: { coat: P.coatMustard, hat: P.red, scarf: P.cream, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    hobbies: ['wish', 'watch', 'wave', 'admire'],
+    // lane B' west of the Hauptmarkt (3.6 m wide, east of the kerb at x 5.3)
+    route: {
+      kind: 'wander',
+      speed: 1.2,
+      points: [
+        { x: 7.8, z: -59.3 },
+        { x: 12.2, z: -58.6 },
+        { x: 12.2, z: -61.4 },
+        { x: 7.8, z: -60.7 },
+      ],
+    },
+  },
   // ---------------- south-west: Prague ----------------
   {
     id: 'zdenka',
     name: 'Zdenka',
     lines: [
-      'The dough has to rest before it is wound. Resting is the hardest part of the recipe for everyone.',
-      'Sugar, walnuts and a little cinnamon. My mother added the cream at the end, and I add the stories.',
-      'A trdelnik is a chimney you can eat. It is warmer than the one on the Old Town Hall, I promise.',
+      'The dough has to rest before it is wound.', 'Resting is the hardest part of the recipe for everyone.',
+      'Sugar, walnuts and a little cinnamon.', 'My mother added the cream at the end, and I add the stories.',
+      'A trdelnik is a chimney you can eat. It is warmer than the one on the Old Town Hall.',
     ],
-    repeat: [['Honza, the clock is not going to strike any faster for staring at it. Come and have a cake.']],
+    repeat: [['Honza, the clock is not going to strike any faster for staring at it.', 'Come and have a cake.']],
     outfit: { coat: P.cream, hat: P.tangerine, scarf: P.clay, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['apron', 'bun-hair'] },
     hobbies: ['sip', 'admire', 'watch', 'sit'],
     // up and down the open aisle between the two stall rows, north of the monument
@@ -2000,11 +2405,11 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Honza',
     idle: 'look',
     lines: [
-      'Two minutes to the hour. The skeleton rings his bell, the apostles file past, and a cockerel crows. I read it all in a book.',
-      'The blue circle is the sky, the gold ring is the sun, and the little moon turns inside. A clockmaker made it six hundred years ago.',
+      'Two minutes to the hour. The skeleton rings his bell.', 'The apostles file past, and a cockerel crows. I read it all in a book.',
+      'The blue circle is the sky, the gold ring is the sun, and the little moon turns inside.', 'A clockmaker made it six hundred years ago.',
       'The tower keeps the time, and I am keeping the tower. The two of us are very punctual.',
     ],
-    repeat: [['Eliska, they say the clockmaker was blinded so he could never build another. I hope it is only a story.']],
+    repeat: [['Eliska, they say the clockmaker was blinded so he could never build another.', 'I hope it is only a story.']],
     outfit: { coat: P.coatBlue, hat: P.snow, scarf: P.gold, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'glasses'] },
     // in the lane mouth, looking up at the Astronomical Clock on the tower (-16, 55.8)
     route: { kind: 'idle', x: -22.6, z: 60.4, rotY: 2.18 },
@@ -2038,9 +2443,9 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Milos',
     idle: 'sway',
     lines: [
-      'Three sheep, one lamb and one goat who thinks she is a sheep. They get fresh straw at five and an apple at six.',
-      'The goat knows the gate latch better than I do. I have stopped locking it, and she has stopped using it.',
-      'A manger with live animals is the oldest kind of Christmas market. We just brought a fence.',
+      'Three sheep, one lamb and one goat who thinks she is a sheep.', 'They get fresh straw at five and an apple at six.',
+      'The goat knows the gate latch better than I do.', 'I have stopped locking it, and she has stopped using it.',
+      'A manger with live animals is the oldest kind of Christmas market.', 'We just brought a fence.',
     ],
     repeat: [['Bara, mind her horns when you pat the goat. They look soft, and they are not.']],
     outfit: { coat: P.coatGreen, hat: P.clayLight, scarf: P.cream, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['beard', 'cane'] },
@@ -2052,11 +2457,11 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'eliska',
     name: 'Eliska',
     lines: [
-      'Two towers like pointed pencils, and the church between them. Prague is drawn in a very sharp hand.',
-      'Klobasa first, mead second, and then I am allowed to look at the monument. That is the order.',
-      'The glass ornaments ring when you flick them. I have flicked nine, and I have bought none of them.',
+      'Two towers like pointed pencils, and the church between them.', 'Prague is drawn in a very sharp hand.',
+      'Klobasa first, mead second, and then I am allowed to look at the monument.', 'That is the order.',
+      'The glass ornaments ring when you flick them.', 'I have flicked nine, and I have bought none of them.',
     ],
-    repeat: [['Honza, do not tell me about the clock again. I have heard the story three times and the hour has not changed.']],
+    repeat: [['Honza, do not tell me about the clock again.', 'I have heard the story three times and the hour has not changed.']],
     outfit: { coat: P.plum, hat: P.goldLight, scarf: P.snow, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'adult', wear: ['satchel', 'long-hair'] },
     hobbies: ['admire', 'sip', 'wish', 'watch', 'sit'],
     // from the lane through the square, down the east side and back along the south lane
@@ -2079,8 +2484,8 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'vn-anton',
     name: 'Maestro Anton',
     lines: [
-      'Five boys, one breath. If one of them yawns, all five yawn, and then we are a very sleepy choir.',
-      'The little one in front sings a half-note flat when he is happy, so I try to make him miserable for a bar or two.',
+      'Five boys, one breath.', 'If one of them yawns, all five yawn, and then we are a very sleepy choir.',
+      'The little one in front sings a half-note flat when he is happy.', 'So I try to make him miserable for a bar or two.',
       'Sailor suits were the emperor\'s idea, I am told. The hats were mine, to hide the cowlicks.',
     ],
     repeat: [['Liesl, you may skate past the stage as often as you like. Just do not wave at the tenors.']],
@@ -2092,9 +2497,9 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'vn-liesl',
     name: 'Liesl',
     lines: [
-      'Three laps of the trail and I still find a new corner. The ice winds round the tree like a ribbon round a parcel.',
-      'The trick is to lean into the bend and let the bend do the work. Also, to ignore the people who clap.',
-      'They flood it every evening at six. By seven it is mine, and the choir is just my soundtrack.',
+      'Three laps of the trail and I still find a new corner.', 'The ice winds round the tree like a ribbon round a parcel.',
+      'The trick is to lean into the bend and let the bend do the work.', 'Also, to ignore the people who clap.',
+      'They flood it every evening at six.', 'By seven it is mine, and the choir is just my soundtrack.',
     ],
     outfit: { coat: P.teal, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
     // a long lap of the Rathauspark ice trail (every fourth point of its centre line)
@@ -2104,11 +2509,11 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'vn-resi',
     name: 'Frau Resi',
     lines: [
-      'Punch first, then the chestnuts, then a sit-down by the trail so I can disapprove of the skaters properly.',
-      'In my day the Rathaus was lit by candles. Now it is lit by everything, and I like it better.',
-      'My late husband proposed under that tower. He dropped the ring. We still found it by spring.',
+      'Punch first, then the chestnuts.', 'Then a sit-down by the trail so I can disapprove of the skaters properly.',
+      'In my day the Rathaus was lit by candles.', 'Now it is lit by everything, and I like it better.',
+      'My late husband proposed under that tower.', 'He dropped the ring. We still found it by spring.',
     ],
-    repeat: [['Hiro, young man, if you are lost, the big wheel is always south-east. It is the only thing in Vienna that never moves house.']],
+    repeat: [['Hiro, young man, if you are lost, the big wheel is always south-east.', 'It is the only thing in Vienna that never moves house.']],
     outfit: { coat: P.plum, hat: P.beige, scarf: P.goldLight, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'glasses', 'bun-hair'] },
     hobbies: ['sip', 'admire', 'sit', 'watch'],
     // up and down the north aisle in front of the huts
@@ -2128,9 +2533,9 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Hiro',
     idle: 'look',
     lines: [
-      'I came for the wheel and stayed for the sausage with cheese inside. Whoever thought of that deserves a statue.',
-      'The Rathaus looks like a cathedral wearing a town-hall hat. I took eleven photos and they are all the same.',
-      'Every bauble here has a little silver inside. Mine is a star, and it is the only souvenir I need.',
+      'I came for the wheel and stayed for the sausage with cheese inside.', 'Whoever thought of that deserves a statue.',
+      'The Rathaus looks like a cathedral wearing a town-hall hat.', 'I took eleven photos and they are all the same.',
+      'Every bauble here has a little silver inside.', 'Mine is a star, and it is the only souvenir I need.',
     ],
     outfit: { coat: P.coatMustard, hat: P.snow, scarf: P.red, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'satchel'] },
     hobbies: ['admire', 'watch', 'wish', 'sip'],
@@ -2150,9 +2555,9 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'vn-poldi',
     name: 'Poldi',
     lines: [
-      'The horse with the red saddle goes the fastest. Do not tell the others, they believe in the green one.',
-      'I want to skate on the big loop, but Mama says I have to go round the tree on my feet first.',
-      'When the choir holds the last note the whole Rathaus holds its breath. I counted. Nine seconds.',
+      'The horse with the red saddle goes the fastest.', 'Do not tell the others, they believe in the green one.',
+      'I want to skate on the big loop.', 'But Mama says I have to go round the tree on my feet first.',
+      'When the choir holds the last note the whole Rathaus holds its breath.', 'I counted. Nine seconds.',
     ],
     repeat: [['Frau Resi, may I have one chestnut? Just the one with the little cross.']],
     outfit: { coat: P.coatRed, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
@@ -2170,6 +2575,111 @@ const HAND_NPCS: readonly NpcDef[] = [
         { x: 9.6, z: 74.0 },
       ],
     },
+  },
+  // ---------------- inside the four landmarks: a keeper near the front and a visitor, both stay in their room ----------------
+  // Strasbourg Cathedral (centre -27.5, -81.5, footprint 11.6 x 9; nave local x +-4.2, z +-3.6)
+  {
+    id: 'sb-verger',
+    name: 'Fabrice',
+    lines: [
+      'Clemence, the candle rack needs trimming before the evening service.',
+      'Every wick I trim, another pilgrim lights a new one. We are even.',
+      'The rose window looks best at this hour, when the lamps behind it wake up.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.cream, scarf: P.cream, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['glasses'] },
+    // in the central aisle in front of the dais, local (-0.55, -0.8)
+    route: { kind: 'idle', x: -28.05, z: -82.3, rotY: Math.PI / 4 },
+    idle: 'look',
+  },
+  {
+    id: 'sb-pilgrim',
+    name: 'Clemence',
+    lines: [
+      'Fabrice, I came in out of the snow and forgot to leave. It is that kind of nave.',
+      'A candle for my mother and one for the stork. She would approve of the stork.',
+      'The stone is the colour of the inside of a seashell. I keep checking.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'adult', wear: ['long-hair', 'satchel'] },
+    // west aisle between the columns, local (-2.2, -1.1)
+    route: { kind: 'idle', x: -29.7, z: -82.6, rotY: Math.PI / 4 },
+  },
+  // Nuremberg Frauenkirche (centre 21, -82.2, footprint 10.2 x 7.6; nave local x +-4.4, z +-3.4)
+  {
+    id: 'nb-sacristan',
+    name: 'Albrecht',
+    lines: [
+      'Ottilie, the clock in the sacristy runs a minute slow. I like it that way.',
+      'Seven electors, one emperor and a pendulum that never takes a holiday.',
+      'The cold gets into the brass first. I rub the candlesticks with my sleeve.',
+    ],
+    outfit: { coat: P.woodDark, hat: P.cream, scarf: P.gold, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['glasses', 'moustache'] },
+    // central aisle below the chancel step, local (-0.5, -0.55)
+    route: { kind: 'idle', x: 20.5, z: -82.75, rotY: Math.PI / 4 },
+    idle: 'look',
+  },
+  {
+    id: 'nb-pilgrim',
+    name: 'Ottilie',
+    lines: [
+      'Albrecht, how many nights until the Christkind comes down those stairs?',
+      'Gothic arches always make me stand straighter. I did not decide that, my back did.',
+      'I come in to get warm and stay to look at the windows. It works every time.',
+    ],
+    outfit: { coat: P.sage, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['bun-hair', 'glasses'] },
+    // east aisle beyond the pews, local (3.75, -0.1)
+    route: { kind: 'idle', x: 24.75, z: -82.3, rotY: Math.PI / 4 },
+  },
+  // Prague Old Town Hall (centre -13.5, 52.5, footprint 9 x 6; council hall local x +-4.5, z +-3.0)
+  {
+    id: 'pg-clerk',
+    name: 'Prokop',
+    lines: [
+      'Blazena, the charter is behind glass tonight. Count the seals, but do not breathe on it.',
+      'The Orloj is in the next room, and so is the oil can. I keep the keys to both.',
+      'The council has met here for six hundred years. The chairs have never agreed.',
+    ],
+    outfit: { coat: P.iron, hat: P.cream, scarf: P.redDeep, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['glasses', 'moustache'] },
+    // on the carpet beside the lectern, local (0.95, -0.85)
+    route: { kind: 'idle', x: -12.55, z: 51.65, rotY: Math.PI / 4 },
+    idle: 'look',
+  },
+  {
+    id: 'pg-visitor',
+    name: 'Blazena',
+    lines: [
+      'Prokop, the lancet windows look as if they were drawn in one long breath.',
+      'The clock ticks through the wall like a very patient cat.',
+      'Someone left a cup of tea on the council bench. I will pretend I did not see.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.snow, scarf: P.plum, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair', 'backpack'] },
+    // on the carpet, east of the lectern, local (2.0, 0.2)
+    route: { kind: 'idle', x: -11.5, z: 52.7, rotY: Math.PI / 4 },
+  },
+  // Vienna Rathaus (centre 32, 52.5, footprint 15 x 6; Festsaal local x -5.4..4.6, z +-3.1)
+  {
+    id: 'vn-clerk',
+    name: 'Leopold',
+    lines: [
+      'Amalia, the Festsaal floor was polished at four and already it has footprints.',
+      'The dais is for speeches. The bench beside it is for the people who write them.',
+      'Every window here is arched, and every arch is somebody\'s idea of a good evening.',
+    ],
+    outfit: { coat: P.indigo, hat: P.cream, scarf: P.goldLight, skin: P.skin, hair: P.cobble, hatStyle: 'none', build: 'adult', wear: ['glasses', 'moustache'] },
+    // on the dais step beside the velvet bench, local (-3.7, -1.1)
+    route: { kind: 'idle', x: 28.3, z: 51.4, rotY: Math.PI / 4 },
+    idle: 'look',
+  },
+  {
+    id: 'vn-guest',
+    name: 'Amalia',
+    lines: [
+      'Leopold, the candles along the carpet make the hall look like a birthday cake.',
+      'I came for the Kaffeehaus and took a wrong turn into the Festsaal. A lovely wrong turn.',
+      'A Melange and a slice of Sachertorte, then I will admire the ceiling properly.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.cream, scarf: P.cream, skin: P.skinTan, hair: P.plum, hatStyle: 'beanie', build: 'adult', wear: ['long-hair'] },
+    // on the carpet east of the middle, local (2.2, -0.5)
+    route: { kind: 'idle', x: 34.2, z: 52.0, rotY: Math.PI / 4 },
   },
 ]
 

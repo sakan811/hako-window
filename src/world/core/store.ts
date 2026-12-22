@@ -144,6 +144,24 @@ type WorldState = {
   setMuted: (m: boolean) => void
 }
 
+/** Collider adds/removes made in the same tick (a mount burst of ~100 `useCollider` users) are applied in one store update, so the map is copied once, not once per call. */
+const pendingColliders = new Map<string, Collider | null>()
+function queueCollider(id: string, c: Collider | null): void {
+  if (pendingColliders.size === 0) queueMicrotask(flushColliders)
+  pendingColliders.set(id, c)
+}
+function flushColliders(): void {
+  useWorld.setState((s) => {
+    const next = { ...s.colliders }
+    for (const [id, c] of pendingColliders) {
+      if (c) next[id] = c
+      else delete next[id]
+    }
+    pendingColliders.clear()
+    return { colliders: next }
+  })
+}
+
 export const useWorld = create<WorldState>((set) => ({
   focus: { x: LAYOUT.cameraStart.x, z: LAYOUT.cameraStart.z },
 
@@ -151,13 +169,8 @@ export const useWorld = create<WorldState>((set) => ({
   setCamYaw: (a) => set({ camYaw: a }),
 
   colliders: {},
-  addCollider: (c) => set((s) => ({ colliders: { ...s.colliders, [c.id]: c } })),
-  removeCollider: (id) =>
-    set((s) => {
-      const next = { ...s.colliders }
-      delete next[id]
-      return { colliders: next }
-    }),
+  addCollider: (c) => queueCollider(c.id, c),
+  removeCollider: (id) => queueCollider(id, null),
 
   watching: null,
   setWatching: (id) =>

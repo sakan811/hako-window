@@ -24,7 +24,7 @@ const FEET: [number, number][] = [
   [-2.2, 0.9],
   [2.2, 0.9],
 ]
-const GONDOLA_COLORS = [P.tangerine, P.teal, P.gold, P.purple, P.coatMustard]
+const GONDOLA_COLORS = [P.tangerine, P.teal, P.gold, P.sageMist, P.coatMustard]
 // See-through fade: the wheel stands between the camera and the pub, so it thins out while the camera focus is behind it.
 const FADE_OPACITY = 0.2
 const FADE_RATE = 4 // per second

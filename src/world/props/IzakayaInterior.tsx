@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { P } from '../core/palette'
-import { glow } from '../core/materials'
+import { glow, lightPoolMaterial } from '../core/materials'
 import { motion } from '../core/motion'
 import { Box, Chochin, Cyl, useDisposable } from './parts'
 import type { V3 } from './parts'
@@ -80,28 +80,12 @@ export function IzakayaInterior({ x, z, rotY }: { x: number; z: number; rotY: nu
   const flameMat = useDisposable(() => glow(P.flame, 3.0).clone(), [])
   const grillPoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.tangerine,
-        transparent: true,
-        opacity: 0.25,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.tangerine, 0.25),
     [],
   )
   const lanternPoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.warmLight,
-        transparent: true,
-        opacity: 0.22,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.warmLight, 0.22),
     [],
   )
   const baseEmberCol = useMemo(() => new THREE.Color(P.ember), [])

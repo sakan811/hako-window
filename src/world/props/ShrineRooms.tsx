@@ -48,12 +48,12 @@ export function ShrineRoom() {
       <Cyl r={0.4} h={0.55} pos={[-1.7, 0.78, -0.6]} rot={[0, 0, Math.PI / 2]} color={P.vermilion} seg={16} />
       <Cyl r={0.34} h={0.04} pos={[-1.4, 0.78, -0.6]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={16} />
       {[-2.1, 2.1].map((px) => (
-        <Box key={px} size={[0.16, 2.3, 0.16]} pos={[px, 1.15, 1.9]} color={P.vermilion} />
+        <Box key={px} size={[0.16, 2.3, 0.16]} pos={[px, 1.15, 1.9]} color={P.clay} />
       ))}
       <Cyl r={0.07} h={4.1} pos={[0, 2.1, 1.9]} rot={[0, 0, Math.PI / 2]} color={P.cream} seg={8} />
       <Dots points={SHIDE} material={pencil(P.snow, { kind: 'paper' })} radius={0.11} />
       <mesh geometry={bellGeo} material={pencil(P.gold)} position={[0.4, 1.6, 1.9]} />
-      <Cyl r={0.03} h={1.4} pos={[0.4, 0.85, 1.9]} color={P.vermilion} seg={6} />
+      <Cyl r={0.03} h={1.4} pos={[0.4, 0.85, 1.9]} color={P.clay} seg={6} />
 
       {/* two lanterns hung from the rafters */}
       {[-1.4, 1.4].map((lx) => (

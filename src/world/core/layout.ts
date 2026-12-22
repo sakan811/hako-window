@@ -32,7 +32,11 @@
 // a cobbled square with the Jan Hus monument (-21.5, 67.6), a big tree (-13.5, 67.6), 14 wooden stalls in two facing rows, a
 // nativity crib with a small animal pen, and pastel burgher houses along the west and south edges. East of it is VIENNA (x 5.3..41): the neo-Gothic Rathaus (32, 52.5) with a ~26 m tower on the north edge, the
 // Rathauspark skating trail winding round a tree (25.5, 71), 14 market huts, a children's choir stage, a carousel, a crib, Ringstrasse
-// townhouses on three edges and the Riesenrad (37.5, 83.0) at the south-east corner.
+// townhouses on three edges and the Riesenrad (37.5, 84.0) at the south-east corner.
+//
+// Deliberate back-facing rows (exceptions to the +x / +z facing rule; do not rotate them): the Strasbourg chalet ring round the
+// square (each chalet faces the tree), Nuremberg's east house row (faces -x across the square; its two end stalls at x 30 face +x), Vienna's east Ringstrasse row
+// (faces -x onto the park) and the south-edge Prague / Vienna house rows at z 87.8 (face -z onto their squares).
 //
 // Anything with a collider registers it itself (see core/useCollider.ts).
 
@@ -99,8 +103,8 @@ const sbStreet = {
 }
 const sbLamps = [
   ...[-1, 1].flatMap((s) => sbStreet.lampZs.map((z) => ({ x: s * 4.4, z }))),
-  // the Petite France quay (x -31.7) and the four plaza corners
-  ...[-48.5, -55, -62, -69].map((z) => ({ x: -31.7, z })),
+  // the Petite France quay (x -31.1) and the four plaza corners
+  ...[-48.5, -55, -62, -69].map((z) => ({ x: -31.1, z })),
   { x: -15.6, z: -55.6 },
   { x: -24.4, z: -55.6 },
   { x: -24.4, z: -64.4 },
@@ -115,7 +119,7 @@ const sbFestoons = [
   // across the street
   ...sbStreet.lampZs.map((z) => [{ x: -4.4, z }, { x: 4.4, z }] as const),
   // along the quay
-  ...[0, 1, 2].map((i) => [{ x: -31.7, z: [-48.5, -55, -62, -69][i] ?? 0 }, { x: -31.7, z: [-55, -62, -69][i] ?? 0 }] as const),
+  ...[0, 1, 2].map((i) => [{ x: -31.1, z: [-48.5, -55, -62, -69][i] ?? 0 }, { x: -31.1, z: [-55, -62, -69][i] ?? 0 }] as const),
   // the plaza loop
   [{ x: -15.6, z: -55.6 }, { x: -24.4, z: -55.6 }] as const,
   [{ x: -24.4, z: -55.6 }, { x: -24.4, z: -64.4 }] as const,
@@ -152,8 +156,8 @@ const NB_ROW_S = -44.0
 const nbStalls = [
   ...NB_ROW_XS.map((x, i) => ({ x, z: NB_ROW_N, rotY: 0, kind: NB_KINDS[i % 6] ?? 'lebkuchen' })),
   ...NB_ROW_XS.map((x, i) => ({ x, z: NB_ROW_S, rotY: Math.PI, kind: NB_KINDS[(i + 3) % 6] ?? 'wurst' })),
-  { x: 30.0, z: -58.5, rotY: -Math.PI / 2, kind: 'lebkuchen' },
-  { x: 30.0, z: -62.5, rotY: -Math.PI / 2, kind: 'wurst' },
+  { x: 30.0, z: -58.5, rotY: Math.PI / 2, kind: 'lebkuchen' },
+  { x: 30.0, z: -62.5, rotY: Math.PI / 2, kind: 'wurst' },
 ] as ReadonlyArray<{ x: number; z: number; rotY: number; kind: NbStallKind }>
 const nbLamps = [
   // the four corners of the Hauptmarkt
@@ -466,11 +470,10 @@ export const LAYOUT = {
     ] as readonly { minX: number; maxX: number; minZ: number; maxZ: number }[],
     /** solid backdrop bases standing in the promenade: Shard, far-bank lamps, pine (circles) */
     blockers: [
-      { x: -2, z: -33, r: 1.6 },
+      { x: -3.2, z: -33, r: 1.6 },
       { x: -4, z: -22.6, r: 0.25 },
-      { x: 0, z: -22.6, r: 0.25 },
       { x: 4, z: -22.6, r: 0.25 },
-      { x: 4, z: -28, r: 1.0 },
+      { x: 2.6, z: -28, r: 1.0 },
     ] as readonly { x: number; z: number; r: number }[],
   },
 
@@ -605,7 +608,7 @@ export const LAYOUT = {
     /** small round carousel pavilion (radius 2.6) */
     carousel: { x: 13.4, z: 76.0, r: 2.6 },
     /** Wiener Riesenrad: plane faces +x; hub height 8.4, wheel radius 6.6 (~15 m overall) */
-    riesenrad: { x: 37.5, z: 83.0, rotY: Math.PI / 2 },
+    riesenrad: { x: 37.5, z: 84.0, rotY: Math.PI / 2 },
     stalls: vnStalls,
     houses: vnHouses,
   },
@@ -702,7 +705,7 @@ export const LAYOUT = {
   carousel: { x: -33.2, z: 2.2 },
   iceRink: { x: -23, z: 11.5, width: 14, depth: 9 },
   igloo: { x: -34.8, z: 11.5, r: 1.9 },
-  snowman: { x: -11.5, z: 32.8 },
+  snowman: { x: -11.9, z: 32.5 },
   // Union-flag-coloured pennant strings: [from, to], each end { x, z, y } (post top height)
   bunting: [
     [{ x: -8, z: 19, y: 4.1 }, { x: -14.25, z: 20.6, y: 2.75 }],
@@ -773,7 +776,7 @@ export const LAYOUT = {
     ],
     /** far bank: lamp row (z) with xs, small lit cottages and extra snowy pines (all north of WORLD, no colliders) */
     farLampZ: -22.6,
-    farLampXs: [-52, -48, -44, -40, -36, -32, -4, 0, 4, 40, 44, 48, 52],
+    farLampXs: [-52, -48, -44, -40, -36, -32, -4, 4, 40, 44, 48, 52],
     farCottages: [
       { x: -46, z: -26 },
       { x: -20, z: -24.6 },
@@ -784,7 +787,7 @@ export const LAYOUT = {
       { x: -50, z: -31, s: 1.3 },
       { x: -45, z: -34, s: 1.0 },
       { x: -40, z: -26, s: 1.1 },
-      { x: 4, z: -28, s: 1.2 },
+      { x: 2.6, z: -28, s: 1.2 },
       { x: 8, z: -36, s: 1.0 },
       { x: 52, z: -33, s: 1.2 },
     ],
@@ -865,7 +868,7 @@ export const LAYOUT = {
   farSkyline: {
     terrace: { x: -34, z: -28 },
     cathedral: { x: -14, z: -32 },
-    shard: { x: -2, z: -33 },
+    shard: { x: -3.2, z: -33 },
     fuji: { x: 46, z: -35 },
   },
   /** low-poly boulders and faceted pines scattered on the far bank (north of the river); counts are tier-1 maxima, thinned by tier. */
@@ -882,7 +885,7 @@ export const LAYOUT = {
       { x: 30, z: -31, hx: 9, hz: 9 },
       { x: -29, z: -28, hx: 7, hz: 3 },
       { x: -14, z: -32, hx: 7, hz: 4 },
-      { x: -2, z: -33, hx: 3, hz: 3 },
+      { x: -3.2, z: -33, hx: 3, hz: 3 },
       { x: 46, z: -35, hx: 9, hz: 8 },
     ],
   },
@@ -1021,6 +1024,9 @@ export const LAYOUT = {
       { x: -9.5, z: 38.6 },
       { x: -10.7, z: 33.6 },
       { x: -8.1, z: 1.6 },
+      // the two ends of the south boulevard (x +-39.5), tucked on its north edge so the lane stays open
+      { x: -39.4, z: 44.0 },
+      { x: 39.4, z: 44.0 },
     ],
     /** two small snowmen (kids) west of the carousel green, behind the igloo's north side */
     snowKids: [

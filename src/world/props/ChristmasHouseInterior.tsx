@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { P } from '../core/palette'
-import { glow, pencil } from '../core/materials'
+import { glow, pencil, lightPoolMaterial } from '../core/materials'
 import { motion } from '../core/motion'
 import { Box, Collide, Cyl, Dots, starGeometry, useDisposable } from './parts'
 import type { V3 } from './parts'
@@ -85,7 +85,7 @@ TREE_TIERS.forEach((t, i) => {
   }
 })
 
-const M_RED = pencil(P.red)
+const M_RED = pencil(P.clay)
 const M_GOLD = glow(P.gold, 1.6)
 const M_TEAL = pencil(P.teal)
 const M_TREE_LIGHT = glow(P.warmLight, 2.6)
@@ -93,7 +93,7 @@ const M_FAIRY_A = glow(P.warmLight, 2.8)
 const M_FAIRY_B = glow(P.pink, 2.2)
 const M_CANDLE_FLAME = glow(P.flame, 3)
 const M_SNOW = pencil(P.snow)
-const M_BERRY = pencil(P.red)
+const M_BERRY = pencil(P.clayLight)
 
 // Solid furniture colliders, local x, z, radius. Spots (2.5,-1), (-2.5,1), (0,0.5) stay free.
 const COLLIDERS: Collider[] = [
@@ -213,15 +213,7 @@ function Fireplace() {
   const emberMat = useDisposable(() => glow(P.ember, 2.4).clone(), [])
   const hearthPoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.tangerine,
-        transparent: true,
-        opacity: 0.28,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.tangerine, 0.28),
     [],
   )
   const baseEmberCol = useMemo(() => new THREE.Color(P.ember), [])
@@ -640,15 +632,7 @@ function CoatRack() {
 function InteriorLightPools() {
   const warmPoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.warmLight,
-        transparent: true,
-        opacity: 0.2,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.warmLight, 0.2),
     [],
   )
   return (

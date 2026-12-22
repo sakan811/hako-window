@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
-import { PARTICLE_SHARE, quality } from '../core/quality'
+import { particleShare } from '../core/quality'
 import { gust } from '../core/wind'
 import { localToWorld } from '../props/parts'
 import { rng } from '../scenery/util'
@@ -152,7 +152,7 @@ varying float vSteamAlpha;`,
     const calm = motion.reduced ? 0.3 : 1
     u.current.uTime.value = t * calm
     u.current.uWind.value = 0.25 + gust(t) * 0.95
-    const target = Math.floor(totalCount * (PARTICLE_SHARE[quality.level] ?? 1))
+    const target = Math.floor(totalCount * particleShare())
     if (geoRef.current.drawRange.count !== target) {
       geoRef.current.setDrawRange(0, target)
     }

@@ -85,7 +85,7 @@ function TokyoGate({ g }: { g: Gate }) {
       <Box size={[2 * HALF + 0.8, 0.2, 0.26]} pos={[0, 3.1, 0]} color={P.woodDark} />
       <Box size={[2 * HALF + 1.3, 0.14, 0.44]} pos={[0, 3.34, 0]} color={P.wood} />
       <Box size={[2 * HALF + 1.4, 0.07, 0.5]} pos={[0, 3.46, 0]} color={P.snow} />
-      <Box size={[2 * HALF - 0.3, 0.12, 0.2]} pos={[0, 2.55, 0]} color={P.vermilion} />
+      <Box size={[2 * HALF - 0.3, 0.12, 0.2]} pos={[0, 2.55, 0]} color={P.clay} />
       <Box size={[0.06, 0.3, 0.06]} pos={[0, 2.85, 0]} color={P.iron} />
       <Chochin pos={[0, 2.28, 0]} />
       <Posts g={g} r={0.25} />

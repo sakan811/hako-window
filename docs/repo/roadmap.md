@@ -4,7 +4,8 @@ Planned or in-progress work only; finished items are removed (see `git log` and 
 
 ## In progress
 
-*(nothing right now)*
+- **Polish pass for the north and south sections** (palette check, `pnpm verify:full`; see `docs/features/north-south-sections.md`, phase 4).
+- **Tallinn corner** (small south-corner set piece; no code yet, optional).
 
 ## Planned
 

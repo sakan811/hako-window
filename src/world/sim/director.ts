@@ -7,6 +7,7 @@ import { clearStallsClosed, setStallClosed, stallKey } from '../props/shutterSta
 import { npcPoses } from '../characters/npcPoses'
 import { beginTick, buskerPerformanceAt, clearCarry, dist, drop, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, walkStraight, type Agent, type Gen, type Stage } from './core'
 import { stepCat } from './cat'
+import { isRinkRegular, SKATER_ELSIE, SKATER_KASPER } from './ids'
 import { dog, stepDog } from './dog'
 import { canRoam, isClosing, life, outdoors } from './life'
 import { MEETINGS, STORIES } from './people'
@@ -63,7 +64,7 @@ function onPhase(): void {
 }
 
 const isAvailableRoamer = (a: Agent) =>
-  a.free && !a.gone && canRoam(a) && a.person.homebody === undefined && !sim.reserved.has(a.id) && !a.closed && a.id !== 'skater' && a.id !== 'skater-elsie'
+  a.free && !a.gone && canRoam(a) && a.person.homebody === undefined && !sim.reserved.has(a.id) && !a.closed && !isRinkRegular(a.id)
 
 function pickNear(p: { x: number; z: number }, maxDist: number, maxCount: number, preferCold = false): Agent[] {
   const pool = [...sim.agents.values()]
@@ -168,9 +169,9 @@ function stepPlans(): void {
   if (isClosing()) return
 
   if (sim.t >= nextSkate) {
-    sim.reserved.add('skater').add('skater-elsie')
-    const kasper = sim.agents.get('skater')
-    const elsie = sim.agents.get('skater-elsie')
+    sim.reserved.add(SKATER_KASPER).add(SKATER_ELSIE)
+    const kasper = sim.agents.get(SKATER_KASPER)
+    const elsie = sim.agents.get(SKATER_ELSIE)
     if (kasper?.free && elsie?.free) {
       nextSkate = sim.t + rnd(32, 48)
       if (Math.random() < 0.5) run('skatePair', [kasper, elsie], () => skatePair(kasper, elsie))
@@ -366,6 +367,7 @@ function hideVisitor(a: Agent): void {
     s.cast = s.cast.filter((c) => c !== a)
     if (s.cast.length === 0) drop(s)
   }
+  scrub(a)
 }
 
 function scrub(a: Agent): void {

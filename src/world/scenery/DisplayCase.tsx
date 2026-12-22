@@ -5,7 +5,7 @@ import { P } from '../core/palette'
 import { day } from '../core/daycycle'
 import { LAYOUT } from '../core/layout'
 import { ACTIVE_MAP } from '../core/mapConfig'
-import { pencil } from '../core/materials'
+import { lightPoolMaterial, pencil } from '../core/materials'
 import { useWorld } from '../core/store'
 import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW } from './displayCaseShared'
 
@@ -278,15 +278,7 @@ export function DisplayCase() {
     const label = labelTexture(ACTIVE_MAP.plinthTitle, ACTIVE_MAP.plinthSubtitle)
     const pool = poolTexture()
     const poolMat = (opacity: number) =>
-      new THREE.MeshBasicMaterial({
-        map: pool,
-        color: P.warmLight,
-        transparent: true,
-        opacity,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false,
-        fog: false,
-      })
+      lightPoolMaterial(pool, P.warmLight, opacity, { fog: false })
     const paneMats = Object.fromEntries(
       FACES.map(({ face }) => [
         face,

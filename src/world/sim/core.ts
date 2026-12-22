@@ -191,6 +191,18 @@ function newAgent(def: NpcDef): Agent {
     recent: [],
   }
 }
+/** Dev-time data checks: these mistakes otherwise fail silently (visitor fallback, overwritten duplicate, ignored hobbies). */
+function checkNpcData() {
+  const seen = new Set<string>()
+  for (const def of NPCS) {
+    if (seen.has(def.id)) console.error(`[npc] duplicate id "${def.id}": the later definition overwrites the earlier one`)
+    seen.add(def.id)
+    const person = PEOPLE[def.id]
+    if (!person) console.error(`[npc] "${def.id}" has no PEOPLE entry (falls back to a plain visitor)`)
+    else if (def.hobbies?.length && !person.roams && def.route.kind !== 'wander') console.error(`[npc] "${def.id}" has hobbies but neither roams nor wanders, so they never go out`)
+  }
+}
+if (import.meta.env.DEV) checkNpcData()
 for (const def of NPCS) sim.agents.set(def.id, newAgent(def))
 
 // ---------------- scripts ----------------

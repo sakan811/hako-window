@@ -74,17 +74,45 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 }
 
 /** Touch-first devices start on a lighter tier (no AO / MSAA, 1.5x cap); the monitor can still raise the tier. */
-const PHONE = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches
-const MAX_DPR = PHONE ? 1.5 : 2
-if (PHONE) quality.level = 1
+const COARSE_QUERY = '(pointer: coarse)'
+const isCoarse = () => typeof window !== 'undefined' && !!window.matchMedia?.(COARSE_QUERY).matches
+if (isCoarse()) quality.level = 1
+
+/** Tracks the primary pointer, so docking a tablet or plugging in a mouse moves between the phone and desktop tiers without a reload. */
+function useCoarsePointer(): boolean {
+  const [coarse, setCoarse] = useState(isCoarse)
+  useEffect(() => {
+    const mq = window.matchMedia?.(COARSE_QUERY)
+    if (!mq) return
+    const update = () => setCoarse(mq.matches)
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+  return coarse
+}
 
 export default function App() {
   // adaptive quality: PerformanceMonitor scales resolution and drops MSAA when the frame rate sags
+  const PHONE = useCoarsePointer()
+  const MAX_DPR = PHONE ? 1.5 : 2
   const [autoDpr, setAutoDpr] = useState(Math.min(MAX_DPR, AUTO_MAX_DPR))
   const resolution = useSettings((s) => s.resolution)
   // a fixed render scale from the settings panel wins over the adaptive one
   const dpr = resolution === 'auto' ? autoDpr : resolution
   const [msaa, setMsaa] = useState(PHONE ? 0 : 2)
+  // a pointer change re-tiers: phones start lighter, desktops restart at full until the monitor says otherwise
+  useEffect(() => {
+    const mq = window.matchMedia?.(COARSE_QUERY)
+    if (!mq) return
+    const retier = () => {
+      setAutoDpr(Math.min(mq.matches ? 1.5 : 2, AUTO_MAX_DPR))
+      setMsaa(mq.matches ? 0 : 2)
+      // only cap on a touch screen; the PerformanceMonitor raises it again by itself
+      if (mq.matches) quality.level = Math.min(quality.level, 1)
+    }
+    mq.addEventListener('change', retier)
+    return () => mq.removeEventListener('change', retier)
+  }, [])
   const section = useRabbit((s) => s.section)
   const inside = useRabbit((s) => s.inside)
   const showDioramaCase = !section
@@ -110,6 +138,7 @@ export default function App() {
         camera={{ zoom: 5, position: [20, 20, 20], near: -150, far: 300 }}
         gl={{ antialias: false, stencil: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
+          gl.domElement.tabIndex = 0
           gl.domElement.setAttribute('role', 'img')
           gl.domElement.setAttribute('aria-label', '3D miniature of a winter market in a glass display case')
         }}

@@ -2,7 +2,7 @@ import { P } from '../core/palette'
 import { Box, Cyl } from './parts'
 import { AnnexRoom } from './Annex'
 
-const CUSHIONS = [P.vermilion, P.indigo, P.gold, P.clay] as const
+const CUSHIONS = [P.clay, P.indigo, P.tangerine, P.clayLight] as const
 
 /** The flagship izakaya's tatami room, beside the left wall (local x -8.3..-3.95): a raised mat floor, a low table, zabuton cushions and an alcove. */
 export function IzakayaAnnex() {

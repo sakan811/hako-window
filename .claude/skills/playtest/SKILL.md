@@ -35,6 +35,7 @@ It relies on the dev-only hook `window.__hako` (`src/world/core/debug.ts`: store
 `debug.frames`, `debug.scene`). Stops are the `STOPS` table in the script (`name: [x, z, zoom?, yaw?]`): add one when you
 add a landmark, and an `-inside` stop at zoom 78 for every walk-in building (list it in `ROOMS`: the stop goes into the building first via `__hako.enter(id)`, waits for the loading card to finish, and climbs out again at the next outdoor stop). Zoomed-in stops wait
 16 frames so the cut-away walls have dropped.
+**Gotchas.** The app boots on the overview hub, so `--at` and the stops that call `__hako.look(...)` frame the hub unless a section is entered first (`__hako.enterSection('prague')`, wait about 20 s, then `__hako.enter(id)` for a room). The script hard-codes `http://localhost:5173/` and reuses any server already there: another dev server (for example from a different worktree) on that port makes the run test the wrong tree. Stop it first.
 Use the `screenshotter` agent only for a single custom look; use this for sweeps.
 
 See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hunt` (scripted suite + code audits), `/stress-test` (both, then fix and verify).

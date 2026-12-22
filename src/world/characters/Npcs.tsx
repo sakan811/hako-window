@@ -221,28 +221,26 @@ function Cat() {
 function Dropped() {
   const photoPaused = useWorld((s) => s.photoPaused)
   const [items, setItems] = useState<{ key: string; item: HeldKind; x: number; z: number }[]>([])
-  const seenKeys = useRef<string[]>([])
+  const seen = useRef<{ key: string; item: HeldKind; x: number; z: number }[]>([])
   const refs = useRef<Record<string, Group | null>>({})
   useFrame(() => {
-    const prev = seenKeys.current
-    if (sim.ground.size === prev.length) {
-      let same = true
+    // re-render when the set of dropped things changes: a key added or removed, or a key reused for another item / spot
+    const prev = seen.current
+    let same = sim.ground.size === prev.length
+    if (same) {
       let idx = 0
-      for (const k of sim.ground.keys()) {
-        if (k !== prev[idx++]) {
+      for (const [k, g] of sim.ground) {
+        const p = prev[idx++]
+        if (!p || p.key !== k || p.item !== g.item || p.x !== g.x || p.z !== g.z) {
           same = false
           break
         }
       }
-      if (!same) {
-        const next = Array.from(sim.ground.keys())
-        seenKeys.current = next
-        setItems([...sim.ground].map(([key, g]) => ({ key, ...g })))
-      }
-    } else {
-      const next = Array.from(sim.ground.keys())
-      seenKeys.current = next
-      setItems([...sim.ground].map(([key, g]) => ({ key, ...g })))
+    }
+    if (!same) {
+      const next = [...sim.ground].map(([key, g]) => ({ key, item: g.item, x: g.x, z: g.z }))
+      seen.current = next
+      setItems(next)
     }
     for (const [key, g] of sim.ground) {
       const grp = refs.current[key]

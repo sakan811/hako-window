@@ -180,12 +180,12 @@ export function MarketHall() {
       {/* low brick parapet on the camera-facing back and sides, so the inside stays visible (back opens cleanly into the annex while inside) */}
       {!here && (
         <>
-          <Box size={[HALF_W * 2, WALL_H, 0.3]} pos={[0, WALL_H / 2, 2.85]} color={P.red} receive />
+          <Box size={[HALF_W * 2, WALL_H, 0.3]} pos={[0, WALL_H / 2, 2.85]} color={P.clay} receive />
           <Box size={[HALF_W * 2 + 0.1, 0.12, 0.42]} pos={[0, WALL_H + 0.06, 2.85]} color={P.stone} />
         </>
       )}
       {[-1, 1].map((s) => (
-        <Box key={s} size={[0.3, WALL_H, HALF_D]} pos={[s * 6.85, WALL_H / 2, 1.5]} color={P.red} />
+        <Box key={s} size={[0.3, WALL_H, HALF_D]} pos={[s * 6.85, WALL_H / 2, 1.5]} color={P.clay} />
       ))}
 
       {/* cream iron columns front and back hold up the vault; the front (-Z) is open */}

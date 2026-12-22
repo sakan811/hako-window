@@ -14,11 +14,15 @@ Every map is a **3D miniature**: a handmade **museum diorama in a glass display 
 
 ## Current Map: Fuyu Market
 
-A night-time riverside Christmas market split into three side-by-side strips:
+A night-time winter market in seven sections under one glass case, joined by a hedge-lined main street. Click a section on the overview table to go into it:
 
 - **Central Promenade** — Hedge-lined walkway with festooned lights, a towering Christmas tree, and a glass market hall.
-- **London Market (West)** — Elizabeth Tower, a pub, red double-decker café, black cabs, Ferris wheel, carousel, ice rink, and chalet street.
-- **Tokyo Market (East)** — Kaminarimon gate, Nakamise *yatai* stalls under paper lanterns, shrine, koi pond, illumination tunnel, *izakaya* alley, and *konbini*.
+- **London Market (west)** — Elizabeth Tower, a pub, red double-decker café, black cabs, Ferris wheel, carousel, ice rink, and chalet street.
+- **Tokyo Market (east)** — Kaminarimon gate, Nakamise *yatai* stalls under paper lanterns, shrine, koi pond, illumination tunnel, *izakaya* alley, and *konbini*.
+- **Strasbourg (north-west)** — Cathedral and spire, Petite France half-timbered houses along a frozen canal, a giant tree ringed by chalets.
+- **Nuremberg (north-east)** — Hauptmarkt with red-and-white stalls, the gilded Schöner Brunnen, Frauenkirche and the Kaiserburg castle.
+- **Prague (south-west)** — Old Town Hall with the Astronomical Clock, the twin-spired Týn church, trdelník stalls and the Jan Hus monument.
+- **Vienna (south-east)** — Rathaus, a skating trail through the Rathauspark, punch huts, a children's choir stage and the Riesenrad.
 
 ## Features
 

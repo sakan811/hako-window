@@ -35,6 +35,8 @@ per view, and pass `--keep-dev` when you will call the script again soon.
 - If nothing is listening on :5173, the script starts `pnpm dev` itself and stops it afterwards. If you already run a dev server there, the script reuses it and leaves it running.
 - It prints the PNG path to stdout. Browser console errors and page errors go to stderr, so read them: a shader compile error shows up there long before it is obvious in the image.
 - Then **open the PNG with the Read tool** and actually look at it.
+- **The app boots on the overview hub.** A plain `__hako.look(...)` shot frames the hub, not a district. Enter the section first (`__hako.enterSection('prague')`, ids in `core/sections.ts`), wait about 20 s (`--after 20000`), then `look(...)`, or go in a building with `__hako.enter(id)` (ids in `core/interiors.ts`).
+- If another dev server already runs on :5173, the script reuses it, so the shot shows that server's tree, not yours.
 
 ## Pointing the camera at what you changed
 
