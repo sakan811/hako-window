@@ -302,7 +302,7 @@ export function* life(a: Agent): Gen {
         a.status = 'heading back'
         a.free = canRoam(a)
         yield* goTo(a, route.x, route.z, pace(a))
-      }
+      } else if (!mobile) yield* backToSpot(a, route)
       a.faceYaw = route.rotY
       a.status = a.person.sells ? 'minding the stall' : 'taking it all in'
       if (a.person.sells && Math.random() < 0.5) {
@@ -334,11 +334,23 @@ function* murmur(a: Agent, c: { x: number; z: number }): Generator<void, boolean
   return ok
 }
 
+/** Someone with a fixed place who was drawn away goes back to it. */
+function* backToSpot(a: Agent, spot: { x: number; z: number }): Gen {
+  if (dist(a, spot) <= 0.3) return
+  a.free = false
+  a.emote = null
+  a.status = 'heading back'
+  yield* goTo(a, spot.x, spot.z, pace(a))
+}
+
 /** Buskers and carollers: a number, a bow, a rest. */
 function* perform(a: Agent): Gen {
   const spot = a.def.route
-  if (spot.kind === 'idle') a.faceYaw = spot.rotY
   for (;;) {
+    if (spot.kind === 'idle') {
+      yield* backToSpot(a, spot)
+      a.faceYaw = spot.rotY
+    }
     a.free = false
     a.status = 'performing'
     a.emote = a.person.plays ?? 'sing'

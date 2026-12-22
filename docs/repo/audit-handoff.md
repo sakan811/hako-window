@@ -11,7 +11,6 @@ Line numbers are from that day, so search for the symbol if one has moved. "Chec
 - Run `pnpm verify` before each commit and `pnpm verify:full` (about 3.5 min) after batch 5. The people sim is not seeded, so rerun a section that fails once before blaming the change. Restart the dev server first if you edited shared modules: hot reloading can leave two copies of a store and report people inside walls.
 - Take before and after screenshots for every visual change. The audit screenshots were not kept.
 - No GPU was available, so no GPU time has been measured. If you have one, check batch 5 on it, and the shadow and quality changes that landed with batch 2.
-- PR 56 was merged without the independent review that CLAUDE.md asks for. A `bug-hunter` pass over `core/nav.ts`, `sim/core.ts` (`walkStep`), `sim/director.ts` and `sim/dog.ts` would close that gap.
 
 ## Batch 5: draw calls (L, one PR per item)
 

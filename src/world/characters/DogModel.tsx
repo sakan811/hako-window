@@ -40,7 +40,7 @@ export function Dog() {
     const g = root.current
     if (!g) return
     g.visible = dog.active
-    if (lead.current) lead.current.visible = dog.active
+    if (lead.current) lead.current.visible = dog.active && !dog.waiting
     if (!dog.active) return
     const dt = Math.min(delta, 0.05)
     clock.current += dt

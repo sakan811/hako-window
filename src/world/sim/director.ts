@@ -5,14 +5,14 @@ import { phaseClock } from '../core/phase'
 import { eventSignals } from '../core/events'
 import { clearStallsClosed, setStallClosed, stallKey } from '../props/shutterState'
 import { npcPoses } from '../characters/npcPoses'
-import { beginTick, buskerPerformanceAt, clearCarry, dist, drop, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, walkStraight, type Agent, type Gen, type Stage } from './core'
+import { beginTick, buskerPerformanceAt, clearCarry, dist, end, drop, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, walkStraight, type Agent, type Gen, type Stage } from './core'
 import { stepCat } from './cat'
 import { isRinkRegular, SKATER_ELSIE, SKATER_KASPER } from './ids'
 import { dog, stepDog } from './dog'
 import { canRoam, isClosing, life, outdoors } from './life'
 import { MEETINGS, STORIES } from './people'
 import { lampCue, lampGoal } from './lamplight'
-import { carolChoir, choirIds, dogWalk, lamplighter, rideQueues, santaWalk, walledIn } from './scenes'
+import { carolChoir, choirIds, dogWalk, lamplighter, rideQueues, santaWalk } from './scenes'
 import { areFriends, brazierWarm, canTalk, closingStroll, doActivity, groupPhoto, meeting, shrineBow, skateFall, skatePair, storyStep, watchShow } from './scenes'
 
 export { buskerPerformanceAt }
@@ -186,7 +186,7 @@ function stepPlans(): void {
       if (!a || !b || !a.status.startsWith('chatting')) continue
       for (const c of sim.agents.values()) {
         if (!c.free || c.gone || sim.reserved.has(c.id) || c.closed || c.def.serveDist || c === a || c === b) continue
-        if (dist(c, a) < 12 && (areFriends(c, a) || areFriends(c, b)) && canTalk(c, a) && (canRoam(c) || !walledIn(c))) {
+        if (dist(c, a) < 12 && (areFriends(c, a) || areFriends(c, b)) && canTalk(c, a) && canRoam(c)) {
           join(s, c)
           sim.counts.group3 = (sim.counts.group3 ?? 0) + 1
           break
@@ -474,6 +474,7 @@ function stepVisitors(): void {
       if (a.script?.name === 'arrive') continue
       v.leaving = true
       const g = nearestGate(a)
+      if (a.script) end(a.script)
       run('leave', [a], () => leaveScript(a, g))
     }
   }

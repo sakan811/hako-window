@@ -27,6 +27,8 @@ const rowOf = (z: number) => Math.max(0, Math.min(ROWS - 1, Math.floor((z - WORL
 /** Which connected area each free cell belongs to (0 = blocked), and each area's cell count. Rebuilt with the grid. */
 const area = new Int32Array(COLS * ROWS)
 let areaSize: number[] = [0]
+/** The open ground: the largest area. */
+let openArea = 0
 const stack = new Int32Array(COLS * ROWS)
 /** An area this small (4 m2) is a nook between props that nobody belongs in, not a room. */
 const NOOK_CELLS = 16
@@ -52,6 +54,7 @@ function labelAreas(): void {
     }
     areaSize.push(size)
   }
+  openArea = areaSize.indexOf(Math.max(...areaSize))
 }
 
 function ensureGrid(): void {
@@ -285,6 +288,24 @@ export function steerTarget(f: Follower, x: number, z: number, tx: number, tz: n
     else return p
   }
   return null
+}
+
+/**
+ * For someone caught inside a solid or shut in, away from the open ground: the nearest open cell. Null when they are on
+ * (or right beside) the open ground, or belong where they are: one of `places` is close by or in the same closed space.
+ */
+export function wayOut(x: number, z: number, places: readonly NavPoint[]): NavPoint | null {
+  ensureGrid()
+  if (nearestFree(x, z, 2, openArea) >= 0) return null
+  const here = nearestFree(x, z, 2)
+  const same = (p: NavPoint) => {
+    if (Math.hypot(p.x - x, p.z - z) < 2.5) return true
+    const there = nearestFree(p.x, p.z, 2)
+    return here >= 0 && there >= 0 && area[here] === area[there]
+  }
+  if (places.some(same)) return null
+  const out = nearestFree(x, z, 60, openArea)
+  return out < 0 ? null : { x: cx(out % COLS), z: cz((out / COLS) | 0) }
 }
 
 /** True when someone can stand at (x, z). */
