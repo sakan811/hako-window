@@ -43,7 +43,7 @@ const BUBBLE_GEO = new PlaneGeometry(0.4, 0.4)
 const _billboardQ = new Quaternion()
 
 /**
- * Everyone lives in the simulation, but a body (about 30 animated meshes) is mounted only near the active district or room:
+ * Everyone lives in the simulation, but a body (one mesh on about 20 moving joints, characters/mergeBody.ts) is mounted only near the active district or room:
  * built when its person comes within MOUNT_PAD metres of it, dropped again past UNMOUNT_PAD, looked at every MOUNT_SECS.
  * The gap between the two pads keeps someone strolling along the border from being rebuilt over and over.
  */

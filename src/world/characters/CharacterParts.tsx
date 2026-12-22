@@ -4,6 +4,7 @@ import type { Group, Mesh } from 'three'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import type { Wear } from '../sim/types'
+import { LOOSE, MOVES } from './mergeBody'
 
 export type HatStyle = 'beanie' | 'bobble' | 'none' | 'santa'
 
@@ -86,7 +87,7 @@ export function HeadWear({
           <mesh castShadow position={[0, 0.235, 0]} scale={[1, 0.85, 1]} material={pencil(hat)} geometry={GEO.beanieDome} />
         </group>
       )}
-      {hatStyle === 'bobble' && <mesh ref={pom} position={[0, 0.53, 0]} material={pencil(P.snow)} geometry={GEO.mitten} />}
+      {hatStyle === 'bobble' && <mesh ref={pom} userData={MOVES} position={[0, 0.53, 0]} material={pencil(P.snow)} geometry={GEO.mitten} />}
       {hatStyle === 'santa' && (
         <group>
           <mesh position={[0, 0.15, 0]} material={pencil(P.snow)} geometry={GEO.santaBrim} />
@@ -217,13 +218,13 @@ export function Face({
   const brow = pencil(P.woodDark)
   return (
     <>
-      <mesh ref={eyeL} position={[-0.1, 0, 0.255]} material={iron} geometry={GEO.eye} />
-      <mesh ref={eyeR} position={[0.1, 0, 0.255]} material={iron} geometry={GEO.eye} />
-      <mesh ref={browL} position={[-0.1, 0.085, 0.268]} rotation={[-0.25, 0, 0]} material={brow} geometry={GEO.brow} />
-      <mesh ref={browR} position={[0.1, 0.085, 0.268]} rotation={[-0.25, 0, 0]} material={brow} geometry={GEO.brow} />
+      <mesh ref={eyeL} userData={MOVES} position={[-0.1, 0, 0.255]} material={iron} geometry={GEO.eye} />
+      <mesh ref={eyeR} userData={MOVES} position={[0.1, 0, 0.255]} material={iron} geometry={GEO.eye} />
+      <mesh ref={browL} userData={MOVES} position={[-0.1, 0.085, 0.268]} rotation={[-0.25, 0, 0]} material={brow} geometry={GEO.brow} />
+      <mesh ref={browR} userData={MOVES} position={[0.1, 0.085, 0.268]} rotation={[-0.25, 0, 0]} material={brow} geometry={GEO.brow} />
       <mesh position={[-0.17, -0.055, 0.205]} scale={[1, 0.7, 0.5]} material={pencil(P.pink)} geometry={GEO.cheek} />
       <mesh position={[0.17, -0.055, 0.205]} scale={[1, 0.7, 0.5]} material={pencil(P.pink)} geometry={GEO.cheek} />
-      <mesh ref={mouth} position={[0, -0.1, 0.258]} material={pencil(P.clayDeep)} geometry={GEO.mouthArc} />
+      <mesh ref={mouth} userData={LOOSE} position={[0, -0.1, 0.258]} material={pencil(P.clayDeep)} geometry={GEO.mouthArc} />
     </>
   )
 }

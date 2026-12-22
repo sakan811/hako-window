@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { CanvasTexture, CircleGeometry, MeshBasicMaterial } from 'three'
 import type { Group, Mesh } from 'three'
@@ -10,7 +10,9 @@ import type { Build, Emote, Mood, Wear } from '../sim/types'
 import { Cane, Face, GEO, HeadWear, UpperWear } from './CharacterParts'
 import type { HatStyle } from './CharacterParts'
 import { GRIP, HeldItemModel, TWO_HANDED, type HeldKind } from './HeldItem'
+import { BATCH_OFF } from '../core/batches'
 import { lerp } from '../core/math'
+import { LOOSE, mergeBody, MOVES } from './mergeBody'
 
 export type { HatStyle } from './CharacterParts'
 
@@ -440,6 +442,7 @@ export function Character({
 }: CharacterProps) {
   const bd = BUILD[build]
   const item: HeldKind | null = held ?? (emote === 'strum' ? 'guitar' : null)
+  const root = useRef<Group>(null)
   const bob = useRef<Group>(null)
   const upper = useRef<Group>(null)
   const torso = useRef<Mesh>(null)
@@ -714,6 +717,9 @@ export function Character({
     }
   })
 
+  // one mesh per figure; anything that changes which parts there are, or their colours, builds it again
+  useLayoutEffect(() => (BATCH_OFF || !root.current ? undefined : mergeBody(root.current)), [coat, hat, scarf, skin, hair, hatStyle, build, wear])
+
   const bodyMat = pencil(coat)
   const mitt = pencil(hat)
   const pants = pencil(P.iron)
@@ -721,7 +727,7 @@ export function Character({
 
   return (
     // named so scene audits (playtest ground-float check) can skip animated feet
-    <group scale={scale} name="character">
+    <group ref={root} scale={scale} name="character">
       <mesh
         ref={blob}
         position={[0, BLOB_Y, 0.02]}
@@ -753,12 +759,12 @@ export function Character({
           <group position={[0, 0.4, 0]}>
             <group ref={upper}>
               {/* torso (coat) */}
-              <mesh ref={torso} castShadow position={[0, 0.26, 0]} material={bodyMat} geometry={GEO.torso} />
+              <mesh ref={torso} userData={MOVES} castShadow position={[0, 0.26, 0]} material={bodyMat} geometry={GEO.torso} />
 
               {/* scarf wrapped at the neck, with dangling tails */}
               <mesh position={[0, 0.46, 0]} rotation={[Math.PI / 2, 0, 0]} material={pencil(scarf)} geometry={GEO.scarf} />
-              <mesh ref={tailA} position={[0.07, 0.26, 0.27]} rotation={[-0.12, 0, 0]} material={pencil(scarf)} geometry={GEO.tailA} />
-              <mesh ref={tailB} position={[-0.03, 0.3, 0.28]} rotation={[-0.2, 0, 0.12]} material={pencil(scarf)} geometry={GEO.tailB} />
+              <mesh ref={tailA} userData={MOVES} position={[0.07, 0.26, 0.27]} rotation={[-0.12, 0, 0]} material={pencil(scarf)} geometry={GEO.tailA} />
+              <mesh ref={tailB} userData={MOVES} position={[-0.03, 0.3, 0.28]} rotation={[-0.2, 0, 0.12]} material={pencil(scarf)} geometry={GEO.tailB} />
 
               <UpperWear wear={wear} coat={coat} hat={hat} />
 
@@ -784,7 +790,7 @@ export function Character({
                   <mesh position={[0, -0.225, 0]} material={mitt} geometry={GEO.mitten} />
                   {item && !TWO_HANDED.includes(item) && (
                     <group position={[0, -0.225, 0]}>
-                      <group ref={itemR}>
+                      <group ref={itemR} userData={LOOSE}>
                         <group position={[0, -(GRIP[item] ?? 0.08), 0]}>
                           <HeldItemModel item={item} paused={paused} />
                         </group>
@@ -795,12 +801,12 @@ export function Character({
               </group>
 
               {item === 'crate' && (
-                <group position={CRATE_POS}>
+                <group position={CRATE_POS} userData={LOOSE}>
                   <HeldItemModel item="crate" />
                 </group>
               )}
               {item === 'guitar' && (
-                <group position={GUITAR_POS} rotation={[0, 0, 0.95]}>
+                <group position={GUITAR_POS} userData={LOOSE} rotation={[0, 0, 0.95]}>
                   <HeldItemModel item="guitar" />
                 </group>
               )}
