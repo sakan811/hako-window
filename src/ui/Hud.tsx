@@ -984,7 +984,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
         {tab === 'residents' && (
           <>
             <div className="hud-pamphlet-filters" role="group" aria-label="Filter residents by strip">
-              {(['all', 'Hallway', 'London', 'Tokyo'] as const).map((f) => (
+              {(['all', 'Hallway', 'London', 'Tokyo', 'Riverside'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"

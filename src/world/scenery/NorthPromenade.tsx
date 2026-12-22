@@ -4,7 +4,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { Box, Collide } from '../props/parts'
-import { farBankSpots } from './farBankSpots'
+import { Bench } from '../props/Streetscape'
 import { instanced, xf } from './util'
 
 const N = LAYOUT.north
@@ -88,21 +88,6 @@ export function NorthPromenade() {
     }
   }, [bS, aN])
 
-  // solid bases that stand in the promenade (Shard, far lamps, the pine) and the far bank's rocks and pines inside it
-  const blockers = useMemo(() => {
-    const out: Array<{ x: number; z: number; r: number }> = [...N.blockers]
-    const { rocks, pines } = farBankSpots()
-    for (const s of rocks) {
-      const sc = 0.45 + s.k * 0.9
-      if (Math.abs(s.x) < kerbX + 0.6 && s.z < PZ1 && s.z > PZ0) out.push({ x: s.x, z: s.z, r: sc * 0.75 })
-    }
-    for (const s of pines) {
-      const sc = 0.7 + s.k * 0.7
-      if (Math.abs(s.x) < kerbX + 0.6 && s.z < PZ1 && s.z > PZ0) out.push({ x: s.x, z: s.z, r: sc * 0.7 })
-    }
-    return out
-  }, [])
-
   const pierZs = [PZ1, PZ0]
   return (
     <group>
@@ -143,7 +128,11 @@ export function NorthPromenade() {
       ))}
       <primitive object={parts.bulbs} />
 
-      {blockers.map((b, i) => (
+      {N.benches.map((b) => (
+        <Bench key={b.z} {...b} />
+      ))}
+
+      {N.blockers.map((b, i) => (
         <Collide key={i} x={b.x} z={b.z} r={b.r} />
       ))}
     </group>

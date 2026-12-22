@@ -532,6 +532,19 @@ function build(): Activity[] {
     })
   }
 
+  // Riverside: watching the water from the footbridge, the skyline and the benches on the promenade
+  {
+    const { barge } = LAYOUT.river
+    add({ id: 'river-barge-w', kind: 'watch', x: -1.6, z: -16.6, tx: -8, tz: barge.northZ, label: 'watch the lantern barge go by', secs: 10, sound: chord([392, 523.25]) })
+    add({ id: 'river-barge-e', kind: 'wave', x: 1.6, z: -13.4, tx: 9, tz: barge.southZ, label: 'wave to the lantern barge', secs: 6, sound: chord([523.25, 659.25]) })
+    add({ id: 'river-pagoda', kind: 'admire', x: 4.2, z: -25.4, tx: LAYOUT.pagoda.x, tz: LAYOUT.pagoda.z, label: 'admire the pagoda across the hedge', secs: 8, sound: tone([293.66, 440]) })
+    LAYOUT.north.benches.forEach((b, i) => {
+      const [sx, sz] = localToWorld(b.x, b.z, b.rotY, 0, 0.08)
+      const [ex, ez] = localToWorld(b.x, b.z, b.rotY, 0, 1.0)
+      add({ id: `river-bench-${i}`, kind: 'sit', x: ex, z: ez, tx: b.x, tz: b.z, label: 'sit on the promenade', secs: 14, sound: tone([261.63]), seat: { x: sx, y: 0.44, z: sz, rotY: b.rotY } })
+    })
+  }
+
   return out
 }
 

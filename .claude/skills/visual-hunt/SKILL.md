@@ -11,7 +11,7 @@ description: Strict visual bug hunt over the whole map. Runs the playtest screen
    ```
    Then read `report.json`: any non-noise `console` entry (ignore `GPU stall`, `THREE.Clock`, `PCFSoftShadowMap`) is a bug already.
 2. **Shard the PNGs** into 4 groups of about 15 by region and spawn one `general-purpose` agent per group with `model: "haiku"`, in parallel, read-only (no edits, no dev server):
-   - centre + river: `start big-tree hall-statue light-tree market-hall hall-south-end hall-bench-w river-w river-e tower-bridge elizabeth-tower pub double-decker cabs phone-boxes`
+   - centre + river: `start big-tree hall-statue light-tree market-hall hall-south-end hall-bench-w river-w river-e tower-bridge river-promenade river-from-nw elizabeth-tower pub double-decker cabs phone-boxes`
    - London west: `london-eye carousel ice-rink igloo warming-hut chalet-street festive-arch xmas-cottage bandstand snowman-family reindeer-pen sw-plaza w-edge sw-corner`
    - Tokyo east: `kaminarimon nakamise shrine ema-wall cocoa-hut koi-pond star-flyer tunnel gold-trees izakaya torii vending konbini imagawayaki e-edge se-corner`
    - orbits, overview and interiors: `hallway-from-sw london-from-nw tokyo-from-ne nakamise-from-n case-overview case-overview-orbit pub-inside pub-inside-orbit konbini-inside konbini-inside-orbit xmas-cottage-inside xmas-cottage-inside-orbit`

@@ -14,11 +14,12 @@ Every map is a **3D miniature**: a handmade **museum diorama in a glass display 
 
 ## Current Map: Fuyu Market
 
-A night-time winter market in seven sections under one glass case, joined by a hedge-lined main street. Click a section on the overview table to go into it:
+A night-time winter market in eight sections under one glass case, joined by a hedge-lined main street. Click a section on the overview table to go into it:
 
 - **Central Promenade** — Hedge-lined walkway with festooned lights, a towering Christmas tree, and a glass market hall.
 - **London Market (west)** — Elizabeth Tower, a pub, red double-decker café, black cabs, Ferris wheel, carousel, ice rink, and chalet street.
 - **Tokyo Market (east)** — Kaminarimon gate, Nakamise *yatai* stalls under paper lanterns, shrine, koi pond, illumination tunnel, *izakaya* alley, and *konbini*.
+- **Riverside (north of the promenade)** — Twin-towered Tower Bridge, a lantern barge and ice floes, a footbridge to the north promenade, and the far bank's pagoda, Tokyo Tower, cathedral and Mount Fuji.
 - **Strasbourg (north-west)** — Cathedral and spire, Petite France half-timbered houses along a frozen canal, a giant tree ringed by chalets.
 - **Nuremberg (north-east)** — Hauptmarkt with red-and-white stalls, the gilded Schöner Brunnen, Frauenkirche and the Kaiserburg castle.
 - **Prague (south-west)** — Old Town Hall with the Astronomical Clock, the twin-spired Týn church, trdelník stalls and the Jan Hus monument.

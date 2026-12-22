@@ -5,6 +5,7 @@ import { Swept } from '../scenery/Swept'
 const SECTION_LOADERS: Record<SectionId, LazyExoticComponent<ComponentType>> = {
   strasbourg: lazy(() => import('./StrasbourgSection')),
   nuremberg: lazy(() => import('./NurembergSection')),
+  river: lazy(() => import('./RiverSection')),
   london: lazy(() => import('./LondonSection')),
   hall: lazy(() => import('./HallSection')),
   tokyo: lazy(() => import('./TokyoSection')),
