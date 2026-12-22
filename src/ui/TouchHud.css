@@ -303,8 +303,8 @@
   box-shadow: 0 12px 0 var(--p-snow), 0 -8px 8px var(--p-snow);
 }
 
-/* the smallest phones have no room for a whisper above the gesture card */
-@media (max-height: 600px) and (orientation: portrait) {
+/* the smallest phones have no room for a whisper above or beside the gesture card */
+@media (max-height: 600px) and (orientation: portrait), (max-width: 600px) and (orientation: landscape) {
   .hud.is-compact:has(> .hud-coach) .hud-whisper {
     display: none;
   }
