@@ -74,8 +74,10 @@ export const rabbit = {
   amount: 0,
   /** seconds the followed person has been off the layer on screen */
   away: 0,
-  /** frames the district has been mounted while the card is up */
+  /** frames the district has been mounted since it was opened */
   mounted: 0,
+  /** its walls have only just gone up: whoever they caught has yet to be put outside */
+  unsettled: false,
 }
 
 /** HUD state: what the loading card says, whether it covers the screen, which target is hovered, and current layer. */
@@ -377,6 +379,15 @@ function stillGoing(): boolean {
 /** Per frame (CameraRig): runs the veil timeline and swaps the world at the moment the card covers everything. */
 export function tickRabbit(dt: number, scene: Scene) {
   const k = scale()
+  // normally behind the loading card; after it when the district took longer than the card waits
+  if (rabbit.unsettled && rabbit.phase !== 'closing') {
+    const there = !rabbit.section || scene.getObjectByName(`section-${rabbit.section}`)?.visible === true
+    rabbit.mounted = there ? rabbit.mounted + 1 : 0
+    if (rabbit.mounted > SETTLE_FRAMES) {
+      rabbit.unsettled = false
+      freeStranded(cat, dog)
+    }
+  }
   if (rabbit.phase === 'closing') {
     rabbit.t += dt
     if (rabbit.t >= CLOSE_S * k && !stillGoing()) {
@@ -388,6 +399,7 @@ export function tickRabbit(dt: number, scene: Scene) {
       rabbit.phase = 'loading'
       rabbit.t = 0
       rabbit.mounted = 0
+      rabbit.unsettled = true
     }
   } else if (rabbit.phase === 'loading') {
     rabbit.t += dt
@@ -403,10 +415,7 @@ export function tickRabbit(dt: number, scene: Scene) {
       }
     }
     // the card stays up until the district is there (Suspense keeps a half-loaded one invisible)
-    const there = !rabbit.section || scene.getObjectByName(`section-${rabbit.section}`)?.visible === true
-    rabbit.mounted = there ? rabbit.mounted + 1 : 0
     if (rabbit.t >= LOAD_S * k && (rabbit.mounted > SETTLE_FRAMES || rabbit.t >= LOAD_MAX_S)) {
-      freeStranded([cat, dog])
       const { follow } = rabbit.next
       const a = follow && !rabbit.next.id && useWorld.getState().watching === follow ? sim.agents.get(follow) : undefined
       // someone walking may only be cutting through (a district that is not open has no walls to stop them): goAlong decides

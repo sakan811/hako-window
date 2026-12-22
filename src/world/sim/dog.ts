@@ -23,7 +23,7 @@ let sniffUntil = 0
 /** Gap between dog and owner when walking: the dog trots on the owner's right, a little ahead. */
 const SIDE = 1.15
 
-const fits = (a: Agent) => !a.gone && a.def.visitor !== undefined && a.def.outfit.build !== 'kid' && a.script?.name !== 'leave' && a.script?.name !== 'arrive'
+const fits = (a: Agent) => !a.gone && !a.ride && a.def.visitor !== undefined && a.def.outfit.build !== 'kid' && a.script?.name !== 'leave' && a.script?.name !== 'arrive'
 
 export function stepDog(): void {
   dog.moving = false
