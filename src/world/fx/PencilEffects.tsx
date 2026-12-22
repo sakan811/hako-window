@@ -1,10 +1,9 @@
 import { InstancedMesh, MathUtils, Mesh, OrthographicCamera, Points, Vector3, type Camera, type Object3D, type Scene } from 'three'
 import { EffectAttribute, FXAAEffect, type BloomEffect, type NormalPass } from 'postprocessing'
 import { useFrame, useThree } from '@react-three/fiber'
-import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
-import { Bloom, EffectComposer, EffectComposerContext, N8AO } from '@react-three/postprocessing'
+import { forwardRef, lazy, Suspense, type ComponentType, useContext, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react'
+import { Bloom, EffectComposer, EffectComposerContext } from '@react-three/postprocessing'
 import { batches } from '../core/batches'
-import { P } from '../core/palette'
 import { quality } from '../core/quality'
 import { rabbit } from '../core/rabbit'
 import { PencilEffect } from './pencilEffect'
@@ -232,38 +231,27 @@ function useZoomedBloom() {
   return ref
 }
 
-// Corner shading (N8AO): tinted toward the night green, not black. Radius is in world units (1 unit = 1 m).
-/** the bits of n8ao's N8AOPostPass we touch (n8ao is only a transitive dependency, so no direct type import) */
-type AoPass = { enabled: boolean; autoDetectTransparency: boolean; configuration: { stencil: boolean; transparencyAware: boolean } }
-const AO_RADIUS = 1.4
-const AO_INTENSITY = 3
+// Corner shading (AoPass.tsx) loads by itself, and never on touch screens. Low tiers on a desktop only switch it off.
+// It is only a finish, so if the chunk fails to load the picture simply goes without.
+const loadAo = (): Promise<{ default: ComponentType<{ enabled: boolean }> }> => import('./AoPass').catch(() => ({ default: () => null }))
+const AoPass = lazy(loadAo)
+if (!COARSE) void loadAo() // fetch it alongside the scene, not after it
 
 export function PencilEffects({ multisampling = 4 }: { multisampling?: number }) {
   const bloom = useZoomedBloom()
-  const ao = useRef<AoPass>(null)
-  // off at quality 0 or when MSAA dropped (the PerformanceMonitor's low tier); quality is a plain object, so poll it
-  useFrame(() => {
-    const pass = ao.current
-    if (!pass) return
-    pass.enabled = quality.level > 0 && multisampling > 0
-    // set here, not in a mount effect: the composer rebuilds the pass when `multisampling` changes.
-    // stencil: its targets keep the buffer, so the sky still shows through the glass only
-    pass.configuration.stencil = true
-    // transparent things would otherwise be drawn a second time every frame, just to keep them out of the shading
-    pass.autoDetectTransparency = false
-    pass.configuration.transparencyAware = false
-  })
+  const shaded = multisampling > 0
+  // once drawn it stays, only switched off: building its shaders again would stutter each time the tier climbs back
+  const [keepAo, setKeepAo] = useState(shaded)
+  if (shaded && !keepAo) setKeepAo(true)
   return (
     <EffectComposer enableNormalPass stencilBuffer multisampling={multisampling}>
-      <N8AO
-        ref={ao}
-        halfRes
-        aoRadius={AO_RADIUS}
-        distanceFalloff={0.6}
-        intensity={AO_INTENSITY}
-        color={P.nightDeep}
-        quality="low"
-      />
+      {keepAo ? (
+        <Suspense fallback={null}>
+          <AoPass enabled={shaded} />
+        </Suspense>
+      ) : (
+        <></>
+      )}
       <Bloom ref={bloom} luminanceThreshold={1} luminanceSmoothing={0.2} mipmapBlur intensity={BLOOM_FAR} radius={0.6} />
       <PencilEffectPass />
       {/* no MSAA on phones and low tiers: one cheap pass over the finished drawing smooths the stair steps instead */}
