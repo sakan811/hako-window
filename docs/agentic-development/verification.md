@@ -13,3 +13,10 @@ There is no GPU in the headless environment (≈1–2 fps), so movement in scree
 - Count the syllables before naming a map (Fu-yu + Mar-ket). One Japanese word and one English word, two syllables each; no `no`/`of` connectors and no three-word names.
 - Ids and folders are lowercase kebab-case (`fuyu-market`, later `src/maps/fuyu-market/`); display names are Title Case. Code identifiers are English.
 - When you add or rename a map, update `core/mapConfig.ts` (`id`, `displayName`, `plinthSubtitle`), `index.html`, the HUD and photo-mode marks, `README.md` and `docs/features/maps.md` in the same change. The rule's source of truth is `CLAUDE.md` ("Naming convention").
+
+## Hooks and permissions (`.claude/settings.json`)
+Rules that must never depend on the model's judgment are enforced by the harness, not by prose:
+- **Stop hook** runs `pnpm verify`; a failure (exit 2) sends the agent back to fix it before it can finish.
+- **PreToolUse hook** (`.claude/hooks/block-main-commit.sh`) denies `git commit` and `git push` while on `main`.
+- **Permissions:** `pnpm verify`, `check:rules`, `lint` and the typecheck are pre-allowed; force pushes ask first; `.env*` reads are denied.
+Add a hook (not another line in `CLAUDE.md`) when the same mistake happens twice and has no exceptions. Subagent frontmatter supports `isolation: worktree`, but it branches from the default branch, so this repo keeps creating worktrees by hand from the working branch.

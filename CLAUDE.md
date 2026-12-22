@@ -19,7 +19,7 @@ Every map is a **3D miniature**: a **museum diorama in a glass display case**, v
 `AGENTS.md` is a symlink to this file and `.agents/skills` is a symlink to `.claude/skills`, so Claude Code, Antigravity, Codex, Cursor, Copilot and any other agent that reads `AGENTS.md` get the same rules and skills. Edit `CLAUDE.md` and `.claude/` only; `pnpm check:rules` fails if a link breaks. Everything below is plain `pnpm` and `node` commands, so no agent-specific tooling is needed to follow it.
 
 ## Git workflow
-**Never commit to `main`.** Every change, however small, goes on a new branch (`feat/...`, `fix/...`, `docs/...`) created from `main` before the first edit, and reaches `main` only through a pull request. If you find yourself on `main`, branch first. Run `git branch --show-current` before committing.
+**Never commit to `main`** (a hook in `.claude/settings.json` blocks it). Every change, however small, goes on a new branch (`feat/...`, `fix/...`, `docs/...`) created from `main` before the first edit, and reaches `main` only through a pull request. If you find yourself on `main`, branch first. Run `git branch --show-current` before committing.
 
 ## Colour direction
 The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, tangerine, clay). The five colours, their `P.*` tokens and usage rules are in [`docs/visuals/palette-pastel-comfort.md`](docs/visuals/palette-pastel-comfort.md). Read it before choosing or changing any colour.
