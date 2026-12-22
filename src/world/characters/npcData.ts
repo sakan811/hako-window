@@ -2190,6 +2190,192 @@ const HAND_NPCS: readonly NpcDef[] = [
       ],
     },
   },
+  // Nuremberg fill: the fountain, the stalls, the Frauenkirche forecourt and the castle path. Stall customers stand 2.0 m in front of the
+  // stall centre (front colliders reach 1.18 m); fountain spots are >= 4.2 m from its middle (fence collider r 2.25); the church colliders end at z -77.85
+  // (porch -76.75), the castle's at z -79.2 and the east houses' at x 35.8.
+  {
+    id: 'nb-gustl',
+    name: 'Gustl',
+    idle: 'look',
+    lines: [
+      'Irmgard, nineteen figures on the Schoener Brunnen and I have only ever found eighteen.',
+      'They say the golden ring has to be turned with the right hand and a quiet mind.',
+      'My father built the scaffolding when they restored it. He never let us touch the gold.',
+    ],
+    repeat: [['Irmgard, the spire is lit from inside tonight. It looks like a candle in a glass.']],
+    outfit: { coat: P.coatGreen, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'moustache'] },
+    hobbies: ['admire', 'wish', 'watch'],
+    // south-west of the fountain, looking up at the spire (lamp (15.6, -54.6) is 3.4 m away)
+    route: { kind: 'idle', x: 17.6, z: -57.4, rotY: 2.22 },
+  },
+  {
+    id: 'nb-irmgard',
+    name: 'Irmgard',
+    lines: [
+      'Gustl, you say eighteen every year and every year somebody finds a nineteenth.',
+      'Hot Gluehwein first, then the ring. A wish goes down better with something warm inside.',
+      'The cobbles here are older than the fountain. I like to think they remember the market.',
+    ],
+    outfit: { coat: P.plum, hat: P.goldLight, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'bobble', build: 'adult', wear: ['long-hair', 'satchel'] },
+    hobbies: ['sip', 'wish', 'admire', 'wave'],
+    // east side of the Hauptmarkt (4.5 m from the fountain's middle, lamp (26.4, -65.4) is 3.7 m away); in the late evening she joins Gustl
+    route: { kind: 'idle', x: 25.0, z: -62.0, rotY: -1.11 },
+    schedule: [{ phase: 2, route: { kind: 'idle', x: 15.4, z: -58.8, rotY: 1.2 } }],
+  },
+  {
+    id: 'nb-hedwig',
+    name: 'Hedwig',
+    lines: [
+      'Leni, one more lap of the Hauptmarkt before the Rostbratwurst. It is a Franconian rule.',
+      'Three sausages in a bun, mustard on the side, and a paper napkin the size of a stamp.',
+      'The lamps are lit, the roofs have snow, and nobody here is in a hurry. Lovely.',
+    ],
+    repeat: [['Wolfram, the Christkind waved with the left hand tonight. The left is the good one.']],
+    outfit: { coat: P.coatRed, hat: P.snow, scarf: P.teal, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['backpack', 'long-hair'] },
+    hobbies: ['sip', 'admire', 'watch', 'wish'],
+    // a slow loop round the fountain inside the four corner lamps (fence collider r 2.25, loop legs 3.8 m from its middle)
+    route: {
+      kind: 'wander',
+      speed: 1.0,
+      points: [
+        { x: 17.2, z: -64.4 },
+        { x: 24.8, z: -64.4 },
+        { x: 24.8, z: -55.6 },
+        { x: 17.2, z: -55.6 },
+      ],
+    },
+  },
+  {
+    id: 'nb-wolfram',
+    name: 'Wolfram',
+    lines: [
+      'Dorothea, from the forecourt to the castle is nine hundred paces, most of them uphill.',
+      'The imperial castle has watched this market since before there was a market to watch.',
+      'A Zwetschgenmaennle in my pocket, a bun in my hand, and the whole lane to myself.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.tangerine, scarf: P.snow, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'stout', wear: ['beard', 'satchel'] },
+    hobbies: ['admire', 'sip', 'watch', 'wish'],
+    // lane C' between the forecourt and the castle path (z -73.5, lamp (26.8, -71.8) is 1.7 m away, grill 2.3 m south)
+    route: {
+      kind: 'wander',
+      speed: 1.1,
+      points: [
+        { x: 24.0, z: -73.5 },
+        { x: 30.0, z: -73.5 },
+        { x: 34.0, z: -73.5 },
+        { x: 30.0, z: -73.5 },
+      ],
+    },
+  },
+  {
+    id: 'nb-anselm',
+    name: 'Anselm',
+    idle: 'sway',
+    lines: [
+      'Leni, one Zwetschgenmaennle for the shelf, and I will name him after my accountant.',
+      'Prunes, a wire frame and a walnut head. Nobody has ever improved on it.',
+      'The stallholder says there are three hundred and sixty of him in this lane alone.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.red, skin: P.skin, hair: P.iron, hatStyle: 'beanie', build: 'adult', wear: ['glasses'] },
+    hobbies: ['admire', 'sip', 'watch'],
+    // customer at the Zwetschgenmaennle stall on the north row (stall (15.7, -49.6), front +z)
+    route: { kind: 'idle', x: 15.7, z: -47.6, rotY: Math.PI },
+  },
+  {
+    id: 'nb-leni',
+    name: 'Leni',
+    idle: 'look',
+    lines: [
+      'Anselm, a Rostbratwurst roll and one Lebkuchenherz. It says Fuer Dich in white icing.',
+      'The sausages are no longer than my finger, and that is exactly the point.',
+      'I will eat the heart last. Hearts are for the walk home.',
+    ],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair'] },
+    hobbies: ['sip', 'admire', 'watch', 'wave'],
+    // customer at the bratwurst stall on the south row (stall (22.5, -44), front -z); at dusk she moves up to the fountain
+    route: { kind: 'idle', x: 22.5, z: -46.0, rotY: 0 },
+    schedule: [{ phase: 1, route: { kind: 'idle', x: 24.6, z: -56.2, rotY: -0.76 } }],
+  },
+  {
+    id: 'nb-magnus',
+    name: 'Magnus',
+    idle: 'sway',
+    lines: [
+      'Anselm, the Feuerzangenbowle is lit by the stall next door. Watch the sugar loaf drip.',
+      'Rum, orange and cloves. The sugar burns blue, and the whole lane smells of Christmas.',
+      'Two mugs. One for my hands and one for the rest of me.',
+    ],
+    repeat: [['Wolfram, the Kaiserburg walls are lit again. Some nights the castle looks painted.']],
+    outfit: { coat: P.woodDark, hat: P.sage, scarf: P.gold, skin: P.skinTan, hair: P.iron, hatStyle: 'beanie', build: 'stout', wear: ['moustache'] },
+    hobbies: ['sip', 'admire', 'watch'],
+    // customer at the east bratwurst stall (30, -62.5, front +x), 0.8 m from its colliders; late evening he wanders onto the forecourt
+    route: { kind: 'idle', x: 32.0, z: -62.5, rotY: -Math.PI / 2 },
+    schedule: [{ phase: 2, route: { kind: 'idle', x: 25.0, z: -76.0, rotY: 0.3 } }],
+  },
+  {
+    id: 'nb-burkhard',
+    name: 'Burkhard',
+    idle: 'look',
+    lines: [
+      'Mathilde, the Frauenkirche was an emperor\'s gift to the town. Charles IV, 1358.',
+      'The Maenleinlaufen clock goes at noon. Seven electors walk round the emperor.',
+      'Eight centuries of Nuremberg in one square. And the Christkindlesmarkt since 1628.',
+    ],
+    outfit: { coat: P.indigo, hat: P.snow, scarf: P.red, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['glasses', 'backpack'] },
+    hobbies: ['admire', 'watch', 'sip'],
+    // tourist guide on the west side of the forecourt, facing the group (church colliders 2.9 m off, Theo 2.9 m east)
+    route: { kind: 'idle', x: 12.6, z: -75.4, rotY: 2.49 },
+  },
+  {
+    id: 'nb-mathilde',
+    name: 'Mathilde',
+    lines: [
+      'Burkhard, I have taken eleven photos of the gable and the angel keeps blinking.',
+      'The balcony is where the Christkind speaks. I am told she is very tall in person.',
+      'Wait, did that clock just move? No. Only the pigeon.',
+    ],
+    outfit: { coat: P.coatGreen, hat: P.goldLight, scarf: P.plum, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'adult', wear: ['satchel', 'long-hair'] },
+    hobbies: ['admire', 'watch', 'wish', 'sip'],
+    // second tourist on the forecourt, looking up at the facade (church corner collider 2.9 m away)
+    route: { kind: 'idle', x: 13.9, z: -77.1, rotY: 2.2 },
+  },
+  {
+    id: 'nb-dorothea',
+    name: 'Dorothea',
+    idle: 'look',
+    lines: [
+      'Burkhard, the castle sits on its rock like a hen on an egg. Look at the two towers.',
+      'The round one is the Sinwell tower. Climb it and the whole city is one red roof.',
+      'In the evening the walls turn the colour of gingerbread. I come for exactly that.',
+    ],
+    outfit: { coat: P.clay, hat: P.cream, scarf: P.teal, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['cane', 'bun-hair'] },
+    hobbies: ['admire', 'watch', 'wish'],
+    // castle path east of lane C', looking up at the Kaiserburg (castle colliders 5.2 m away, east houses 5.8 m)
+    route: { kind: 'idle', x: 37.5, z: -75.5, rotY: -2.8 },
+  },
+  {
+    id: 'nb-pepi',
+    name: 'Pepi',
+    lines: [
+      'Leni says the Lebkuchen heart is for later, but later is a very long way away.',
+      'I counted the stripes on the stall. Red, white, red, white, and one cheeky red twice.',
+      'If I turn the golden ring three times, the Christkind might see. I will ask her.',
+    ],
+    repeat: [['Fritzi, I found a prune man with no walnut. He is shy. I gave him a hat.']],
+    outfit: { coat: P.coatMustard, hat: P.red, scarf: P.cream, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    hobbies: ['wish', 'watch', 'wave', 'admire'],
+    // lane B' west of the Hauptmarkt (3.6 m wide, east of the kerb at x 5.3)
+    route: {
+      kind: 'wander',
+      speed: 1.2,
+      points: [
+        { x: 7.8, z: -59.3 },
+        { x: 12.2, z: -58.6 },
+        { x: 12.2, z: -61.4 },
+        { x: 7.8, z: -60.7 },
+      ],
+    },
+  },
   // ---------------- south-west: Prague ----------------
   {
     id: 'zdenka',
