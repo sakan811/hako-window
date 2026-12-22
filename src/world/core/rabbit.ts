@@ -5,8 +5,8 @@ import { doorFront, footprintOf, insideFootprint, interiorDef, nearestInterior, 
 import { LAYOUT } from './layout'
 import { easeTo } from './math'
 import { motion } from './motion'
-import { sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
-import { sim } from '../sim/core'
+import { SECTIONS, sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
+import { sim, type Agent } from '../sim/core'
 import { useWorld } from './store'
 
 /**
@@ -49,7 +49,7 @@ const LOAD_S = 0.55
 const OPEN_S = 0.5
 
 type Phase = 'steady' | 'closing' | 'loading' | 'opening'
-/** `follow`: the person to follow on arrival, at `zoom` (0 keeps the current one). */
+/** `follow`: the person to follow on arrival, at `zoom` (0: you go along with them and keep yours). */
 type TargetLayer = { section: SectionId | ''; id: string; follow?: string; zoom?: number }
 
 export const rabbit = {
@@ -143,28 +143,30 @@ export function leaveInterior(): boolean {
   return true
 }
 
-/** The district to open to see this person, or '' when the layer on screen draws them already (or none does). */
-function districtToFollow(id: string): SectionId | '' {
-  const a = sim.agents.get(id)
-  if (!a || a.gone) return ''
-  if (rabbit.id ? inRoom(a.x, a.z) : rabbit.section !== '' && showsIn(rabbit.section, a.x, a.z)) return ''
-  const to = sectionAt(a.x, a.z)
-  return showsIn(to, a.x, a.z) ? to : ''
+/** Is this person on the layer on screen? */
+const onLayer = (a: Agent) => (rabbit.id ? inRoom(a.x, a.z) : rabbit.section !== '' && showsIn(rabbit.section, a.x, a.z))
+
+/** The district to open to see this person: the one that owns the ground, else (at the south boulevard) one that draws it. */
+function districtOf(a: Agent): SectionId | undefined {
+  const owner = sectionAt(a.x, a.z)
+  return showsIn(owner, a.x, a.z) ? owner : SECTIONS.find((d) => showsIn(d.id, a.x, a.z))?.id
 }
 
-function beginFollow(section: SectionId, id: string, zoom: number) {
-  begin({ section, id: '', follow: id, zoom }, `Finding ${sim.agents.get(id)!.def.name}`, 'loading the district…')
+function beginFollow(section: SectionId, a: Agent, zoom: number) {
+  begin({ section, id: '', follow: a.id, zoom }, `Finding ${a.def.name}`, 'loading the district…')
 }
 
 /**
  * Follow someone picked by name (the Places guide, the idle tour), wherever they are: opens their district first when it is
- * not the layer on screen. `zoom` 0 keeps the current zoom where no district has to open.
+ * not the layer on screen. `zoom` 0 keeps the current zoom where no district has to open. False when they cannot be shown.
  */
 export function followPerson(id: string, zoom = 0): boolean {
-  if (busy()) return false
-  const to = districtToFollow(id)
-  if (to) {
-    beginFollow(to, id, zoom || FOLLOW_ZOOM)
+  const a = sim.agents.get(id)
+  if (busy() || !a || a.gone) return false
+  if (!onLayer(a)) {
+    const to = districtOf(a)
+    if (!to) return false
+    beginFollow(to, a, zoom || FOLLOW_ZOOM)
     return true
   }
   useWorld.getState().setWatching(id)
@@ -282,11 +284,12 @@ function swap(scene: Scene): boolean {
 
   const { follow, zoom } = rabbit.next
   const at = follow ? sim.agents.get(follow) : undefined
-  if (follow && at) {
+  // not if they went home meanwhile, or (going along, zoom 0) if the visitor let go of them while the veil closed
+  if (at && !at.gone && (zoom || w.watching === at.id)) {
     camInput.jump = { x: at.x, z: at.z }
     if (zoom) camInput.zoomTo = zoom
-  }
-  w.setWatching(follow ?? null)
+    w.setWatching(at.id)
+  } else w.setWatching(null)
   if (w.glideTarget) w.clearGlide()
   return true
 }
@@ -332,10 +335,13 @@ export function tickRabbit(dt: number, scene: Scene) {
     const a = w.watching ? sim.agents.get(w.watching) : undefined
     if (a && !inRoom(a.x, a.z)) w.setWatching(null)
   } else if (rabbit.section && rabbit.phase === 'steady') {
-    // the person you follow walked into the next district: go with them
-    const id = useWorld.getState().watching
-    const to = id ? districtToFollow(id) : ''
-    if (id && to && to !== rabbit.section) beginFollow(to, id, 0)
+    // the person you follow walked into the next district: go with them (not with someone on their way out of the gates)
+    const { watching } = useWorld.getState()
+    const a = watching ? sim.agents.get(watching) : undefined
+    if (a && !a.gone && a.script?.name !== 'leave' && !onLayer(a)) {
+      const to = districtOf(a)
+      if (to) beginFollow(to, a, 0)
+    }
   }
 }
 
