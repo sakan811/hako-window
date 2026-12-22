@@ -36,10 +36,6 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 - `playtest/phone.mjs` is out of date: its "next / previous" and "tap follows a person" steps run on the hub, where nobody is drawn and a tap opens a district. They fail on `main` from before batch 3 as well. Enter a section first.
 - On a landscape phone the first whisper card sits under the gesture card (`l844 first load: overlap`).
 
-- Now and then the people sim reports someone frozen in a ride queue (Prague's wheel once, the star flyer once at 95 s). Likely cause: `ride()` in `sim/scenes.ts` looks at `giveUp` (35 s) only between steps, and each step up the queue may spend another 25 s in `goTo`, so a wait can pass the 75 s limit. In all it has shown up four times (up to 104 s), in four different runs.
-- The people sim once reported `[npc] eliska: (-12.5, 52.8) is unreachable from (-12.2, 56.3)` in Prague.
-- The logic test `watch: selectNpc follows the person` fails on some runs and passes on others.
-
 ## Not covered by the audits
 
 Real GPU time and flicker, real touch devices, AO and MSAA on screen, follow and photo cameras, fireworks and lantern events, full orbits, most rooms, evening and pre-dawn light, and close-ups of each NPC.

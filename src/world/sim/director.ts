@@ -378,7 +378,11 @@ function scrub(a: Agent): void {
     for (const [slot, id] of q.audience) if (id === a.id) q.audience.delete(slot)
   }
   for (const st of sim.stages.values()) for (const [slot, id] of st.audience) if (id === a.id) st.audience.delete(slot)
-  for (const k of Object.keys(rideQueues) as (keyof typeof rideQueues)[]) rideQueues[k] = rideQueues[k].filter((id) => id !== a.id)
+  // in place: everyone in ride() holds on to the array, and a copy would keep them queueing forever
+  for (const q of Object.values(rideQueues)) {
+    const i = q.indexOf(a.id)
+    if (i >= 0) q.splice(i, 1)
+  }
   for (const [spot, id] of occupied) if (id === a.id) occupied.delete(spot)
 }
 

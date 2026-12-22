@@ -3,7 +3,7 @@ import { LAYOUT } from '../core/layout'
 import { cat, petCat } from './cat'
 import { isRinkRegular, isSkater, SKATER_LIESL } from './ids'
 import { activeRoute, clearCarry, dist, fill, giveCarry, goTo, noveltyOf, puff, rememberPlace, rnd, run, say, sim, wait, type Agent, type Gen, type Script } from './core'
-import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, hallSpotFor, invite, onRink, pace, pickShelter, QUEUE_MAX, ride, RIDE_CENTER, rideQueues, SEATS, shelterSnow, snowballFight, strollTogether, tag, talkCount, tidyStall, watchShow } from './scenes'
+import { areFriends, buy, canTalk, chat, doActivity, FILLS, gaze, hallSpotFor, invite, onRink, pace, pickShelter, QUEUE_MAX, ride, RIDE_CENTER, rideQueues, SEATS, shelterSnow, snowballFight, strollTogether, tag, talkCount, tidyStall, watchShow, walledIn } from './scenes'
 import type { Need } from './types'
 
 /**
@@ -127,7 +127,7 @@ function choose(a: Agent): Idea | null {
       const preferTag = canRoam(b) && !sim.heavySnow && Math.random() < 0.65
       offer(2.4 * urge(a, 'fun'), d, () => (preferTag ? run('tag', [a, b], () => tag(a, b)) : run('snowballs', [a, b], () => snowballFight(a, b))), () => b.free)
     }
-    if (b.free && !sim.reserved.has(b.id) && d < 20 && canTalk(a, b)) {
+    if (b.free && !sim.reserved.has(b.id) && d < 20 && canTalk(a, b) && (canRoam(b) || !walledIn(b))) {
       const pals = areFriends(a, b)
       const n = talkCount(a, b)
       const carryBoost = a.carry ? 1.18 : 1
@@ -139,10 +139,15 @@ function choose(a: Agent): Idea | null {
   }
 
   for (const kind of ['carousel', 'wheel', 'flyer'] as const) {
-    if (rideQueues[kind].length >= 4) continue
+    const place = `ride:${kind}`
+    // just rode it, or just gave up on its queue: do something else first
+    if (rideQueues[kind].length >= 4 || a.recent.at(-1) === place) continue
     const d = dist(a, RIDE_CENTER[kind])
     if (d > Math.min(reach, RANGE)) continue
-    offer(1.1 * urge(a, 'fun'), d, () => run('ride', [a], () => ride(a, kind)), () => rideQueues[kind].length < 4)
+    offer(1.1 * urge(a, 'fun') * noveltyOf(a, place), d, () => {
+      rememberPlace(a, place)
+      run('ride', [a], () => ride(a, kind))
+    }, () => rideQueues[kind].length < 4)
   }
 
   if (cat.still && !occupied.has('cat') && (isKid(a) || hobbies.includes('pet'))) {
