@@ -2,7 +2,7 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { P } from '../core/palette'
-import { glow } from '../core/materials'
+import { glow, lightPoolMaterial } from '../core/materials'
 import { motion } from '../core/motion'
 import { Box, Cyl, useDisposable } from './parts'
 import type { V3 } from './parts'
@@ -70,28 +70,12 @@ export function WarmingHutInterior({ x, z, rotY }: { x: number; z: number; rotY:
   const flameMat = useDisposable(() => glow(P.flame, 3.2).clone(), [])
   const stovePoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.tangerine,
-        transparent: true,
-        opacity: 0.28,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.tangerine, 0.28),
     [],
   )
   const lanternPoolMat = useDisposable(
     () =>
-      new THREE.MeshBasicMaterial({
-        map: poolTexture(),
-        color: P.warmLight,
-        transparent: true,
-        opacity: 0.2,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        toneMapped: false,
-      }),
+      lightPoolMaterial(poolTexture(), P.warmLight, 0.2),
     [],
   )
   const baseEmberCol = useMemo(() => new THREE.Color(P.ember), [])

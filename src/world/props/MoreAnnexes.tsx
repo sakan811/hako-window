@@ -54,7 +54,7 @@ export function TeaPavilionAnnex() {
       <Cyl r={0.28} h={0.4} pos={[-5.6, 0.72, -1.4]} color={P.iron} seg={10} />
       <Box size={[0.4, 0.6, 2.2]} pos={[-7.1, 0.36, 0.3]} color={P.woodDark} />
       {[-0.6, 0, 0.6, 1.2].map((dz, i) => (
-        <Cyl key={dz} r={0.14} h={0.26} pos={[-7.05, 0.79, 0.3 + dz - 0.6]} color={[P.vermilion, P.pine, P.gold, P.indigo][i]!} seg={8} />
+        <Cyl key={dz} r={0.14} h={0.26} pos={[-7.05, 0.79, 0.3 + dz - 0.6]} color={[P.clay, P.pine, P.tangerine, P.indigo][i]!} seg={8} />
       ))}
       <Cyl r={0.35} h={0.5} pos={[-4.2, 0.43, 1.4]} color={P.teal} seg={10} />
       <Cyl r={0.37} h={0.05} pos={[-4.2, 0.7, 1.4]} color={P.woodDark} seg={10} />
@@ -65,7 +65,7 @@ export function TeaPavilionAnnex() {
       {/* a low table with a lacquer tray of bowls, a whisk rack and a box of wagashi sweets */}
       <Box size={[1.2, 0.05, 0.8]} pos={[-5.8, 0.42, 0.9]} color={P.woodDark} />
       {[-0.5, 0.5].map((dx) => [-0.3, 0.3].map((dz) => <Box key={`${dx}${dz}`} size={[0.06, 0.36, 0.06]} pos={[-5.8 + dx, 0.22, 0.9 + dz]} color={P.woodDark} />))}
-      <Box size={[0.7, 0.03, 0.4]} pos={[-5.9, 0.47, 0.9]} color={P.vermilion} />
+      <Box size={[0.7, 0.03, 0.4]} pos={[-5.9, 0.47, 0.9]} color={P.clay} />
       {[-0.2, 0.1, 0.4].map((dx, i) => (
         <Cyl key={dx} r={0.1} h={0.08} pos={[-6.0 + dx, 0.53, 0.9]} color={[P.cream, P.teaGreen, P.indigo][i]!} seg={10} />
       ))}
@@ -176,7 +176,7 @@ export function IzakayaShopAnnex({ variant = 0 }: { variant?: number }) {
       {[0, 1, 2].map((i) => (
         <Box key={i} size={[0.05, 0.3, 0.03]} pos={[5.65 + i * 0.22, 1.32, -1.7]} color={P.iron} />
       ))}
-      <Cyl r={0.2} h={0.45} pos={[4.0, 0.3, 1.6]} color={P.vermilion} kind="paper" seg={10} />
+      <Cyl r={0.2} h={0.45} pos={[4.0, 0.3, 1.6]} color={P.clay} kind="paper" seg={10} />
       <Cyl r={0.2} h={0.05} pos={[4.0, 0.55, 1.6]} color={P.woodDark} seg={10} />
       <Box size={[1.8, 0.02, 1.0]} pos={[4.3, 0.08, 0.2]} color={P.clay} receive />
       <Box size={[1.5, 0.02, 0.7]} pos={[4.3, 0.1, 0.2]} color={P.cream} />

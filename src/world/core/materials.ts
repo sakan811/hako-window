@@ -318,3 +318,28 @@ export function glow(color: string, intensity = 2.5): THREE.MeshBasicMaterial {
   }
   return m
 }
+
+/**
+ * Soft additive light pool (a warm glow on the floor or table under a lamp, hearth or stove).
+ * This is the one sanctioned exception to "use pencil() / glow()": it must be transparent,
+ * additive and unlit (so it brightens what is under it and is not hatched by the pencil
+ * shader), which neither preset can do. Pass the radial `map` texture, a P.* colour and the
+ * opacity; `fog: false` is for the display-case pools that sit outside the scene fog.
+ */
+export function lightPoolMaterial(
+  map: THREE.Texture | null,
+  color: string,
+  opacity: number,
+  opts: { fog?: boolean } = {},
+): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({
+    map,
+    color,
+    transparent: true,
+    opacity,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    toneMapped: false,
+    ...(opts.fog === false ? { fog: false } : {}),
+  })
+}
