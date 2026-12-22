@@ -917,10 +917,7 @@ export function CameraRig() {
         rotVel.current.yaw = 0
         rotVel.current.pitch = 0
         const gz = world.glideTarget.zoom
-        if (gz !== undefined) {
-          // a whole-case postcard frames the whole case on a phone too
-          zoomTarget.current = vp.compact && gz <= 12 ? vp.minZoom : MathUtils.clamp(gz, vp.minZoom, MAX_ZOOM)
-        }
+        if (gz !== undefined) zoomTarget.current = MathUtils.clamp(gz, vp.minZoom, MAX_ZOOM)
         if (world.glideTarget.yaw !== undefined) {
           const dy = Math.atan2(Math.sin(world.glideTarget.yaw - yaw.current), Math.cos(world.glideTarget.yaw - yaw.current))
           yawTarget.current = yaw.current + dy
