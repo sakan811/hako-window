@@ -292,7 +292,8 @@ export class PencilEffect extends Effect {
     const uNormalBuffer = new Uniform<Texture | null>(null)
     const uHasNormal = new Uniform(0)
     super('PencilEffect', FRAGMENT, {
-      attributes: EffectAttribute.DEPTH,
+      // convolution: it reads neighbouring pixels, and the flag keeps the FXAA that follows in a pass of its own
+      attributes: EffectAttribute.DEPTH | EffectAttribute.CONVOLUTION,
       blendFunction: BlendFunction.NORMAL,
       uniforms: new Map<string, Uniform>([
         ['uTime', uTime],

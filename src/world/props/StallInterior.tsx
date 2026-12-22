@@ -59,7 +59,7 @@ export function ChaletInterior({ kind }: { kind: ChaletKind }) {
       <Cyl r={0.03} h={0.36} pos={[-0.45, 0.28, 0.1]} color={P.iron} seg={5} />
       <group position={[0.35, 0.1, -0.15]}>
         <Box size={[0.42, 0.34, 0.34]} pos={[0, 0.17, 0]} color={P.iron} />
-        <Box size={[0.3, 0.03, 0.24]} pos={[0, 0.355, 0]} color={P.tangerine} lit={1.6} />
+        <Box size={[0.3, 0.03, 0.24]} pos={[0, 0.355, 0]} color={P.ember} lit={1.6} />
         <Cyl r={0.1} h={0.16} pos={[0, 0.46, 0]} color={P.clay} seg={8} />
         <Dots points={EMBERS} material={pencil(P.tangerine)} radius={0.03} />
       </group>
@@ -105,7 +105,7 @@ export function YataiInterior({ kind }: { kind: YataiKind }) {
 
       {/* charcoal brazier behind the counter, with embers */}
       <Cyl r={0.26} h={0.3} pos={[0.55, 0.27, -0.25]} color={P.iron} seg={10} />
-      <Cyl r={0.2} h={0.02} pos={[0.55, 0.43, -0.25]} color={P.tangerine} lit={2.0} seg={10} />
+      <Cyl r={0.2} h={0.02} pos={[0.55, 0.43, -0.25]} color={P.ember} lit={2.0} seg={10} />
 
       {/* keeper's stool and a crate of stock */}
       <Cyl r={0.17} h={0.06} pos={[-0.7, 0.42, -0.1]} color={P.woodDark} seg={8} />

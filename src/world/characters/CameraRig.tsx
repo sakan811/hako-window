@@ -869,6 +869,9 @@ export function CameraRig() {
     if (width < 1 || height < 1) return // collapsed canvas: keep the last good limits (a zero size would drive minZoom to 0)
     if (width !== vp.w || height !== vp.h) {
       const first = vp.w === 0
+      const onHub = !rabbit.section && !rabbit.id
+      // on the hub, whoever still sees the opening view keeps it when the window changes shape
+      const wasOverview = onHub && Math.abs(zoomTarget.current - overviewFit.zoom) < 0.05
       const wasWhole = !first && zoomTarget.current <= vp.minZoom * 1.2
       vp.w = width
       vp.h = height
@@ -877,11 +880,11 @@ export function CameraRig() {
       overviewFit.zoom = Math.max(vp.minZoom, Math.min(OVERVIEW_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H))
       vp.homeZoom = vp.compact ? ZOOM_DEFAULT * MathUtils.clamp(width / 560, 0.7, 1) : ZOOM_DEFAULT
       setCaseZoomScale(vp.minZoom / MIN_ZOOM)
-      if (first && vp.compact) {
+      if (first) {
         zoomTarget.current = cam.zoom = overviewFit.zoom
         cam.updateProjectionMatrix()
       }
-      zoomTarget.current = wasWhole ? vp.minZoom : Math.max(vp.minZoom, zoomTarget.current)
+      zoomTarget.current = wasOverview || first ? overviewFit.zoom : wasWhole ? vp.minZoom : Math.max(vp.minZoom, zoomTarget.current)
     }
 
     // reset indoor tracking when the watched person changes

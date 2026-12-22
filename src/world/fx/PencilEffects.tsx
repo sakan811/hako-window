@@ -5,6 +5,7 @@ import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef
 import { Bloom, EffectComposer, EffectComposerContext, N8AO } from '@react-three/postprocessing'
 import { P } from '../core/palette'
 import { quality } from '../core/quality'
+import { rabbit } from '../core/rabbit'
 import { PencilEffect } from './pencilEffect'
 import { useWorld } from '../core/store'
 
@@ -26,7 +27,8 @@ function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
     if (o instanceof Points || o.userData.noNormalPass === true) tracked.push(o)
   }
   pass.render = (...args: Parameters<typeof original>) => {
-    if (frame++ % 120 === 0 || scene.children.length !== lastChildren) {
+    // rooms swap parts of the scene behind the loading card, so look more often then
+    if (frame++ % (rabbit.phase === 'steady' ? 120 : 10) === 0 || scene.children.length !== lastChildren) {
       tracked.length = 0
       scene.traverse(collect)
       lastChildren = scene.children.length
@@ -96,12 +98,15 @@ const _focusV = new Vector3()
 
 /**
  * FXAA over the finished drawing. postprocessing does not mark its own FXAA as a convolution, so the composer would merge
- * it into the pencil pass, where it reads the undrawn scene and paints over the outlines and bloom. The flag gives it its own pass.
+ * it into the pencil pass, where it reads the undrawn scene and paints over the outlines and bloom. The flag, on
+ * this effect and on PencilEffect (the composer splits between two convolutions), gives it its own pass.
  */
 class DrawingFxaa extends FXAAEffect {
   constructor() {
     super()
     this.setAttributes(EffectAttribute.CONVOLUTION)
+    // the default 0.03 is as bright as the ink itself in this linear buffer, so night outlines were skipped
+    this.minEdgeThreshold = 0.006
   }
 }
 
