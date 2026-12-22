@@ -143,8 +143,8 @@ const IZAKAYA_OUTFITS: Outfit[] = [
 const izakayaKeepers: Staff[] = LAYOUT.izakayas.map((s, i) => ({
   id: `izakaya-keeper-${i}`,
   name: IZAKAYA_NAMES[i % IZAKAYA_NAMES.length] ?? 'Fumio',
-  // on the doorstep in front of the noren (the shop is a closed box), between the stool and the barrel table
-  ...at(s.x, s.z, s.rotY, 0, 2.6),
+  // on the doorstep in front of the noren (the shop is a closed box), close enough to the barrel table that nobody can wedge in between
+  ...at(s.x, s.z, s.rotY, 0.55, 2.6),
   rotY: s.rotY,
   lines: IZAKAYA_LINES[i % IZAKAYA_LINES.length] ?? [],
   outfit: IZAKAYA_OUTFITS[i % IZAKAYA_OUTFITS.length] ?? IZAKAYA_OUTFITS[0]!,

@@ -98,7 +98,7 @@ notch insets and the real share sheet need a device.
 
 ## People simulation
 
-`node .claude/skills/playtest/sim.mjs [--secs 540] [--verbose]` fast-forwards the market without drawing and checks what people did (conversations, purchases, audiences, games, meetings, stories, nobody frozen or overlapping, no unreachable goals). Run it after changing anything in `src/world/sim/`, NPC data, activities or colliders.
+`node .claude/skills/playtest/sim.mjs [--section tokyo] [--secs 540] [--verbose]` fast-forwards the market without drawing, once inside each of the seven sections with its colliders loaded (three at a time, about 2.5 min; one section about 40 s), and checks what people did (conversations, purchases, audiences, games, meetings, stories, nobody frozen, overlapping or inside a prop, no unreachable goals). Run it after changing anything in `src/world/sim/`, NPC data, activities or colliders.
 
 `node .claude/skills/playtest/telemetry.mjs [--secs 540]` measures bugs that happen over time as numbers (no video needed): the day clock rate against the render clock, per-step jumps in every light value over a sweep of the whole day, agent teleports / NaN / leaving the case each simulated second, and a scene census (objects, materials, lights). Run it after touching the clocks (`core/phase.ts`, `core/daycycle.ts`), the sim, or lighting. Only `syncMarketClock` (called once per frame from EventFx) may move the market clock; never call it with a local time.
 

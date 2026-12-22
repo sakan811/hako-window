@@ -31,7 +31,7 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 - `zustand` 5 for world state (camera focus and yaw, colliders, the followed NPC, photo / mute)
 
 ## Commands
-- **`pnpm verify`: the one command that proves a change is sound** (conventions script, typecheck, lint; about 2 s). Run it before every commit. `pnpm verify:full` adds the scene audits and the people-sim test (about 90 s); run it after touching colliders, props, NPCs or `sim/`.
+- **`pnpm verify`: the one command that proves a change is sound** (conventions script, typecheck, lint; about 2 s). Run it before every commit. `pnpm verify:full` adds the scene audits and the people-sim test (about 3.5 minutes); run it after touching colliders, props, NPCs or `sim/`.
 - `pnpm check:rules`: `scripts/check-conventions.mjs`, the CLAUDE.md rules a script can check (no local copies of `core/math.ts` helpers, no react/three in `sim/`, no hard-coded hex colours, no `walkStraight` in the map, agents pinned to haiku/sonnet, pnpm only). When you have to correct the same mistake twice, add it there instead of adding prose here.
 - `pnpm dev`: dev server
 - `pnpm build`: typecheck (`tsc -b`) and production build

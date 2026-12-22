@@ -24,6 +24,36 @@ const cz = (row: number) => WORLD.minZ + (row + 0.5) * CELL
 const colOf = (x: number) => Math.max(0, Math.min(COLS - 1, Math.floor((x - WORLD.minX) / CELL)))
 const rowOf = (z: number) => Math.max(0, Math.min(ROWS - 1, Math.floor((z - WORLD.minZ) / CELL)))
 
+/** Which connected area each free cell belongs to (0 = blocked), and each area's cell count. Rebuilt with the grid. */
+const area = new Int32Array(COLS * ROWS)
+let areaSize: number[] = [0]
+const stack = new Int32Array(COLS * ROWS)
+/** An area this small (4 m2) is a nook between props that nobody belongs in, not a room. */
+const NOOK_CELLS = 16
+
+function labelAreas(): void {
+  area.fill(0)
+  areaSize = [0]
+  for (let i = 0; i < area.length; i++) {
+    if (blocked[i] || area[i]) continue
+    const id = areaSize.length
+    let size = 0
+    let n = 0
+    stack[n++] = i
+    area[i] = id
+    while (n > 0) {
+      const cur = stack[--n] as number
+      size++
+      const c = cur % COLS
+      if (c > 0 && !blocked[cur - 1] && !area[cur - 1]) area[(stack[n++] = cur - 1)] = id
+      if (c < COLS - 1 && !blocked[cur + 1] && !area[cur + 1]) area[(stack[n++] = cur + 1)] = id
+      if (cur >= COLS && !blocked[cur - COLS] && !area[cur - COLS]) area[(stack[n++] = cur - COLS)] = id
+      if (cur + COLS < area.length && !blocked[cur + COLS] && !area[cur + COLS]) area[(stack[n++] = cur + COLS)] = id
+    }
+    areaSize.push(size)
+  }
+}
+
 function ensureGrid(): void {
   const { colliders } = useWorld.getState()
   if (colliders === gridFor) return
@@ -51,20 +81,21 @@ function ensureGrid(): void {
       }
     }
   }
+  labelAreas()
 }
 
-/** Nearest unblocked cell index to (x, z), searching outward in rings; -1 if none within `maxRing`. */
-function nearestFree(x: number, z: number, maxRing = 12): number {
+/** Nearest unblocked cell index to (x, z), searching outward in rings; -1 if none within `maxRing`. `inArea` limits it to one connected area. */
+function nearestFree(x: number, z: number, maxRing = 12, inArea = 0): number {
   const c0 = colOf(x)
   const r0 = rowOf(z)
-  if (!blocked[r0 * COLS + c0]) return r0 * COLS + c0
+  if (!blocked[r0 * COLS + c0] && (!inArea || area[r0 * COLS + c0] === inArea)) return r0 * COLS + c0
   let best = -1
   let bestD = Infinity
   for (let ring = 1; ring <= maxRing && best < 0; ring++) {
     for (let r = r0 - ring; r <= r0 + ring; r++) {
       for (let k = c0 - ring; k <= c0 + ring; k++) {
         if (Math.max(Math.abs(r - r0), Math.abs(k - c0)) !== ring) continue
-        if (r < 0 || r >= ROWS || k < 0 || k >= COLS || blocked[r * COLS + k]) continue
+        if (r < 0 || r >= ROWS || k < 0 || k >= COLS || blocked[r * COLS + k] || (inArea && area[r * COLS + k] !== inArea)) continue
         const d = (cx(k) - x) ** 2 + (cz(r) - z) ** 2
         if (d < bestD) {
           bestD = d
@@ -146,9 +177,14 @@ const DIRS: Array<[number, number, number]> = [
 export function findPath(x0: number, z0: number, x1: number, z1: number): NavPoint[] {
   ensureGrid()
   if (!blocked[rowOf(z1) * COLS + colOf(x1)] && lineClear(x0, z0, x1, z1)) return [{ x: x1, z: z1 }]
-  const s = nearestFree(x0, z0)
+  let s = nearestFree(x0, z0)
   const g = nearestFree(x1, z1)
   if (s < 0 || g < 0) return []
+  // wedged beside a nook between props: start from the nearest cell of the goal's area instead, or they would never get out
+  if (area[s] !== area[g] && (areaSize[area[s] as number] as number) < NOOK_CELLS) {
+    const out = nearestFree(x0, z0, 3, area[g])
+    if (out >= 0) s = out
+  }
   const gc = g % COLS
   const gr = (g / COLS) | 0
   const h = (c: number, r: number) => {
