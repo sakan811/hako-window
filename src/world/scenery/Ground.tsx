@@ -4,6 +4,7 @@ import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { WORLD } from '../core/store'
 import { pencil } from '../core/materials'
+import { sectionDef } from '../core/sections'
 import { Collide } from '../props/parts'
 import { bermY, instanced, rng, xf } from './util'
 
@@ -411,6 +412,55 @@ export function Ground({ xRange }: { xRange?: readonly [number, number] }) {
       {activeFlowerbeds.map((b, i) => (
         <FlowerBed key={i} x={b.x} z={b.z} seed={100 + i} />
       ))}
+    </group>
+  )
+}
+
+/** An x range without the hallway plaza and the rink, whose cobbles are not on this slab. */
+const NO_PLAZA = [Infinity, Infinity] as const
+const RIVER = sectionDef('river')
+const SOUTH_EDGE = RIVER?.maxZ ?? GRASS.minZ
+const PROMENADE = LAYOUT.north.promenade
+/** The promenade and the riverside walk, plus the start of the hallway up to the cut edge. */
+const RIVER_PATHS: Seg[] = [
+  ...PATHS.filter((s) => s.az < HALL.minZ + 0.01 && s.bz < HALL.minZ + 0.01),
+  { ax: 0, az: HALL.minZ + 0.7, bx: 0, bz: SOUTH_EDGE, w: HALL.halfWidth * 2 },
+]
+
+/** Both banks of the river section: the far bank with the promenade, and the strip of the south bank that holds the riverside walk. */
+export function RiverBanks() {
+  const { far, south } = useMemo(
+    () => ({
+      far: new THREE.PlaneGeometry(D.maxX - D.minX, FAR_BANK.maxZ - FAR_BANK.minZ),
+      south: new THREE.PlaneGeometry(D.maxX - D.minX, SOUTH_EDGE - GRASS.minZ),
+    }),
+    [],
+  )
+  const snow = useMemo(() => {
+    const r = rng(77)
+    const ms: THREE.Matrix4[] = []
+    for (let i = 0; i < 4000 && ms.length < 520; i++) {
+      const x = D.minX + 2 + r() * (D.maxX - D.minX - 4)
+      const north = r() < 0.85
+      const z = north ? FAR_BANK.minZ + 1.5 + r() * (FAR_BANK.maxZ - FAR_BANK.minZ - 3.5) : GRASS.minZ + 1.2 + r() * (SOUTH_EDGE - GRASS.minZ - 2.4)
+      const cover = 0.5 + 0.25 * Math.sin(x * 0.21 + z * 0.13) + 0.25 * Math.sin(z * 0.37 - x * 0.17 + 1.3)
+      if (cover < 0.35 + r() * 0.3) continue
+      if (north ? Math.abs(x) < PROMENADE.kerbX + 1.2 : RIVER_PATHS.some((s) => distToSeg(x, z, s) < s.w / 2 + 1)) continue
+      const s = 0.5 + r() * 0.8
+      ms.push(xf(x, 0.032, z, { sx: s * (1 + r() * 0.6), sz: s }))
+    }
+    return instanced(new THREE.CircleGeometry(1, 7).rotateX(-Math.PI / 2), pencil(SOFT_SNOW, { kind: 'snow' }), ms)
+  }, [])
+  const cx = (D.minX + D.maxX) / 2
+  return (
+    <group>
+      <mesh geometry={far} material={pencil(P.grassDark)} rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0, (FAR_BANK.minZ + FAR_BANK.maxZ) / 2]} receiveShadow />
+      <mesh geometry={south} material={pencil(P.grass)} rotation={[-Math.PI / 2, 0, 0]} position={[cx, 0, (GRASS.minZ + SOUTH_EDGE) / 2]} receiveShadow />
+      {RIVER_PATHS.map((s, i) => (
+        <PathStrip key={i} seg={s} />
+      ))}
+      <Pebbles paths={RIVER_PATHS} xRange={NO_PLAZA} />
+      <primitive object={snow} />
     </group>
   )
 }

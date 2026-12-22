@@ -474,12 +474,15 @@ export const LAYOUT = {
       { minX: 5.3, maxX: 41, minZ: -42.4, maxZ: -12.3 }, // east: far bank and the river
       { minX: 2.4, maxX: 5.3, minZ: -20.6, maxZ: -12.3 }, // river between the footbridge and the east block
     ] as readonly { minX: number; maxX: number; minZ: number; maxZ: number }[],
-    /** solid backdrop bases standing in the promenade: Shard, far-bank lamps, pine (circles) */
+    /** benches along the promenade's west hedge, facing the pagoda and Tokyo Tower */
+    benches: [
+      { x: -4.2, z: -27.0, rotY: Math.PI / 2 },
+      { x: -4.2, z: -38.4, rotY: Math.PI / 2 },
+    ],
+    /** far-bank lamps that stand in the promenade (circles) */
     blockers: [
-      { x: -3.2, z: -33, r: 1.6 },
       { x: -4, z: -22.6, r: 0.25 },
       { x: 4, z: -22.6, r: 0.25 },
-      { x: 2.6, z: -28, r: 1.0 },
     ] as readonly { x: number; z: number; r: number }[],
   },
 
@@ -786,16 +789,16 @@ export const LAYOUT = {
     farCottages: [
       { x: -46, z: -26 },
       { x: -20, z: -24.6 },
-      { x: -6, z: -25.5 },
+      { x: -8.2, z: -25.2 },
       { x: 50, z: -27 },
     ],
     farPines: [
       { x: -50, z: -31, s: 1.3 },
       { x: -45, z: -34, s: 1.0 },
       { x: -40, z: -26, s: 1.1 },
-      { x: 2.6, z: -28, s: 1.2 },
-      { x: 8, z: -36, s: 1.0 },
-      { x: 52, z: -33, s: 1.2 },
+      { x: 8.4, z: -33, s: 1.2 },
+      { x: 8, z: -37.6, s: 1.0 },
+      { x: 36.6, z: -26.4, s: 1.1 }, // clear of Mount Fuji's foot (r 8 round 46, -35)
     ],
   },
   stoneLanterns: [
@@ -874,7 +877,7 @@ export const LAYOUT = {
   farSkyline: {
     terrace: { x: -34, z: -28 },
     cathedral: { x: -14, z: -32 },
-    shard: { x: -3.2, z: -33 },
+    shard: { x: -8.0, z: -37.8 },
     fuji: { x: 46, z: -35 },
   },
   /** low-poly boulders and faceted pines scattered on the far bank (north of the river); counts are tier-1 maxima, thinned by tier. */
@@ -885,14 +888,26 @@ export const LAYOUT = {
     maxX: 54,
     minZ: -40.5,
     maxZ: -23.5,
-    /** half-sizes of the backdrop footprints to keep clear (pagoda, Tokyo Tower) */
+    /** half-sizes of the backdrop footprints to keep clear, then the promenade with its hedges, the cottages and the big pines */
     keepOut: [
       { x: 14, z: -27, hx: 5.5, hz: 5.5 },
       { x: 30, z: -31, hx: 9, hz: 9 },
       { x: -29, z: -28, hx: 7, hz: 3 },
       { x: -14, z: -32, hx: 7, hz: 4 },
-      { x: -3.2, z: -33, hx: 3, hz: 3 },
+      { x: -8.0, z: -37.8, hx: 3, hz: 3 },
       { x: 46, z: -35, hx: 9, hz: 8 },
+      { x: 0, z: -31.5, hx: 7, hz: 11 },
+      { x: -46, z: -26, hx: 2.6, hz: 2.6 },
+      { x: -20, z: -24.6, hx: 2.6, hz: 2.6 },
+      { x: -8.2, z: -25.2, hx: 2.6, hz: 2.6 },
+      { x: 50, z: -27, hx: 2.6, hz: 2.6 },
+      { x: -50, z: -31, hx: 2, hz: 2 },
+      { x: -45, z: -34, hx: 2, hz: 2 },
+      { x: -40, z: -26, hx: 2, hz: 2 },
+      { x: 8.4, z: -33, hx: 2, hz: 2 },
+      { x: 8, z: -37.6, hx: 2, hz: 2 },
+      { x: 36.6, z: -26.4, hx: 2, hz: 2 },
+      { x: 41, z: -26.2, hx: 2.4, hz: 3 },
     ],
   },
 
@@ -1105,6 +1120,11 @@ export const LAYOUT = {
     { id: 'vienna-houses', name: 'Ringstrasse Townhouses', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 86, maxZ: 92 },
     { id: 'vienna', name: 'Vienna Rathausplatz', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 42, maxZ: 92 },
     // north: the promenade and the two sections beyond the far bank (nothing is built there yet)
+    // the river strip between the north and the middle sections
+    { id: 'footbridge', name: 'Tower Bridge', strip: 'Riverside', minX: -12, maxX: 12, minZ: -20.6, maxZ: -12.3 },
+    { id: 'river-promenade', name: 'North Promenade', strip: 'Riverside', minX: -5.3, maxX: 5.3, minZ: -42.4, maxZ: -20.6 },
+    { id: 'river-west', name: 'Cathedral Bank', strip: 'Riverside', minX: -57, maxX: 0, minZ: -42.4, maxZ: -12.3 },
+    { id: 'river-east', name: 'Pagoda Bank', strip: 'Riverside', minX: 0, maxX: 57, minZ: -42.4, maxZ: -12.3 },
     { id: 'north-promenade', name: 'North Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: -88, maxZ: -12 },
     { id: 'cathedral-square', name: 'Cathedral Forecourt', strip: 'Strasbourg', minX: -41, maxX: -5.3, minZ: -88, maxZ: -70 },
     { id: 'petite-france', name: 'Petite France', strip: 'Strasbourg', minX: -41, maxX: -31, minZ: -70, maxZ: -42 },
@@ -1139,7 +1159,7 @@ export const LAYOUT = {
     { id: 'illumination', name: 'Illumination Tunnel', strip: 'Tokyo', minX: 5, maxX: 31, minZ: 8.2, maxZ: 13.5 },
     { id: 'izakaya-alley', name: 'Izakaya Alley', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 13.5, maxZ: 28 },
     { id: 'konbini-plaza', name: 'Konbini Plaza', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 28, maxZ: 42 },
-  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'London' | 'Tokyo' | 'Strasbourg' | 'Nuremberg' | 'Prague' | 'Vienna'; minX: number; maxX: number; minZ: number; maxZ: number }>,
+  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'Riverside' | 'London' | 'Tokyo' | 'Strasbourg' | 'Nuremberg' | 'Prague' | 'Vienna'; minX: number; maxX: number; minZ: number; maxZ: number }>,
   /** Where the camera looks when the page opens and after Home. */
   cameraStart: { x: 0, z: 10 },
 } as const

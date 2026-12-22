@@ -13,7 +13,7 @@ src/world/core/             shared contracts: read these first
   layout.ts                 LAYOUT: single source of truth for where everything sits on the map
   store.ts                  useWorld zustand store, WORLD (x ±40, z -86..90) and NO_GO, resolveMovement() (circle colliders + WORLD bounds);
                             collider adds/removes in one tick are batched into one store update (queueCollider)
-  sections.ts               SECTIONS: the seven districts (bounds, camera start, zoom, overview tile); rabbit.ts layers: hub, district, room
+  sections.ts               SECTIONS: the eight districts (bounds, camera start, zoom, overview tile); rabbit.ts layers: hub, district, room
   useCollider.ts            useCollider(x, z, r): registers a static ground-plane circle collider
 src/world/scenery/          ground/paths, river and embankment, twin-tower bridge backdrop, lamps, festoon strings,
                             hallway (hedge kerbs, floor), bunting + paper-lantern strings, big Christmas tree, hall

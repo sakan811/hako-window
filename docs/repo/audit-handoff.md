@@ -1,13 +1,13 @@
 # Audit handoff: fix batches
 
-Findings from three read-only audits (3D models, graphics, performance) run on 2026-12-22 against the code merged in [PR 56](https://github.com/sakan811/hako-window/pull/56). Batches 1 (missing scenery and lights), 2 (quality, shadows and small wins), 3 (colour, light and screen) and 4 (single model fixes) have landed; the rest is open. Delete each batch when it lands, and this file with the last one.
+Findings from three read-only audits (3D models, graphics, performance) run on 2026-12-22 against the code merged in [PR 56](https://github.com/sakan811/hako-window/pull/56). Batches 1 (missing scenery and lights), 2 (quality, shadows and small wins), 3 (colour, light and screen), 4 (single model fixes) and 6 (the owner's decisions: the Riverside district and the district sky) have landed; the rest is open. Delete each batch when it lands, and this file with the last one.
 
 Line numbers are from that day, so search for the symbol if one has moved. "Checked" = confirmed in the code a second time by the main session. Everything else was confirmed by the auditing agent only, so read the cited lines before editing.
 
 ## How to work through it
 
 - One branch and one PR per batch, from `main`.
-- Of batch 5 only the rest of 5.3 is left, and it needs a GPU measurement first. Batch 6 is decided and can be built.
+- Of batch 5 only the rest of 5.3 is left, and it needs a GPU measurement first.
 - Run `pnpm verify` before each commit and `pnpm verify:full` (about 3.5 min) after batch 5. The people sim is not seeded, so rerun a section that fails once before blaming the change. Restart the dev server first if you edited shared modules: hot reloading can leave two copies of a store and report people inside walls.
 - Take before and after screenshots for every visual change. The audit screenshots were not kept.
 - No GPU was available, so no GPU time has been measured. If you have one, check batch 5 on it, and the shadow and quality changes that landed with batch 2.
@@ -22,10 +22,6 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 | 5.3 | Rest of the outline pass: people, instanced and moving props are still drawn a second time for the outline normals. The quick half has landed (merged props count once per square, parts under 3 pen strokes are skipped). | `fx/PencilEffects.tsx`, `trimNormalPass` | Write normals as a second output of the main pass. Touches every shader, MSAA and N8AO, and people are one draw each since 5.4, so measure on a GPU first: it may no longer be worth it. | less than before (L) |
 
 `setLook` in `Npcs.tsx` was measured and is fine. Leave it alone.
-
-## Batch 6: decided by the owner
-
-1. **River, bridge and north promenade.** `River`, `RiverFx`, `RiverMist`, `Bridge`, `NorthPromenade`, `FarBankRocks`, `FarBankSkyline`, `Pagoda`, `TokyoTower` and `FarBankSetPieces` (`props/Streetscape.tsx`) are finished but no section covers z -41..-15. The owner chose to restore them as an eighth district.
 
 ## Found while fixing
 

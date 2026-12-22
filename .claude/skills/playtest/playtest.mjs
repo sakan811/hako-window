@@ -6,7 +6,7 @@
 //        [--zoom 38] [--list] [--checks-only] [--at x,z[,zoom[,yaw]]] [--logic] [--collision] [--invariants] [--zfight] [--geometry] [--no-shots]
 //        [--fast] [--metrics] [--no-png]   (--fast: fewer settle frames; --metrics: per-stop numbers in report.json and a table on stdout;
 //                                          --no-png: keep no PNGs, for number-only runs: add --metrics --fast --no-png --size 640x400)
-//        [--section prague,vienna]   (audits and data tests: only these sections; default all seven)
+//        [--section prague,vienna]   (audits and data tests: only these sections; default all eight)
 //        [--draw]   (paint frames even without screenshots; off by default, it makes a GPU-less run ~5x slower)
 //        [--tests 'regex']   (--logic: only the tests whose name matches, e.g. 'rabbit: pub'; see SKILL.md for the parallel split)
 //        [--audits]   (= --checks-only --geometry --collision --zfight --invariants: every in-page audit, in every section)
@@ -101,7 +101,7 @@ const STOPS = {
   'vienna-from-se': [23, 68, 14], 'vienna-from-nw': [23, 68, 24, Math.PI],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],
-  'river-w': [-20, -10], 'river-e': [20, -10], 'tower-bridge': [-8, -10], 'elizabeth-tower': [-33, -4],
+  'river-w': [-32, -20, 18], 'river-e': [34, -22, 18], 'tower-bridge': [0, -17, 28], 'river-promenade': [0, -31, 28], 'river-from-nw': [0, -24, 10, Math.PI], 'elizabeth-tower': [-33, -4],
   pub: [-27, -1], 'double-decker': [-15, -4], cabs: [-12, 0], 'phone-boxes': [-7, -7], 'london-eye': [-20, 4],
   carousel: [-31, 5], 'ice-rink': [-23, 12], igloo: [-33, 14], 'warming-hut': [-12, 16.5],
   'chalet-street': [-20, 22], 'festive-arch': [-8, 22], 'xmas-cottage': [-32.9, 38], bandstand: [-19, 35],

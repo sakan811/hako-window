@@ -1,29 +1,17 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { LAYOUT } from '../core/layout'
 import { pencil } from '../core/materials'
 import { P } from '../core/palette'
-import { spreadOrder } from '../core/quality'
 import { useTierCount } from '../core/useTierCount'
+import { farBankSpots } from './farBankSpots'
 import { faceted, instanced, rng, xf } from './util'
 
-const FB = LAYOUT.farBank
 
-/** Jittered low-poly boulders (with a snow cap each) and faceted pines on the far bank. Backdrop only, no colliders (all of it is north of WORLD). */
+/** Jittered low-poly boulders (with a snow cap each) and faceted pines on the far bank. Backdrop only, no colliders (nobody walks there). */
 export function FarBankRocks() {
   const { rocks, caps, pines, snowTops, geos, mats } = useMemo(() => {
     const r = rng(7311)
-    const spots: Array<{ x: number; z: number; k: number }> = []
-    for (let i = 0; i < (FB.rocks + FB.pines) * 40 && spots.length < FB.rocks + FB.pines; i++) {
-      const x = FB.minX + r() * (FB.maxX - FB.minX)
-      const z = FB.minZ + r() * (FB.maxZ - FB.minZ)
-      if (FB.keepOut.some((k) => Math.abs(x - k.x) < k.hx && Math.abs(z - k.z) < k.hz)) continue
-      if (spots.some((p) => Math.hypot(p.x - x, p.z - z) < 1.8)) continue
-      spots.push({ x, z, k: r() })
-    }
-    const ordered = spreadOrder(spots)
-    const rockSpots = ordered.slice(0, FB.rocks)
-    const pineSpots = ordered.slice(FB.rocks)
+    const { rocks: rockSpots, pines: pineSpots } = farBankSpots()
     const rockMs: THREE.Matrix4[] = []
     const capMs: THREE.Matrix4[] = []
     const rockCols: string[] = []
@@ -32,7 +20,7 @@ export function FarBankRocks() {
       const ry = r() * Math.PI * 2
       const sy = 0.55 + r() * 0.35
       rockMs.push(xf(s.x, 0.12 * sc, s.z, { sx: sc * (0.9 + r() * 0.4), sy: sc * sy, sz: sc, ry }))
-      capMs.push(xf(s.x, 0.12 * sc + sc * sy * 0.62, s.z, { sx: sc * 0.8, sy: sc * 0.45, sz: sc * 0.8, ry }))
+      capMs.push(xf(s.x, 0.12 * sc + sc * sy * 0.55, s.z, { sx: sc * 0.74, sy: sc * 0.45, sz: sc * 0.74, ry }))
       rockCols.push(s.k < 0.4 ? P.stoneShade : s.k < 0.75 ? P.cobble : P.stone)
     }
     const pineMs: THREE.Matrix4[] = []
@@ -41,8 +29,9 @@ export function FarBankRocks() {
     for (const s of pineSpots) {
       const sc = 0.7 + s.k * 0.7
       const ry = r() * Math.PI * 2
-      pineMs.push(xf(s.x, -0.05, s.z, { s: sc, ry }))
-      topMs.push(xf(s.x, 3.45 * sc, s.z, { s: sc, ry }))
+      // sunk 0.2 so the jittered hem of the lowest tier never lifts off the ground
+      pineMs.push(xf(s.x, -0.2, s.z, { s: sc, ry }))
+      topMs.push(xf(s.x, 3.45 * sc - 0.15, s.z, { s: sc, ry }))
       pineCols.push(s.k < 0.5 ? P.pine : P.pineLight)
     }
     const rockGeo = faceted(new THREE.IcosahedronGeometry(1, 1), 0.35, 91)

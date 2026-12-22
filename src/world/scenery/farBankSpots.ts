@@ -4,7 +4,7 @@ import { rng } from './util'
 
 const FB = LAYOUT.farBank
 
-/** Where the far bank's rocks and pines stand (seeded, so the same every time); mirrors the first lines of FarBankRocks (same seed, same loop), shared with the promenade colliders. */
+/** Where the far bank's rocks and pines stand (seeded, so the same every time), clear of `LAYOUT.farBank.keepOut`. */
 export function farBankSpots(): { rocks: Array<{ x: number; z: number; k: number }>; pines: Array<{ x: number; z: number; k: number }> } {
   const r = rng(7311)
   const spots: Array<{ x: number; z: number; k: number }> = []

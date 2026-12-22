@@ -199,10 +199,32 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'browse-yui': { role: 'visitor', friends: ['browse-kenji', 'queue-sota'], drain: { food: 1.5, company: 1.0, warmth: 1.1 } },
   'queue-mina': { role: 'kid', friends: ['queue-aiko', 'queue-sota'], drain: { food: 1.7, fun: 1.2, warmth: 1.0 } },
   // shopkeepers of every stall, generated with their NPCs (characters/staffData.ts)
+  // ---- Riverside ----
+  'bridge-fergus': { role: 'visitor', friends: ['bridge-nell', 'promenade-kofi'], drain: { rest: 0.7, company: 1.2 } },
+  'bridge-nell': { role: 'kid', roams: true, homebody: 14, friends: ['bridge-fergus', 'promenade-bess'], drain: { fun: 1.6 } },
+  'promenade-isolde': { role: 'visitor', friends: ['promenade-bess', 'promenade-kofi'], drain: { warmth: 1.2, fun: 0.6 } },
+  'promenade-bess': { role: 'visitor', roams: true, homebody: 16, friends: ['promenade-isolde', 'bridge-nell'], drain: { rest: 1.4, company: 1.1 } },
+  'promenade-kofi': { role: 'visitor', roams: true, friends: ['bridge-fergus', 'promenade-isolde'], drain: { food: 1.4, rest: 0.6 } },
+
   ...STAFF_PEOPLE,
 }
 
 export const TALKS: readonly Talk[] = [
+  { who: ['bridge-fergus', 'bridge-nell'], kind: 'chat', lines: [
+    [1, 'Grandad, does the barge ever stop?'],
+    [0, 'Only in the hour nobody is watching. So keep watching, Nell.'],
+    [1, 'Then I am never going to bed.'],
+  ] },
+  { who: ['promenade-isolde', 'promenade-bess'], kind: 'chat', lines: [
+    [1, 'Is that me on the bench? You have made me very round.'],
+    [0, 'You are wearing three coats, Bess. I only draw what I see.'],
+    [1, 'Then draw the bun in my pocket as well.'],
+  ] },
+  { who: ['promenade-kofi', 'bridge-fergus'], kind: 'chat', lines: [
+    [1, 'That is lap six, Kofi. The planks are getting warm.'],
+    [0, 'Seven. You looked away for the barge.'],
+    [1, 'I will always look away for the barge.'],
+  ] },
   { who: ['pub-marge', 'pub-regular'], kind: 'chat', lines: [
     [0, 'Stan, that is the same story as Tuesday, and it has grown a horse.'],
     [1, 'It improves with age, Marge. Like me.'],

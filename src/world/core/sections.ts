@@ -1,7 +1,7 @@
 import { LAYOUT } from './layout'
 import { interiorDef } from './interiors'
 
-export type SectionId = 'strasbourg' | 'nuremberg' | 'london' | 'hall' | 'tokyo' | 'prague' | 'vienna'
+export type SectionId = 'strasbourg' | 'nuremberg' | 'river' | 'london' | 'hall' | 'tokyo' | 'prague' | 'vienna'
 
 /** A rectangle on the XZ plane (metres). */
 export interface Bounds {
@@ -40,7 +40,7 @@ export interface SectionDef {
 }
 
 /**
- * The 7 lazy-loaded city / district rabbit holes of Hako Window.
+ * The 8 lazy-loaded city / district rabbit holes of Hako Window.
  * Layer 0 shows the full DisplayCase with the lightweight OverviewHub and clickable tiles for each city;
  * Layer 1 mounts only the active city's code-split chunk and its NPCs on a tailored SectionStage plinth;
  * Layer 2 (inside a building) isolates that building's interior room on its round RoomStage table.
@@ -73,6 +73,21 @@ export const SECTIONS: readonly SectionDef[] = [
     defaultZoom: 14,
     minZoom: 11,
     tile: { x: 23, z: -62, w: 36, d: 40, colorKey: 'clay' },
+  },
+  {
+    id: 'river',
+    name: 'Riverside',
+    subtitle: 'Tower Bridge · Lantern Barge · Far Bank',
+    // the whole width of the case: its deck (3 m wider, scenery/SectionStage.tsx) ends exactly where the water does
+    minX: -53,
+    maxX: 53,
+    minZ: -42,
+    maxZ: -8,
+    cx: 0,
+    cz: -22,
+    defaultZoom: 13,
+    minZoom: 9,
+    tile: { x: 0, z: -26, w: 84, d: 28, colorKey: 'beige' },
   },
   {
     id: 'london',
@@ -177,6 +192,7 @@ const HALL_HW = LAYOUT.hallway.halfWidth
 export function sectionAt(x: number, z: number): SectionId {
   if (z < LAYOUT.north.sectionZ) return x < 0 ? 'strasbourg' : 'nuremberg'
   if (z > LAYOUT.south.sectionZ) return x < 0 ? 'prague' : 'vienna'
+  if (z < LAYOUT.north.waterZ[1]) return 'river'
   if (x < -HALL_HW) return 'london'
   if (x > HALL_HW) return 'tokyo'
   return 'hall'

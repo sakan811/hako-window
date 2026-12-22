@@ -1,6 +1,6 @@
 # North and South sections (built)
 
-Read on demand. Status: **phase 1 (the frame), the North (access, Strasbourg, Nuremberg) and the South (access, Prague, Vienna) are built and stay in this map. The Tallinn corner has no code (nothing in `src/`); the polish pass is open.** The seven sections (these four, London, the hallway, Tokyo) are listed in `core/sections.ts`; the camera starts on an overview hub (`scenery/OverviewHub.tsx`, one clickable tile per section), a section is a district rabbit hole on its own plinth (`scenery/SectionStage.tsx`), and a building is a room inside it (`core/rabbit.ts` layers 0, 1, 2). Core rules live in [`CLAUDE.md`](../../CLAUDE.md); map rules in [`maps.md`](maps.md).
+Read on demand. Status: **phase 1 (the frame), the North (access, Strasbourg, Nuremberg) and the South (access, Prague, Vienna) are built and stay in this map. The Tallinn corner has no code (nothing in `src/`); the polish pass is open.** The eight sections (these four, London, the hallway, Tokyo and the Riverside) are listed in `core/sections.ts`; the camera starts on an overview hub (`scenery/OverviewHub.tsx`, one clickable tile per section), a section is a district rabbit hole on its own plinth (`scenery/SectionStage.tsx`), and a building is a room inside it (`core/rabbit.ts` layers 0, 1, 2). Core rules live in [`CLAUDE.md`](../../CLAUDE.md); map rules in [`maps.md`](maps.md).
 
 Goal: the hallway's two ends open onto two new continental-Europe Christmas-market sections, so the case grows from three W-E strips to seven sections in a cross: **North** across the river, **South** beyond the market hall. Each section is split W/E like the London/Tokyo strips, with the hallway axis (x = 0) running through.
 
@@ -25,11 +25,15 @@ Spares if a slot opens: Quebec City, Chicago (Christkindlmarket), Sapporo (Munic
 - `Snow` count doubled, shadow camera widened to +-100 with a 4096 map (since replaced: `Lighting.tsx` now fits a 2048 map to the active section), original margin pine clumps and snow scatter pinned to `fuyuCore` so their layout is unchanged.
 - `WORLD` (walkable bounds, nav grid, fence) was extended in phases 2 and 3: it is now x ±40, z -86..90 (`core/store.ts`), and `NO_GO` keeps the river and far bank closed apart from the footbridge and promenade (`LAYOUT.north`).
 
-Original far-bank dressing (lamps, cottages, pines, skyline), pagoda and Tokyo Tower stay where they are; the North section starts beyond them (z < -42), reached over the bridge.
+Original far-bank dressing (lamps, cottages, pines, skyline), pagoda and Tokyo Tower stay where they are, except the Shard and a few pines and cottages that stood in or against the promenade or in Mount Fuji and moved a few metres; the North section starts beyond them (z < -42), reached over the bridge.
 
 ## Gates and regions
 
-Gates `north`/`north-east` (z -10.4) and `south-*` (z 40.6) stay as they are; the sections add their own openings (see 3a). Regions for the north and south sections are in `LAYOUT.regions`; `strips` in `mapConfig.ts` has all seven (London, Hallway, Tokyo, Strasbourg, Nuremberg, Prague, Vienna).
+Gates `north`/`north-east` (z -10.4) and `south-*` (z 40.6) stay as they are; the sections add their own openings (see 3a). Regions for the north and south sections are in `LAYOUT.regions`; `strips` in `mapConfig.ts` has all eight (London, Hallway, Tokyo, Strasbourg, Nuremberg, Riverside, Prague, Vienna).
+
+## Riverside (built)
+
+`sections/RiverSection.tsx` draws the strip between the hallway and the North sections: the river with its barge, floes and mist, Tower Bridge, the footbridge and promenade, the far bank's landmarks, and the riverside walk up to z -8 (`RiverBanks` in `Ground.tsx`). It spans the whole case, so `SectionStage` cuts its deck open for the water. Only the footbridge and promenade are walkable north of the embankment (`NO_GO`); the far bank is backdrop. `LAYOUT.farBank.keepOut` keeps the scattered rocks and pines off the promenade and the landmarks. Five people live there (`bridge-*`, `promenade-*`), with `river-*` ACTIVITIES.
 
 ## Phases (each lands as its own PR with `pnpm verify`)
 

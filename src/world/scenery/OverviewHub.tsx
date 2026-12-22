@@ -86,6 +86,34 @@ function DistrictSilhouette({ id }: { id: SectionId }) {
           <Box size={[7, 1.6, 2.2]} pos={[5, 0.8, 10]} color={P.cream} />
         </group>
       )
+    case 'river':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* The river (its top 20 mm above the snow slab) */}
+          <Box size={[77, 0.04, 6.4]} pos={[0, 0, 9.4]} color={P.water} />
+          {/* Tower Bridge */}
+          <Box size={[17, 0.4, 1.8]} pos={[-20, 1.4, 9.4]} color={P.wood} />
+          <Box size={[8, 0.5, 1.2]} pos={[-20, 5.6, 9.4]} color={P.stoneShade} />
+          {[-24, -16].map((x) => (
+            <group key={x} position={[x, 0, 9.4]}>
+              <Box size={[2.4, 7.2, 2.4]} pos={[0, 3.6, 0]} color={P.stone} />
+              <Spire rBot={1.7} rTop={0.12} h={2.8} pos={[0, 8.6, 0]} color={P.roofBlue} seg={4} />
+            </group>
+          ))}
+          {/* Far bank: terrace, Shard, pagoda, Tokyo Tower and Mount Fuji */}
+          <Box size={[11, 2.6, 3]} pos={[-31, 1.3, -4]} color={P.clay} />
+          <Spire rBot={1.7} rTop={0.12} h={11} pos={[-7, 5.5, -7]} color={P.coolLight} seg={4} />
+          {[0, 1, 2].map((i) => (
+            <group key={i} position={[8, i * 2.2, -4]}>
+              <Box size={[2.8 - i * 0.5, 1.7, 2.8 - i * 0.5]} pos={[0, 0.85, 0]} color={P.cream} />
+              <Box size={[4.4 - i * 0.7, 0.5, 4.4 - i * 0.7]} pos={[0, 1.95, 0]} color={P.red} />
+            </group>
+          ))}
+          <Spire rBot={2.4} rTop={0.25} h={12} pos={[20, 6, -6]} color={P.tangerine} seg={4} />
+          <Spire rBot={5.5} rTop={1.4} h={6} pos={[32, 3, -5]} color={P.dusk} seg={10} />
+          <Spire rBot={2.5} rTop={1.3} h={1.8} pos={[32, 5.2, -5]} color={P.snow} seg={10} />
+        </group>
+      )
     case 'london':
       return (
         <group position={[0, 0.4, 0]}>
@@ -119,9 +147,9 @@ function DistrictSilhouette({ id }: { id: SectionId }) {
           {/* Kaminarimon gate */}
           <Box size={[7, 4.0, 1.8]} pos={[-5, 2.0, -9]} color={P.red} />
           <Box size={[8.6, 0.8, 2.4]} pos={[-5, 4.3, -9]} color={P.woodDark} />
-          {/* Pagoda + Tokyo Tower */}
-          <Box size={[3.4, 8.2, 3.4]} pos={[7, 4.1, -11]} color={P.red} />
-          <Spire rBot={2.4} rTop={0.25} h={12.0} pos={[7, 6.0, 2]} color={P.tangerine} seg={4} />
+          {/* Star flyer */}
+          <Cyl r={0.7} h={9.5} pos={[7, 4.75, 1]} color={P.tangerine} seg={8} />
+          <Cyl r={3.0} h={0.8} pos={[7, 9.6, 1]} color={P.goldLight} seg={12} />
           {/* Izakaya alley & shrine */}
           <Box size={[6.5, 2.8, 4.2]} pos={[-4, 1.4, 8]} color={P.cream} />
           <Box size={[5.0, 2.2, 3.2]} pos={[5, 1.1, 11]} color={P.clayDeep} />
@@ -220,7 +248,7 @@ function DistrictTile({ def }: { def: SectionDef }) {
 
 /**
  * Lightweight Layer 0 overview hub displayed inside the glass DisplayCase before entering any district.
- * None of the 5 heavy district chunks or NPC meshes are mounted while viewing this hub.
+ * None of the heavy district chunks or NPC meshes are mounted while viewing this hub.
  */
 export function OverviewHub() {
   const D = LAYOUT.diorama
@@ -239,7 +267,7 @@ export function OverviewHub() {
       <Box size={[w - 2, 0.06, LAYOUT.river.width]} pos={[cx, 0.03, LAYOUT.river.z]} color={P.water} />
       <Box size={[7, 0.14, LAYOUT.river.width + 4]} pos={[0, 0.07, LAYOUT.river.z]} color={P.wood} />
       <Box size={[6, 0.08, 168]} pos={[0, 0.04, 2]} color={P.path} receive />
-      {/* Five clickable district tiles */}
+      {/* Clickable district tiles */}
       {SECTIONS.map((def) => (
         <DistrictTile key={def.id} def={def} />
       ))}

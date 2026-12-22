@@ -139,6 +139,19 @@ export const ACTIVE_MAP: DioramaMapConfig = {
       },
     },
     {
+      id: 'riverside',
+      label: 'Riverside',
+      fallback: {
+        id: 'riverside',
+        name: 'Riverside',
+        strip: 'Riverside',
+        minX: LAYOUT.diorama.minX,
+        maxX: LAYOUT.diorama.maxX,
+        minZ: LAYOUT.north.sectionZ,
+        maxZ: LAYOUT.north.waterZ[1],
+      },
+    },
+    {
       id: 'prague',
       label: 'Prague',
       fallback: {

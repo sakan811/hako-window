@@ -1,5 +1,6 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { SnowmanFigure } from './Snowman'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import { glow, pencil } from '../core/materials'
@@ -43,7 +44,8 @@ function SnowPile({ x, z, s }: { x: number; z: number; s: number }) {
   )
 }
 
-function Bench({ x, z, rotY }: { x: number; z: number; rotY: number }) {
+/** Plain park bench, seat facing local +z. */
+export function Bench({ x, z, rotY }: { x: number; z: number; rotY: number }) {
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
       {[-0.75, 0.75].map((lx) => (
@@ -192,26 +194,27 @@ export function SnowGarden() {
   )
 }
 
-/** London riverside street furniture: benches, a news stand, bins, a busker's pitch and shovelled snow. */
-export function RiversideFurniture() {
+/** London riverside street furniture: benches, a news stand, bins, a busker's pitch and shovelled snow; `bounds` keeps only what stands on that section's slab. */
+export function RiversideFurniture({ bounds }: { bounds?: Bounds }) {
+  const on = (s: { x: number; z: number }) => inBounds(bounds, s.x, s.z)
   return (
     <>
-      {S.benches.map((b, i) => (
+      {S.benches.filter(on).map((b, i) => (
         <Bench key={i} {...b} />
       ))}
-      <NewsStand {...S.newsStand} />
-      {S.bins.map((b, i) => (
+      {on(S.newsStand) && <NewsStand {...S.newsStand} />}
+      {S.bins.filter(on).map((b, i) => (
         <Bin key={i} {...b} />
       ))}
-      <Busker {...S.busker} />
-      {S.snowPiles.map((p, i) => (
+      {on(S.busker) && <Busker {...S.busker} />}
+      {S.snowPiles.filter(on).map((p, i) => (
         <SnowPile key={i} {...p} />
       ))}
     </>
   )
 }
 
-/** Small far-bank set pieces north of the river (no colliders). No section draws the river yet: see docs/repo/audit-handoff.md, batch 6. */
+/** Small far-bank set pieces north of the river (no colliders). */
 export function FarBankSetPieces() {
   const lampPts: V3[] = S.farLampXs.map((x) => [x, 1.5, S.farLampZ] as V3)
   return (
