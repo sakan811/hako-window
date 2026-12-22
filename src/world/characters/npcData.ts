@@ -109,7 +109,7 @@ const HAND_NPCS: readonly NpcDef[] = [
       points: [
         { x: -2.2, z: -7.2 },
         { x: 2.0, z: -7.6 },
-        { x: 0.2, z: -9.2 },
+        { x: 0.2, z: -7.4 },
       ],
     },
   },
@@ -846,8 +846,8 @@ const HAND_NPCS: readonly NpcDef[] = [
       speed: 0.8,
       // the sim drives the round; this is the fallback loop on the open riverside end of the hallway
       points: [
-        { x: 3.0, z: -8.5 },
-        { x: -3.0, z: -8.6 },
+        { x: 3.0, z: -7.4 },
+        { x: -3.0, z: -7.4 },
       ],
     },
   },
