@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Object3D, Scene } from 'three'
 import { camInput } from './camInput'
-import { doorFront, footprintOf, insideFootprint, interiorDef, nearestInterior, roomFocus } from './interiors'
+import { doorFront, footprintOf, insideFootprint, interiorDef, nearestInterior, roomFocus, type InteriorDef } from './interiors'
 import { LAYOUT } from './layout'
 import { easeTo } from './math'
 import { motion } from './motion'
@@ -146,12 +146,17 @@ export function stepOut(): boolean {
   return false
 }
 
+/** The building `I` and the HUD button go into: the nearest one of the district on screen (a neighbour's are not drawn). */
+export function nearestHere(): InteriorDef | null {
+  const f = useWorld.getState().focus
+  return nearestInterior(f.x, f.z, (id) => sectionForInterior(id) === rabbit.section)
+}
+
 /** I key and the HUD button: leave if inside a room, otherwise enter the building nearest the camera focus (in Layer 1). */
 export function toggleInterior(): boolean {
   if (rabbit.id) return leaveInterior()
   if (!rabbit.section) return false
-  const f = useWorld.getState().focus
-  const b = nearestInterior(f.x, f.z)
+  const b = nearestHere()
   return b ? enterInterior(b.id) : false
 }
 

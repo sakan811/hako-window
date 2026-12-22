@@ -263,9 +263,8 @@ export function OverviewHub() {
       <mesh position={[cx, 0, cz]} rotation={[-Math.PI / 2, 0, 0]} material={pencil(P.snow, { kind: 'snow' })} receiveShadow>
         <planeGeometry args={[w, d]} />
       </mesh>
-      {/* Painted river ribbon aligned to DisplayCase cutaway + central promenade connector */}
+      {/* Painted river ribbon aligned to DisplayCase cutaway */}
       <Box size={[w - 2, 0.06, LAYOUT.river.width]} pos={[cx, 0.03, LAYOUT.river.z]} color={P.water} />
-      <Box size={[7, 0.14, LAYOUT.river.width + 4]} pos={[0, 0.07, LAYOUT.river.z]} color={P.wood} />
       <Box size={[6, 0.08, 168]} pos={[0, 0.04, 2]} color={P.path} receive />
       {/* Clickable district tiles */}
       {SECTIONS.map((def) => (

@@ -109,8 +109,8 @@ function BankPathStub() {
   const zs = [-24.6, -26.2, -27.8]
   return (
     <group>
-      <mesh position={[41, 0.03, -26.2]} rotation={[-Math.PI / 2, 0, 0]} material={pencil(P.path)} receiveShadow>
-        <planeGeometry args={[1.6, 5.2]} />
+      <mesh position={[41, 0.03, -25.8]} rotation={[-Math.PI / 2, 0, 0]} material={pencil(P.path)} receiveShadow>
+        <planeGeometry args={[1.6, 4.4]} />
       </mesh>
       {zs.map((z) =>
         [-1.3, 1.3].map((dx) => (

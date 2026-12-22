@@ -449,7 +449,7 @@ export const LAYOUT = {
   /**
    * The way north: a footbridge across the river on the hallway axis (over the Tower-Bridge deck), then a hedge-lined promenade
    * through the old far bank (backdrops, no colliders, unreachable) to the North sections (z < sectionZ). `noGo` are the
-   * rectangles NPCs cannot enter (water, far bank flanks): see `NO_GO` in core/store.ts. Everything old keeps its place.
+   * rectangles NPCs cannot enter (water, far bank flanks): see `NO_GO` in core/store.ts. The landmarks and scattered pines stand clear of it.
    */
   north: {
     footbridge: {
@@ -629,7 +629,7 @@ export const LAYOUT = {
    * theme: hall = lamp-lit arch, london = iron railing arch, tokyo = timber gate.
    */
   gates: [
-    { id: 'north', x: 0, z: -10.4, rotY: 0, out: { x: 0, z: -13.4 }, theme: 'hall' },
+    { id: 'north', x: 0, z: -8.6, rotY: 0, /* at the foot of the footbridge's ramp */ out: { x: 0, z: -13.4 }, theme: 'hall' },
     { id: 'north-east', x: 35, z: -10.4, rotY: 0, out: { x: 35, z: -13.4 }, theme: 'tokyo' },
     { id: 'west', x: -39.5, z: 4.5, rotY: Math.PI / 2, out: { x: -42.5, z: 4.5 }, theme: 'london' },
     { id: 'south-west', x: -27.5, z: 40.6, rotY: 0, out: { x: -27.5, z: 43.6 }, theme: 'london' },
@@ -901,13 +901,14 @@ export const LAYOUT = {
       { x: -20, z: -24.6, hx: 2.6, hz: 2.6 },
       { x: -8.2, z: -25.2, hx: 2.6, hz: 2.6 },
       { x: 50, z: -27, hx: 2.6, hz: 2.6 },
-      { x: -50, z: -31, hx: 2, hz: 2 },
+      { x: -50, z: -31, hx: 2.6, hz: 2.8 },
       { x: -45, z: -34, hx: 2, hz: 2 },
       { x: -40, z: -26, hx: 2, hz: 2 },
       { x: 8.4, z: -33, hx: 2, hz: 2 },
       { x: 8, z: -37.6, hx: 2, hz: 2 },
       { x: 36.6, z: -26.4, hx: 2, hz: 2 },
       { x: 41, z: -26.2, hx: 2.4, hz: 3 },
+      { x: 47, z: -26.4, hx: 1.6, hz: 1.6 },
     ],
   },
 
@@ -1119,12 +1120,12 @@ export const LAYOUT = {
     { id: 'christkindlmarkt', name: 'Rathausplatz Christkindlmarkt', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 54, maxZ: 86 },
     { id: 'vienna-houses', name: 'Ringstrasse Townhouses', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 86, maxZ: 92 },
     { id: 'vienna', name: 'Vienna Rathausplatz', strip: 'Vienna', minX: 5.3, maxX: 41, minZ: 42, maxZ: 92 },
-    // north: the promenade and the two sections beyond the far bank (nothing is built there yet)
     // the river strip between the north and the middle sections
     { id: 'footbridge', name: 'Tower Bridge', strip: 'Riverside', minX: -12, maxX: 12, minZ: -20.6, maxZ: -12.3 },
     { id: 'river-promenade', name: 'North Promenade', strip: 'Riverside', minX: -5.3, maxX: 5.3, minZ: -42.4, maxZ: -20.6 },
     { id: 'river-west', name: 'Cathedral Bank', strip: 'Riverside', minX: -57, maxX: 0, minZ: -42.4, maxZ: -12.3 },
     { id: 'river-east', name: 'Pagoda Bank', strip: 'Riverside', minX: 0, maxX: 57, minZ: -42.4, maxZ: -12.3 },
+    // north: the main street and the two sections beyond the far bank
     { id: 'north-promenade', name: 'North Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: -88, maxZ: -12 },
     { id: 'cathedral-square', name: 'Cathedral Forecourt', strip: 'Strasbourg', minX: -41, maxX: -5.3, minZ: -88, maxZ: -70 },
     { id: 'petite-france', name: 'Petite France', strip: 'Strasbourg', minX: -41, maxX: -31, minZ: -70, maxZ: -42 },

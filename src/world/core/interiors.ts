@@ -130,12 +130,12 @@ export function interiorAt(x: number, z: number, pad = 0, walledOnly = false): s
   return null
 }
 
-/** The enterable building nearest to (x, z) within `range` metres, or null. */
-export function nearestInterior(x: number, z: number, range = 14): InteriorDef | null {
+/** The enterable building nearest to (x, z) within `range` metres that passes `ok`, or null. */
+export function nearestInterior(x: number, z: number, ok: (id: string) => boolean = () => true, range = 14): InteriorDef | null {
   let best: InteriorDef | null = null
   let bd = range * range
   for (const def of INTERIORS) {
-    if (!def.enterable) continue
+    if (!def.enterable || !ok(def.id)) continue
     const d = (def.x - x) ** 2 + (def.z - z) ** 2
     if (d < bd) {
       bd = d

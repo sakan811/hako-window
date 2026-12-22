@@ -444,7 +444,7 @@ export function RiverBanks() {
       const north = r() < 0.85
       const z = north ? FAR_BANK.minZ + 1.5 + r() * (FAR_BANK.maxZ - FAR_BANK.minZ - 3.5) : GRASS.minZ + 1.2 + r() * (SOUTH_EDGE - GRASS.minZ - 2.4)
       const cover = 0.5 + 0.25 * Math.sin(x * 0.21 + z * 0.13) + 0.25 * Math.sin(z * 0.37 - x * 0.17 + 1.3)
-      if (cover < 0.35 + r() * 0.3) continue
+      if (cover < 0.35 + r() * 0.3 || (Math.abs(x - 41) < 3 && Math.abs(z + 25.8) < 4)) continue // off the lantern path (FarBankRocks.tsx)
       if (north ? Math.abs(x) < PROMENADE.kerbX + 1.2 : RIVER_PATHS.some((s) => distToSeg(x, z, s) < s.w / 2 + 1)) continue
       const s = 0.5 + r() * 0.8
       ms.push(xf(x, 0.032, z, { sx: s * (1 + r() * 0.6), sz: s }))

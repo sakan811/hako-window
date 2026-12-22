@@ -8,7 +8,7 @@ import { glow, pencil } from '../core/materials'
 import { useWorld } from '../core/store'
 import { insideFootprint, interiorAt } from '../core/interiors'
 import { inRoom, rabbit, ROOM_EDGE } from '../core/rabbit'
-import { inSection } from '../core/sections'
+import { inSection, showsIn } from '../core/sections'
 import { useCollider } from '../core/useCollider'
 import { CrateCart } from '../props/CrateCart'
 import { rideSeatPose } from '../props/rideState'
@@ -55,14 +55,14 @@ const MOUNT_SECS = 0.5
 const inLayer = (x: number, z: number, pad = 0): boolean =>
   rabbit.id
     ? insideFootprint(rabbit.id, x, z, ROOM_EDGE + pad, true)
-    : rabbit.section !== '' && inSection(rabbit.section, x, z, pad)
+    : rabbit.section !== '' && showsIn(rabbit.section, x, z, pad)
 
 /** Inside a room only its own people can be picked; inside a district only people in it (outside walled buildings). */
 function pickable(id: string): boolean {
   const a = sim.agents.get(id)
   if (!a || a.gone) return false
   if (rabbit.id) return inRoom(a.x, a.z)
-  if (!rabbit.section || !inSection(rabbit.section, a.x, a.z)) return false
+  if (!inLayer(a.x, a.z)) return false
   return interiorAt(a.x, a.z, 0.2, true) === null
 }
 

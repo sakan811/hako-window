@@ -38,13 +38,18 @@ function Ramp({ zA, yA, zB, yB }: { zA: number; yA: number; zB: number; yB: numb
   )
 }
 
+/** The footbridge's south ramp; the hallway section draws it alone, so people leave its street on something solid. */
+export function SouthRamp() {
+  return <Ramp zA={FB.rampS[0]} yA={0} zB={FB.rampS[1]} yB={FB.deckY} />
+}
+
 /**
  * The way north on the hallway axis: a planked footbridge over the river (above the Tower-Bridge deck), then the promenade
  * lined with low snowy hedges like the hallway, across the old far bank to the North sections. NPCs are kept on it by
- * `NO_GO` (core/store.ts); the far bank backdrops (pagoda, Tokyo Tower, skyline, cottages) stay where they were.
+ * `NO_GO` (core/store.ts); the far bank backdrops (pagoda, Tokyo Tower, skyline, cottages) stand on either side.
  */
 export function NorthPromenade() {
-  const [aS, bS] = FB.rampS
+  const bS = FB.rampS[1]
   const [aN, bN] = FB.rampN
   const y = FB.deckY
   const hw = FB.halfWidth
@@ -93,7 +98,7 @@ export function NorthPromenade() {
     <group>
       {/* footbridge: flat deck, two ramps, edge strips, rails with lamps */}
       <Box size={[hw * 2, DECK_T, bS - aN]} pos={[0, y - DECK_T / 2, (bS + aN) / 2]} color={P.wood} receive />
-      <Ramp zA={aS} yA={0} zB={bS} yB={y} />
+      <SouthRamp />
       <Ramp zA={aN} yA={y} zB={bN} yB={0} />
       {[-1, 1].map((s) => (
         <group key={s}>

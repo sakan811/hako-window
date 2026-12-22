@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { useWorld } from '../world/core/store'
-import { nearestInterior } from '../world/core/interiors'
-import { rabbit, toggleInterior, useRabbit } from '../world/core/rabbit'
+import { nearestHere, rabbit, toggleInterior, useRabbit } from '../world/core/rabbit'
 
 type PeekState = { near: boolean; on: boolean; name: string }
 
@@ -12,9 +11,8 @@ let unsub: (() => void) | null = null
 
 /** Re-read the camera focus; swaps `state` (and tells subscribers) only when something changed. */
 function refresh() {
-  const f = useWorld.getState().focus
   const here = rabbit.id ? useRabbit.getState().inside : ''
-  const b = rabbit.id ? null : nearestInterior(f.x, f.z)
+  const b = rabbit.id ? null : nearestHere()
   const next: PeekState = { near: b !== null, on: here !== '', name: b?.name ?? '' }
   if (state.near === next.near && state.on === next.on && state.name === next.name) return
   state = next
