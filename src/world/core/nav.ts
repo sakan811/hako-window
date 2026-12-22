@@ -29,7 +29,7 @@ function ensureGrid(): void {
   if (colliders === gridFor) return
   gridFor = colliders
   gridVersion++
-  blocked = new Uint8Array(COLS * ROWS)
+  blocked.fill(0)
   for (const n of NO_GO) {
     for (let r = rowOf(n.minZ - PAD); r <= rowOf(n.maxZ + PAD); r++) {
       for (let k = colOf(n.minX - PAD); k <= colOf(n.maxX + PAD); k++) {

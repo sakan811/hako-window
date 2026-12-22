@@ -10,6 +10,7 @@ import { quality } from '../core/quality'
 import { marketPhase } from '../core/phase'
 import { NPCS } from '../characters/npcData'
 import { npcPoses } from '../characters/npcPoses'
+import { FEEDER_GRANDPA } from '../sim/ids'
 
 interface Perch {
   x: number
@@ -62,7 +63,7 @@ const SPARROW_CRUMBS: ReadonlyArray<[number, number]> = [
 // Grandpa feeds the pigeons: while he stands at his scheduled idle spot, a ground perch appears at his feet (crumbs in
 // front of him), a few birds land and peck there, and they scatter when someone walks close. Read from his NpcDef and
 // his live pose, so moving his schedule moves the crumbs.
-const FEEDER_ID = 'grandpa'
+const FEEDER_ID = FEEDER_GRANDPA
 const feedEntry = NPCS.find((n) => n.id === FEEDER_ID)?.schedule?.find((e) => e.route.kind === 'idle')
 const FEED_PHASE = feedEntry?.phase ?? -1
 const FEED_SPOT = feedEntry?.route.kind === 'idle' ? feedEntry.route : null

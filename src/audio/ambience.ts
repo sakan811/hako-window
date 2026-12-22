@@ -143,7 +143,9 @@ function startMusic(ctx: AudioContext, musicDuckGain: GainNode): void {
       }
     }
   }
-  window.setInterval(tick, 500)
+  window.setInterval(() => {
+    if (!document.hidden) tick()
+  }, 500)
 }
 
 /** Duck the music while someone is talking (and bring it back after). */
@@ -202,7 +204,7 @@ function loopBuffer(ctx: AudioContext, buf: AudioBuffer): AudioBufferSourceNode 
  */
 function startInteriorFoley(ctx: AudioContext, dest: GainNode, crackleBuf: AudioBuffer): void {
   window.setInterval(() => {
-    if (ctx.state !== 'running' || muted || interiorWeight < 0.05 || !interiorKind) return
+    if (document.hidden || ctx.state !== 'running' || muted || interiorWeight < 0.05 || !interiorKind) return
     const now = ctx.currentTime
     const w = interiorWeight
     if (interiorKind === 'hearth') {
@@ -255,7 +257,7 @@ function startInteriorFoley(ctx: AudioContext, dest: GainNode, crackleBuf: Audio
 function startOutdoorFoley(ctx: AudioContext, dest: GainNode, crackleBuf: AudioBuffer, whiteBuf: AudioBuffer): void {
   let nextBellAt = ctx.currentTime + 4 + Math.random() * 6
   window.setInterval(() => {
-    if (ctx.state !== 'running' || muted) return
+    if (document.hidden || ctx.state !== 'running' || muted) return
     const now = ctx.currentTime
     const muffle = 1 - interiorWeight * 0.72
     if (muffle < 0.05) return

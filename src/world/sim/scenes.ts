@@ -291,11 +291,17 @@ function* approach(a: Agent, b: Agent): Generator<void, boolean> {
   const d = dist(a, b)
   if (d > 1.4) {
     // Vendors behind a counter (serveDist) must be approached from the front of their booth, never from behind the wall.
-    let goal: Point
+    let goal: Point = { x: b.x, z: b.z }
+    let front: Point | null = null
     if (b.def.serveDist && b.def.route.kind === 'idle') {
-      const front = b.def.route.rotY
+      const f = b.def.route.rotY
       const dFront = b.def.serveDist + 0.35
-      goal = { x: b.x + Math.sin(front) * dFront, z: b.z + Math.cos(front) * dFront }
+      const p = { x: b.x + Math.sin(f) * dFront, z: b.z + Math.cos(f) * dFront }
+      // only when that spot can be stood on and walked to; otherwise fall back to the free-side search below
+      if (isFree(p.x, p.z) && reachableFromHallway(p.x, p.z)) front = p
+    }
+    if (front) {
+      goal = front
     } else {
       // `b` stands still, so the meeting point is fixed: a step short of them on this side
       const dirs = [0, 0.7, -0.7, 1.4, -1.4, 2.4]
@@ -422,10 +428,12 @@ function reachableFromHallway(x: number, z: number): boolean {
   return !!last && Math.hypot(last.x - x, last.z - z) < 0.35
 }
 
-const counters = new Map<string, { x: number; z: number; dx: number; dz: number }>()
+const counters = new Map<string, { x: number; z: number; dx: number; dz: number; vx: number; vz: number }>()
 /** Where customers stand: the first open direction around the vendor, starting in front. */
 function counterOf(v: Agent): { x: number; z: number; dx: number; dz: number } {
   let c = counters.get(v.id)
+  // a vendor who has moved (relocated stall, moved outing) needs the counter worked out again
+  if (c && (Math.abs(c.vx - v.x) > 0.05 || Math.abs(c.vz - v.z) > 0.05)) c = undefined
   if (!c) {
     const base = v.def.route.kind === 'idle' ? v.def.route.rotY : v.yaw
     const R = v.def.serveDist ?? 1.25
@@ -440,7 +448,7 @@ function counterOf(v: Agent): { x: number; z: number; dx: number; dz: number } {
         break
       }
     }
-    c = { x: v.x + Math.sin(ang) * R, z: v.z + Math.cos(ang) * R, dx: Math.sin(ang), dz: Math.cos(ang) }
+    c = { x: v.x + Math.sin(ang) * R, z: v.z + Math.cos(ang) * R, dx: Math.sin(ang), dz: Math.cos(ang), vx: v.x, vz: v.z }
     counters.set(v.id, c)
   }
   return c
