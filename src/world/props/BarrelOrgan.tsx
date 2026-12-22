@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
@@ -72,7 +73,7 @@ export function BarrelOrgan() {
       <Cyl r={0.03} h={0.55} pos={[0, 0.275, -0.3]} color={P.wood} seg={6} />
 
       {/* iron crank on the +x end: spindle, arm and handle turn slowly */}
-      <group ref={crank} position={[0.64, 1.0, 0]}>
+      <group ref={crank} userData={RIGID} position={[0.64, 1.0, 0]}>
         <Cyl r={0.02} h={0.12} pos={[0.06, 0, 0]} rot={[0, 0, Math.PI / 2]} color={P.iron} seg={6} />
         <Box size={[0.03, 0.26, 0.04]} pos={[0.12, 0.11, 0]} color={P.iron} />
         <Cyl r={0.022} h={0.14} pos={[0.19, 0.22, 0]} rot={[0, 0, Math.PI / 2]} color={P.woodDark} seg={6} />

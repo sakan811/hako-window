@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { LIVE } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -135,6 +136,7 @@ function Steam({ from }: { from: V3 }) {
           ref={(m) => {
             refs.current[i] = m
           }}
+          userData={LIVE}
           geometry={geo}
           material={pencil(P.snow)}
         />

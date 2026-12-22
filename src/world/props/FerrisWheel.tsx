@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -61,6 +62,7 @@ export function FerrisWheel() {
   const fadeMats = useRef<THREE.Material[]>([])
 
   // Swap the shared cached materials of the wheel and its supports for per-wheel transparent clones, so only they fade.
+  // (an effect, so it runs after StaticBatch has merged them and swaps the merged meshes' materials too)
   useEffect(() => {
     const root = fadeRef.current
     if (!root) return
@@ -76,13 +78,17 @@ export function FerrisWheel() {
       }
       return c
     }
+    const own = new Map<THREE.Mesh, THREE.Mesh['material']>()
     root.traverse((o) => {
       const mesh = o as THREE.Mesh
       if (!mesh.isMesh) return
+      own.set(mesh, mesh.material)
       mesh.material = Array.isArray(mesh.material) ? mesh.material.map(swap) : swap(mesh.material)
     })
     fadeMats.current = [...clones.values()]
     return () => {
+      // back to the shared ones, or StaticBatch could not merge the wheel again (StrictMode runs every effect twice)
+      for (const [mesh, material] of own) mesh.material = material
       for (const c of clones.values()) c.dispose()
       fadeMats.current = []
     }
@@ -131,7 +137,7 @@ export function FerrisWheel() {
         <Box key={`pad${i}`} size={[0.9, 0.12, 0.9]} pos={[fx, 0.06, fz]} color={P.cobble} receive />
       ))}
       {/* everything tall: fades together when the view is behind the wheel */}
-      <group ref={fadeRef}>
+      <group ref={fadeRef} userData={RIGID}>
         {[-0.9, 0.9].map((zc) => (
           <group key={zc}>
             <Box
@@ -154,7 +160,7 @@ export function FerrisWheel() {
         {/* hub + static axle, wheel rotates around it */}
         <group position={[0, HUB_Y, 0]}>
           <Box size={[0.3, 0.3, 2.0]} pos={[0, 0, 0]} color={P.iron} />
-          <group ref={wheelRef}>
+          <group ref={wheelRef} userData={RIGID}>
             <mesh geometry={rimGeo} material={pencil(P.cream)} castShadow />
             {Array.from({ length: SPOKES }, (_, s) => (
               <group key={s} rotation={[0, 0, (s / SPOKES) * Math.PI * 2 - Math.PI / 2]}>
@@ -173,6 +179,7 @@ export function FerrisWheel() {
                   ref={(el: THREE.Group | null) => {
                     gondolaRefs.current[i] = el
                   }}
+                  userData={RIGID}
                 >
                   <Gondola color={GONDOLA_COLORS[i % GONDOLA_COLORS.length] ?? P.tangerine} />
                 </group>

@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -52,7 +53,7 @@ function Hand({ kind, len, w, color }: { kind: 'hour' | 'minute'; len: number; w
     g.rotation.z = -a
   })
   return (
-    <group ref={ref} position={[0, FACE_Y, STAGE_HALF + 0.14]}>
+    <group ref={ref} userData={RIGID} position={[0, FACE_Y, STAGE_HALF + 0.14]}>
       <Box size={[w, len, 0.05]} pos={[0, len / 2, 0]} color={color} />
     </group>
   )

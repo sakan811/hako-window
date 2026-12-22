@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -186,7 +187,7 @@ export function Rathaus() {
 
   const centreTopY = BASE_H + CENTRE.shaftH + 0.35 + CENTRE.upperH + CENTRE.spireH + 0.9
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'viennaRathaus' }}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'viennaRathaus', ...RIGID }}>
       <InteriorDoor id="viennaRathaus" W={W + 0.6} D={D + 1.0} H={BASE_H + BLOCK_H + ROOF_RISE} />
       {here && (
         <Swept>
@@ -194,7 +195,7 @@ export function Rathaus() {
           <RathausAnnex />
         </Swept>
       )}
-      <group visible={!here}>
+      <group visible={!here} userData={RIGID}>
         <Box size={[W + 0.6, BASE_H, D + 0.6]} pos={[0, BASE_H / 2, 0]} color={P.stoneShade} receive />
 
         {/* the block: pale stone, a banded cornice, a steep copper-green roof with snow and a gable on each end */}

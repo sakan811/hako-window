@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -75,7 +76,7 @@ export function Riesenrad() {
 
       <group position={[0, HUB_Y, 0]}>
         <Box size={[0.3, 0.3, LEG_Z * 2 + 0.3]} pos={[0, 0, 0]} color={P.iron} />
-        <group ref={wheel}>
+        <group ref={wheel} userData={RIGID}>
           {[-1, 1].map((s) => (
             <group key={s} position={[0, 0, s * LEG_Z * 0.6]}>
               <mesh geometry={rimGeo} material={pencil(P.cream)} castShadow />
@@ -99,6 +100,7 @@ export function Riesenrad() {
                 ref={(el: THREE.Group | null) => {
                   cabins.current[i] = el
                 }}
+                userData={RIGID}
               >
                 <Cabin color={CABIN_COLORS[i % CABIN_COLORS.length] ?? P.cream} />
               </group>

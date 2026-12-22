@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -35,7 +36,7 @@ export function Shrine() {
   const here = useRabbit((s) => s.inside === 'shrine')
   useEffect(() => registerFootprint('shrine', x, z, rotY, PLAT_W, PLAT_D), [x, z, rotY])
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'shrine' }}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'shrine', ...RIGID }}>
       <InteriorDoor id="shrine" W={PLAT_W} D={PLAT_D + 1.2} H={5} />
       {here && (
         <Swept>
@@ -43,7 +44,7 @@ export function Shrine() {
           <ShrineAnnex />
         </Swept>
       )}
-      <group visible={!here}>
+      <group visible={!here} userData={RIGID}>
       {/* stone platform and steps */}
       <Box size={[PLAT_W, PLAT_H, PLAT_D]} pos={[0, PLAT_H / 2, 0]} color={P.stoneShade} receive />
       <Box size={[5.5, 0.05, 4.5]} pos={[0, PLAT_H + 0.01, 0]} color={P.snow} />

@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil, pencilGradient } from '../core/materials'
@@ -165,7 +166,7 @@ export function MarketHall() {
   }, [])
 
   return (
-    <group position={[HX, 0, HZ]} userData={{ interiorId: 'marketHall' }}>
+    <group position={[HX, 0, HZ]} userData={{ interiorId: 'marketHall', ...RIGID }}>
       {/* rabbit-hole click target; you can see in through the glass, so people under the pointer win the click */}
       <InteriorDoor id="marketHall" W={HALL_W} D={HALL_D} H={APEX_Y} yieldToPeople />
       {here && <Swept><MarketHallAnnex /></Swept>}
@@ -175,33 +176,32 @@ export function MarketHall() {
       {/* glass barrel vault */}
       {/* (the vault lifts away while you are inside, so its ribs never cut across the room) */}
       {!here && <mesh geometry={glassGeo} material={glassMat} renderOrder={1} userData={{ noNormalPass: true }} />}
-      {!here &&
-        RIB_ZS.map((zc) => <mesh key={zc} geometry={ribGeo} material={pencil(P.iron)} position={[0, 0, zc]} castShadow />)}
+      <group visible={!here} userData={RIGID}>
+        {RIB_ZS.map((zc) => (
+          <mesh key={zc} geometry={ribGeo} material={pencil(P.iron)} position={[0, 0, zc]} castShadow />
+        ))}
 
-      {/* low brick parapet on the camera-facing back and sides, so the inside stays visible (back opens cleanly into the annex while inside) */}
-      {!here && (
-        <>
-          <Box size={[HALF_W * 2, WALL_H, 0.3]} pos={[0, WALL_H / 2, 2.85]} color={P.clay} receive />
-          <Box size={[HALF_W * 2 + 0.1, 0.12, 0.42]} pos={[0, WALL_H + 0.06, 2.85]} color={P.stone} />
-        </>
-      )}
+        {/* low brick parapet on the camera-facing back and sides, so the inside stays visible (back opens cleanly into the annex while inside) */}
+        <Box size={[HALF_W * 2, WALL_H, 0.3]} pos={[0, WALL_H / 2, 2.85]} color={P.clay} receive />
+        <Box size={[HALF_W * 2 + 0.1, 0.12, 0.42]} pos={[0, WALL_H + 0.06, 2.85]} color={P.stone} />
+
+        {/* cream iron columns front and back hold up the vault; the front (-Z) is open */}
+        {COLUMN_XS.map((x) => (
+          <HallColumn key={x} x={x} z={-2.8} solid={Math.abs(x) > 1.5} />
+        ))}
+        {COLUMN_XS.map((x) => (
+          <HallColumn key={`b${x}`} x={x} z={2.6} solid={false} />
+        ))}
+
+        {/* hanging lantern globes & overhead interior festoon lights */}
+        {LANTERNS.map(([x, , z]) => (
+          <Lantern key={`${x},${z}`} x={x} z={z} />
+        ))}
+        <InteriorFestoons />
+      </group>
       {[-1, 1].map((s) => (
         <Box key={s} size={[0.3, WALL_H, HALF_D]} pos={[s * 6.85, WALL_H / 2, 1.5]} color={P.clay} />
       ))}
-
-      {/* cream iron columns front and back hold up the vault; the front (-Z) is open */}
-      {COLUMN_XS.map((x) => (
-        <HallColumn key={x} x={x} z={-2.8} solid={Math.abs(x) > 1.5} hide={here} />
-      ))}
-      {COLUMN_XS.map((x) => (
-        <HallColumn key={`b${x}`} x={x} z={2.6} solid={false} hide={here} />
-      ))}
-
-      {/* hanging lantern globes & overhead interior festoon lights */}
-      {!here && LANTERNS.map(([x, , z]) => (
-        <Lantern key={`${x},${z}`} x={x} z={z} />
-      ))}
-      {!here && <InteriorFestoons />}
 
       {/* indoor craft booths along the south and east interior edges */}
       {BOOTHS.map((b, i) => (
@@ -227,20 +227,16 @@ export function MarketHall() {
   )
 }
 
-function HallColumn({ x, z, solid = true, hide = false }: { x: number; z: number; solid?: boolean; hide?: boolean }) {
+function HallColumn({ x, z, solid = true }: { x: number; z: number; solid?: boolean }) {
   const top = archY(x) - GLASS_T
   // walk-through columns (not solid) get a low plinth so an NPC crossing it does not step up 0.2 m
   const base = solid ? 0.2 : 0.09
   const shaft = top - 0.15 - base
   return (
     <>
-      {!hide && (
-        <>
-          <Box size={[0.6, base, 0.6]} pos={[x, base / 2, z]} color={P.cream} />
-          <Cyl r={0.22} h={shaft} pos={[x, base + shaft / 2, z]} color={P.cream} seg={10} />
-          <Box size={[0.56, 0.22, 0.56]} pos={[x, top - 0.15, z]} color={P.cream} />
-        </>
-      )}
+      <Box size={[0.6, base, 0.6]} pos={[x, base / 2, z]} color={P.cream} />
+      <Cyl r={0.22} h={shaft} pos={[x, base + shaft / 2, z]} color={P.cream} seg={10} />
+      <Box size={[0.56, 0.22, 0.56]} pos={[x, top - 0.15, z]} color={P.cream} />
       {solid && <Collide x={HX + x} z={HZ + z} r={0.3} />}
     </>
   )

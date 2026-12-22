@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -80,7 +81,7 @@ export function StarFlyer() {
       <Dots points={bulbs} material={glow(P.warmLight, 2.2)} radius={0.045} />
 
       {/* rotating crown: gold rim, spokes, bulb ring and the seats */}
-      <group ref={crownRef} position={[0, crownY, 0]}>
+      <group ref={crownRef} userData={RIGID} position={[0, crownY, 0]}>
         <mesh geometry={rimGeo} material={pencil(P.gold)} rotation={[Math.PI / 2, 0, 0]} castShadow />
         {[0, 1, 2, 3].map((k) => {
           const a = (k / 4) * Math.PI * 2
@@ -120,9 +121,9 @@ function Seat({ index, color }: { index: number; color: string }) {
   })
 
   return (
-    <group ref={pivot} position={[Math.cos(a) * RIM_R, 0, Math.sin(a) * RIM_R]}>
+    <group ref={pivot} userData={RIGID} position={[Math.cos(a) * RIM_R, 0, Math.sin(a) * RIM_R]}>
       <Chains length={CHAIN_L - 0.1} />
-      <group ref={seat} position={[0, -CHAIN_L, 0]}>
+      <group ref={seat} userData={RIGID} position={[0, -CHAIN_L, 0]}>
         <Box size={[0.9, 0.08, 0.7]} pos={[0, 0.04, 0]} color={color} />
         <Box size={[0.08, 0.6, 0.7]} pos={[-0.41, 0.34, 0]} color={color} />
       </group>

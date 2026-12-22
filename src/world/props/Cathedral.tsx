@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
@@ -65,7 +66,7 @@ export function StrasbourgCathedral() {
   useEffect(() => registerFootprint('strasbourgCathedral', x, z, rotY, W, D), [x, z, rotY])
 
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'strasbourgCathedral' }}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'strasbourgCathedral', ...RIGID }}>
       <InteriorDoor id="strasbourgCathedral" W={W} D={D} H={16} />
       {here && (
         <Swept>
@@ -73,7 +74,7 @@ export function StrasbourgCathedral() {
           <StrasbourgCathedralAnnex />
         </Swept>
       )}
-      <group visible={!here}>
+      <group visible={!here} userData={RIGID}>
       {/* plinth */}
       <Box size={[W + 0.8, 0.5, D + 0.6]} pos={[0, 0.25, 0]} color={P.stoneShade} receive />
 

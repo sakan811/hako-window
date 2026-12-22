@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -84,13 +85,13 @@ function AstronomicalClock() {
         <Cyl r={0.5} h={0.05} pos={[0, 0.09, 0]} color={P.cream} seg={20} />
         <Cyl r={0.2} h={0.05} pos={[0, 0.12, 0]} color={P.teaGreen} seg={12} />
       </group>
-      <group position={[0, DIAL_Y, 0.34]} ref={ring}>
+      <group position={[0, DIAL_Y, 0.34]} ref={ring} userData={RIGID}>
         <Dots points={ZODIAC} material={stars} radius={0.075} />
       </group>
-      <group position={[0, DIAL_Y, 0.36]} ref={sun}>
+      <group position={[0, DIAL_Y, 0.36]} ref={sun} userData={RIGID}>
         <Cyl r={0.1} h={0.05} pos={[0.45, 0, 0]} rot={[Math.PI / 2, 0, 0]} color={P.tangerine} lit={1.8} seg={10} />
       </group>
-      <group position={[0, DIAL_Y, 0.38]} ref={hand}>
+      <group position={[0, DIAL_Y, 0.38]} ref={hand} userData={RIGID}>
         <Box size={[0.07, 1.15, 0.04]} pos={[0, 0.5, 0]} color={P.gold} />
         <Box size={[0.07, 0.4, 0.04]} pos={[0, -0.2, 0]} color={P.gold} />
       </group>
@@ -126,7 +127,7 @@ export function TownHall() {
   useEffect(() => registerFootprint('pragueTownHall', x, z, rotY, W, D), [x, z, rotY])
 
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'pragueTownHall' }}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'pragueTownHall', ...RIGID }}>
       <InteriorDoor id="pragueTownHall" W={W} D={D} H={BLOCK_H + ROOF_RISE} />
       {here && (
         <Swept>
@@ -134,7 +135,7 @@ export function TownHall() {
           <TownHallAnnex />
         </Swept>
       )}
-      <group visible={!here}>
+      <group visible={!here} userData={RIGID}>
       <Box size={[W + 0.5, 0.4, D + 0.5]} pos={[0, 0.2, 0]} color={P.stoneShade} receive />
 
       {/* the block: cream walls, a pink cornice, lit windows in two rows, a hexagonal oriel, the steep clay roof and a gable on each end */}

@@ -79,18 +79,18 @@ export default function LondonSection() {
         <PocketProps bounds={BOUNDS} />
         <LawnScenes bounds={BOUNDS} />
         <Pavilions bounds={BOUNDS} />
+        <FerrisWheel />
+        <Carousel />
+        <Pub />
+        <ElizabethTower />
+        <WarmingHut />
+        <BarrelOrgan />
+        <FirePit />
+        <Vignettes bounds={BOUNDS} />
+        <DoubleDecker />
+        <ChristmasHouse />
       </StaticBatch>
-      <FerrisWheel />
-      <Carousel />
-      <DoubleDecker />
-      <Pub />
-      <ElizabethTower />
-      <WarmingHut />
-      <ChristmasHouse />
-      <BarrelOrgan />
-      <FirePit />
       <Sparkle bounds={BOUNDS} />
-      <Vignettes bounds={BOUNDS} />
       <Smoke bounds={BOUNDS} />
       <Birds bounds={BOUNDS} />
       <BurstEffects />

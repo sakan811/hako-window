@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { LIVE } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
@@ -126,6 +127,7 @@ export function KoiPond() {
           ref={(el) => {
             koiRefs.current[i] = el
           }}
+          userData={LIVE}
           position={[Math.cos(k.a) * k.rx, 0.125 + i * 0.012, Math.sin(k.a) * k.rz]}
           rotation={[0, -k.a, 0]}
         >
@@ -146,6 +148,7 @@ export function KoiPond() {
           ref={(el) => {
             rippleRefs.current[i] = el
           }}
+          userData={LIVE}
           geometry={rippleGeo}
           material={rippleMat}
           position={[0, 0.128, 0]}

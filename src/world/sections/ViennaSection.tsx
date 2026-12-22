@@ -32,12 +32,12 @@ export default function ViennaSection() {
         <SouthStreet bounds={BOUNDS} />
         <Boundary bounds={BOUNDS} />
         <PocketProps bounds={BOUNDS} />
+        <Rathaus />
+        <PragueTree at={LAYOUT.vienna.tree} scale={LAYOUT.vienna.tree.height / 12} />
+        <KinderchorStage />
+        <ViennaCarousel />
+        <Riesenrad />
       </StaticBatch>
-      <Rathaus />
-      <PragueTree at={LAYOUT.vienna.tree} scale={LAYOUT.vienna.tree.height / 12} />
-      <KinderchorStage />
-      <ViennaCarousel />
-      <Riesenrad />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={BOUNDS} />

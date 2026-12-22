@@ -33,9 +33,9 @@ export default function PragueSection() {
         <SouthStreet bounds={BOUNDS} />
         <Boundary bounds={BOUNDS} />
         <PocketProps bounds={BOUNDS} />
+        <TownHall />
+        <PragueTree at={LAYOUT.prague.tree} />
       </StaticBatch>
-      <TownHall />
-      <PragueTree at={LAYOUT.prague.tree} />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={BOUNDS} />

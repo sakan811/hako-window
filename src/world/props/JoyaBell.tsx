@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
@@ -64,7 +65,7 @@ export function JoyaBell() {
       <Box size={[1.5, 0.06, 0.06]} pos={[0, 0.85, 0.42]} color={P.woodDark} />
 
       {/* the bell: hung by a hook from the beam; a gold band near the lip */}
-      <group ref={bell} position={[0, FRAME_H - 0.12, 0]}>
+      <group ref={bell} userData={RIGID} position={[0, FRAME_H - 0.12, 0]}>
         <Cyl r={0.02} h={0.3} pos={[0, -0.15, 0]} color={P.iron} seg={5} />
         <group position={[0, BELL_Y - (FRAME_H - 0.12), 0]}>
           <mesh geometry={geo} material={pencil(P.dustyGreen)} castShadow />
@@ -74,7 +75,7 @@ export function JoyaBell() {
       </group>
 
       {/* shumoku: a log on two ropes that swings along z against the bell's waist */}
-      <group ref={log} position={[0, 2.0, 0]}>
+      <group ref={log} userData={RIGID} position={[0, 2.0, 0]}>
         {[-0.12, 0.12].map((lx) => (
           <Cyl key={lx} r={0.01} h={0.8} pos={[lx, -0.4, 0]} color={P.kraft} seg={4} />
         ))}

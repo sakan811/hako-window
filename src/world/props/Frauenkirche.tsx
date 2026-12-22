@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -76,7 +77,7 @@ function Christkind({ pos }: { pos: [number, number, number] }) {
         <Box key={`g${s}`} size={[0.06, 0.45, 0.4]} pos={[s * 0.4, 1.1, -0.25]} rot={[0, s * 0.45, s * 0.3]} color={P.goldLight} />
       ))}
       <Box size={[0.1, 0.4, 0.1]} pos={[-0.36, 0.7, 0.04]} rot={[0, 0, -0.35]} color={P.cream} />
-      <group ref={arm} position={[0.3, 0.8, 0.02]} rotation={[0, 0, -2.3]}>
+      <group ref={arm} userData={RIGID} position={[0.3, 0.8, 0.02]} rotation={[0, 0, -2.3]}>
         <Box size={[0.1, 0.42, 0.1]} pos={[0, -0.2, 0]} color={P.cream} />
       </group>
     </group>
@@ -103,7 +104,7 @@ function Maenleinlaufen({ y }: { y: number }) {
       <Box size={[3.9, 0.14, 0.5]} pos={[0, 0, 0.1]} color={P.stoneShade} />
       <Box size={[3.9, 0.55, 0.06]} pos={[0, 0.34, -0.1]} color={P.woodDark} />
       {ELECTORS.map((c, i) => (
-        <group key={i} ref={(g) => { figs.current[i] = g }} position={[-1.65 + i * 0.55, 0.07, 0.15]}>
+        <group key={i} ref={(g) => { figs.current[i] = g }} userData={RIGID} position={[-1.65 + i * 0.55, 0.07, 0.15]}>
           <Box size={[0.2, 0.34, 0.14]} pos={[0, 0.17, 0]} color={c} />
           <Box size={[0.13, 0.13, 0.13]} pos={[0, 0.42, 0]} color={P.skin} />
         </group>
@@ -142,7 +143,7 @@ export function Frauenkirche() {
   const here = useRabbit((s) => s.inside === 'nurembergFrauenkirche')
   useEffect(() => registerFootprint('nurembergFrauenkirche', x, z, rotY, W, D), [x, z, rotY])
   return (
-    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'nurembergFrauenkirche' }}>
+    <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'nurembergFrauenkirche', ...RIGID }}>
       <InteriorDoor id="nurembergFrauenkirche" W={W + 0.6} D={D + 2.2} H={16} />
       {here && (
         <Swept>
@@ -150,7 +151,7 @@ export function Frauenkirche() {
           <FrauenkircheAnnex />
         </Swept>
       )}
-      <group visible={!here}>
+      <group visible={!here} userData={RIGID}>
       {/* plinth and steps */}
       <Box size={[W + 0.6, FACADE_Y, D + 0.4]} pos={[0, FACADE_Y / 2, 0]} color={P.stoneShade} receive />
       <Box size={[3.8, 0.2, 0.5]} pos={[0, 0.1, FRONT + 1.65]} color={P.stoneShade} receive />

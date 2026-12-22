@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import type { DependencyList } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { LIVE } from '../core/batches'
 import { glow, pencil, type PencilKind } from '../core/materials'
 import { P } from '../core/palette'
 import { useCollider } from '../core/useCollider'
@@ -255,9 +256,6 @@ export function wireGeometry(
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, i) => wirePoint(a, b, i / 8, sag, defaultY)))
   return new THREE.TubeGeometry(curve, 32, 0.012, 4, false)
 }
-
-/** The shutter moves, so a StaticBatch leaves it alone. */
-const LIVE = { live: true }
 
 /** Wooden counter shutter that eases between tucked under the top beam (open) and covering the opening (closed). */
 export function StallShutter({

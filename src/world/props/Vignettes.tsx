@@ -1,6 +1,7 @@
 import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { LIVE, RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
@@ -209,7 +210,7 @@ function WinterOwl() {
       <Ball pos={[0.095, 0.14, -0.01]} s={[0.04, 0.11, 0.08]} color={P.stoneShade} rot={[0.1, 0, -0.15]} />
       <Cone pos={[0, 0.06, -0.09]} r={0.045} h={0.12} color={P.stoneShade} rot={[-2.2, 0, 0]} />
       {/* head with ear tufts, beak and glowing amber eyes */}
-      <group ref={headRef} position={[0, 0.28, 0.01]}>
+      <group ref={headRef} userData={RIGID} position={[0, 0.28, 0.01]}>
         <Ball pos={[0, 0, 0]} s={[0.09, 0.08, 0.085]} color={P.snow} />
         <Cone pos={[-0.055, 0.075, -0.01]} r={0.024} h={0.06} color={P.stoneShade} rot={[0, 0, 0.25]} />
         <Cone pos={[0.055, 0.075, -0.01]} r={0.024} h={0.06} color={P.stoneShade} rot={[0, 0, -0.25]} />
@@ -269,6 +270,7 @@ function WindowTeacups() {
           ref={(el) => {
             steamRefs.current[i] = el
           }}
+          userData={LIVE}
           geometry={SPHERE}
           material={pencil(P.beige)}
           position={[i < 2 ? -0.18 : 0.02, 0.18, 0.11]}

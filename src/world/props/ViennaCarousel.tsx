@@ -1,6 +1,7 @@
 import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
@@ -71,7 +72,7 @@ export function ViennaCarousel() {
         <sphereGeometry args={[0.16, 8, 6]} />
       </mesh>
       {/* the turning ring: a mirrored column, poles, four horses and four sleighs */}
-      <group ref={spin}>
+      <group ref={spin} userData={RIGID}>
         <Cyl r={0.3} h={ROOF_Y - 0.2} pos={[0, (ROOF_Y - 0.2) / 2 + 0.2, 0]} color={P.cream} seg={10} />
         <Cyl r={0.32} h={0.12} pos={[0, 1.2, 0]} color={P.gold} seg={10} />
         <Cyl r={0.32} h={0.12} pos={[0, 2.3, 0]} color={P.gold} seg={10} />

@@ -3,6 +3,7 @@ import { PaneGlow } from './PaneGlow'
 import type { ReactNode } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
+import { LIVE, RIGID } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
@@ -110,7 +111,7 @@ function WallRun({
   const h = WALL_H - baseY
   const doorH = DOOR_H - baseY
   return (
-    <group>
+    <group userData={RIGID}>
       {wallSegs(length, gap).map(([a, b], i) => {
         const len = b - a
         const c = (a + b) / 2
@@ -372,7 +373,7 @@ export function ChristmasHouse() {
 
   return (
     <>
-      <group position={[x, 0, z]} userData={{ interiorId: 'christmasHouse' }}>
+      <group position={[x, 0, z]} userData={{ interiorId: 'christmasHouse', ...RIGID }}>
         <InteriorDoor id="christmasHouse" W={W} D={D} H={7} />
         {here && <Swept><ChristmasHouseAnnex /></Swept>}
         {/* floor */}
@@ -380,12 +381,12 @@ export function ChristmasHouse() {
         <Box size={[doorWidth + 0.5, 0.08, 0.6]} pos={[0, 0.04, halfD + 0.4]} color={P.stone} receive />
 
         {/* chimney breast on the north wall; squashes to a stub with that wall when cut away */}
-        <group ref={chimneyRef} visible={!here}>
+        <group ref={chimneyRef} visible={!here} userData={RIGID}>
           <Box size={[1.1, 5.4, 0.8]} pos={[chimneyX, 2.7, chimneyZ]} color={P.stoneShade} />
           <Box size={[1.3, 0.18, 1.0]} pos={[chimneyX, 5.45, chimneyZ]} color={P.stone} />
           <Box size={[0.6, 0.06, 0.4]} pos={[chimneyX, 5.55, chimneyZ]} color={P.warmLight} lit={2.2} />
         </group>
-        <group ref={smokeGroupRef} position={[chimneyX, 0, chimneyZ]}>
+        <group ref={smokeGroupRef} userData={LIVE} position={[chimneyX, 0, chimneyZ]}>
           {Array.from({ length: SMOKE_N }, (_, i) => (
             <mesh
               key={i}
@@ -466,7 +467,9 @@ export function ChristmasHouse() {
                 cornerRefs.current[i] = g
               }}
             >
-              <Box size={[0.4, WALL_H + 0.16 - LOW_WALL, 0.4]} pos={[0, (WALL_H + 0.16 - LOW_WALL) / 2, 0]} color={P.woodDark} />
+              <group userData={RIGID}>
+                <Box size={[0.4, WALL_H + 0.16 - LOW_WALL, 0.4]} pos={[0, (WALL_H + 0.16 - LOW_WALL) / 2, 0]} color={P.woodDark} />
+              </group>
             </group>
           </group>
         ))}
