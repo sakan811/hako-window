@@ -28,6 +28,8 @@ export const ROOM_MIN_ZOOM = 36
 export const EXIT_ZOOM = 56
 /** Inside, the camera focus stays within this many metres of the room's centre. */
 export const ROOM_PAN = 9
+/** People this far (m) outside a room's floor plan still count as in it. */
+export const ROOM_EDGE = 0.3
 /** Radius of the round table the room stands on while you are inside (a little past ROOM_PAN, so panning never shows the void). */
 export const STAGE_RADIUS = ROOM_PAN + 3.5
 
@@ -284,9 +286,9 @@ export function tickRabbit(dt: number, scene: Scene) {
   if (rabbit.id) {
     const w = useWorld.getState()
     const a = w.watching ? sim.agents.get(w.watching) : undefined
-    if (a && !insideFootprint(rabbit.id, a.x, a.z, 0.3, true)) w.setWatching(null)
+    if (a && !inRoom(a.x, a.z)) w.setWatching(null)
   }
 }
 
-/** Dev / test hook: is this world point on the floor of the room you are in? */
-export const inRoom = (x: number, z: number) => rabbit.id !== '' && insideFootprint(rabbit.id, x, z, 0.3, true)
+/** Is this world point on the floor of the room you are in? */
+export const inRoom = (x: number, z: number) => rabbit.id !== '' && insideFootprint(rabbit.id, x, z, ROOM_EDGE, true)

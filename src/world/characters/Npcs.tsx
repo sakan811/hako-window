@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { Fragment, memo, useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { CylinderGeometry, MeshBasicMaterial, PlaneGeometry, Quaternion, RingGeometry, SphereGeometry } from 'three'
 import type { Group, Mesh } from 'three'
@@ -6,8 +6,8 @@ import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { useWorld } from '../core/store'
-import { interiorAt } from '../core/interiors'
-import { inRoom, rabbit } from '../core/rabbit'
+import { insideFootprint, interiorAt } from '../core/interiors'
+import { inRoom, rabbit, ROOM_EDGE } from '../core/rabbit'
 import { inSection } from '../core/sections'
 import { useCollider } from '../core/useCollider'
 import { CrateCart } from '../props/CrateCart'
@@ -42,6 +42,21 @@ const BALL_GEO = new SphereGeometry(0.11, 8, 6)
 const BUBBLE_GEO = new PlaneGeometry(0.4, 0.4)
 const _billboardQ = new Quaternion()
 
+/**
+ * Everyone lives in the simulation, but a body (about 30 animated meshes) is mounted only near the active district or room:
+ * built when its person comes within MOUNT_PAD metres of it, dropped again past UNMOUNT_PAD, looked at every MOUNT_SECS.
+ * The gap between the two pads keeps someone strolling along the border from being rebuilt over and over.
+ */
+const MOUNT_PAD = 3
+const UNMOUNT_PAD = 5
+const MOUNT_SECS = 0.5
+
+/** Is (x, z) in the layer on screen (grown by `pad` metres): the room you are in, or else the active district? Nobody shows on the hub. */
+const inLayer = (x: number, z: number, pad = 0): boolean =>
+  rabbit.id
+    ? insideFootprint(rabbit.id, x, z, ROOM_EDGE + pad, true)
+    : rabbit.section !== '' && inSection(rabbit.section, x, z, pad)
+
 /** Inside a room only its own people can be picked; inside a district only people in it (outside walled buildings). */
 function pickable(id: string): boolean {
   const a = sim.agents.get(id)
@@ -50,6 +65,9 @@ function pickable(id: string): boolean {
   if (!rabbit.section || !inSection(rabbit.section, a.x, a.z)) return false
   return interiorAt(a.x, a.z, 0.2, true) === null
 }
+
+/** Whose body turned the mouse cursor into a pointer. */
+let cursorOwner = ''
 
 function onPick(id: string) {
   return {
@@ -65,11 +83,13 @@ function onPick(id: string) {
       if (e.nativeEvent.pointerType === 'touch' || !pickable(id)) return
       e.stopPropagation()
       useWorld.getState().setHovered(id)
+      cursorOwner = id
       document.body.style.cursor = 'pointer'
     },
     onPointerOut: () => {
       const w = useWorld.getState()
       if (w.hovered === id) w.setHovered(null)
+      cursorOwner = ''
       document.body.style.cursor = ''
     },
   }
@@ -81,45 +101,53 @@ function IdleCollider({ x, z }: { x: number; z: number }) {
 }
 
 /** Second half of a couple: stands facing the main NPC and talks with them. */
-function Companion({ x, z, faceX, faceZ, outfit, emote }: { x: number; z: number; faceX: number; faceZ: number; outfit: NpcDef['outfit']; emote: Emote | null }) {
-  useCollider(x, z, 0.4)
+const Companion = memo(function Companion({ agent, x, z, faceX, faceZ, outfit }: { agent: Agent; x: number; z: number; faceX: number; faceZ: number; outfit: NpcDef['outfit'] }) {
   const root = useRef<Group>(null)
   const photoPaused = useWorld((s) => s.photoPaused)
+  const [emote, setEmote] = useState(agent.companionEmote)
+  const shown = useRef(emote)
   useFrame(() => {
-    const g = root.current
-    if (!g) return
-    g.visible = rabbit.id ? inRoom(x, z) : rabbit.section !== '' && inSection(rabbit.section, x, z)
+    if (root.current) root.current.visible = inLayer(x, z)
+    if (!photoPaused && shown.current !== agent.companionEmote) {
+      shown.current = agent.companionEmote
+      setEmote(shown.current)
+    }
   })
   return (
-    <group ref={root} position={[x, 0, z]} rotation={[0, Math.atan2(faceX - x, faceZ - z), 0]}>
+    <group ref={root} position={[x, 0, z]} rotation={[0, Math.atan2(faceX - x, faceZ - z), 0]} visible={false}>
       <Character {...outfit} walking={false} emote={emote} paused={photoPaused} />
     </group>
   )
-}
+})
 
 /** The parts of an agent the model needs through React; everything else is read per frame. */
-type Look = { walking: boolean; emote: Emote | null; held: HeldKind | null; mood: Mood; companion: Emote | null }
+type Look = { walking: boolean; emote: Emote | null; held: HeldKind | null; mood: Mood }
 
-function Person({ agent }: { agent: Agent }) {
+const Person = memo(function Person({ agent }: { agent: Agent }) {
   const { def } = agent
   const root = useRef<Group>(null)
   const ring = useRef<Mesh>(null)
   const bark = useRef<Mesh>(null)
   const glyph = useRef('♪')
   const photoPaused = useWorld((s) => s.photoPaused)
-  const [look, setLook] = useState<Look>({ walking: false, emote: null, held: agent.held, mood: 'calm', companion: null })
+  const [look, setLook] = useState<Look>({ walking: false, emote: null, held: agent.held, mood: 'calm' })
   const shown = useRef(look)
   const cart = useRef({ load: agent.cart?.load ?? 0, speed: 0 })
   const pick = useMemo(() => onPick(def.id), [def.id])
+  // a body dropped from under the mouse gets no pointer-out event
+  useEffect(
+    () => () => {
+      if (cursorOwner === def.id) pick.onPointerOut()
+    },
+    [def.id, pick],
+  )
 
   useFrame(({ camera }) => {
     const w = useWorld.getState()
-    if (w.photoPaused) return
     const g = root.current
+    // place and visibility also hold while photo mode is paused: you can still change districts then
     // Layer 2: only people inside the room; Layer 1: only people inside the active district; Layer 0: hidden
-    const visibleInLayer =
-      !agent.gone &&
-      (rabbit.id ? inRoom(agent.x, agent.z) : rabbit.section !== '' && inSection(rabbit.section, agent.x, agent.z))
+    const visibleInLayer = !agent.gone && inLayer(agent.x, agent.z)
     if (g) g.visible = visibleInLayer
     if (!visibleInLayer) {
       if (ring.current) ring.current.visible = false
@@ -138,6 +166,7 @@ function Person({ agent }: { agent: Agent }) {
         g.rotation.y = agent.yaw
       }
     }
+    if (w.photoPaused) return
     if (agent.cart) {
       cart.current.load = agent.cart.load
       cart.current.speed = agent.cart.speed
@@ -145,8 +174,8 @@ function Person({ agent }: { agent: Agent }) {
     const emote = agent.ride ? (agent.emote ?? 'sit') : (agent.flash?.emote ?? agent.emote)
     const mood = moodOf(agent)
     const s = shown.current
-    if (s.walking !== agent.moving || s.emote !== emote || s.held !== agent.held || s.mood !== mood || s.companion !== agent.companionEmote) {
-      shown.current = { walking: agent.moving, emote, held: agent.held, mood, companion: agent.companionEmote }
+    if (s.walking !== agent.moving || s.emote !== emote || s.held !== agent.held || s.mood !== mood) {
+      shown.current = { walking: agent.moving, emote, held: agent.held, mood }
       setLook(shown.current)
     }
     const watched = w.watching === def.id
@@ -172,25 +201,74 @@ function Person({ agent }: { agent: Agent }) {
     }
   })
 
-  // people who may leave their spot (including vendors at closing time) have no collider: walkers steer round them, and the nav grid stays put
-  const fixed = def.route.kind === 'idle' && !def.schedule && !agent.person.roams && !agent.person.sells
+  return (
+    // hidden until the first frame has checked its layer
+    <group ref={root} position={[agent.x, 0, agent.z]} visible={false}>
+      <Character {...def.outfit} walking={look.walking} emote={look.emote} held={look.held} mood={look.mood} paused={photoPaused} lookRef={agent.look} />
+      <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} userData={{ pickNpc: true }} {...pick} />
+      {/* follow / hover ring: above the walk-in floors (top 0.06) and >= 10 mm clear of ground decals (~0.03), so it never hides or flickers */}
+      <mesh ref={ring} geometry={RING_GEO} material={RING_MAT} position={[0, 0.075, 0]} visible={false} />
+      <mesh ref={bark} geometry={BUBBLE_GEO} material={bubbleMaterial('♪')} position={[0, 1.85, 0]} visible={false} userData={{ noNormalPass: true }} />
+      {agent.cart && (
+        <group name="animated" position={[0, 0, 0.9]}>
+          <CrateCart anim={cart} />
+        </group>
+      )}
+    </group>
+  )
+})
+
+/**
+ * Colliders of the people who never leave their spot, companions included: always mounted, because the simulation walks every district.
+ * People who may leave (including vendors at closing time) have none: walkers steer round them, and the nav grid stays put.
+ */
+const StandingColliders = memo(function StandingColliders({ agents }: { agents: readonly Agent[] }) {
+  return agents.map(({ id, def, person }) => {
+    if (def.route.kind !== 'idle') return null
+    const fixed = !def.schedule && !person.roams && !person.sells
+    return (
+      <Fragment key={id}>
+        {fixed && <IdleCollider x={def.route.x} z={def.route.z} />}
+        {def.companion && <IdleCollider x={def.companion.x} z={def.companion.z} />}
+      </Fragment>
+    )
+  })
+})
+
+/** The bodies of everyone in or near the active layer. */
+function People() {
+  const all = useMemo(() => [...sim.agents.values()], [])
+  const mounted = useRef(new Set<string>())
+  const [bodies, setBodies] = useState<ReadonlySet<string>>(() => new Set())
+  const next = useRef({ at: 0, section: '', room: '' })
+
+  useFrame(({ clock }) => {
+    const set = mounted.current
+    const moved = rabbit.section !== next.current.section || rabbit.id !== next.current.room
+    if (useWorld.getState().photoPaused && !moved) return
+    const due = moved || clock.elapsedTime >= next.current.at
+    if (due) next.current = { at: clock.elapsedTime + MOUNT_SECS, section: rabbit.section, room: rabbit.id }
+    let changed = moved // the companions below follow the layer too
+    for (const a of all) {
+      const has = set.has(a.id)
+      // someone who turns up inside the layer between two looks (a visitor at a gate) is built at once
+      const want = !a.gone && inLayer(a.x, a.z, has ? UNMOUNT_PAD : due ? MOUNT_PAD : 0)
+      if (want === has || (has && !due)) continue
+      if (want) set.add(a.id)
+      else set.delete(a.id)
+      changed = true
+    }
+    if (changed) setBodies(new Set(set))
+  })
+
   return (
     <>
-      <group ref={root} position={[agent.x, 0, agent.z]}>
-        <Character {...def.outfit} walking={look.walking} emote={look.emote} held={look.held} mood={look.mood} paused={photoPaused} lookRef={agent.look} />
-        <mesh geometry={HIT_GEO} material={HIT_MAT} position={[0, 0.9, 0]} userData={{ pickNpc: true }} {...pick} />
-        {/* follow / hover ring: above the walk-in floors (top 0.06) and >= 10 mm clear of ground decals (~0.03), so it never hides or flickers */}
-        <mesh ref={ring} geometry={RING_GEO} material={RING_MAT} position={[0, 0.075, 0]} visible={false} />
-        <mesh ref={bark} geometry={BUBBLE_GEO} material={bubbleMaterial('♪')} position={[0, 1.85, 0]} visible={false} userData={{ noNormalPass: true }} />
-        {agent.cart && (
-          <group name="animated" position={[0, 0, 0.9]}>
-            <CrateCart anim={cart} />
-          </group>
-        )}
-      </group>
-      {fixed && def.route.kind === 'idle' && <IdleCollider x={def.route.x} z={def.route.z} />}
-      {def.companion && def.route.kind === 'idle' && (
-        <Companion x={def.companion.x} z={def.companion.z} faceX={def.route.x} faceZ={def.route.z} outfit={def.companion.outfit} emote={look.companion} />
+      <StandingColliders agents={all} />
+      {all.map((a) => bodies.has(a.id) && <Person key={a.id} agent={a} />)}
+      {all.map(({ id, def }, i) =>
+        def.companion && def.route.kind === 'idle' && inLayer(def.companion.x, def.companion.z, MOUNT_PAD) ? (
+          <Companion key={id} agent={all[i]!} x={def.companion.x} z={def.companion.z} faceX={def.route.x} faceZ={def.route.z} outfit={def.companion.outfit} />
+        ) : null,
       )}
     </>
   )
@@ -203,7 +281,7 @@ function Cat() {
     if (useWorld.getState().photoPaused) return
     const g = root.current
     if (g) {
-      g.visible = !rabbit.id && rabbit.section !== '' && inSection(rabbit.section, cat.x, cat.z)
+      g.visible = !rabbit.id && inLayer(cat.x, cat.z)
       g.position.set(cat.x, 0, cat.z)
       g.rotation.y = cat.yaw
     }
@@ -244,7 +322,7 @@ function Dropped() {
     }
     for (const [key, g] of sim.ground) {
       const grp = refs.current[key]
-      if (grp) grp.visible = rabbit.id ? inRoom(g.x, g.z) : rabbit.section !== '' && inSection(rabbit.section, g.x, g.z)
+      if (grp) grp.visible = inLayer(g.x, g.z)
     }
   })
   return items.map((g) => (
@@ -303,9 +381,7 @@ export function SimTicker() {
 export function Npcs() {
   return (
     <>
-      {[...sim.agents.values()].map((a) => (
-        <Person key={a.id} agent={a} />
-      ))}
+      <People />
       <Cat />
       <Dog />
       <Dropped />

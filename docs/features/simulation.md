@@ -2,7 +2,7 @@
 
 Read on demand. Core rules live in [`CLAUDE.md`](../../CLAUDE.md).
 
-- **The sim decides, characters/ draws.** `tickSim` runs once per frame (from `Npcs.tsx`); `Person` components only read their `Agent`. Never put behaviour in a component, or React / three imports in `sim/`.
+- **The sim decides, characters/ draws.** `tickSim` runs once per frame (from `Npcs.tsx`); `Person` components only read their `Agent`. Only people in or near the active district or room have a mounted body (`People` in `Npcs.tsx`: `MOUNT_PAD`, `UNMOUNT_PAD`), so never count on a component to keep state for an agent; the colliders of people who stand still are always mounted (`StandingColliders`). Never put behaviour in a component, or React / three imports in `sim/`.
 - **Behaviour is generator scripts.** `yield` waits one tick, `yield* wait(s)`, `yield* goTo(a, x, z, speed)`. A `Script` owns its `cast`; `run(name, cast, make)` takes people from their `life` script and `join` / `leave` change the cast. Put releases (claims, queue places) in `finally`: a script that is cut short still runs it. Only recruit people with `a.free`. Never `run()` a scene from inside a cast member's own script: set `a.next` and return.
 - **Needs** (warmth, food, fun, company, rest; 0..1) drain over time, and errands fill them. They only steer what people choose; never show them as scores or bars.
 - **Adding a scene:** write the generator in `scenes.ts`, offer it in `choose()` (life.ts) or start it in `director.ts`, and add a check to `.claude/skills/playtest/sim.mjs`.
