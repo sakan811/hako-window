@@ -14,17 +14,36 @@ const SMALL_STROKES = 3
 /** Metres: parts bigger than this are never checked. */
 const SMALL_MAX = 1.5
 
-/** Metres across, at its scale right now. */
+/** Scale of the largest instance, kept until the instances move (`version`) or their number changes. */
+const instanceScales = new WeakMap<InstancedMesh, { version: number; count: number; scale: number }>()
+
+function largestInstance(o: InstancedMesh): number {
+  const { version, array } = o.instanceMatrix
+  let seen = instanceScales.get(o)
+  if (!seen) instanceScales.set(o, (seen = { version: -1, count: -1, scale: 0 }))
+  if (seen.version !== version || seen.count !== o.count) {
+    let max = 0
+    for (let i = 0; i < o.count * 16; i += 16)
+      for (let c = i; c < i + 12; c += 4) max = Math.max(max, array[c]! ** 2 + array[c + 1]! ** 2 + array[c + 2]! ** 2)
+    seen.version = version
+    seen.count = o.count
+    seen.scale = Math.sqrt(max)
+  }
+  return seen.scale
+}
+
+/** Metres across, at its scale right now. Of an instanced mesh: its largest instance. */
 function sizeNow(o: Mesh): number {
   if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
-  return 2 * (o.geometry.boundingSphere?.radius ?? Infinity) * o.matrixWorld.getMaxScaleOnAxis()
+  const d = 2 * (o.geometry.boundingSphere?.radius ?? Infinity) * o.matrixWorld.getMaxScaleOnAxis()
+  return o instanceof InstancedMesh ? d * largestInstance(o) : d
 }
 
 /**
  * The normal pass's override material draws every THREE.Points as solid squares (it ignores the sprite map),
  * and the Sobel outline then traces them. Hide points for that pass only, plus anything tagged
  * `userData.noNormalPass` (the display case's glass and backdrop would otherwise cover the whole map
- * in that buffer) and parts too small to carry an outline (SMALL_STROKES). `userData.normalPassOnly` meshes (the merged
+ * in that buffer) and parts too small to carry an outline (SMALL_STROKES; an instanced mesh counts by its largest instance). `userData.normalPassOnly` meshes (the merged
  * props of scenery/StaticBatch.tsx) show in this pass alone. The pass also reuses the main pass's
  * world matrices instead of walking the scene again. Returns an undo function.
  */
@@ -48,7 +67,7 @@ function trimNormalPass(pass: NormalPass, scene: Scene, camera: Camera, view: ()
     if (o instanceof Points || o.userData.noNormalPass === true) tracked.push(o)
     else if (o.userData.normalPassOnly === true) only.push({ o: o as Mesh, d: sizeNow(o as Mesh) })
     // (a frozen world matrix marks an original that StaticBatch has merged: never drawn)
-    else if (o instanceof Mesh && !(o instanceof InstancedMesh) && o.children.length === 0 && o.matrixWorldAutoUpdate) {
+    else if (o instanceof Mesh && o.children.length === 0 && o.matrixWorldAutoUpdate) {
       const d = sizeNow(o)
       if (d < SMALL_MAX) small.push({ o, d })
     }
