@@ -77,10 +77,10 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'sb-margaux': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-jules', 'sb-etienne', 'sb-viviane'], drain: { warmth: 1.4, company: 1.1, food: 1.0 } },
   'sb-jules': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-margaux', 'sb-minou', 'sb-odon'], drain: { food: 1.5, rest: 1.2, company: 0.9 } },
   'sb-viviane': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-bruno', 'sb-margaux'], drain: { warmth: 1.3, fun: 1.1, company: 1.0 } },
-  'sb-bruno': { role: 'visitor', roams: true, friends: ['sb-viviane', 'sb-etienne', 'tourist-ines'], drain: { food: 1.6, fun: 1.1, warmth: 1.0 } },
+  'sb-bruno': { role: 'visitor', roams: true, friends: ['sb-viviane', 'sb-etienne', 'tourist-ines', 'sb-wen'], drain: { food: 1.6, fun: 1.1, warmth: 1.0 } },
   'sb-hansel': { role: 'visitor', roams: true, homebody: 16, friends: ['mamie-odile', 'sb-odon', 'sb-dario'], drain: { rest: 1.5, warmth: 1.2, company: 1.1 } },
   'sb-dario': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-wen', 'sb-hansel'], drain: { fun: 1.2, food: 1.2, warmth: 1.0 } },
-  'sb-wen': { role: 'visitor', roams: true, friends: ['sb-dario', 'sb-bruno'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
+  'sb-wen': { role: 'visitor', roams: true, friends: ['sb-dario', 'sb-bruno', 'sb-minou'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
   'sb-minou': { role: 'kid', roams: true, friends: ['sb-jules', 'stork-child', 'sb-wen'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
 
   // ---- north-east: Nuremberg ----
@@ -656,7 +656,7 @@ export const TALKS: readonly Talk[] = [
   ] },
   { who: ['nb-gustl', 'nb-irmgard'], kind: 'chat', lines: [
     [0, 'Irmgard, the gold ring is warm from all the hands. I think that is the real wish.'],
-    [1, 'Gustl, if it were that easy I would have hung a mug of Gluehwein on it years ago.'],
+    [1, 'Gerhard, if it were that easy I would have hung a mug of Gluehwein on it years ago.'],
     [0, 'Then we turn it together, once each, and keep the wishes secret.'],
     [1, 'Mine is for snow on the castle roof. Yours I will guess by the time you are home.'],
   ] },

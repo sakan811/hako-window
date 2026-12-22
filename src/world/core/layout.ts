@@ -35,7 +35,7 @@
 // townhouses on three edges and the Riesenrad (37.5, 84.0) at the south-east corner.
 //
 // Deliberate back-facing rows (exceptions to the +x / +z facing rule; do not rotate them): the Strasbourg chalet ring round the
-// square (each chalet faces the tree), Nuremberg's east stall/house row (faces -x across the square), Vienna's east Ringstrasse row
+// square (each chalet faces the tree), Nuremberg's east house row (faces -x across the square; its two end stalls at x 30 face +x), Vienna's east Ringstrasse row
 // (faces -x onto the park) and the south-edge Prague / Vienna house rows at z 87.8 (face -z onto their squares).
 //
 // Anything with a collider registers it itself (see core/useCollider.ts).
@@ -473,7 +473,7 @@ export const LAYOUT = {
       { x: -3.2, z: -33, r: 1.6 },
       { x: -4, z: -22.6, r: 0.25 },
       { x: 4, z: -22.6, r: 0.25 },
-      { x: 2.9, z: -28, r: 1.0 },
+      { x: 2.6, z: -28, r: 1.0 },
     ] as readonly { x: number; z: number; r: number }[],
   },
 
@@ -787,7 +787,7 @@ export const LAYOUT = {
       { x: -50, z: -31, s: 1.3 },
       { x: -45, z: -34, s: 1.0 },
       { x: -40, z: -26, s: 1.1 },
-      { x: 2.9, z: -28, s: 1.2 },
+      { x: 2.6, z: -28, s: 1.2 },
       { x: 8, z: -36, s: 1.0 },
       { x: 52, z: -33, s: 1.2 },
     ],

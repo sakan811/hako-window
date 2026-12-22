@@ -137,53 +137,6 @@ export function CocoaHutAnnex() {
   )
 }
 
-/** Izakaya row shop: a tiny kitchen — prep table, sink, veg crates and beer crates behind the bar (shop 4.0 x 3.6, +x side). */
-export function IzakayaShopAnnex({ variant = 0 }: { variant?: number }) {
-  const veg = [P.pineLight, P.carrot, P.tangerine, P.teaGreen][variant % 4]!
-  return (
-    <AnnexRoom x0={2.15} x1={6.4} z0={-1.8} z1={1.8} floor={P.stone} wall={P.wood} trim={P.woodDark} open={['x0']}>
-      <Box size={[1.8, 0.1, 0.8]} pos={[4.6, 0.93, -1.2]} color={P.stone} receive />
-      <Box size={[1.7, 0.83, 0.7]} pos={[4.6, 0.47, -1.2]} color={P.woodDark} />
-      <Box size={[0.5, 0.08, 0.4]} pos={[4.2, 1.02, -1.2]} color={P.stoneShade} />
-      <Box size={[0.4, 0.04, 0.25]} pos={[5.1, 1.0, -1.2]} color={P.kraft} />
-      <Cyl r={0.2} h={0.3} pos={[5.6, 1.13, -1.2]} color={P.snow} seg={10} />
-      {[0, 1].map((i) => (
-        <Box key={i} size={[0.6, 0.35, 0.5]} pos={[3.2 + i * 0.7, 0.24, 1.3]} color={P.kraft}>
-        </Box>
-      ))}
-      <Box size={[0.55, 0.1, 0.45]} pos={[3.2, 0.46, 1.3]} color={veg} />
-      <Box size={[0.55, 0.1, 0.45]} pos={[3.9, 0.46, 1.3]} color={P.teal} />
-      {[0, 1, 2].map((i) => (
-        <Box key={i} size={[0.5, 0.3, 0.4]} pos={[6.0, 0.21 + i * 0.32, 1.1]} color={[P.gold, P.redDeep, P.pine][i]!} />
-      ))}
-      <Cyl r={0.15} h={0.3} pos={[4.6, 1.9, 0]} color={P.warmLight} lit={1.8} seg={8} />
-      {/* a sake barrel with a lid and ladle, a rack of bottles, a rice cooker and a little fridge */}
-      <Cyl r={0.42} h={0.6} pos={[2.9, 0.36, -1.2]} color={P.wood} seg={14} />
-      <Cyl r={0.44} h={0.04} pos={[2.9, 0.5, -1.2]} color={P.iron} seg={14} />
-      <Cyl r={0.44} h={0.04} pos={[2.9, 0.22, -1.2]} color={P.iron} seg={14} />
-      <Box size={[0.04, 0.04, 0.4]} pos={[3.0, 0.7, -1.2]} color={P.kraft} />
-      <Box size={[1.0, 0.05, 0.3]} pos={[6.1, 1.1, -0.2]} color={P.woodDark} />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <Cyl key={i} r={0.06} h={0.28} pos={[5.7 + i * 0.2, 1.27, -0.2]} color={[P.pine, P.teaGreen, P.cream, P.indigo, P.clay][i]!} seg={6} />
-      ))}
-      <Box size={[0.5, 0.85, 0.5]} pos={[3.2, 0.48, 0.2]} color={P.cream} />
-      <Box size={[0.04, 0.3, 0.04]} pos={[3.48, 0.6, 0.0]} color={P.iron} />
-      <Cyl r={0.2} h={0.28} pos={[5.4, 1.2, -1.45]} color={P.snow} seg={10} />
-      <Cyl r={0.04} h={0.06} pos={[5.4, 1.38, -1.45]} color={P.ember} lit={1.4} seg={6} />
-      {/* a utensil rail with ladles and a cleaver on a post, and a paper-lantern sign leaning by the wall */}
-      <Box size={[0.06, 1.7, 0.06]} pos={[6.2, 0.9, -1.7]} color={P.woodDark} />
-      <Box size={[0.7, 0.04, 0.04]} pos={[5.9, 1.5, -1.7]} color={P.iron} />
-      {[0, 1, 2].map((i) => (
-        <Box key={i} size={[0.05, 0.3, 0.03]} pos={[5.65 + i * 0.22, 1.32, -1.7]} color={P.iron} />
-      ))}
-      <Cyl r={0.2} h={0.45} pos={[4.0, 0.3, 1.6]} color={P.clay} kind="paper" seg={10} />
-      <Cyl r={0.2} h={0.05} pos={[4.0, 0.55, 1.6]} color={P.woodDark} seg={10} />
-      <Box size={[1.8, 0.02, 1.0]} pos={[4.3, 0.08, 0.2]} color={P.clay} receive />
-      <Box size={[1.5, 0.02, 0.7]} pos={[4.3, 0.1, 0.2]} color={P.cream} />
-    </AnnexRoom>
-  )
-}
-
 /** Christmas cottage: Santa's toy workshop — a workbench of half-built toys, a rocking horse, a shelf of gifts and a little tree (cottage 10 x 8, +x side, up to x 9). */
 export function ChristmasHouseAnnex() {
   return (

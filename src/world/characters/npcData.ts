@@ -1479,7 +1479,7 @@ const HAND_NPCS: readonly NpcDef[] = [
       'Sitting on the floor is an art. My knees have filed a complaint.',
     ],
     outfit: { coat: P.coatGreen, hat: P.pink, scarf: P.cream, skin: P.skin, hair: P.cobble, hatStyle: 'bobble', build: 'adult', wear: ['satchel'] },
-    // on the floor of the pavilion (footprint 27.1 +-2.5, 38 +-2.5), local (-1.2, 0.7): clear of the chabudai, cushions, hearth and doorway route
+    // on the floor of the pavilion (footprint 27.1 +-2.5, 38 +-2.5), local (+0.7, +1.2): clear of the chabudai, cushions, hearth and doorway route
     route: { kind: 'idle', x: 27.8, z: 39.2, rotY: Math.PI / 4 },
     idle: 'look',
     hobbies: ['sit', 'sip', 'warm'],
@@ -2195,7 +2195,7 @@ const HAND_NPCS: readonly NpcDef[] = [
   // (porch -76.75), the castle's at z -79.2 and the east houses' at x 35.8.
   {
     id: 'nb-gustl',
-    name: 'Gustl',
+    name: 'Gerhard',
     idle: 'look',
     lines: [
       'Irmgard, nineteen figures on the Schoener Brunnen and I have only ever found eighteen.',
@@ -2212,13 +2212,13 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'nb-irmgard',
     name: 'Irmgard',
     lines: [
-      'Gustl, you say eighteen every year and every year somebody finds a nineteenth.',
+      'Gerhard, you say eighteen every year and every year somebody finds a nineteenth.',
       'Hot Gluehwein first, then the ring. A wish goes down better with something warm inside.',
       'The cobbles here are older than the fountain. I like to think they remember the market.',
     ],
     outfit: { coat: P.plum, hat: P.goldLight, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'bobble', build: 'adult', wear: ['long-hair', 'satchel'] },
     hobbies: ['sip', 'wish', 'admire', 'wave'],
-    // east side of the Hauptmarkt (4.5 m from the fountain's middle, lamp (26.4, -65.4) is 3.7 m away); in the late evening she joins Gustl
+    // east side of the Hauptmarkt (4.5 m from the fountain's middle, lamp (26.4, -65.4) is 3.7 m away); in the late evening she joins Gerhard
     route: { kind: 'idle', x: 25.0, z: -62.0, rotY: -1.11 },
     schedule: [{ phase: 2, route: { kind: 'idle', x: 15.4, z: -58.8, rotY: 1.2 } }],
   },

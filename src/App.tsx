@@ -107,7 +107,8 @@ export default function App() {
     const retier = () => {
       setAutoDpr(Math.min(mq.matches ? 1.5 : 2, AUTO_MAX_DPR))
       setMsaa(mq.matches ? 0 : 2)
-      quality.level = mq.matches ? 1 : 2
+      // only cap on a touch screen; the PerformanceMonitor raises it again by itself
+      if (mq.matches) quality.level = Math.min(quality.level, 1)
     }
     mq.addEventListener('change', retier)
     return () => mq.removeEventListener('change', retier)
