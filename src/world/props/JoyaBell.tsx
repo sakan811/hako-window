@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
-import { Box, Cyl } from './parts'
+import { Box, Collide, Cyl, localToWorld } from './parts'
 import { bonsho } from './bonshoState'
 import { Shimenawa } from './Shimenawa'
 
@@ -32,6 +32,7 @@ function useBellGeometry(): THREE.LatheGeometry {
 /** Joya-no-kane (the New Year's Eve temple bell, struck 108 times): a bronze bonsho in a small timber frame with a swinging log. */
 export function JoyaBell() {
   const { x, z, rotY } = LAYOUT.joyaBell
+  const colliders = [-0.75, 0, 0.75].map((px) => localToWorld(x, z, rotY, px, 0))
   const geo = useBellGeometry()
   const log = useRef<THREE.Group>(null)
   const bell = useRef<THREE.Group>(null)
@@ -46,7 +47,6 @@ export function JoyaBell() {
   })
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
-      {/* no colliders: the belfry stands on the riverside strip beyond the walkable edge (WORLD z >= -11) */}
       {/* stone footing, posts, cross beam and a small snowy hip roof */}
       <Box size={[1.9, 0.15, 1.2]} pos={[0, 0.075, 0]} color={P.stoneShade} receive />
       {[-0.75, 0.75].flatMap((px) =>
@@ -82,7 +82,10 @@ export function JoyaBell() {
         <Cyl r={0.085} h={0.04} pos={[0, -0.82, 0.5]} rot={[Math.PI / 2, 0, 0]} color={P.woodDark} seg={8} />
       </group>
       <Shimenawa x0={-0.55} x1={0.55} y={FRAME_H - 0.38} z={0.4} sag={0.1} />
-
+      {/* the front of the frame reaches the walkable edge of the riverside strip */}
+      {colliders.map(([cx, cz], i) => (
+        <Collide key={i} x={cx} z={cz} r={0.5} />
+      ))}
     </group>
   )
 }

@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react'
+import { lazy, Suspense, type ComponentType, type LazyExoticComponent, type ReactNode } from 'react'
 import type { SectionId } from '../core/sections'
 
 const SECTION_LOADERS: Record<SectionId, LazyExoticComponent<ComponentType>> = {
@@ -14,12 +14,15 @@ const SECTION_LOADERS: Record<SectionId, LazyExoticComponent<ComponentType>> = {
 /**
  * Mounts ONLY the currently entered city / district's lazy-loaded 3D scene chunk.
  * Unentered cities are never mounted or downloaded.
+ * `children` (the people) wait for the chunk too: their per-frame state updates outrank React's retry of the suspended
+ * section, and on a slow machine kept it from ever mounting.
  */
-export function ActiveSection({ section }: { section: SectionId }) {
+export function ActiveSection({ section, children }: { section: SectionId; children?: ReactNode }) {
   const Component = SECTION_LOADERS[section]
   return (
     <Suspense fallback={null}>
       <Component />
+      {children}
     </Suspense>
   )
 }

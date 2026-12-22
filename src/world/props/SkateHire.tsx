@@ -45,7 +45,7 @@ export function SkateHire() {
       ))}
       {/* timber band and floor */}
       <Box size={[2.04, 0.06, 1.64]} pos={[0, 0.35, 0]} color={P.woodDark} />
-      <Box size={[1.8, 0.04, 1.4]} pos={[0, 0.02, 0]} color={P.floorWood} receive />
+      <Box size={[1.8, 0.05, 1.4]} pos={[0, 0.025, 0]} color={P.floorWood} receive />
       {/* lean-to roof with snow, sign board over the hatch */}
       <Box size={[2.3, 0.1, 2.0]} pos={[0, WALL_H + 0.12, 0.05]} rot={[ROOF_TILT, 0, 0]} color={P.clay} />
       <Box size={[2.2, 0.05, 1.8]} pos={[0, WALL_H + 0.2, 0.02]} rot={[ROOF_TILT, 0, 0]} color={P.snow} />

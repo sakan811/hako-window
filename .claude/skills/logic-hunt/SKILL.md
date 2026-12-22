@@ -5,13 +5,13 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
 
 # Logic hunt
 
-1. **Scripted suite (no screenshots, about 4 min headless; run it in the background).** You run it alone, with the
+1. **Scripted suite (no screenshots, about 8 min in one run; run it in the background, or split it with `--section` / `--tests` as in the playtest skill).** You run it alone, with the
    in-page audits in the same boot:
    ```bash
    node .claude/skills/playtest/playtest.mjs --audits --logic --out <scratchpad>/lh-N 2>&1 | grep -E "^\[|PASS|FAIL|logic:"
    ```
-   The audits finish in the first minute and write nothing until the end, so to give the agents in step 2 the `world`
-   data, run `--audits --out <scratchpad>/au` first (about 40 s), then start the logic run with `--logic --no-shots`.
+   The audits come first and write nothing until the end, so to give the agents in step 2 the `world`
+   data, run `--audits --out <scratchpad>/au` first (3-4 min, less when split by section), then start the logic run with `--logic --no-shots`.
    It exits non-zero when anything fails. It covers: WORLD bounds clamp in `resolveMovement`; NPC spots/waypoints of every
    route and schedule (duplicate ids, river, off-world, >= 0.4 m clear of colliders, straight legs clear, reachable by
    `findPath` from the hallway); every activity stand spot reachable by NPC nav; every hobby kind exists; the camera (W

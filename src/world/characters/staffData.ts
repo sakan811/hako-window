@@ -143,8 +143,8 @@ const IZAKAYA_OUTFITS: Outfit[] = [
 const izakayaKeepers: Staff[] = LAYOUT.izakayas.map((s, i) => ({
   id: `izakaya-keeper-${i}`,
   name: IZAKAYA_NAMES[i % IZAKAYA_NAMES.length] ?? 'Fumio',
-  // on the floor between the door and the counter (local (0, -0.5)): 0.45 m clear of the counter circles at z -1.22
-  ...at(s.x, s.z, s.rotY, 0, -0.5),
+  // on the doorstep in front of the noren (the shop is a closed box), between the stool and the barrel table
+  ...at(s.x, s.z, s.rotY, 0, 2.6),
   rotY: s.rotY,
   lines: IZAKAYA_LINES[i % IZAKAYA_LINES.length] ?? [],
   outfit: IZAKAYA_OUTFITS[i % IZAKAYA_OUTFITS.length] ?? IZAKAYA_OUTFITS[0]!,
@@ -163,7 +163,7 @@ const cartKeepers: Staff[] = [
   { id: 'mochitsuki-keeper', name: 'Shun', x: 32.2, z: 7.9, rotY: 0, serveDist: 1.6, sells: { item: 'bun', need: 'food', what: 'a fresh mochi' }, lines: ['Hai, hai! The mallet only works if somebody turns the rice at exactly the right moment.', 'Hot mochi with soy and a little sugar. It has never once lasted long enough to cool.'], outfit: o(P.indigo, P.cream, P.snow, P.skinTan, P.iron, 'none', ['hachimaki', 'happi'], 'stout') },
   // glass market hall craft booths (props/MarketHall.tsx BOOTHS): no room behind them, so the keeper stands in the gap beside each counter
   { id: 'hall-potter', name: 'Wynn', x: -3.0, z: 38.1, rotY: Math.PI, sells: { item: 'bag', need: 'fun', what: 'a hand-thrown mug' }, lines: ['Every mug has a thumbprint in the base. That is how you know it was made by a person.', 'The kiln is three streets away and the glaze still smells of smoke.'], outfit: o(P.clay, P.cream, P.snow, P.skin, P.woodDark, 'beanie', ['apron', 'glasses']) },
-  { id: 'hall-weaver', name: 'Odile', x: -0.8, z: 37.4, rotY: Math.PI, sells: { item: 'mitten', need: 'warmth', what: 'a woven mitten' }, lines: ['Wool dyed in madder and indigo, and a loom that creaks in tune with the carols.', 'Mittens come in pairs, but I always make a spare. Somebody always loses one.'], outfit: o(P.coatBlue, P.tangerine, P.cream, P.skinTan, P.iron, 'none', ['apron', 'long-hair']) },
+  { id: 'hall-weaver', name: 'Odile', x: -1.2, z: 37.4, rotY: Math.PI, sells: { item: 'mitten', need: 'warmth', what: 'a woven mitten' }, lines: ['Wool dyed in madder and indigo, and a loom that creaks in tune with the carols.', 'Mittens come in pairs, but I always make a spare. Somebody always loses one.'], outfit: o(P.coatBlue, P.tangerine, P.cream, P.skinTan, P.iron, 'none', ['apron', 'long-hair']) },
   { id: 'hall-wreath', name: 'Bryn', x: 2.95, z: 38.1, rotY: Math.PI, sells: { item: 'gift', need: 'fun', what: 'a pine wreath' }, lines: ['Pine, holly and a few red berries. The door is not dressed until it has a wreath.', 'I bend the willow rings by hand. The pine does the rest of the work.'], outfit: o(P.coatGreen, P.cream, P.gold, P.skin, P.snow, 'bobble', ['apron', 'beard'], 'stout') },
   { id: 'hall-keepsake', name: 'Linnea', x: 5.45, z: 35.95, rotY: -Math.PI / 2, serveDist: 1.3, sells: { item: 'gift', need: 'fun', what: 'a keepsake charm' }, lines: ['Tiny charms in tin and glass. People buy one to remember a night like this.', 'Each charm comes in a paper twist, and I tie the string myself.'], outfit: o(P.plum, P.cream, P.pink, P.skin, P.woodDark, 'none', ['apron', 'bun-hair']) },
 ]

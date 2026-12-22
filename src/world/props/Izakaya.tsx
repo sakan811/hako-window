@@ -152,6 +152,8 @@ function Izakaya({ x, z, rotY, variant }: Shop) {
       {colliders.map(([cx, cz], i) => (
         <Collide key={i} x={cx} z={cz} r={WALL_R} />
       ))}
+      {/* a closed box: the middle is solid too, not a sealed pocket of floor */}
+      <Collide x={x} z={z} r={1.5} />
       {outside.map(({ at: [cx, cz], r }, i) => (
         <Collide key={`out-${i}`} x={cx} z={cz} r={r} />
       ))}

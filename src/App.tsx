@@ -159,8 +159,9 @@ export default function App() {
           ) : (
             <>
               {!inside && <SectionStage section={section} />}
-              <ActiveSection section={section} />
-              <Npcs />
+              <ActiveSection section={section}>
+                <Npcs />
+              </ActiveSection>
             </>
           )}
           <RoomStage />

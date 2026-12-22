@@ -6,14 +6,26 @@ description: Playtest the world headlessly. Points the free camera at ~60 vantag
 # Playtest
 
 ```bash
-node .claude/skills/playtest/playtest.mjs --audits --out <scratchpad>/au                 # every in-page audit, ~40 s (cold dev server included)
+node .claude/skills/playtest/playtest.mjs --audits --out <scratchpad>/au                 # every in-page audit in all seven sections, 3-4 min
 node .claude/skills/playtest/playtest.mjs --logic --no-shots --out <scratchpad>/lg       # scripted logic suite, about 4 min (exit 1 on failure)
 node .claude/skills/playtest/playtest.mjs --out <scratchpad>/pt                          # full screenshot tour, 57 stops, 15-20 min (run in background)
 node .claude/skills/playtest/playtest.mjs --only shrine,koi-pond --out ...               # a few stops
 node .claude/skills/playtest/playtest.mjs --at 12,5[,zoom[,yaw]]                         # arbitrary point (look(x, z, zoom, yaw))
 node .claude/skills/playtest/playtest.mjs --list                                         # stop names
 node .claude/skills/playtest/playtest.mjs --audits --logic --keep-dev --out ...          # everything without screenshots in one boot
+node .claude/skills/playtest/playtest.mjs --audits --section prague,vienna --out ...     # only the sections you touched, 40-60 s
 ```
+
+**One section at a time.** The app mounts only the section you are in, and the overview hub has no colliders at all, so the
+audits and the placement tests enter each section in turn and check only its own ground, people and activities. A section
+that does not mount, or mounts without colliders, is an error, never a pass. Results are in `report.sections[id]`;
+`report.checks` and `report.world` add them up (colliders carry a `section`).
+
+**Run it in parallel** (start `pnpm dev` first; at most 3 runs at once on 4 cores, each with its own `--out`): split the audits with
+`--section` (`tokyo` / `london,hall` / `strasbourg,nuremberg` / `prague,vienna`) and the logic suite with `--tests '<regex>'`
+(`'^(camera|movement|activities: every hobby)'` / `'^(watch|npcs: wanderers|controls)'` / `'rabbit: (pub|Esc|inside)'` /
+`'rabbit: (xmas|warming|double)'` / `'rabbit: (konbini|flagship|tea)'`). Each part takes 40-90 s. The audits already include
+the `npcs: spots` and `activities: every stand spot` tests, so those parts together are the whole suite.
 
 `--audits` is shorthand for `--checks-only --geometry --collision --zfight --invariants`; each flag also works alone
 (`--collision --no-shots`, ...). Flags: `--size` (default 960x600 with screenshots, 640x400 without), `--dpr` (render
@@ -50,15 +62,15 @@ See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hun
   looking at the prop. It also prints "walkable solid" clusters (props whose footprint has no collider) as warnings.
 - **Fuzz invariants** (`--invariants`, seeded so failures reproduce):
   random walks from open ground never end inside a collider or jump across one; colliders are not outside the world or
-  exact duplicates; a flood fill from the hallway (`LAYOUT.cameraStart`) over the real movement code reaches all free ground (no sealed pocket of 3 m2+). The walkable area is still `WORLD`: NPCs walk it.
+  exact duplicates; a flood fill from each section's largest open area over the real movement code reaches all free ground (no sealed pocket of 3 m2+). The walkable area is still `WORLD`: NPCs walk it.
   Two INFO lines (random points resolved inside colliders, non-idempotent creases) are expected noise from sealed interiors.
 - **Activity spots** (`--invariants`): every `ACTIVITIES` stand spot (benches: the exit spot) has >= 0.4 m edge clearance
   (distance - r) from every collider, and its target (tx, tz) differs from the stand spot. Fails with the activity id.
-- **NPC routes** (`--logic`): every spot/waypoint of every route and schedule, and every straight leg between consecutive
-  waypoints, keeps >= 0.4 m edge clearance from all colliders (NPCs' own body colliders excluded), and each point is
-  reachable with `findPath` from the hallway. Every activity stand spot is reachable the same way (also in `report.checks.unreachable`).
+- **NPC routes** (`--audits` and `--logic`): every spot/waypoint of every route and schedule, and every straight leg between consecutive
+  waypoints (a wander route loops, so the leg from the last point back to the first counts too), keeps >= 0.4 m edge clearance from all colliders (NPCs' own body colliders excluded), and each point is
+  reachable with `findPath` from the section's open ground. Residents who never leave a solid landmark room (no `roams`) are skipped, and sellers may stand up to 2.2 m from reachable ground. Every activity stand spot is reachable the same way (also in `report.checks.unreachable`).
 - **Camera** (`--logic`): W / arrows pan screen-relative at several yaws, the focus stays inside `LAYOUT.diorama`,
-  zooming far out frames the case, Home resets. **Watching**: `selectNpc` converges the focus on the NPC, the HUD caption
+  zooming far out frames the case, Home resets to the framing of the layer you are on (hub or section). **Watching**: `selectNpc` converges the focus on the NPC, the HUD caption
   shows their name and lines, Esc / a pan key release. **Rabbit holes** (`rabbit:` tests): buildings stay closed from outside at any zoom; going in hides the rest of the world, drops the camera-side
   walls (counted as opaque meshes above 2.3 m on the camera side of the footprint), stepping out shows the world and the building again, I / Esc go in and out, and the camera stays on the room table.
   **Console**: the run ends with no console error.
