@@ -11,7 +11,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   grandpa: { role: 'visitor', roams: true, friends: ['couple', 'stroller-nan', 'elf', 'porter', 'santa'], drain: { rest: 1.6, food: 0.8, company: 0.9 } },
   elf: { role: 'visitor', roams: true, friends: ['grandpa', 'cocoa', 'cocoa-guest'], drain: { company: 1.4, fun: 1.2, rest: 0.7 } },
   carol: { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['stroller-nan', 'busker'], drain: { warmth: 1.3 } },
-  porter: { role: 'worker', friends: ['grandpa', 'bus-cafe', 'hall-kid'], drain: { rest: 1.4, food: 1.2 } },
+  porter: { role: 'worker', friends: ['grandpa', 'bus-cafe', 'hall-kid', 'bus-kid'], drain: { rest: 1.4, food: 1.2 } },
   'hall-kid': { role: 'kid', roams: true, friends: ['market-kid', 'kid', 'sando-kid', 'porter'], drain: { fun: 2.0, food: 1.4, rest: 0.6 } },
 
   // ---- west: London ----
@@ -19,7 +19,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   scarves: { role: 'vendor', sells: { item: 'bag', need: 'warmth', what: 'a knitted scarf' }, friends: ['chestnut', 'bus-cafe', 'chalet-dora'], drain: { company: 1.3 } },
   'mulled-cider': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'mulled cider' }, friends: ['chestnut', 'pub-landlord', 'chalet-leo'], drain: { fun: 1.2 } },
   'pub-landlord': { role: 'vendor', sells: { item: 'cup', need: 'fun', what: 'a pint of ale', grownUps: true }, friends: ['mulled-cider', 'pub-regular', 'bobby', 'pub-marge'], drain: { rest: 1.3 } },
-  'bus-cafe': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'hot chocolate' }, friends: ['scarves', 'cab-driver', 'porter'], drain: { rest: 1.2, company: 1.1 } },
+  'bus-cafe': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'hot chocolate' }, friends: ['scarves', 'cab-driver', 'porter', 'bus-kid'], drain: { rest: 1.2, company: 1.1 } },
   'skate-hire': { role: 'vendor', sells: { item: 'bag', need: 'fun', what: 'a pair of hire skates' }, friends: ['skater', 'skater-elsie'], drain: { warmth: 1.4 } },
   'market-kid': { role: 'kid', roams: true, friends: ['kid', 'hall-kid', 'bobby', 'cottage-traveller'], drain: { fun: 1.8, food: 1.5, rest: 0.6 } },
   kid: { role: 'kid', roams: true, friends: ['market-kid', 'hall-kid', 'snow-kid', 'sledge-wren'], drain: { fun: 2.0, warmth: 1.2, company: 1.3 } },
@@ -37,7 +37,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
 
   // ---- east: Tokyo ----
   'konbini-shopper': { role: 'visitor', roams: true, friends: ['konbini-clerk', 'cocoa-guest', 'konbini-haruka'], drain: { food: 1.7, fun: 1.0, company: 0.8 }, crossStrip: ['mulled-wine', 'gingerbread', 'chestnut', 'pub-pint'] },
-  miko: { role: 'staff', prop: 'broom', friends: ['sando-kid', 'oden', 'stroller-ken', 'tea-bench-ume'], drain: { warmth: 1.3, company: 0.9 } },
+  miko: { role: 'staff', prop: 'broom', friends: ['sando-kid', 'oden', 'stroller-ken', 'tea-bench-ume', 'shrine-priest'], drain: { warmth: 1.3, company: 0.9 } },
   'sando-kid': { role: 'kid', roams: true, friends: ['alley-kid', 'hall-kid', 'miko'], drain: { fun: 1.9, food: 1.3, rest: 0.7 }, crossStrip: ['gingerbread', 'chestnut', 'scarves'] },
   takoyaki: { role: 'vendor', prop: 'skewer', sells: { item: 'skewer', need: 'food', what: 'takoyaki' }, friends: ['yakitori', 'oden', 'izakaya-master', 'alley-kid'], drain: { rest: 1.3 } },
   yakitori: { role: 'vendor', prop: 'skewer', sells: { item: 'skewer', need: 'food', what: 'yakitori' }, friends: ['takoyaki', 'oden', 'izakaya-master', 'izakaya-emi'], drain: { company: 1.2, fun: 1.1 } },
@@ -61,37 +61,50 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'izakaya-emi': { role: 'visitor', roams: true, homebody: 9, friends: ['izakaya-master', 'izakaya-daisuke', 'izakaya-toru', 'yakitori'], drain: { company: 1.4, warmth: 1.0, fun: 1.1 } },
   'tea-sachiko': { role: 'staff', friends: ['tea-oliver', 'hall-keeper'], drain: { company: 1.0 } },
   'tea-oliver': { role: 'visitor', roams: true, homebody: 9, friends: ['tea-sachiko', 'cottage-traveller'], drain: { rest: 1.4, warmth: 1.1, fun: 0.9 } },
-  'hut-gus': { role: 'staff', friends: ['hut-astrid', 'hall-keeper'], drain: { company: 1.2, rest: 0.9 } },
-  'hut-astrid': { role: 'visitor', roams: true, homebody: 9, friends: ['hut-gus', 'stroller-nan', 'skater'], drain: { warmth: 1.8, rest: 1.3, food: 1.1 } },
+  'hut-gus': { role: 'staff', friends: ['hut-astrid', 'hall-keeper', 'hut-stoker'], drain: { company: 1.2, rest: 0.9 } },
+  'hut-astrid': { role: 'visitor', roams: true, homebody: 9, friends: ['hut-gus', 'stroller-nan', 'skater', 'hut-stoker'], drain: { warmth: 1.8, rest: 1.3, food: 1.1 } },
   'cottage-nils': { role: 'kid', roams: true, homebody: 9, friends: ['cottage-bjorn', 'cottage-baker', 'snow-kid'], drain: { fun: 1.7, food: 1.5, warmth: 1.0 } },
   'cottage-bjorn': { role: 'visitor', roams: true, homebody: 9, friends: ['cottage-nils', 'cottage-baker', 'cottage-traveller'], drain: { rest: 1.8, warmth: 1.3, company: 1.0 } },
 
   // ---- north-west: Strasbourg ----
   'stork-child': { role: 'kid', roams: true, friends: ['mamie-odile', 'tourist-ines'], drain: { fun: 1.8, food: 1.3, warmth: 1.0 } },
-  'mamie-odile': { role: 'visitor', roams: true, homebody: 14, friends: ['stork-child', 'tourist-paul'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'mamie-odile': { role: 'visitor', roams: true, homebody: 14, friends: ['stork-child', 'tourist-paul', 'sb-verger'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
   'tourist-ines': { role: 'visitor', roams: true, friends: ['tourist-paul', 'stork-child'], drain: { food: 1.4, fun: 1.1, warmth: 1.0 } },
-  'tourist-paul': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-ines', 'mamie-odile'], drain: { fun: 1.2, rest: 1.3, food: 1.0 } },
+  'tourist-paul': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-ines', 'mamie-odile', 'sb-pilgrim'], drain: { fun: 1.2, rest: 1.3, food: 1.0 } },
 
   // ---- north-east: Nuremberg ----
-  christkind: { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['kunigunde', 'fritzi', 'tourist-theo'], drain: { warmth: 1.1, food: 1.2 } },
+  christkind: { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['kunigunde', 'fritzi', 'tourist-theo', 'nb-sacristan'], drain: { warmth: 1.1, food: 1.2 } },
   kunigunde: { role: 'visitor', roams: true, homebody: 16, friends: ['christkind', 'fritzi', 'tourist-mei'], drain: { rest: 1.4, warmth: 1.1, company: 1.0 } },
   fritzi: { role: 'kid', roams: true, friends: ['christkind', 'kunigunde', 'tourist-mei'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
-  'tourist-theo': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-mei', 'christkind'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
+  'tourist-theo': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-mei', 'christkind', 'nb-pilgrim'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
   'tourist-mei': { role: 'visitor', roams: true, friends: ['tourist-theo', 'kunigunde', 'fritzi'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
 
   // ---- south-west: Prague ----
   zdenka: { role: 'visitor', roams: true, homebody: 16, friends: ['honza', 'bara', 'eliska', 'milos'], drain: { rest: 1.4, warmth: 1.1, company: 1.0 } },
-  honza: { role: 'visitor', roams: true, homebody: 12, friends: ['eliska', 'zdenka'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
+  honza: { role: 'visitor', roams: true, homebody: 12, friends: ['eliska', 'zdenka', 'pg-clerk'], drain: { fun: 1.2, food: 1.2, rest: 1.1 } },
   bara: { role: 'kid', roams: true, friends: ['milos', 'zdenka', 'eliska'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
   milos: { role: 'visitor', roams: true, homebody: 8, friends: ['bara', 'zdenka'], drain: { rest: 1.3, warmth: 1.2, company: 1.0 } },
-  eliska: { role: 'visitor', roams: true, friends: ['honza', 'zdenka', 'bara'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
+  eliska: { role: 'visitor', roams: true, friends: ['honza', 'zdenka', 'bara', 'pg-visitor'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
 
   // ---- south-east: Vienna ----
   'vn-anton': { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['vn-liesl', 'vn-poldi', 'vn-resi'], drain: { warmth: 1.1, food: 1.2 } },
   'vn-liesl': { role: 'visitor', friends: ['vn-anton', 'vn-poldi'], drain: { fun: 0.5, food: 1.3, rest: 1.1 } },
-  'vn-resi': { role: 'visitor', roams: true, homebody: 16, friends: ['vn-anton', 'vn-hiro', 'vn-poldi'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
-  'vn-hiro': { role: 'visitor', roams: true, homebody: 14, friends: ['vn-resi', 'vn-poldi'], drain: { fun: 1.2, food: 1.4, rest: 1.0 } },
+  'vn-resi': { role: 'visitor', roams: true, homebody: 16, friends: ['vn-anton', 'vn-hiro', 'vn-poldi', 'vn-clerk'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'vn-hiro': { role: 'visitor', roams: true, homebody: 14, friends: ['vn-resi', 'vn-poldi', 'vn-guest'], drain: { fun: 1.2, food: 1.4, rest: 1.0 } },
   'vn-poldi': { role: 'kid', roams: true, friends: ['vn-liesl', 'vn-anton', 'vn-resi', 'vn-hiro'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
+
+  // ---- new residents of the walk-in buildings: they stay in their room (no `roams`: the buildings are solid blocks to nav) ----
+  'bus-kid': { role: 'kid', friends: ['bus-cafe', 'porter'], drain: { fun: 1.6, food: 1.5, warmth: 0.9 } },
+  'shrine-priest': { role: 'staff', friends: ['miko', 'jizo-haru'], drain: { warmth: 1.2, company: 1.0 } },
+  'hut-stoker': { role: 'visitor', roams: true, homebody: 5, friends: ['hut-gus', 'hut-astrid'], drain: { warmth: 1.4, rest: 1.2, company: 0.9 } },
+  'sb-verger': { role: 'staff', friends: ['sb-pilgrim', 'mamie-odile'], drain: { warmth: 1.2, company: 1.1 } },
+  'sb-pilgrim': { role: 'visitor', friends: ['sb-verger', 'tourist-paul'], drain: { warmth: 1.1, rest: 1.2, fun: 0.8 } },
+  'nb-sacristan': { role: 'staff', friends: ['nb-pilgrim', 'christkind'], drain: { warmth: 1.2, company: 1.1 } },
+  'nb-pilgrim': { role: 'visitor', friends: ['nb-sacristan', 'tourist-theo'], drain: { warmth: 1.1, rest: 1.2, fun: 0.8 } },
+  'pg-clerk': { role: 'staff', friends: ['pg-visitor', 'honza'], drain: { company: 1.2, rest: 1.0 } },
+  'pg-visitor': { role: 'visitor', friends: ['pg-clerk', 'eliska'], drain: { fun: 1.0, warmth: 1.1, rest: 1.0 } },
+  'vn-clerk': { role: 'staff', friends: ['vn-guest', 'vn-resi'], drain: { company: 1.2, rest: 1.0 } },
+  'vn-guest': { role: 'visitor', friends: ['vn-clerk', 'vn-hiro'], drain: { fun: 1.0, food: 1.2, warmth: 1.0 } },
 
   // ---- strollers ----
   'stroller-nan': { role: 'visitor', roams: true, friends: ['stroller-ken', 'stroller-mia', 'grandpa', 'carol', 'hut-astrid'], drain: { rest: 1.4, warmth: 1.1, fun: 0.7 } },
@@ -100,7 +113,7 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'roaster-percy': { role: 'visitor', roams: true, friends: ['lawn-ivy', 'cottage-traveller'], drain: { warmth: 1.5, food: 1.0, company: 1.1 } },
   'lawn-ivy': { role: 'visitor', roams: true, friends: ['roaster-percy', 'cottage-baker', 'sledge-wren'], drain: { fun: 1.3, warmth: 1.1, company: 0.8 } },
   'tea-bench-ume': { role: 'visitor', roams: true, friends: ['jizo-haru', 'miko', 'lantern-nori'], drain: { rest: 1.4, warmth: 1.3, food: 0.8 } },
-  'jizo-haru': { role: 'visitor', roams: true, friends: ['tea-bench-ume', 'stroller-ken', 'bamboo-kaito', 'lantern-nori'], drain: { fun: 1.2, company: 1.2, rest: 0.9 } },
+  'jizo-haru': { role: 'visitor', roams: true, friends: ['tea-bench-ume', 'stroller-ken', 'bamboo-kaito', 'lantern-nori', 'shrine-priest'], drain: { fun: 1.2, company: 1.2, rest: 0.9 } },
   'sledge-wren': { role: 'kid', roams: true, friends: ['lawn-ivy', 'kid', 'snow-kid'], drain: { fun: 1.7, warmth: 1.2, company: 1.0 } },
   'bamboo-kaito': { role: 'visitor', roams: true, friends: ['jizo-haru', 'lantern-nori'], drain: { fun: 1.2, rest: 1.1, company: 0.9 } },
   'lantern-nori': { role: 'visitor', roams: true, friends: ['bamboo-kaito', 'jizo-haru', 'tea-bench-ume'], drain: { warmth: 1.2, fun: 1.0, food: 0.9 } },
@@ -223,7 +236,7 @@ export const TALKS: readonly Talk[] = [
   { who: ['skater-ravi', 'skater-noor'], kind: 'chat', lines: [
     [0, 'Noor, you cut the corner again. I saw that.'],
     [1, 'It was a shortcut. The ice is shared, Ravi.'],
-    [0, 'Pip is catching up. Slow down so she can hold on.'],
+    [0, 'Tansy is catching up. Slow down so she can hold on.'],
     [1, 'Fine. Heron on the left, hummingbird on the right.'],
   ] },
   { who: ['skater-mei', 'skater-oskar'], kind: 'chat', lines: [
@@ -245,7 +258,7 @@ export const TALKS: readonly Talk[] = [
     [1, 'Deal. Careful with the sauce, that is my good scarf.'],
   ] },
   { who: ['queue-aiko', 'queue-sota'], kind: 'chat', lines: [
-    [0, 'Two more and we are at the counter. Stay in line, Sota.'],
+    [0, 'Two more and we are at the counter. Stay in line, Shota.'],
     [1, 'I am not leaving. I can feel my fingers again just from the smell.'],
     [0, 'Red bean for me. And a custard for Mina, she asked twice.'],
     [1, 'Then I will have one of each and call it research.'],
@@ -556,6 +569,50 @@ export const TALKS: readonly Talk[] = [
     [1, 'That one! With the pom-poms. I counted forty-one.'],
     [0, 'Forty-one. I shall tell them the number. They will be thrilled.'],
     [1, 'Say I counted. I would like a hat tip.'],
+  ] },
+
+  // ---------------- residents of the walk-in buildings ----------------
+  { who: ['bus-cafe', 'bus-kid'], kind: 'chat', lines: [
+    [0, 'Dot, the marshmallows go in the cups, not in your pockets.'],
+    [1, 'They are for emergencies, Doreen. The cold is an emergency.'],
+    [0, 'Then one emergency marshmallow, and the rest go back in the jar.'],
+    [1, 'Deal. I will guard the jar with my life and my mittens.'],
+  ] },
+  { who: ['miko', 'shrine-priest'], kind: 'chat', lines: [
+    [0, 'Tadashi, the snow keeps landing on the offering box. Shall I sweep it again?'],
+    [1, 'Leave a little. Snow on the box is a blessing the spirits sent themselves.'],
+    [0, 'Then I will sweep only the steps, and the box can keep its hat.'],
+    [1, 'A sensible compromise, Sakura. The kami approve of compromise.'],
+  ] },
+  { who: ['hut-stoker', 'hut-gus'], kind: 'chat', lines: [
+    [0, 'Gus, the stove is hungry again. Two more logs and it will purr.'],
+    [1, 'Ole, you said that an hour ago. The woodpile has opinions.'],
+    [0, 'Then one log, and I will whisper the second one in.'],
+    [1, 'Whisper quietly. Astrid is dozing on the bench.'],
+  ] },
+  { who: ['sb-verger', 'sb-pilgrim'], kind: 'chat', lines: [
+    [0, 'Clemence, mind the candle rack. The drips freeze before they reach the floor.'],
+    [1, 'Fabrice, I am only lighting one. For the stork, in case she is cold.'],
+    [0, 'The stork has a warmer chimney than this nave. But the candle is welcome.'],
+    [1, 'Then I will light a second one, for the chimney.'],
+  ] },
+  { who: ['nb-sacristan', 'nb-pilgrim'], kind: 'chat', lines: [
+    [0, 'Ottilie, the clock figures are resting. They walk again at noon.'],
+    [1, 'Albrecht, I came to see the electors, and I am staying for the lanterns.'],
+    [0, 'The lanterns are older than the clock. They have outlasted three pendulums.'],
+    [1, 'Then they deserve company. I will take the pew by the runner.'],
+  ] },
+  { who: ['pg-clerk', 'pg-visitor'], kind: 'chat', lines: [
+    [0, 'Blazena, the lectern is for the clerk. The carpet is for everyone.'],
+    [1, 'Then I will stand on the carpet and admire the lectern from a respectful distance.'],
+    [0, 'Very wise. The charter has never been admired from too far away.'],
+    [1, 'Then it has waited a long time for a visitor like me.'],
+  ] },
+  { who: ['vn-clerk', 'vn-guest'], kind: 'chat', lines: [
+    [0, 'Amalia, the Kaffeehaus is through the arch. The torte is not going anywhere.'],
+    [1, 'Neither am I, Leopold. The windows are still being admired.'],
+    [0, 'Take your time. The Festsaal has waited a century for a guest who looks up.'],
+    [1, 'Then I will look up twice, and the torte can wait a quarter hour.'],
   ] },
 
   // ---------------- generic chats ----------------
