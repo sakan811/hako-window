@@ -148,7 +148,7 @@ try {
         const d = Math.hypot(p.x - s.last.x, p.z - s.last.z)
         s.dist += d
         s.same = p.script !== 'life' && p.script === s.last.script && p.status === s.last.status && d < 0.02 ? s.same + 1 : 0
-        s.worst = Math.max(s.worst, s.same)
+        if (s.same > s.worst) { s.worst = s.same; s.worstIn = p.script; s.worstDoing = `'${p.status}' @${p.x.toFixed(1)},${p.z.toFixed(1)} t=${t}` } // not the script they end the run in
         s.last = p
         for (const k of ['x', 'z', ...Object.keys(p.needs)]) if (!Number.isFinite(p[k] ?? p.needs[k])) out.bad.add(`${p.id}.${k}`)
       }
@@ -173,12 +173,13 @@ try {
       counts: last.counts, stories: out.stories, bad: [...out.bad], emotes: [...out.emotes], items: [...out.items], cat: out.cat, ms: out.each.sort((a, b) => a - b)[Math.floor(out.each.length / 4)], maxMs: out.maxMs, busy: 1 - out.free / out.n,
       buskerHit: out.buskerHit, farHit: out.farHit,
       overlap: Object.entries(out.overlap).filter(([, n]) => n > 4).map(([k, n]) => [k, n, out.overlapAt[k]]),
-      people: Object.entries(seen).map(([id, s]) => ({ id, scripts: [...s.scripts], dist: Math.round(s.dist), worst: s.worst, script: s.last.script, status: s.last.status, needs: s.last.needs })),
+      people: Object.entries(seen).map(([id, s]) => ({ id, scripts: [...s.scripts], dist: Math.round(s.dist), worst: s.worst, worstIn: s.worstIn, worstDoing: s.worstDoing, script: s.last.script, status: s.last.status, needs: s.last.needs })),
       occupied: [...h.occupied], roles: Object.fromEntries([...h.sim.agents.values()].map((a) => [a.id, { role: a.person.role, roams: !!a.person.roams, queue: a.queue.length }])),
     }
   }, secs)
 
   console.log('scenes', JSON.stringify(r.counts))
+  console.log('longest waits', r.people.filter((p) => p.worst > 40 && !['audience', 'life'].includes(p.worstIn)).sort((a, b) => b.worst - a.worst).slice(0, 6).map((p) => `${p.id} ${p.worstIn} ${p.worst}s ${p.worstDoing}`).join(' | '))
   if (args.verbose) for (const p of r.people) console.log(p.id.padEnd(18), String(p.dist).padStart(4) + 'm', `still ${p.worst}s`, p.scripts.join(','), `| ${p.status}`)
   const n = (k) => r.counts[k] ?? 0
   for (const [k, min] of [['chat', 12], ['buy', 8], ['audience', 5], ['activity', 10], ['meeting', 4], ['greet', 3]]) check(`at least ${min} ${k} scenes`, n(k) >= min, `${n(k)}`)
@@ -205,8 +206,8 @@ try {
   check('no NaN positions or needs', r.bad.length === 0, r.bad.slice(0, 5).join())
   const idle = r.people.filter((p) => r.roles[p.id].roams && p.scripts.length < 2)
   check('everyone who can leave their spot does at least two kinds of thing', idle.length === 0, idle.map((p) => `${p.id}:${p.scripts}`).join(' '))
-  const frozen = r.people.filter((p) => p.worst > 75 && !['audience', 'life'].includes(p.script))
-  check('nobody freezes mid-scene for more than 75 s', frozen.length === 0, frozen.map((p) => `${p.id} ${p.script} ${p.worst}s`).join(' '))
+  const frozen = r.people.filter((p) => p.worst > 75 && !['audience', 'life'].includes(p.worstIn))
+  check('nobody freezes mid-scene for more than 75 s', frozen.length === 0, frozen.map((p) => `${p.id} ${p.worstIn} ${p.worst}s ${p.worstDoing}`).join(' '))
   check('people do not stand inside each other', r.overlap.length === 0, r.overlap.slice(0, 5).map(([k, v, at]) => `${k} ${v}s ${at}`).join(' '))
   check('nobody stands inside a prop or wall', r.buried.length === 0, r.buried.slice(0, 8).join(' | '))
   check('people are busy with something 15-85 % of the time', r.busy > 0.15 && r.busy < 0.85, `${(r.busy * 100).toFixed(0)} %`)

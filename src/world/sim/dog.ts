@@ -1,4 +1,4 @@
-import { isFree } from '../core/nav'
+import { canSee, isFree } from '../core/nav'
 import { dist, newMover, rnd, sim, walkStep, type Agent, type Mover } from './core'
 
 export type DogPose = 'walk' | 'sit' | 'sniff'
@@ -55,14 +55,16 @@ export function stepDog(): void {
   const az = o.z - Math.sin(o.yaw) * SIDE + Math.cos(o.yaw) * 0.5
   let tx = ax
   let tz = az
-  if (!isFree(ax, az)) {
+  // the dog must be able to walk straight there from its owner, or it aims for the nook behind a stall
+  const fine = (x: number, z: number) => isFree(x, z) && canSee(o.x, o.z, x, z)
+  if (!fine(ax, az)) {
     // blocked (a bench, a stall, a standing person): try a ring round the owner, never the owner's own spot (a standing person's collider makes it unreachable)
     let found = false
     for (let k = 0; k < 8 && !found; k++) {
       const ang = o.yaw + (k * Math.PI) / 4
       const cx = o.x + Math.cos(ang) * 0.95
       const cz = o.z - Math.sin(ang) * 0.95
-      if (isFree(cx, cz)) {
+      if (fine(cx, cz)) {
         tx = cx
         tz = cz
         found = true

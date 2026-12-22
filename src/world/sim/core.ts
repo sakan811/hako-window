@@ -130,6 +130,10 @@ const AUDIBLE = 14
 const HEAD_DIST = 3.5
 const REACT_DIST = 5
 const SEP_DIST = 1.1
+/** Seconds without getting anywhere before a walker squeezes past people, and before they give up on the goal. */
+const PIN_SQUEEZE = 1.2
+const PIN_GIVE_UP = 4
+const pinnedFrom = new WeakMap<object, { x: number; z: number; t: number; seen: number }>()
 
 export const rnd = (a: number, b: number) => a + Math.random() * (b - a)
 export const dist = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z)
@@ -418,6 +422,16 @@ const warned = new Set<string>()
 /** Move one step toward (tx, tz) around colliders and people. True when there, unreachable, or stalled for 1.5 s. */
 export function walkStep(m: Mover, tx: number, tz: number, speed: number): boolean {
   const { dt } = sim
+  // Where this walker last got anywhere. Pushed back by someone standing by the goal, they jitter in place and every other
+  // tick looks like progress, so `stall` alone never fires.
+  let from = pinnedFrom.get(m)
+  if (!from || sim.t - from.seen > 0.5 || Math.hypot(m.x - from.x, m.z - from.z) > 0.3) pinnedFrom.set(m, (from = { x: m.x, z: m.z, t: sim.t, seen: sim.t }))
+  from.seen = sim.t
+  const pinned = sim.t - from.t
+  if (pinned > PIN_GIVE_UP) {
+    pinnedFrom.delete(m)
+    return true
+  }
   const wp = steerTarget(m.follower, m.x, m.z, tx, tz, 0.08)
   if (!wp) {
     // within 1 m the goal itself touches a prop and this is the nearest cell to it, not a stranded walker
@@ -441,7 +455,7 @@ export function walkStep(m: Mover, tx: number, tz: number, speed: number): boole
   for (const q of sim.agents.values()) {
     // people in the same scene may stand closer, but never inside each other
     if (q.id === m.id || q.ride || q.gone) continue
-    const sep = mine && q.script === mine ? 0.55 : SEP_DIST
+    const sep = pinned > PIN_SQUEEZE || (mine && q.script === mine) ? 0.55 : SEP_DIST
     const dx = m.x - q.x
     const dz = m.z - q.z
     const d2 = dx * dx + dz * dz
