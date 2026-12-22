@@ -6,12 +6,14 @@ Read on demand, not every session. Core rules live in [`CLAUDE.md`](../../CLAUDE
 src/App.tsx                 Canvas (orthographic, iso camera at +x+y+z), composes everything
 src/world/core/             shared contracts: read these first
   palette.ts                P: the ONLY source of colours
-  materials.ts              pencil(color): cached toon material with 4-step gradient, plus a world-space surface pass
+  materials.ts              lightPoolMaterial(map, color, opacity, ...): shared factory for the lamp / lantern light pools; pencil(color): cached toon material with 4-step gradient, plus a world-space surface pass
                             (triplanar pencil tooth, warm/cool hue-shifted ramp, ground-contact darkening, dusted tops)
                             tuned via the shared `pencilSurface` uniforms
                             glow(color, k): unlit, toneMapped:false, >1 colour so it blooms
   layout.ts                 LAYOUT: single source of truth for where everything sits on the map
-  store.ts                  useWorld zustand store, resolveMovement() (circle colliders + WORLD bounds)
+  store.ts                  useWorld zustand store, WORLD (x ±40, z -86..90) and NO_GO, resolveMovement() (circle colliders + WORLD bounds);
+                            collider adds/removes in one tick are batched into one store update (queueCollider)
+  sections.ts               SECTIONS: the seven districts (bounds, camera start, zoom, overview tile); rabbit.ts layers: hub, district, room
   useCollider.ts            useCollider(x, z, r): registers a static ground-plane circle collider
 src/world/scenery/          ground/paths, river and embankment, twin-tower bridge backdrop, lamps, festoon strings,
                             hallway (hedge kerbs, floor), bunting + paper-lantern strings, big Christmas tree, hall
@@ -54,7 +56,10 @@ src/world/core/nav.ts       grid A* built from the colliders: findPath(), and st
 src/world/core/camInput.ts  camera commands from the HUD (held zoom / orbit / tilt, reset, snap, cycle, zoomTo), read by CameraRig every frame
 src/world/core/view.ts      isCutaway(x, z): true for the building you have gone into (walk-in buildings open up only then); activeInteriorAt() feeds interior light and audio (only while you are inside a room)
 src/world/core/rabbit.ts    the rabbit hole: enterInterior / leaveInterior / toggleInterior, the veil timeline (tickRabbit, from CameraRig), isolate() / restore() of the scene, ROOM_ZOOM / ROOM_PAN; useRabbit store for the HUD (ui/RabbitUi.tsx: loading card, hover hint)
-src/world/core/interiors.ts INTERIORS (ids, names, kinds), the floor-plan registry (registerFootprint, interiorAt, insideFootprint, doorFront, nearestInterior)
+src/world/core/interiors.ts INTERIORS (ids, names, kinds; `InteriorId` is typed from it), ANNEX_RECTS (floor of each building's annex rooms, which count as indoors only while you are inside), the floor-plan registry (registerFootprint, interiorAt, insideFootprint, doorFront, nearestInterior)
+src/world/sim/ids.ts        ids of people the sim treats specially (skaters, the pigeon feeder); warns in dev if one is missing from NPCS
+src/world/sections/         one lazy-loaded chunk per district (HallSection, LondonSection, TokyoSection, StrasbourgSection, NurembergSection, PragueSection, ViennaSection); index.tsx (`ActiveSection`) mounts only the entered one
+src/world/scenery/OverviewHub.tsx, SectionStage.tsx  the overview table with a clickable tile per section, and the plinth a district stands on
 src/world/scenery/RoomStage.tsx  the round table a room stands on while you are inside
 src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
