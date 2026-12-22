@@ -7,10 +7,10 @@ Line numbers are from that day, so search for the symbol if one has moved. "Chec
 ## How to work through it
 
 - One branch and one PR per batch, from `main`.
-- Of batch 5 only the rest of 5.3 is left, and it needs a GPU measurement first.
+- Of batch 5 only the rest of 5.3 is left. It has been measured on a GPU (see below) and needs the owner's decision.
 - Run `pnpm verify` before each commit and `pnpm verify:full` (about 3.5 min) after batch 5. The people sim is not seeded, so rerun a section that fails once before blaming the change. Restart the dev server first if you edited shared modules: hot reloading can leave two copies of a store and report people inside walls.
 - Take before and after screenshots for every visual change. The audit screenshots were not kept.
-- No GPU was available, so no GPU time has been measured. If you have one, check batch 5 on it, and the shadow and quality changes that landed with batch 2.
+- No GPU was available for the audits. Only 5.3 has been measured on one since; the shadow and quality changes that landed with batch 2 have not.
 
 ## Batch 5: draw calls (L, one PR per item)
 
@@ -18,10 +18,25 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 
 | # | Problem | Where | Fix | Expected |
 |---|---|---|---|---|
-| 5.3 | Rest of the outline pass: people, instanced and moving props are still drawn a second time for the outline normals. The quick half has landed (merged props count once per square, parts under 3 pen strokes are skipped). | `fx/PencilEffects.tsx`, `trimNormalPass` | Write normals as a second output of the main pass. Touches every shader, MSAA and N8AO, and people are one draw each since 5.4, so measure on a GPU first: it may no longer be worth it. | less than before (L) |
+| 5.3 | Rest of the outline pass: people, larger instanced meshes and moving props are still drawn a second time for the outline normals. Merged props count once per square, and parts under 3 pen strokes are skipped, instanced ones included (by their largest instance). | `fx/PencilEffects.tsx`, `trimNormalPass` | Write normals as a second output of the main pass. Touches every shader, MSAA and N8AO. Measured below: awaiting the owner's decision. | at most 2-3 ms at 1080p, under 1 ms at Retina size (L) |
+
+### 5.3 measured on a GPU (2026-12-23)
+
+Apple M4 (integrated GPU), Chrome on ANGLE Metal, dev mode, vsync off, opening views, blocks of 300 frames. Median ms per frame with the whole normal pass switched off, which is the most any rewrite could save:
+
+| View | 1920x1080, tier 2 | 1440x810, tier 0 | 2880x1800, tier 2 |
+|---|---|---|---|
+| London | 15.4 to 12.2 | 9.8 to 7.5 | 26.1 to 25.6 |
+| Tokyo | 15.9 to 12.5 | 10.5 to 7.7 | 27.3 to 26.2 |
+| Strasbourg | 10.8 to 9.5 | 5.5 to 4.8 | 24.4 to 23.6 |
+| Hall | 10.6 to 9.2 | 5.4 to 4.6 | 24.1 to 23.3 |
+
+At 1080p the draw calls (CPU) are the limit; at Retina size the GPU is, and no view reaches 60 fps there with or without the pass. Close-ups at zoom 48 gain 1 ms or less at every size.
+
+These were taken before small instanced meshes were left out of the pass. That cut 77-136 draws a frame in London and Tokyo and 14-24% of the CPU time spent in the pass. In the same run about 2.5 ms (tier 0) was still left for a rewrite to save, and 0.9 ms at Retina size in London.
 
 `setLook` in `Npcs.tsx` was measured and is fine. Leave it alone.
 
 ## Not covered by the audits
 
-Real GPU time and flicker, real touch devices, AO and MSAA on screen, follow and photo cameras, fireworks and lantern events, full orbits, most rooms, evening and pre-dawn light, and close-ups of each NPC.
+Real GPU time (beyond 5.3) and flicker, real touch devices, AO and MSAA on screen, follow and photo cameras, fireworks and lantern events, full orbits, most rooms, evening and pre-dawn light, and close-ups of each NPC.

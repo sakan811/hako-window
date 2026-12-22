@@ -71,7 +71,8 @@ function AshiyuSteam() {
     inst.instanceMatrix.needsUpdate = true
   })
 
-  return <instancedMesh ref={meshRef} args={[geo, mat, STEAM_PUFFS.length]} frustumCulled={false} />
+  // the puffs pulse across the outline pass's size limit, so their outline would blink: keep them out of it
+  return <instancedMesh ref={meshRef} args={[geo, mat, STEAM_PUFFS.length]} frustumCulled={false} userData={{ noNormalPass: true }} />
 }
 
 /** Ashiyu foot-bath: a wooden trough of steaming water with a bench edge, towels and a tangerine lantern post. */
