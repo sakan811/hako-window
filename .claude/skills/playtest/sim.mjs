@@ -7,7 +7,7 @@ const args = parseArgs()
 const url = args.url ?? 'http://localhost:5173'
 const secs = Number(args.secs ?? 540)
 const dev = await ensureDev(url)
-const { browser, page } = await openPage({ width: 320, height: 200 })
+const { browser, page } = await openPage({ width: 320, height: 200, draw: false })
 const logs = []
 page.on('console', (m) => { if (m.type() === 'error' || m.text().startsWith('[npc]')) logs.push(m.text()) })
 page.on('pageerror', (e) => logs.push(String(e)))

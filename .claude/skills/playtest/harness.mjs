@@ -68,9 +68,11 @@ export async function launchBrowser() {
  *    which costs 4x the pixels for a screenshot taken at 1x anyway;
  *  - volume 0 (no audio graph work);
  *  - a controllable document.hidden, so pauseRendering() can stop R3F's frameloop (App renders 'never' while hidden)
- *    and give the CPU to in-page audits.
+ *    and give the CPU to in-page audits;
+ *  - draw: false (runs that take no picture) turns the WebGL draw calls into no-ops. Without a GPU nearly all the time goes
+ *    into painting pixels nobody looks at; the scene graph, sim, HUD and shader compile checks all still run.
  */
-export async function openPage({ width = 960, height = 600, dpr = 1 } = {}) {
+export async function openPage({ width = 960, height = 600, dpr = 1, draw = true } = {}) {
   const browser = await launchBrowser()
   const page = await browser.newPage({ viewport: { width, height } })
   await page.addInitScript((resolution) => {
@@ -79,6 +81,10 @@ export async function openPage({ width = 960, height = 600, dpr = 1 } = {}) {
     Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__ptHidden === true })
     Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (window.__ptHidden ? 'hidden' : 'visible') })
   }, dpr)
+  if (!draw) await page.addInitScript(() => {
+    for (const fn of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'generateMipmap'])
+      WebGL2RenderingContext.prototype[fn] = () => {}
+  })
   return { browser, page }
 }
 
@@ -88,10 +94,14 @@ export const pauseRendering = (page, on) => page.evaluate((v) => { window.__ptHi
 /** Frames rendered so far (CameraRig increments __hako.debug.frames every frame). */
 export const frames = (page) => page.evaluate(() => window.__hako.debug.frames)
 
-/** Wait for n more rendered frames. Headless runs at ~1-3 fps, so the timeout scales with n. */
+/**
+ * Wait for n more rendered frames, and at least 100 ms each: the app caps its time step at 0.05-0.3 s a frame, so with
+ * draw: false (60 fps instead of ~2) frames alone would pass before the camera or a loading card has moved.
+ * Drawn headless frames run at ~1-3 fps, so the timeout scales with n.
+ */
 export async function waitFrames(page, n, timeout = Math.max(40000, n * 8000)) {
   const f0 = await frames(page)
-  await page.waitForFunction((t) => window.__hako.debug.frames >= t, f0 + n, { timeout, polling: 100 }).catch(() => {})
+  await page.waitForFunction(([t, at]) => window.__hako.debug.frames >= t && performance.now() >= at, [f0 + n, (await page.evaluate(() => performance.now())) + n * 100], { timeout, polling: 50 }).catch(() => {})
 }
 
 /** Load the app and wait until the dev hook exists and `n` frames have rendered. */

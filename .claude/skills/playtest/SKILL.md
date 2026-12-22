@@ -6,14 +6,14 @@ description: Playtest the world headlessly. Points the free camera at ~60 vantag
 # Playtest
 
 ```bash
-node .claude/skills/playtest/playtest.mjs --audits --out <scratchpad>/au                 # every in-page audit in all seven sections, 3-4 min
-node .claude/skills/playtest/playtest.mjs --logic --no-shots --out <scratchpad>/lg       # scripted logic suite, about 4 min (exit 1 on failure)
+node .claude/skills/playtest/playtest.mjs --audits --out <scratchpad>/au                 # every in-page audit in all seven sections, about 1 min
+node .claude/skills/playtest/playtest.mjs --logic --no-shots --out <scratchpad>/lg       # scripted logic suite, about 2 min (exit 1 on failure)
 node .claude/skills/playtest/playtest.mjs --out <scratchpad>/pt                          # full screenshot tour, 57 stops, 15-20 min (run in background)
 node .claude/skills/playtest/playtest.mjs --only shrine,koi-pond --out ...               # a few stops
 node .claude/skills/playtest/playtest.mjs --at 12,5[,zoom[,yaw]]                         # arbitrary point (look(x, z, zoom, yaw))
 node .claude/skills/playtest/playtest.mjs --list                                         # stop names
-node .claude/skills/playtest/playtest.mjs --audits --logic --keep-dev --out ...          # everything without screenshots in one boot
-node .claude/skills/playtest/playtest.mjs --audits --section prague,vienna --out ...     # only the sections you touched, 40-60 s
+node .claude/skills/playtest/playtest.mjs --audits --logic --keep-dev --out ...          # everything without screenshots in one boot, just over 2 min
+node .claude/skills/playtest/playtest.mjs --audits --section prague,vienna --out ...     # only the sections you touched, about 20 s
 ```
 
 **One section at a time.** The app mounts only the section you are in, and the overview hub has no colliders at all, so the
@@ -21,10 +21,10 @@ audits and the placement tests enter each section in turn and check only its own
 that does not mount, or mounts without colliders, is an error, never a pass. Results are in `report.sections[id]`;
 `report.checks` and `report.world` add them up (colliders carry a `section`).
 
-**Run it in parallel** (start `pnpm dev` first; at most 3 runs at once on 4 cores, each with its own `--out`): split the audits with
+**Splitting it** (optional; start `pnpm dev` first, at most 3 runs at once on 4 cores, each with its own `--out`): split the audits with
 `--section` (`tokyo` / `london,hall` / `strasbourg,nuremberg` / `prague,vienna`) and the logic suite with `--tests '<regex>'`
 (`'^(camera|movement|activities: every hobby)'` / `'^(watch|npcs: wanderers|controls)'` / `'rabbit: (pub|Esc|inside)'` /
-`'rabbit: (xmas|warming|double)'` / `'rabbit: (konbini|flagship|tea)'`). Each part takes 40-90 s. The audits already include
+`'rabbit: (xmas|warming|double)'` / `'rabbit: (konbini|flagship|tea)'`). The audits already include
 the `npcs: spots` and `activities: every stand spot` tests, so those parts together are the whole suite.
 
 `--audits` is shorthand for `--checks-only --geometry --collision --zfight --invariants`; each flag also works alone
@@ -35,11 +35,13 @@ server the script started running, so the next run skips Vite's cold start; it p
 collider in world coordinates, activity spot and NPC route, for read-only agents to compute clearances from). Read the
 PNGs with the Read tool. Timing per phase is printed on stderr as `[  12.3s] phase`.
 
-**Why it is fast:** the render scale is pinned to 1x instead of App's auto 2x (4x fewer pixels per headless frame);
+**Why it is fast:** runs without screenshots turn the WebGL draw calls into no-ops (`draw: false` in `harness.mjs`; `--draw`
+switches painting back on). Without a GPU a painted frame takes about 0.5 s, and that was nearly all of the run time; the scene,
+sim, HUD and shader compile checks still run. Never use it where pixels or fps are the result. Also, the render scale is pinned to 1x instead of App's auto 2x (4x fewer pixels per headless frame);
 runs without screenshots use a smaller viewport; the in-page audits run first with rendering paused (a stubbed
 `document.hidden` makes App set `frameloop="never"`, so no frame competes for the CPU), and rendering resumes for
 `--logic` and the tour; the geometry audit raycasts only against meshes whose footprint covers the ray (an XZ grid),
-which gives the same hits as testing every mesh. Waits are counted in rendered frames, never fixed delays.
+which gives the same hits as testing every mesh. Waits are counted in rendered frames, with at least 100 ms per frame.
 Shared plumbing (dev server, chromium, page setup, frame waits) lives in `harness.mjs`, also used by `screenshot/shot.mjs`.
 
 It relies on the dev-only hook `window.__hako` (`src/world/core/debug.ts`: store, layout, findPath,
