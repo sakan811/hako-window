@@ -61,6 +61,8 @@ src/world/sim/ids.ts        ids of people the sim treats specially (skaters, the
 src/world/sections/         one lazy-loaded chunk per district (HallSection, LondonSection, TokyoSection, StrasbourgSection, NurembergSection, PragueSection, ViennaSection); index.tsx (`ActiveSection`) mounts only the entered one
 src/world/scenery/OverviewHub.tsx, SectionStage.tsx  the overview table with a clickable tile per section, and the plinth a district stands on
 src/world/scenery/RoomStage.tsx  the round table a room stands on while you are inside
+src/world/scenery/StaticBatch.tsx merges the props below it that never move into one mesh per material, shadow setting and 26 m square; the originals stay hidden in the tree.
+                            Moving parts inside it need `userData={{ live: true }}` or `name="animated"`; enterable buildings leave themselves out. `?batch=off` (dev) draws every prop on its own, as the audits do
 src/world/scenery/Swept.tsx frees every geometry below it when it unmounts; wraps each section and each room's inside-only parts
 src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene

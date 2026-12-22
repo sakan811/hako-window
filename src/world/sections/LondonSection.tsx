@@ -41,6 +41,7 @@ import { Birds } from '../scenery/Birds'
 import { DomedHall } from '../scenery/DomedHall'
 import { RiversideFurniture } from '../props/Streetscape'
 import { BurstEffects } from '../interact/BurstEffects'
+import { StaticBatch } from '../scenery/StaticBatch'
 
 const LONDON_RANGE = [-55, -5] as const
 const BOUNDS = sectionDef('london')
@@ -53,41 +54,43 @@ export default function LondonSection() {
       <Festoon bounds={BOUNDS} />
       <Bunting />
       <LightPools bounds={BOUNDS} />
-      {LAYOUT.marketStalls.map((s, i) => (
-        <MarketStall key={`market-${i}`} x={s.x} z={s.z} rotY={s.rotY} variant={i} />
-      ))}
+      <StaticBatch>
+        {LAYOUT.marketStalls.map((s, i) => (
+          <MarketStall key={`market-${i}`} x={s.x} z={s.z} rotY={s.rotY} variant={i} />
+        ))}
+        <Snowman />
+        <IceRink />
+        <FestiveArch />
+        <PostalProps />
+        <BlackCabs />
+        <Bandstand />
+        <ReindeerPen />
+        <SnowmanFamily />
+        <BrazierCart />
+        <AdventStall />
+        <TreeLot />
+        <SkateHire />
+        <ChestnutCart />
+        <DomedHall />
+        <RiversideFurniture />
+        <EntranceGates bounds={BOUNDS} />
+        <Boundary bounds={BOUNDS} />
+        <Trees bounds={BOUNDS} />
+        <PocketProps bounds={BOUNDS} />
+        <LawnScenes bounds={BOUNDS} />
+        <Pavilions bounds={BOUNDS} />
+      </StaticBatch>
       <FerrisWheel />
       <Carousel />
-      <Snowman />
-      <IceRink />
-      <FestiveArch />
-      <PostalProps />
       <DoubleDecker />
       <Pub />
       <ElizabethTower />
-      <BlackCabs />
-      <Bandstand />
-      <ReindeerPen />
       <WarmingHut />
-      <SnowmanFamily />
       <ChristmasHouse />
-      <BrazierCart />
-      <AdventStall />
       <BarrelOrgan />
-      <TreeLot />
       <FirePit />
-      <SkateHire />
-      <ChestnutCart />
       <Sparkle bounds={BOUNDS} />
-      <DomedHall />
-      <RiversideFurniture />
-      <EntranceGates bounds={BOUNDS} />
-      <Boundary bounds={BOUNDS} />
-      <Trees bounds={BOUNDS} />
-      <PocketProps bounds={BOUNDS} />
-      <LawnScenes bounds={BOUNDS} />
       <Vignettes bounds={BOUNDS} />
-      <Pavilions bounds={BOUNDS} />
       <Smoke bounds={BOUNDS} />
       <Birds bounds={BOUNDS} />
       <BurstEffects />

@@ -14,7 +14,7 @@ import { boot, ensureDev, openPage, parseArgs, pauseRendering, timer } from './h
 const args = parseArgs()
 const cell = Number(args.cell ?? 2)
 const out = args.out ?? '/tmp/hako-world.json'
-const url = 'http://localhost:5173/'
+const url = 'http://localhost:5173/?batch=off' // every prop as its own mesh, see scenery/StaticBatch.tsx
 const tick = timer()
 const dev = await ensureDev(url, {})
 let browser

@@ -38,7 +38,7 @@ collider, target `tx, tz` they face, `label`, `secs`, optional `sound` and `fx` 
 kind will walk there and do it. Check that at least one wanderer in `npcData.ts` has that hobby kind.
 
 ## 4. Register and verify
-- Mount the component in the section it belongs to (`src/world/sections/<Name>Section.tsx`: London, Hall, Tokyo, Strasbourg, Nuremberg, Prague or Vienna; only the entered section is mounted).
+- Mount the component in the section it belongs to (`src/world/sections/<Name>Section.tsx`: London, Hall, Tokyo, Strasbourg, Nuremberg, Prague or Vienna; only the entered section is mounted). If nothing in it moves, or only a small part does, put it inside the section's `<StaticBatch>`, which merges it with the other static props. Give each moving part `userData={{ live: true }}` on its moving group (`Sway` and `StallShutter` do it already), or it will look frozen. Mostly moving props (rides, birds) stay outside.
 - If the prop sells something (stall, cart, booth, shopfront), give it a keeper: add it to `characters/staffData.ts` (see `docs/features/enterable-buildings.md`, "Staff"). Use `boothRing` from `parts.tsx` for walk-behind booths.
 - Make sure no NPC idle spot or wander point in `characters/npcData.ts` is now inside the new collider.
 - Run the `check` skill, the audits (`node .claude/skills/playtest/playtest.mjs --audits`: geometry, collision, zfight and invariants in one run, about a minute, or 20 s with `--section <id>`), then the `screenshot` skill pointed at it, both views in one call: `--batch "front.png=__hako.look(x, z, 60) ;; back.png=__hako.look(x, z, 60, Math.PI)"`. It should have pencil outlines, toon bands and sparse hatching, and it shouldn't hide the people behind it. Add a `STOPS` entry in `playtest.mjs` for a landmark.

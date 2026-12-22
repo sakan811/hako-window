@@ -34,6 +34,10 @@ function softGradient(): THREE.DataTexture {
 }
 
 const cache = new Map<string, THREE.Material>()
+const shared = new WeakSet<THREE.Material>()
+
+/** Is this one of the cached pencil() / glow() materials themselves (not a clone with its own shader, such as wind sway)? */
+export const isSharedMaterial = (m: THREE.Material): boolean => shared.has(m)
 
 /**
  * Surface preset for pencil():
@@ -288,6 +292,7 @@ export function pencil(
     m.onBeforeCompile = (shader) => applyPencilSurface(shader, kind)
     m.customProgramCacheKey = () => `pencil_${kind}`
     cache.set(key, m)
+    shared.add(m)
   }
   return m
 }
@@ -341,6 +346,7 @@ export function glow(color: string, intensity = 2.5, { always = isFire(color) }:
       m.customProgramCacheKey = () => 'glowLevel'
     }
     cache.set(key, m)
+    shared.add(m)
   }
   return m
 }

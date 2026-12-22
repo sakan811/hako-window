@@ -6,6 +6,9 @@ import { gust, weatherAt } from '../core/wind'
 import { motion } from '../core/motion'
 import type { V3 } from './parts'
 
+/** Keeps the moving group out of a StaticBatch. */
+const LIVE = { live: true }
+
 interface SwayProps {
   /** Pivot point in the parent's local space; children keep their existing parent-space coordinates. */
   pivot: V3
@@ -38,7 +41,7 @@ export function Sway({ pivot, rx = 0, rz = 0, gustRx = 0, gustRz = 0, speed = 1,
     g.rotation.z = (rz * idleScale + gustRz * gustAmp) * s * k
   })
   return (
-    <group position={pivot} ref={ref}>
+    <group position={pivot} ref={ref} userData={LIVE}>
       <group position={[-pivot[0], -pivot[1], -pivot[2]]}>{children}</group>
     </group>
   )

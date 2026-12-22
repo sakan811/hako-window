@@ -16,27 +16,30 @@ import { Boundary } from '../scenery/Boundary'
 import { BackdropPines } from '../scenery/Trees'
 import { PocketProps } from '../props/PocketProps'
 import { BurstEffects } from '../interact/BurstEffects'
+import { StaticBatch } from '../scenery/StaticBatch'
 
 const BOUNDS = sectionDef('prague')
 
 export default function PragueSection() {
   return (
     <group name="section-prague">
-      <PragueSquare />
-      <TynChurch />
+      <StaticBatch>
+        <PragueSquare />
+        <TynChurch />
+        <PragueHouses />
+        <HusMonument />
+        <PragueMarket />
+        <PragueCrib />
+        <SouthStreet bounds={BOUNDS} />
+        <Boundary bounds={BOUNDS} />
+        <PocketProps bounds={BOUNDS} />
+      </StaticBatch>
       <TownHall />
-      <PragueHouses />
-      <HusMonument />
       <PragueTree at={LAYOUT.prague.tree} />
-      <PragueMarket />
-      <PragueCrib />
-      <SouthStreet bounds={BOUNDS} />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={BOUNDS} />
-      <Boundary bounds={BOUNDS} />
       <BackdropPines bounds={BOUNDS} />
-      <PocketProps bounds={BOUNDS} />
       <BurstEffects />
     </group>
   )

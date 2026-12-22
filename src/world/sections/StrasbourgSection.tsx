@@ -11,23 +11,26 @@ import { Festoon } from '../scenery/Festoon'
 import { LightPools } from '../scenery/LightPools'
 import { Boundary } from '../scenery/Boundary'
 import { BurstEffects } from '../interact/BurstEffects'
+import { StaticBatch } from '../scenery/StaticBatch'
 
 const BOUNDS = sectionDef('strasbourg')
 
 export default function StrasbourgSection() {
   return (
     <group name="section-strasbourg">
-      <StrasbourgStreet />
+      <StaticBatch>
+        <StrasbourgStreet />
+        <PetiteFrance />
+        <StrasbourgMarket />
+        <NativityCrib />
+        <NorthStreet />
+        <Boundary bounds={BOUNDS} />
+      </StaticBatch>
       <StrasbourgCathedral />
-      <PetiteFrance />
-      <StrasbourgMarket />
       <StrasbourgTree />
-      <NativityCrib />
-      <NorthStreet />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={BOUNDS} />
-      <Boundary bounds={BOUNDS} />
       <BurstEffects />
     </group>
   )

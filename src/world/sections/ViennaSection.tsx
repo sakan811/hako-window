@@ -17,28 +17,31 @@ import { Boundary } from '../scenery/Boundary'
 import { BackdropPines } from '../scenery/Trees'
 import { PocketProps } from '../props/PocketProps'
 import { BurstEffects } from '../interact/BurstEffects'
+import { StaticBatch } from '../scenery/StaticBatch'
 
 const BOUNDS = sectionDef('vienna')
 
 export default function ViennaSection() {
   return (
     <group name="section-vienna">
-      <ViennaSquare />
+      <StaticBatch>
+        <ViennaSquare />
+        <ViennaHouses />
+        <ViennaMarket />
+        <NativityCrib at={LAYOUT.vienna.crib} />
+        <SouthStreet bounds={BOUNDS} />
+        <Boundary bounds={BOUNDS} />
+        <PocketProps bounds={BOUNDS} />
+      </StaticBatch>
       <Rathaus />
-      <ViennaHouses />
-      <ViennaMarket />
       <PragueTree at={LAYOUT.vienna.tree} scale={LAYOUT.vienna.tree.height / 12} />
-      <NativityCrib at={LAYOUT.vienna.crib} />
       <KinderchorStage />
       <ViennaCarousel />
       <Riesenrad />
-      <SouthStreet bounds={BOUNDS} />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={BOUNDS} />
-      <Boundary bounds={BOUNDS} />
       <BackdropPines bounds={BOUNDS} />
-      <PocketProps bounds={BOUNDS} />
       <BurstEffects />
     </group>
   )
