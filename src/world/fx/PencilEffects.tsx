@@ -1,49 +1,85 @@
-import { MathUtils, OrthographicCamera, Points, Vector3, type Object3D, type Scene } from 'three'
+import { InstancedMesh, MathUtils, Mesh, OrthographicCamera, Points, Vector3, type Camera, type Object3D, type Scene } from 'three'
 import { EffectAttribute, FXAAEffect, type BloomEffect, type NormalPass } from 'postprocessing'
 import { useFrame, useThree } from '@react-three/fiber'
 import { forwardRef, useContext, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import { Bloom, EffectComposer, EffectComposerContext, N8AO } from '@react-three/postprocessing'
+import { batches } from '../core/batches'
 import { P } from '../core/palette'
 import { quality } from '../core/quality'
 import { rabbit } from '../core/rabbit'
 import { PencilEffect } from './pencilEffect'
 import { useWorld } from '../core/store'
 
+/** Parts smaller across than this many pen strokes are left out of the outline normals (they keep their depth and colour edges). */
+const SMALL_STROKES = 3
+/** Metres: parts bigger than this are never checked. */
+const SMALL_MAX = 1.5
+
+/** Metres across, at its scale right now. */
+function sizeNow(o: Mesh): number {
+  if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
+  return 2 * (o.geometry.boundingSphere?.radius ?? Infinity) * o.matrixWorld.getMaxScaleOnAxis()
+}
+
 /**
  * The normal pass's override material draws every THREE.Points as solid squares (it ignores the sprite map),
  * and the Sobel outline then traces them. Hide points for that pass only, plus anything tagged
  * `userData.noNormalPass` (the display case's glass and backdrop would otherwise cover the whole map
- * in that buffer). The pass also reuses the main pass's
+ * in that buffer) and parts too small to carry an outline (SMALL_STROKES). `userData.normalPassOnly` meshes (the merged
+ * props of scenery/StaticBatch.tsx) show in this pass alone. The pass also reuses the main pass's
  * world matrices instead of walking the scene again. Returns an undo function.
  */
-function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
+function trimNormalPass(pass: NormalPass, scene: Scene, camera: Camera, view: () => { height: number; dpr: number }) {
   const original = pass.render.bind(pass)
   // cache matching nodes and only re-scan periodically or when top-level children change, avoiding a full scene.traverse() every frame
   const tracked: Object3D[] = []
+  const only: Object3D[] = []
+  const small: { o: Mesh; d: number }[] = []
   const hidden: Object3D[] = []
+  const hide = (o: Object3D) => {
+    if (!o.visible) return
+    o.visible = false
+    hidden.push(o)
+  }
   let frame = 0
   let lastCount = -1
+  let lastBatch = -1
   let lastChild: Object3D | undefined
   const collect = (o: Object3D) => {
     if (o instanceof Points || o.userData.noNormalPass === true) tracked.push(o)
+    else if (o.userData.normalPassOnly === true) only.push(o)
+    // (a frozen world matrix marks an original that StaticBatch has merged: never drawn)
+    else if (o instanceof Mesh && !(o instanceof InstancedMesh) && o.children.length === 0 && o.matrixWorldAutoUpdate) {
+      const d = sizeNow(o)
+      if (d < SMALL_MAX) small.push({ o, d })
+    }
   }
   pass.render = (...args: Parameters<typeof original>) => {
     // rooms swap parts of the scene behind the loading card, so look more often then
     // (the last child is compared too: people's bodies come and go, and one in for one out keeps the count)
-    if (frame++ % (rabbit.phase === 'steady' ? 120 : 10) === 0 || scene.children.length !== lastCount || scene.children.at(-1) !== lastChild) {
+    const due = frame++ % (rabbit.phase === 'steady' ? 120 : 10) === 0
+    if (due || batches.version !== lastBatch || scene.children.length !== lastCount || scene.children.at(-1) !== lastChild) {
+      lastBatch = batches.version
       tracked.length = 0
+      only.length = 0
+      small.length = 0
       scene.traverse(collect)
+      small.sort((a, b) => a.d - b.d)
       lastCount = scene.children.length
       lastChild = scene.children.at(-1)
     }
     hidden.length = 0
-    for (let i = 0; i < tracked.length; i++) {
-      const o = tracked[i]!
-      if (o.visible) {
-        o.visible = false
-        hidden.push(o)
-      }
+    for (let i = 0; i < tracked.length; i++) hide(tracked[i]!)
+    // SMALL_STROKES pen strokes (`px` in pencilEffect.ts, in device pixels) in metres
+    const { height, dpr } = view()
+    const px = MathUtils.clamp((height * dpr) / 720, 0.75, 3) / dpr
+    const limit = camera instanceof OrthographicCamera ? (SMALL_STROKES * px) / camera.zoom : 0
+    for (let i = 0; i < small.length && small[i]!.d < limit; i++) {
+      const o = small[i]!.o
+      // a puff of smoke or a crate being loaded may have grown since the last look
+      if (o.visible && sizeNow(o) < limit) hide(o)
     }
+    for (let i = 0; i < only.length; i++) only[i]!.visible = true
     // the main pass has just updated every world matrix, and nothing moved since
     const auto = scene.matrixWorldAutoUpdate
     scene.matrixWorldAutoUpdate = false
@@ -52,6 +88,7 @@ function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
     } finally {
       scene.matrixWorldAutoUpdate = auto
       for (let i = 0; i < hidden.length; i++) hidden[i]!.visible = true
+      for (let i = 0; i < only.length; i++) only[i]!.visible = false
     }
   }
   return () => {
@@ -161,7 +198,18 @@ const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_pro
   })
 
   const scene = useThree((s) => s.scene)
-  useEffect(() => (normalPass ? hidePointsDuringPass(normalPass, scene) : undefined), [normalPass, scene])
+  const camera = useThree((s) => s.camera)
+  const get = useThree((s) => s.get)
+  useEffect(
+    () =>
+      normalPass
+        ? trimNormalPass(normalPass, scene, camera, () => {
+            const { size, viewport } = get()
+            return { height: size.height, dpr: viewport.dpr }
+          })
+        : undefined,
+    [normalPass, scene, camera, get],
+  )
   return <primitive object={effect} />
 })
 
