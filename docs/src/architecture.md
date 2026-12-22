@@ -48,6 +48,7 @@ src/world/fx/               Lighting (moon + hemisphere + fog; the shadow map is
                             Bloom intensity eases down with zoom. Characters draw a soft contact-shadow disc (Character.tsx)
 src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, caption blips, a sparse generative music box that ducks while a caption plays); started on first key/click, M mutes
 src/world/fx/PencilEffects.tsx  trimNormalPass(): the outline pass skips points, `userData.noNormalPass` and parts under 3 pen strokes across, and shows `normalPassOnly` meshes
+src/world/fx/AoPass.tsx     corner shading (n8ao) in a chunk of its own: touch screens never download it, desktops fetch it beside the scene and low tiers switch it off. The `treeshake` rule in vite.config.ts keeps it out of the first load
 src/world/fx/               also AmbientAudio (starts audio, mixes by the camera focus)
 src/world/scenery/FarBankRocks.tsx  instanced jittered low-poly boulders (snow caps) and faceted pines on the far bank (LAYOUT.farBank, tier-scaled)
 src/world/scenery/DisplayCase.tsx  (also draws thin soil strata bands on the plinth edge)  the map is a museum diorama: wooden plinth with a brass label, glass vitrine, table and gallery floor (bounds in
