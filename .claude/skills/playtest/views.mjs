@@ -60,7 +60,8 @@ try {
         scene.updateMatrixWorld(true); cam.updateMatrixWorld(true)
         const V = scene.position.constructor, camPos = new V().setFromMatrixPosition(cam.matrixWorld)
         const rc = new d.Raycaster(); const targets = []
-        scene.traverse((o) => { if (o.isMesh && o.visible && !o.isInstancedMesh && !o.material?.transparent && o.geometry) targets.push(o) })
+        // name the prop, not the merged mesh it is drawn in: scenery/StaticBatch.tsx hides the originals with their matrices frozen
+        scene.traverse((o) => { if (o.isMesh && o.name !== 'static-batch' && (o.visible || !o.matrixWorldAutoUpdate) && !o.isInstancedMesh && !o.material?.transparent && o.geometry) targets.push(o) })
         let on = 0, hidden = 0; const occ = new Map()
         for (const [id, p] of H.npcPoses) {
           const a = H.sim.agents.get(id); if (!a || a.gone) continue

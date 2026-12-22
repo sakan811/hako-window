@@ -46,6 +46,7 @@ import { PathLanterns } from '../props/PathLanterns'
 import { SnowGarden } from '../props/Streetscape'
 import { CrateStalls } from '../props/CrateStalls'
 import { BurstEffects } from '../interact/BurstEffects'
+import { StaticBatch } from '../scenery/StaticBatch'
 
 const TOKYO_RANGE = [5, 55] as const
 const BOUNDS = sectionDef('tokyo')
@@ -63,41 +64,43 @@ export default function TokyoSection() {
       <Fireflies />
       <LightPools bounds={BOUNDS} />
       <CocoaHut />
-      <StandingTables />
+      <StaticBatch>
+        <StandingTables />
+        <ToriiGates />
+        <YataiStalls />
+        <ShrineQuarter />
+        <Kadomatsu />
+        <Kaminarimon />
+        <Izakayas />
+        <VendingMachines />
+        <IlluminationTunnel />
+        <EmaWall />
+        <ImagawayakiCart />
+        <Pergola />
+        <Temizuya />
+        <SnowLanterns />
+        <Omikuji />
+        <Kotatsu />
+        <Mochitsuki />
+        <KumadeStall />
+        <SnowGarden />
+        <CrateStalls />
+        <PathLanterns bounds={BOUNDS} />
+        <EntranceGates bounds={BOUNDS} />
+        <Boundary bounds={BOUNDS} />
+        <Trees bounds={BOUNDS} />
+        <PocketProps bounds={BOUNDS} />
+        <LawnScenes bounds={BOUNDS} />
+        <Pavilions bounds={BOUNDS} />
+      </StaticBatch>
       <StarFlyer />
-      <ToriiGates />
-      <YataiStalls />
-      <ShrineQuarter />
       <KoiPond />
-      <Kadomatsu />
-      <Kaminarimon />
-      <Izakayas />
-      <VendingMachines />
       <Konbini />
       <TeaPavilion />
-      <IlluminationTunnel />
-      <EmaWall />
-      <ImagawayakiCart />
-      <Pergola />
-      <Temizuya />
-      <SnowLanterns />
       <Ashiyu />
-      <Omikuji />
-      <Kotatsu />
-      <Mochitsuki />
-      <KumadeStall />
       <JoyaBell />
       <Sparkle bounds={BOUNDS} />
-      <SnowGarden />
-      <CrateStalls />
-      <PathLanterns bounds={BOUNDS} />
-      <EntranceGates bounds={BOUNDS} />
-      <Boundary bounds={BOUNDS} />
-      <Trees bounds={BOUNDS} />
-      <PocketProps bounds={BOUNDS} />
-      <LawnScenes bounds={BOUNDS} />
       <Vignettes bounds={BOUNDS} />
-      <Pavilions bounds={BOUNDS} />
       <Smoke bounds={BOUNDS} />
       <Birds bounds={BOUNDS} />
       <BurstEffects />

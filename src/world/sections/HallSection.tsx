@@ -19,6 +19,7 @@ import { EntranceGates } from '../props/EntranceGate'
 import { Boundary } from '../scenery/Boundary'
 import { Birds } from '../scenery/Birds'
 import { BurstEffects } from '../interact/BurstEffects'
+import { StaticBatch } from '../scenery/StaticBatch'
 
 const HALL_RANGE = [-10, 10] as const
 const BOUNDS = sectionDef('hall')
@@ -29,23 +30,25 @@ export default function HallSection() {
   return (
     <group name="section-hall">
       <Ground xRange={HALL_RANGE} />
-      <Hallway />
+      <StaticBatch>
+        <Hallway />
+        <Sleigh />
+        <LightTree />
+        <Statue />
+        <SnowGlobeMaker />
+        <PlazaTrees />
+        <Benches />
+        <Signboards />
+        <PathLanterns bounds={BOUNDS} />
+        <EntranceGates bounds={BOUNDS} />
+        <Boundary bounds={BOUNDS} />
+      </StaticBatch>
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={LIT} />
       <MarketHall />
-      <Sleigh />
       <Bells />
-      <LightTree />
-      <Statue />
-      <SnowGlobeMaker />
       <Sparkle bounds={BOUNDS} />
-      <PlazaTrees />
-      <Benches />
-      <Signboards />
-      <PathLanterns bounds={BOUNDS} />
-      <EntranceGates bounds={BOUNDS} />
-      <Boundary bounds={BOUNDS} />
       <Birds bounds={BOUNDS} />
       <BurstEffects />
     </group>

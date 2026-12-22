@@ -11,23 +11,26 @@ import { Festoon } from '../scenery/Festoon'
 import { LightPools } from '../scenery/LightPools'
 import { Boundary } from '../scenery/Boundary'
 import { BurstEffects } from '../interact/BurstEffects'
+import { StaticBatch } from '../scenery/StaticBatch'
 
 const BOUNDS = sectionDef('nuremberg')
 
 export default function NurembergSection() {
   return (
     <group name="section-nuremberg">
-      <NurembergStreet />
-      <NurembergMarket />
-      <NurembergHouses />
-      <SchoenerBrunnen />
+      <StaticBatch>
+        <NurembergStreet />
+        <NurembergMarket />
+        <NurembergHouses />
+        <SchoenerBrunnen />
+        <Kaiserburg />
+        <NorthStreet />
+        <Boundary bounds={BOUNDS} />
+      </StaticBatch>
       <Frauenkirche />
-      <Kaiserburg />
-      <NorthStreet />
       <Lamps bounds={BOUNDS} />
       <Festoon bounds={BOUNDS} />
       <LightPools bounds={BOUNDS} />
-      <Boundary bounds={BOUNDS} />
       <BurstEffects />
     </group>
   )

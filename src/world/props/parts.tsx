@@ -256,6 +256,9 @@ export function wireGeometry(
   return new THREE.TubeGeometry(curve, 32, 0.012, 4, false)
 }
 
+/** The shutter moves, so a StaticBatch leaves it alone. */
+const LIVE = { live: true }
+
 /** Wooden counter shutter that eases between tucked under the top beam (open) and covering the opening (closed). */
 export function StallShutter({
   stallKey,
@@ -297,6 +300,7 @@ export function StallShutter({
       material={pencil(color)}
       position={[0, topY - initSy * height * 0.5, z]}
       scale={[1, initSy, 1]}
+      userData={LIVE}
       castShadow
       receiveShadow
     />
