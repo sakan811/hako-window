@@ -596,7 +596,9 @@ try {
           if (d > 0.005 && d < 0.06) gap = Math.max(gap ?? 0, d)
         }
         const key = label(o) + '|' + (bb.min.y).toFixed(2)
-        // (a base below y 0 is set into the ground: what lies under it there is only the plinth)
+        // (a base below y 0, or below the berm of the east margin, is set into the ground: what lies under it there is only the plinth)
+        const top = gap === null ? null : under(cx, cz, bb.max.y, o)
+        if (top && ['PlaneGeometry', 'CircleGeometry'].includes(top.obj.geometry.type) && top.y > bb.min.y + 0.02) return
         if (gap !== null && gap >= 0.02 && missing === 0 && bb.min.y >= 0) floats.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], y: +bb.min.y.toFixed(3), gap: +gap.toFixed(3), where: label(o) })
         else if (missing >= 2 && bb.min.y > 0.01 && bb.min.y < 0.3 && Math.min(ex, ez) >= 0.4 && ex * ez >= 1.2 && cz > -12 && Math.abs(cx) < 70) unsupported.set(key, { at: [+cx.toFixed(1), +cz.toFixed(1)], missing, size: [+ex.toFixed(1), +ez.toFixed(1)], where: label(o) })
       }

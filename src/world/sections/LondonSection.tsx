@@ -28,19 +28,31 @@ import { FirePit } from '../props/FirePit'
 import { SkateHire } from '../props/SkateHire'
 import { ChestnutCart } from '../props/ChestnutCart'
 import { AdventStall } from '../props/AdventStall'
+import { sectionDef } from '../core/sections'
+import { EntranceGates } from '../props/EntranceGate'
+import { Boundary } from '../scenery/Boundary'
+import { Trees } from '../scenery/Trees'
+import { PocketProps } from '../props/PocketProps'
+import { LawnScenes } from '../props/LawnScenes'
+import { Vignettes } from '../props/Vignettes'
+import { Pavilions } from '../props/Pavilion'
+import { Smoke } from '../scenery/Smoke'
+import { Birds } from '../scenery/Birds'
+import { DomedHall } from '../scenery/DomedHall'
+import { RiversideFurniture } from '../props/Streetscape'
 import { BurstEffects } from '../interact/BurstEffects'
 
-const LONDON_RANGE = [-45, -5] as const
-const LONDON_BOUNDS = { minX: -45, maxX: -5, minZ: -15, maxZ: 44 }
+const LONDON_RANGE = [-55, -5] as const
+const BOUNDS = sectionDef('london')
 
 export default function LondonSection() {
   return (
     <group name="section-london">
       <Ground xRange={LONDON_RANGE} />
-      <Lamps bounds={LONDON_BOUNDS} />
-      <Festoon bounds={LONDON_BOUNDS} />
+      <Lamps bounds={BOUNDS} />
+      <Festoon bounds={BOUNDS} />
       <Bunting />
-      <LightPools />
+      <LightPools bounds={BOUNDS} />
       {LAYOUT.marketStalls.map((s, i) => (
         <MarketStall key={`market-${i}`} x={s.x} z={s.z} rotY={s.rotY} variant={i} />
       ))}
@@ -66,7 +78,18 @@ export default function LondonSection() {
       <FirePit />
       <SkateHire />
       <ChestnutCart />
-      <Sparkle />
+      <Sparkle bounds={BOUNDS} />
+      <DomedHall />
+      <RiversideFurniture />
+      <EntranceGates bounds={BOUNDS} />
+      <Boundary bounds={BOUNDS} />
+      <Trees bounds={BOUNDS} />
+      <PocketProps bounds={BOUNDS} />
+      <LawnScenes bounds={BOUNDS} />
+      <Vignettes bounds={BOUNDS} />
+      <Pavilions bounds={BOUNDS} />
+      <Smoke bounds={BOUNDS} />
+      <Birds bounds={BOUNDS} />
       <BurstEffects />
     </group>
   )

@@ -5,6 +5,8 @@ import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
 import { particleShare } from '../core/quality'
+import { useRabbit } from '../core/rabbit'
+import { inSection } from '../core/sections'
 import { gust } from '../core/wind'
 import { localToWorld } from '../props/parts'
 import { rng } from '../scenery/util'
@@ -32,6 +34,7 @@ function makeSteamTexture(): THREE.CanvasTexture {
  * Motion and fade run in the vertex/fragment shaders so the CPU only updates two uniforms per frame.
  */
 export function Steam() {
+  const section = useRabbit((s) => s.section)
   const { geometry, material, texture, uniforms, totalCount } = useMemo(() => {
     const ay = LAYOUT.ashiyu
     const kb = LAYOUT.konbini
@@ -42,7 +45,7 @@ export function Steam() {
     const [cdx, cdz] = localToWorld(cn.x, cn.z, cn.rotY, 0.45, 0)
     const iz = LAYOUT.flagshipIzakaya
     const [igx, igz] = localToWorld(iz.x, iz.z, iz.rotY, -1.75, -0.85)
-    const emitters: Array<[number, number, number, number]> = [
+    const all: Array<[number, number, number, number]> = [
       [LAYOUT.cocoaHut.x + 0.8, 3.9, LAYOUT.cocoaHut.z - 0.9, 1.2],
       [LAYOUT.warmingHut.x + 0.8, 2.5, LAYOUT.warmingHut.z - 0.5, 1.1],
       [LAYOUT.pub.x - 1.5, 7.1, LAYOUT.pub.z, 1.5],
@@ -59,6 +62,9 @@ export function Steam() {
       }),
       ...LAYOUT.yatai.map((y): [number, number, number, number] => [y.x, 1.35, y.z, y.kind === 'oden' ? 1.05 : 0.85]),
     ]
+
+    // only what stands in the active section steams (everything on the hub)
+    const emitters = section === '' ? all : all.filter(([ex, , ez]) => inSection(section, ex, ez))
 
     const totalCount = emitters.length * PARTICLES_PER_EMITTER
     const pos = new Float32Array(totalCount * 3)
@@ -134,10 +140,14 @@ varying float vSteamAlpha;`,
     }
 
     return { geometry, material, texture, uniforms, totalCount }
-  }, [])
+  }, [section])
 
   const u = useRef(uniforms)
   const geoRef = useRef(geometry)
+  useEffect(() => {
+    u.current = uniforms
+    geoRef.current = geometry
+  }, [uniforms, geometry])
 
   useEffect(() => {
     return () => {

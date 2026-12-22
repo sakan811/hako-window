@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { clipSpan, type Bounds } from '../core/sections'
 import { Collide } from '../props/parts'
 import { instanced, rng, xf } from './util'
 
@@ -15,10 +16,6 @@ const PIER_H = 1.0
 const COLLIDE_STEP = 1
 const STREET_W = ST.kerbX * 2
 const STREET_LEN = ST.maxZ - ST.minZ
-const FENCE_R = 0.3
-const FENCE_STEP = 0.8
-/** the old fence stands at x +-40.5; the walkable area ends at +-40 */
-const FENCE_HALF = 40
 
 // flat strips sit 50 mm (links), 24 mm (boulevard), 30 mm (street) above the grass; the street and boulevard do not overlap (the coplanar audit checks)
 const Y_LINK = 0.05
@@ -29,7 +26,7 @@ const Y_RUNNER = 0.042
 const SIDES = [-1, 1] as const
 
 /** Openings in the old fence (and so the links across the pine row): the two south gates and the two hall-flank gaps. */
-const OPENINGS: readonly number[] = [...LAYOUT.gates.filter((g) => g.id.startsWith('south')).map((g) => g.x), ...S.fenceGaps]
+const ALL_OPENINGS: readonly number[] = [...LAYOUT.gates.filter((g) => g.id.startsWith('south')).map((g) => g.x), ...S.fenceGaps]
 
 /** x intervals of solid hedge along the boulevard's south side (the Prague / Vienna lanes and the main street are open). */
 function boulevardSpans(): Array<[number, number]> {
@@ -56,10 +53,10 @@ function kerbSpans(): Array<[number, number]> {
   if (ST.maxZ > from) out.push([from, ST.maxZ])
   return out
 }
-const B_SPANS = boulevardSpans()
+const ALL_B_SPANS = boulevardSpans()
 /** x intervals of the boulevard's north hedge: solid everywhere except at the gates and hall-flank openings of the old fence it hides. */
-const N_SPANS: Array<[number, number]> = (() => {
-  const cuts = [...OPENINGS].sort((a, b) => a - b)
+const ALL_N_SPANS: Array<[number, number]> = (() => {
+  const cuts = [...ALL_OPENINGS].sort((a, b) => a - b)
   const out: Array<[number, number]> = []
   let from = BV.minX
   for (const o of cuts) {
@@ -75,10 +72,23 @@ const K_SPANS = kerbSpans()
 /**
  * The way south: the cobbled boulevard behind the old south fence (joined to the gates and the two hall-flank openings by short
  * links through the pine row), its hedge on the south side with the Prague and Vienna lanes, and the main street along the
- * hallway axis with its kerbs, side openings, piers, lanterns and closing hedge. Also the collider chain that keeps the old
- * south fence a fence (it stopped being the edge of the walkable area when the South sections were added).
+ * hallway axis with its kerbs, side openings, piers, lanterns and closing hedge.
+ * Shared by the Prague and Vienna sections: `bounds` clips the boulevard to the section's slab.
  */
-export function SouthStreet() {
+export function SouthStreet({ bounds }: { bounds?: Bounds }) {
+  // the part of the boulevard on this section's slab (the main street itself lies on both, and is never clipped)
+  const { x0: BX0, x1: BX1, B_SPANS, N_SPANS, OPENINGS } = useMemo(() => {
+    const lo = bounds?.minX ?? -Infinity
+    const hi = bounds?.maxX ?? Infinity
+    const clip = (spans: ReadonlyArray<[number, number]>) => spans.map(([a, b]) => clipSpan(a, b, lo, hi)).filter((s) => s !== null)
+    return {
+      x0: Math.max(BV.minX, lo),
+      x1: Math.min(BV.maxX, hi),
+      B_SPANS: clip(ALL_B_SPANS),
+      N_SPANS: clip(ALL_N_SPANS),
+      OPENINGS: ALL_OPENINGS.filter((o) => o > lo && o < hi),
+    }
+  }, [bounds])
   const parts = useMemo(() => {
     const r = rng(67)
     const bulbMs: THREE.Matrix4[] = []
@@ -98,7 +108,7 @@ export function SouthStreet() {
         colliders.push({ x: cx, z: ST.minZ, r: 0.5 })
       }
       for (const px of [x0, x1]) {
-        if (Math.abs(px) < ST.kerbX + 0.01 || px <= BV.minX + 0.01 || px >= BV.maxX - 0.01) continue
+        if (Math.abs(px) < ST.kerbX + 0.01 || px <= BX0 + 0.01 || px >= BX1 - 0.01) continue
         pierMs.push(xf(px, PIER_H / 2, ST.minZ))
         pierCapMs.push(xf(px, PIER_H + 0.04, ST.minZ))
         lanternMs.push(xf(px, PIER_H + 0.25, ST.minZ))
@@ -109,7 +119,7 @@ export function SouthStreet() {
       const c = Math.max(1, Math.round((x1 - x0) / COLLIDE_STEP))
       for (let i = 0; i <= c; i++) colliders.push({ x: x0 + ((x1 - x0) * i) / c, z: NORTH_HEDGE_Z, r: 0.5 })
       for (const px of [x0, x1]) {
-        if (px <= BV.minX + 0.01 || px >= BV.maxX - 0.01) continue
+        if (px <= BX0 + 0.01 || px >= BX1 - 0.01) continue
         pierMs.push(xf(px, PIER_H / 2, NORTH_HEDGE_Z))
         pierCapMs.push(xf(px, PIER_H + 0.04, NORTH_HEDGE_Z))
         lanternMs.push(xf(px, PIER_H + 0.25, NORTH_HEDGE_Z))
@@ -136,12 +146,6 @@ export function SouthStreet() {
     const capBulbN = Math.round(STREET_W / 0.55)
     for (let i = 0; i <= capBulbN; i++) bulbMs.push(xf(-ST.kerbX + (STREET_W * i) / capBulbN, HEDGE_H + 0.1, ST.maxZ - 0.3))
 
-    // the old south fence: a chain of small circles, open at the gates and hall flanks
-    for (let x = -FENCE_HALF; x <= FENCE_HALF + 0.01; x += FENCE_STEP) {
-      if (OPENINGS.some((o) => Math.abs(x - o) < 1.6)) continue
-      colliders.push({ x, z: S.oldFenceZ, r: FENCE_R })
-    }
-
     // tile bands across the street runner
     const bandMs: THREE.Matrix4[] = []
     for (let z = ST.minZ + 1.5; z < ST.maxZ - 0.5; z += 3) bandMs.push(xf(0, Y_RUNNER, z))
@@ -151,7 +155,7 @@ export function SouthStreet() {
     const scatter = (x0: number, z0: number, w: number, d: number, n: number) => {
       for (let k = 0; k < n; k++) cobbleMs.push(xf(x0 + (r() - 0.5) * w, 0.03, z0 + (r() - 0.5) * d, { ry: r() * Math.PI, sx: 0.7 + r() * 0.5, sz: 0.7 + r() * 0.4 }))
     }
-    scatter((BV.minX + BV.maxX) / 2, BV.z, BV.maxX - BV.minX - 0.4, BV.width - 0.4, Math.round((BV.maxX - BV.minX) * BV.width * 1.5))
+    scatter((BX0 + BX1) / 2, BV.z, BX1 - BX0 - 0.4, BV.width - 0.4, Math.round((BX1 - BX0) * BV.width * 1.5))
     for (const o of OPENINGS) scatter(o, 41.9, 2.4, 3.2, 14)
 
     return {
@@ -163,11 +167,11 @@ export function SouthStreet() {
       cobbles: instanced(new THREE.BoxGeometry(0.12, 0.02, 0.09), pencil(P.path), cobbleMs),
       colliders,
     }
-  }, [])
+  }, [BX0, BX1, B_SPANS, N_SPANS, OPENINGS])
 
   const geos = useMemo(
     () => ({
-      boulevard: new THREE.PlaneGeometry(BV.maxX - BV.minX, BV.width),
+      boulevard: new THREE.PlaneGeometry(BX1 - BX0, BV.width),
       link: new THREE.PlaneGeometry(2.8, 3.3),
       streetPlane: new THREE.PlaneGeometry(STREET_W, STREET_LEN),
       runner: new THREE.PlaneGeometry(2.4, STREET_LEN),
@@ -186,16 +190,17 @@ export function SouthStreet() {
         hedge: new THREE.BoxGeometry(HEDGE_W, HEDGE_H, z1 - z0),
         snow: new THREE.BoxGeometry(HEDGE_W - 0.12, 0.08, z1 - z0 - 0.1),
       })),
+      heap: new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2),
       cap: new THREE.BoxGeometry(STREET_W, HEDGE_H, HEDGE_W),
       capSnow: new THREE.BoxGeometry(STREET_W - 0.1, 0.08, HEDGE_W - 0.12),
     }),
-    [],
+    [BX0, BX1, B_SPANS, N_SPANS],
   )
 
   return (
     <group>
       {/* boulevard, the links through the old fence, main street with its cobble runner and tile bands */}
-      <mesh geometry={geos.boulevard} material={pencil(P.path)} rotation={[-Math.PI / 2, 0, 0]} position={[(BV.minX + BV.maxX) / 2, Y_BLVD, BV.z]} receiveShadow />
+      <mesh geometry={geos.boulevard} material={pencil(P.path)} rotation={[-Math.PI / 2, 0, 0]} position={[(BX0 + BX1) / 2, Y_BLVD, BV.z]} receiveShadow />
       {OPENINGS.map((x) => (
         <mesh key={x} geometry={geos.link} material={pencil(P.path)} rotation={[-Math.PI / 2, 0, 0]} position={[x, Y_LINK, 41.9]} receiveShadow />
       ))}
@@ -234,6 +239,12 @@ export function SouthStreet() {
       <primitive object={parts.pierCaps} />
       <primitive object={parts.lanterns} />
 
+      {ST.snowHeaps.map((h) => (
+        <group key={h.x}>
+          <mesh geometry={geos.heap} material={pencil(P.snow, { kind: 'snow' })} position={[h.x, 0, h.z]} rotation={[0, h.x, 0]} scale={[h.r * 1.08, 0.9, h.r]} castShadow receiveShadow />
+          <Collide x={h.x} z={h.z} r={h.r * 0.95} />
+        </group>
+      ))}
       {parts.colliders.map((c, i) => (
         <Collide key={i} x={c.x} z={c.z} r={c.r} />
       ))}

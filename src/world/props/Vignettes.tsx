@@ -4,12 +4,15 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { glow, pencil } from '../core/materials'
 import { Box, Collide, Cyl, localToWorld, type V3 } from './parts'
 
 // Hidden vignettes: tiny scenes (< 1 m) tucked where the default camera does not look (behind the shrine, in the
 // bamboo, behind the igloo and the pillar box, under a bench, on bridge pier ledges, behind chalets and izakayas).
 // Each is modelled round so it reads from any orbit, and carries a small glow so it still shows at night when zoomed in.
+
+const V = LAYOUT.vignettes
 
 // shared geometries (module level: they never change)
 const SPHERE = new THREE.SphereGeometry(1, 12, 9)
@@ -392,20 +395,23 @@ function RiverBottle() {
   )
 }
 
-export function Vignettes() {
+/** The hidden scenes of one section. The owl and the bottle sit on the river bridge, which no section draws yet. */
+export function Vignettes({ bounds }: { bounds?: Bounds }) {
+  const has = (p: { x: number; z: number }) => inBounds(bounds, p.x, p.z)
+  const tea = LAYOUT.hallwayBenches[V.teaParty.bench]
   return (
     <>
-      <Fox />
-      <SnowmanKit />
-      <Tanuki />
-      <LostLetter />
-      <TeaParty />
-      <WinterOwl />
-      <WindowTeacups />
-      <SecretSnowman />
-      <ShrineGeta />
-      <AlleyCatCorner />
-      <RiverBottle />
+      {has(V.fox) && <Fox />}
+      {has(V.snowmanKit) && <SnowmanKit />}
+      {has(V.tanuki) && <Tanuki />}
+      {has(V.lostLetter) && <LostLetter />}
+      {tea && has(tea) && <TeaParty />}
+      {has(V.winterOwl) && <WinterOwl />}
+      {has(V.windowTeacups) && <WindowTeacups />}
+      {has(V.secretSnowman) && <SecretSnowman />}
+      {has(V.shrineGeta) && <ShrineGeta />}
+      {has(V.alleyCatCorner) && <AlleyCatCorner />}
+      {has(V.riverBottle) && <RiverBottle />}
     </>
   )
 }

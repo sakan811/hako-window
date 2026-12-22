@@ -93,6 +93,9 @@ const D = LAYOUT.diorama
 const GRASS = { minX: D.minX, maxX: D.maxX, minZ: -12, maxZ: D.maxZ }
 const FAR_BANK = { minZ: LAYOUT.fuyuCore.minZ, maxZ: LAYOUT.river.z - LAYOUT.river.width / 2 + 0.5 }
 
+/** Metres the berm takes to come down to the slab at the cut edge of a section. */
+const EDGE = 1.6
+
 const FLOWER_COLS = [P.pink, P.red, P.cream, P.gold, P.purple]
 
 function distToSeg(px: number, pz: number, s: Seg): number {
@@ -261,17 +264,23 @@ function Snowdrifts({ xRange }: { xRange?: readonly [number, number] }) {
       const s = 0.45 + r() * 0.7
       snowMs.push(xf(x, 0.032, z, { sx: s * (1 + r() * 0.6), sz: s }))
     }
-    // the margins of the display case's base board, beyond the fence: denser snowfield, kept off the berm's slope
-    if (!xRange) {
+    // the margins of the base board, beyond the fence: denser snowfield, kept off the berm's slope
+    if (!xRange || xRange[0] < WORLD.minX - 1 || xRange[1] > WORLD.maxX + 1) {
       for (let i = 0; i < 6000 && snowMs.length < 1400; i++) {
         const x = D.minX + 1 + r() * (D.maxX - D.minX - 2)
         const z = -11 + r() * (LAYOUT.fuyuCore.maxZ - 1 + 11)
+        // on a section's slab, clear of the strip where the berm runs down to the cut edge
+        if (xRange && (x < xRange[0] + EDGE + 1.5 || x > xRange[1] - EDGE - 1.5 || z > 44 - EDGE - 1.5)) continue
+        if (Object.values(LAYOUT.lawnScenes).some((l) => Math.hypot(x - l.x, z - l.z) < 3.4)) continue // they bring their own ground
         const out = z < 46 ? Math.max(x - 41, 0) : 0
         const margin = x < WORLD.minX - 1 || x > WORLD.maxX + 1 || z > LAYOUT.south.oldFenceZ + 0.5
         const onDome = Math.abs(x - LAYOUT.domedHall.x) < 4.5 && Math.abs(z - LAYOUT.domedHall.z) < LAYOUT.domedHall.length / 2 + 1.5
         if (!margin || onDome || (out > 0 && out < 4.5) || blocked(x, z) || cover(x, z) < 0.3 + r() * 0.3) continue
         const s = 0.6 + r() * 0.9
-        snowMs.push(xf(x, bermY(x, z) + 0.04, z, { sx: s * (1 + r() * 0.6), sz: s }))
+        // tilted with the berm, or a wide drift hovers over the downhill side
+        const slopeX = bermY(x + 0.5, z) - bermY(x - 0.5, z)
+        const slopeZ = bermY(x, z + 0.5) - bermY(x, z - 0.5)
+        snowMs.push(xf(x, bermY(x, z) + 0.04, z, { rx: -Math.atan(slopeZ), rz: Math.atan(slopeX), sx: s * (1 + r() * 0.6), sz: s }))
       }
     }
     for (let i = 0; i < 4000 && darkMs.length < 170; i++) {
@@ -339,8 +348,8 @@ export function Ground({ xRange }: { xRange?: readonly [number, number] }) {
   const gw = maxX - minX
   const gd = maxZ - GRASS.minZ
   const grassGeo = useMemo(() => {
-    // Subdivided so the margin beyond the walkable area can roll up into a soft berm (skipped on per-city clipped slabs).
-    if (xRange) return new THREE.PlaneGeometry(gw, gd)
+    // Subdivided so the margin beyond the walkable area can roll up into a soft berm (only the east margin does).
+    if (bermY(maxX, 0) <= 0) return new THREE.PlaneGeometry(gw, gd)
     const g = new THREE.PlaneGeometry(gw, gd, Math.round(gw / 1.5), Math.round(gd / 1.5))
     const pos = g.attributes.position as THREE.BufferAttribute
     const cx = (minX + maxX) / 2
@@ -348,7 +357,9 @@ export function Ground({ xRange }: { xRange?: readonly [number, number] }) {
     for (let i = 0; i < pos.count; i++) {
       const wx = pos.getX(i) + cx
       const wz = -pos.getY(i) + cz
-      const y = bermY(wx, wz)
+      // a section's slab has no case rim to hide its cut edge, so there the berm comes down to the deck
+      const edge = xRange ? Math.min(1, (maxX - wx) / EDGE, (maxZ - wz) / EDGE, (wz - GRASS.minZ) / EDGE) : 1
+      const y = bermY(wx, wz) * edge
       if (y > 0) pos.setZ(i, y)
     }
     g.computeVertexNormals()
@@ -358,7 +369,7 @@ export function Ground({ xRange }: { xRange?: readonly [number, number] }) {
   // the North section's ground, beyond the original far bank (empty for now)
   const northGeo = useMemo(() => new THREE.PlaneGeometry(D.maxX - D.minX, FAR_BANK.minZ - D.minZ), [])
   const activePaths = useMemo(
-    () => (xRange ? PATHS.map((s) => clipSegX(s, xRange)).filter((s): s is Seg => s !== null) : PATHS),
+    () => (xRange ? PATHS.filter((s) => s.az > FAR_BANK.maxZ).map((s) => clipSegX(s, xRange)).filter((s): s is Seg => s !== null) : PATHS),
     [xRange],
   )
   const activeFlowerbeds = useMemo(

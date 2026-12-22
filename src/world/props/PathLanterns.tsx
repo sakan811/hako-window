@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { pencil } from '../core/materials'
 import { Box, Collide, Cyl } from './parts'
 
@@ -30,12 +31,10 @@ function PathLantern({ x, z }: { x: number; z: number }) {
 }
 
 /** Glowing stone garden lanterns that line the path to the star flyer (LAYOUT.pathLanterns). */
-export function PathLanterns() {
+export function PathLanterns({ bounds }: { bounds?: Bounds }) {
   return (
     <>
-      {LAYOUT.pathLanterns.map((l, i) => (
-        <PathLantern key={i} x={l.x} z={l.z} />
-      ))}
+      {LAYOUT.pathLanterns.map((l, i) => inBounds(bounds, l.x, l.z) && <PathLantern key={i} x={l.x} z={l.z} />)}
     </>
   )
 }

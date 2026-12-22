@@ -1,5 +1,6 @@
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { Box, Collide, Cyl, Chochin, localToWorld } from './parts'
 
 // Gate-local frame: visitors walk along local z; the two posts stand at local x = +-HALF (2.5 m opening).
@@ -94,10 +95,10 @@ function TokyoGate({ g }: { g: Gate }) {
 }
 
 /** The six visitor entrances (LAYOUT.gates), themed by strip. */
-export function EntranceGates() {
+export function EntranceGates({ bounds }: { bounds?: Bounds }) {
   return (
     <>
-      {LAYOUT.gates.map((g) =>
+      {LAYOUT.gates.filter((g) => inBounds(bounds, g.x, g.z)).map((g) =>
         g.theme === 'hall' ? <HallGate key={g.id} g={g} /> : g.theme === 'london' ? <LondonGate key={g.id} g={g} /> : <TokyoGate key={g.id} g={g} />,
       )}
     </>

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
+import { inBounds, type Bounds } from '../core/sections'
 import { glow, pencil } from '../core/materials'
 import { instanced, xf } from '../scenery/util'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
@@ -96,12 +97,10 @@ function Pavilion({ x, z, rotY }: { x: number; z: number; rotY: number }) {
 }
 
 /** The cream pavilion tents from LAYOUT.pavilions. */
-export function Pavilions() {
+export function Pavilions({ bounds }: { bounds?: Bounds }) {
   return (
     <>
-      {LAYOUT.pavilions.map(({ x, z, rotY }, i) => (
-        <Pavilion key={i} x={x} z={z} rotY={rotY} />
-      ))}
+      {LAYOUT.pavilions.map(({ x, z, rotY }, i) => inBounds(bounds, x, z) && <Pavilion key={i} x={x} z={z} rotY={rotY} />)}
     </>
   )
 }

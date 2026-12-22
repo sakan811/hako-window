@@ -152,10 +152,9 @@ function FarPine({ x, z, s }: { x: number; z: number; s: number }) {
   )
 }
 
-/** South-east snow garden, London riverside street furniture, and small far-bank set pieces (no colliders north of the river). */
-export function Streetscape() {
+/** South-east snow garden (Tokyo): raked gravel, stepping stones, rocks, a stone basin, a low bamboo fence and a bench. */
+export function SnowGarden() {
   const g = S.gravel
-  const lampPts: V3[] = S.farLampXs.map((x) => [x, 1.5, S.farLampZ] as V3)
   return (
     <>
       {/* raked gravel bed with rake lines, stepping stones and the garden dressing */}
@@ -189,8 +188,14 @@ export function Streetscape() {
       <Bench {...S.gardenBench} />
       <BikeRack {...S.bikeRack} />
       <SnowmanFigure x={S.gardenSnowman.x} z={S.gardenSnowman.z} s={0.8} hat="bobble" scarf={P.clay} r={0.45} />
+    </>
+  )
+}
 
-      {/* north London riverside */}
+/** London riverside street furniture: benches, a news stand, bins, a busker's pitch and shovelled snow. */
+export function RiversideFurniture() {
+  return (
+    <>
       {S.benches.map((b, i) => (
         <Bench key={i} {...b} />
       ))}
@@ -202,8 +207,15 @@ export function Streetscape() {
       {S.snowPiles.map((p, i) => (
         <SnowPile key={i} {...p} />
       ))}
+    </>
+  )
+}
 
-      {/* far bank */}
+/** Small far-bank set pieces north of the river (no colliders). No section draws the river yet: see docs/repo/audit-handoff.md, batch 6. */
+export function FarBankSetPieces() {
+  const lampPts: V3[] = S.farLampXs.map((x) => [x, 1.5, S.farLampZ] as V3)
+  return (
+    <>
       <Dots points={lampPts} material={GLOW} radius={0.14} />
       {S.farLampXs.map((x) => (
         <Cyl key={x} r={0.04} h={1.5} pos={[x, 0.75, S.farLampZ]} color={P.iron} seg={5} />

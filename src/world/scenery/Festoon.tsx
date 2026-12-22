@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { inBounds, type Bounds } from '../core/sections'
 import { wireGeometry, wirePoint } from '../props/parts'
 import { useFlicker } from './flicker'
 import { instanced, xf } from './util'
@@ -18,26 +19,14 @@ const BULB_SPACING = 0.45
 const WAVE = { wave: { amp: 0.22, speed: 0.9, k: 1.0 } }
 
 /** Strings of warm and tangerine festoon bulbs looping between lamp posts. */
-export function Festoon({ bounds }: { bounds?: { minX: number; maxX: number; minZ: number; maxZ: number } }) {
+export function Festoon({ bounds }: { bounds?: Bounds }) {
   useWindUniforms()
   const { wires, warmMesh, redMesh, mats } = useMemo(() => {
     const wires: THREE.TubeGeometry[] = []
     const warm: V3[] = []
     const red: V3[] = []
     for (const [a, b] of LAYOUT.festoons) {
-      if (
-        bounds &&
-        (a.x < bounds.minX ||
-          a.x > bounds.maxX ||
-          b.x < bounds.minX ||
-          b.x > bounds.maxX ||
-          a.z < bounds.minZ ||
-          a.z > bounds.maxZ ||
-          b.z < bounds.minZ ||
-          b.z > bounds.maxZ)
-      ) {
-        continue
-      }
+      if (!inBounds(bounds, a.x, a.z) || !inBounds(bounds, b.x, b.z)) continue
       const len = Math.hypot(b.x - a.x, b.z - a.z)
       wires.push(wireGeometry(a, b, SAG, HANG_Y))
       const n = Math.max(2, Math.round(len / BULB_SPACING))
