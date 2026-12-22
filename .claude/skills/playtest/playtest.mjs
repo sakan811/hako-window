@@ -7,6 +7,7 @@
 //        [--fast] [--metrics] [--no-png]   (--fast: fewer settle frames; --metrics: per-stop numbers in report.json and a table on stdout;
 //                                          --no-png: keep no PNGs, for number-only runs: add --metrics --fast --no-png --size 640x400)
 //        [--section prague,vienna]   (audits and data tests: only these sections; default all seven)
+//        [--draw]   (paint frames even without screenshots; off by default, it makes a GPU-less run ~5x slower)
 //        [--tests 'regex']   (--logic: only the tests whose name matches, e.g. 'rabbit: pub'; see SKILL.md for the parallel split)
 //        [--audits]   (= --checks-only --geometry --collision --zfight --invariants: every in-page audit, in every section)
 //
@@ -137,7 +138,7 @@ tick(dev.started ? 'dev server started' : 'dev server reused')
 const report = { console: [], stops: {}, checks: {} }
 let browser
 try {
-  const opened = await openPage({ width: w, height: h, dpr: Number(args.dpr ?? 1) })
+  const opened = await openPage({ width: w, height: h, dpr: Number(args.dpr ?? 1), draw: shots || !!args.draw })
   browser = opened.browser
   const page = opened.page
   let current = 'boot'

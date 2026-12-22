@@ -31,12 +31,12 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 - `zustand` 5 for world state (camera focus and yaw, colliders, the followed NPC, photo / mute)
 
 ## Commands
-- **`pnpm verify`: the one command that proves a change is sound** (conventions script, typecheck, lint; about 2 s). Run it before every commit. `pnpm verify:full` adds the scene audits and the people-sim test (about 5 minutes); run it after touching colliders, props, NPCs or `sim/`.
+- **`pnpm verify`: the one command that proves a change is sound** (conventions script, typecheck, lint; about 2 s). Run it before every commit. `pnpm verify:full` adds the scene audits and the people-sim test (about 90 s); run it after touching colliders, props, NPCs or `sim/`.
 - `pnpm check:rules`: `scripts/check-conventions.mjs`, the CLAUDE.md rules a script can check (no local copies of `core/math.ts` helpers, no react/three in `sim/`, no hard-coded hex colours, no `walkStraight` in the map, agents pinned to haiku/sonnet, pnpm only). When you have to correct the same mistake twice, add it there instead of adding prose here.
 - `pnpm dev`: dev server
 - `pnpm build`: typecheck (`tsc -b`) and production build
 - `pnpm exec tsc -b --noEmit`: typecheck only
-- `node .claude/skills/playtest/playtest.mjs --audits`: scene-wide audits (all seven sections, 3-4 minutes; `--section london,hall` for only what you touched, under a minute) found by raycasting and bounding boxes (walkable void/water, floating or unsupported solids, ground steps, rail leaks, walkable solids, coplanar z-fight). Run after moving anything; fix reports rather than eyeballing.
+- `node .claude/skills/playtest/playtest.mjs --audits`: scene-wide audits (all seven sections, about a minute; `--section london,hall` for only what you touched) found by raycasting and bounding boxes (walkable void/water, floating or unsupported solids, ground steps, rail leaks, walkable solids, coplanar z-fight). Run after moving anything; fix reports rather than eyeballing.
 - `pnpm lint`: oxlint. The only expected warnings are fast-refresh warnings in `props/parts.tsx` and the `*Room.tsx` files.
 
 ## Working agreements
