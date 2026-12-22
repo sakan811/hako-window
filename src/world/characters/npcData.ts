@@ -2475,9 +2475,187 @@ const HAND_NPCS: readonly NpcDef[] = [
         { x: -7.6, z: 66.0 },
         { x: -7.6, z: 81.0 },
         { x: -12.0, z: 81.0 },
-        { x: -24.0, z: 81.0 },
+        { x: -23.6, z: 81.0 },
+        // back up between the south stalls and the west side of the monument, into the lane
+        { x: -24.2, z: 69.0 },
+        { x: -24.0, z: 64.5 },
+        { x: -21.6, z: 61.0 },
       ],
     },
+  },
+  // Prague fill: the monument, the clock, the stall rows, the crib and the burgher houses. Stall customers stand between two stalls,
+  // off the browse spot in front of each counter; `rotY` points at what they are looking at.
+  {
+    id: 'pg-radek',
+    name: 'Radek',
+    idle: 'look',
+    lines: [
+      'Tereza, the monument was unveiled in 1915, five hundred years after Jan Hus died.',
+      'The Tyn towers are called Adam and Eve. Adam is the wider one. Count the windows.',
+      'A guide needs three things: a loud voice, warm boots and somebody who is still listening.',
+    ],
+    outfit: { coat: P.indigo, hat: P.clayLight, scarf: P.gold, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['glasses', 'satchel'] },
+    hobbies: ['admire', 'watch', 'sip'],
+    // tourist guide south-east of the Jan Hus monument, looking up at it (the browse spot is 2.5 m west)
+    route: { kind: 'idle', x: -19.0, z: 70.6, rotY: -2.45 },
+  },
+  {
+    id: 'pg-tereza',
+    name: 'Tereza',
+    lines: [
+      'Radek, slower please. I am still drawing the third figure from the left.',
+      'Green bronze, white snow and one very proud pigeon on top. That is my whole sketch.',
+      'I came to Prague for a weekend. That was two weekends ago.',
+    ],
+    repeat: [['Radek, the snow on the bronze coat looks like a second, warmer coat.']],
+    outfit: { coat: P.teal, hat: P.cream, scarf: P.clay, skin: P.skinTan, hair: P.cocoa, hatStyle: 'bobble', build: 'adult', wear: ['long-hair', 'backpack'] },
+    hobbies: ['admire', 'sip', 'watch', 'wish'],
+    // beside the guide, facing the monument
+    route: { kind: 'idle', x: -17.6, z: 71.6, rotY: -2.37 },
+  },
+  {
+    id: 'pg-dusan',
+    name: 'Dusan',
+    idle: 'look',
+    lines: [
+      'Vlasta, the Orloj has been ticking since 1410, and I have been late since 1961.',
+      'I set my watch by the skeleton. He has never once taken a holiday.',
+      'My grandfather oiled the apostles. He said the third one always squeaked.',
+    ],
+    repeat: [['Honza, stand here instead. The cockerel looks better from this side.']],
+    outfit: { coat: P.coatGreen, hat: P.beige, scarf: P.clay, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['cane', 'moustache'] },
+    hobbies: ['admire', 'watch', 'sit', 'sip'],
+    // mouth of the north aisle, looking over the stall roofs at the Astronomical Clock
+    route: { kind: 'idle', x: -19.4, z: 61.4, rotY: 2.6 },
+  },
+  {
+    id: 'pg-marta',
+    name: 'Marta',
+    idle: 'sway',
+    lines: [
+      'Jana, this bauble was blown in Bohemia. Hold it to the lamp and the snow turns gold.',
+      'One glass star for each grandchild. I am going to need a bigger satchel.',
+      'Wrap it twice, my mother said, and then carry it as if it were asleep.',
+    ],
+    outfit: { coat: P.plum, hat: P.goldLight, scarf: P.cream, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['bun-hair', 'satchel'] },
+    hobbies: ['admire', 'wish', 'sip'],
+    // glass customer on the north row, between the glass stall and its east neighbour
+    route: { kind: 'idle', x: -11.9, z: 61.1, rotY: -2.41 },
+  },
+  {
+    id: 'pg-lukas',
+    name: 'Lukas',
+    idle: 'sway',
+    lines: [
+      'Filip, hold my trdelnik. No, hold it. That was not an invitation to bite.',
+      'The sugar crackles when it is hot. I give it a minute, and then I give up waiting.',
+      'Cinnamon on the scarf again. By Christmas Eve I will be a pastry myself.',
+    ],
+    outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.dustyGreen, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'stout', wear: ['beard'] },
+    hobbies: ['sip', 'admire', 'watch', 'warm'],
+    // trdelnik customer on the south row, between the trdelnik and the glass stall
+    route: { kind: 'idle', x: -27.9, z: 73.9, rotY: -0.68 },
+  },
+  {
+    id: 'pg-vlasta',
+    name: 'Vlasta',
+    lines: [
+      'Dusan, medovina is only honey that went out for the evening and came home cheerful.',
+      'One cup for the cold, and one because the cup is so pretty.',
+      'I danced on this square when I was twenty. The cobbles have not forgiven my shoes.',
+    ],
+    outfit: { coat: P.clay, hat: P.snow, scarf: P.sage, skin: P.skin, hair: P.snow, hatStyle: 'bobble', build: 'elder', wear: ['glasses', 'bun-hair'] },
+    hobbies: ['sip', 'sit', 'admire', 'watch'],
+    // mead customer on the south row; in the late evening she stands on the east side of the tree
+    route: { kind: 'idle', x: -15.4, z: 73.9, rotY: -0.65 },
+    schedule: [{ phase: 2, route: { kind: 'idle', x: -9.0, z: 68.8, rotY: -1.83 } }],
+  },
+  {
+    id: 'pg-matej',
+    name: 'Matej',
+    lines: [
+      'Lukas, every house here is a different colour, so nobody goes home to the wrong one.',
+      'Pink, cream, sage. It is like walking past a tray of iced biscuits.',
+      'The lane behind the stalls is the quiet one. I can hear the snow land here.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.tangerine, scarf: P.cream, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'adult', wear: ['satchel'] },
+    hobbies: ['sip', 'admire', 'watch', 'warm'],
+    // a slow loop in the south lane, between the backs of the stalls and the burgher houses
+    route: {
+      kind: 'wander',
+      speed: 1.05,
+      points: [
+        { x: -31.0, z: 79.4 },
+        { x: -20.0, z: 79.4 },
+        { x: -20.0, z: 82.6 },
+        { x: -31.0, z: 82.6 },
+      ],
+    },
+  },
+  {
+    id: 'pg-jana',
+    name: 'Jana',
+    idle: 'look',
+    lines: [
+      'Marta, both spires in one picture, and only half of my thumb.',
+      'The church looks as if it was sharpened tonight, ready to write on the sky.',
+      'If I crouch, the lamps line up with the towers. If I crouch longer, I stay there.',
+    ],
+    outfit: { coat: P.dustyGreen, hat: P.goldLight, scarf: P.plum, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['long-hair', 'backpack'] },
+    hobbies: ['admire', 'watch', 'sip', 'wish'],
+    // north-west of the monument, photographing the twin spires of the Tyn church
+    route: { kind: 'idle', x: -23.4, z: 64.2, rotY: -2.7 },
+  },
+  {
+    id: 'pg-vojta',
+    name: 'Vojta',
+    lines: [
+      'Bara said the goat ate a hat. I am keeping mine on with both hands.',
+      'Round the tree ten times and the lights go blurry. That is how the magic starts.',
+      'I am not cold. My nose is only pretending to be a carrot.',
+    ],
+    repeat: [['Bara, race to the pen and back. The lamb is the judge.']],
+    outfit: { coat: P.coatRed, hat: P.snow, scarf: P.teal, skin: P.skin, hair: P.cocoa, hatStyle: 'bobble', build: 'kid', wear: [] },
+    hobbies: ['wish', 'pet', 'watch', 'wave', 'play'],
+    // laps round the Old Town Square tree (collider r 1.9)
+    route: {
+      kind: 'wander',
+      speed: 1.25,
+      points: [
+        { x: -17.0, z: 64.4 },
+        { x: -10.2, z: 64.4 },
+        { x: -10.2, z: 71.0 },
+        { x: -16.4, z: 70.8 },
+      ],
+    },
+  },
+  {
+    id: 'pg-alzbeta',
+    name: 'Alzbeta',
+    idle: 'sway',
+    lines: [
+      'Milos, the shepherd in the crib has had the same chipped nose for forty years.',
+      'My father carved a donkey for a crib like this. It looked more like a dog. We kept it.',
+      'I whisper good evening to the figures. It would be rude to walk past.',
+    ],
+    outfit: { coat: P.beige, hat: P.plum, scarf: P.clay, skin: P.skinTan, hair: P.iron, hatStyle: 'none', build: 'elder', wear: ['bun-hair', 'cane'] },
+    hobbies: ['wish', 'pet', 'admire', 'sit'],
+    // beside the nativity crib, between it and the animal pen
+    route: { kind: 'idle', x: -31.2, z: 65.6, rotY: -2.43 },
+  },
+  {
+    id: 'pg-filip',
+    name: 'Filip',
+    idle: 'look',
+    lines: [
+      'Lukas, the trick with a snowy roof is to paint everything except the roof.',
+      'My water jar froze, so tonight the sky is mostly ice. I think it is an improvement.',
+      'Six houses, six lit windows, and one cat who will not hold a pose.',
+    ],
+    outfit: { coat: P.sage, hat: P.clayDeep, scarf: P.goldLight, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['glasses', 'moustache', 'satchel'] },
+    hobbies: ['admire', 'sip', 'warm', 'watch'],
+    // painter in the south lane, facing the burgher houses (lamp (-10.5, 84.4) is 4.7 m away)
+    route: { kind: 'idle', x: -14.9, z: 82.8, rotY: 0.0 },
   },
   // ---------------- south-east: Vienna ----------------
   {
@@ -2573,6 +2751,181 @@ const HAND_NPCS: readonly NpcDef[] = [
         { x: 13.4, z: 80.4 },
         { x: 9.6, z: 77.2 },
         { x: 9.6, z: 74.0 },
+      ],
+    },
+  },
+  // Vienna fill: the Rathaus view, the hut row, the choir, the Krippe and the wheel. Customers stand between two huts, off the browse
+  // spot in front of each counter, and everyone keeps off the ice trail (its outer edge reaches x 16.5..34.5, z 63..79).
+  {
+    id: 'vn-ludwig',
+    name: 'Ludwig',
+    idle: 'look',
+    lines: [
+      'Marlene, the Rathausmann up there is taller than two of us, and he has never come down.',
+      'The tower stops at ninety-eight metres, so the church could keep the record. Very polite.',
+      'Neo-Gothic means it was built in 1883 and dressed for 1383.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.cream, scarf: P.clay, skin: P.skin, hair: P.iron, hatStyle: 'none', build: 'adult', wear: ['glasses', 'satchel', 'moustache'] },
+    hobbies: ['admire', 'watch', 'sip'],
+    // tourist guide at the mouth of the Vienna lane, looking up at the Rathaus tower
+    route: { kind: 'idle', x: 23.8, z: 61.1, rotY: 2.38 },
+  },
+  {
+    id: 'vn-marlene',
+    name: 'Marlene',
+    lines: [
+      'Ludwig, I lost count of the windows at sixty. Then somebody lit three more.',
+      'My neck is stiff and I regret nothing. Look at that tower.',
+      'It is a town hall, and it is prettier than my wedding cake was.',
+    ],
+    repeat: [['Ludwig, one more fact and then one Punsch. That was the agreement.']],
+    outfit: { coat: P.tangerine, hat: P.cream, scarf: P.plum, skin: P.skinTan, hair: P.cocoa, hatStyle: 'bobble', build: 'adult', wear: ['long-hair', 'backpack'] },
+    hobbies: ['admire', 'sip', 'watch', 'wish'],
+    // beside the guide in the lane mouth, facing the Rathaus
+    route: { kind: 'idle', x: 22.0, z: 60.4, rotY: 2.24 },
+  },
+  {
+    id: 'vn-franzi',
+    name: 'Franzi',
+    idle: 'sway',
+    lines: [
+      'Ernst, orange Punsch tonight. The berry one stained my glove for a year.',
+      'The mug has the Rathaus painted on it. I own eleven of these. I need this one too.',
+      'First it warms the fingers, then the nose, and then the conversation.',
+    ],
+    outfit: { coat: P.coatRed, hat: P.beige, scarf: P.goldLight, skin: P.skin, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['bun-hair', 'satchel'] },
+    hobbies: ['sip', 'warm', 'admire', 'wave'],
+    // Punsch customer on the north row, between the Punsch and the sausage hut
+    route: { kind: 'idle', x: 11.9, z: 60.9, rotY: -2.36 },
+  },
+  {
+    id: 'vn-ernst',
+    name: 'Ernst',
+    idle: 'sway',
+    lines: [
+      'Franzi, a paper cone of Maroni is the best pocket heater ever invented.',
+      'The trick is to peel them while they still bite back.',
+      'Seven in a cone. I always count, and it is always six by the time I sit down.',
+    ],
+    outfit: { coat: P.woodDark, hat: P.clayLight, scarf: P.dustyGreen, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'stout', wear: ['beard'] },
+    hobbies: ['warm', 'sip', 'sit', 'watch'],
+    // Maroni customer on the north row, between the sausage and the Maroni hut
+    route: { kind: 'idle', x: 15.3, z: 60.9, rotY: 2.36 },
+  },
+  {
+    id: 'vn-valerie',
+    name: 'Valerie',
+    lines: [
+      'Gregor, listen. Good glass rings like a very small church.',
+      'A glass bird for the top branch. The cat has already been told.',
+      'I came for one ornament. The other four came for me.',
+    ],
+    outfit: { coat: P.sage, hat: P.snow, scarf: P.clay, skin: P.skin, hair: P.cocoa, hatStyle: 'beanie', build: 'adult', wear: ['long-hair', 'glasses'] },
+    hobbies: ['admire', 'wish', 'sip', 'watch'],
+    // glass customer on the north row; in the late evening she joins the choir audience
+    route: { kind: 'idle', x: 27.9, z: 60.9, rotY: 2.36 },
+    schedule: [{ phase: 2, route: { kind: 'idle', x: 15.6, z: 63.6, rotY: -0.93 } }],
+  },
+  {
+    id: 'vn-gregor',
+    name: 'Gregor',
+    idle: 'look',
+    lines: [
+      'Valerie, fifteen cabins, and every one of them has a better view than my flat.',
+      'The Riesenrad has been turning since 1897. It is in no hurry, and neither am I.',
+      'I proposed at the top, once. She said to ask again at the bottom, just to be sure.',
+    ],
+    repeat: [['Hiro, wait for the red cabin. It always stops a moment longer.']],
+    outfit: { coat: P.coatGreen, hat: P.tangerine, scarf: P.cream, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'adult', wear: ['moustache', 'backpack'] },
+    hobbies: ['admire', 'watch', 'sip', 'warm'],
+    // south-east walk between the trail lamp (33.6, 75.2) and the Riesenrad, watching it turn
+    route: { kind: 'idle', x: 33.6, z: 78.4, rotY: 0.61 },
+  },
+  {
+    id: 'vn-cilli',
+    name: 'Cilli',
+    lines: [
+      'Xaver, that is my nephew, second from the left. The one looking at the sausages.',
+      'They have practised since September. The whole staircase knows the descant.',
+      'I promised not to wave. I am only stretching one hand, quite high up.',
+    ],
+    repeat: [['Maestro Anton has a new baton. The old one flew into the Punsch.']],
+    outfit: { coat: P.plum, hat: P.cream, scarf: P.tangerine, skin: P.skin, hair: P.iron, hatStyle: 'bobble', build: 'adult', wear: ['satchel'] },
+    hobbies: ['watch', 'wave', 'admire', 'sip'],
+    // choir audience, north of the two watch spots
+    route: { kind: 'idle', x: 15.4, z: 65.0, rotY: -1.12 },
+  },
+  {
+    id: 'vn-xaver',
+    name: 'Xaver',
+    idle: 'sway',
+    lines: [
+      'Cilli, hush now, this is the verse where the little one goes flat.',
+      'I sang on a stage like that in short trousers. The knees remember the cold.',
+      'A waltz has three beats and a carol has one long breath. I like both.',
+    ],
+    outfit: { coat: P.indigo, hat: P.beige, scarf: P.sageMist, skin: P.skinTan, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['cane', 'glasses'] },
+    hobbies: ['watch', 'sit', 'sip', 'admire'],
+    // choir audience, south of the two watch spots
+    route: { kind: 'idle', x: 15.3, z: 69.8, rotY: -2.09 },
+  },
+  {
+    id: 'vn-theres',
+    name: 'Theres',
+    idle: 'look',
+    lines: [
+      'Mimi, the smallest shepherd moved over one step. Somebody has been playing.',
+      'Each year I add one figure to my own Krippe. This year it is a very round sheep.',
+      'The straw is real, the star is tin, and the quiet round it is the best part.',
+    ],
+    outfit: { coat: P.clay, hat: P.snow, scarf: P.teal, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['bun-hair', 'glasses'] },
+    hobbies: ['wish', 'admire', 'sit', 'sip'],
+    // south of the Krippe, looking at it (clear of the south row huts, front edge z 81.3)
+    route: { kind: 'idle', x: 8.8, z: 78.9, rotY: -2.85 },
+  },
+  {
+    id: 'vn-mimi',
+    name: 'Mimi',
+    lines: [
+      'Poldi says the red saddle is fastest. I think the horse decides, not the saddle.',
+      'I can hum the whole choir song, except the middle and the end.',
+      'Grandma Theres has a gingerbread heart in her bag. I can smell it from here.',
+    ],
+    repeat: [['Poldi, let us count the cabins on the big wheel. Take the ones going up.']],
+    outfit: { coat: P.pink, hat: P.cream, scarf: P.coatBlue, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
+    hobbies: ['play', 'watch', 'wave', 'wish', 'admire'],
+    // the open cobbles between the choir stage and the Krippe
+    route: {
+      kind: 'wander',
+      speed: 1.2,
+      points: [
+        { x: 8.2, z: 71.3 },
+        { x: 12.0, z: 71.0 },
+        { x: 12.0, z: 72.4 },
+        { x: 8.2, z: 72.7 },
+      ],
+    },
+  },
+  {
+    id: 'vn-ferdinand',
+    name: 'Ferdinand',
+    lines: [
+      'Franzi, once along the boulevard and back, and then the Kaesekrainer is medicine.',
+      'The lane is the best way in. The tower grows a little with every step.',
+      'My dog chose this route. The dog is at home, and I am still obeying.',
+    ],
+    outfit: { coat: P.iron, hat: P.clay, scarf: P.snow, skin: P.skin, hair: P.cobble, hatStyle: 'beanie', build: 'stout', wear: ['moustache', 'satchel'] },
+    hobbies: ['sip', 'warm', 'watch', 'admire'],
+    // an evening walk along the boulevard and down the Vienna lane (hedge open at x 19..24)
+    route: {
+      kind: 'wander',
+      speed: 1.05,
+      points: [
+        { x: 10.0, z: 45.2 },
+        { x: 21.5, z: 45.2 },
+        { x: 21.5, z: 57.0 },
+        { x: 21.5, z: 45.2 },
+        { x: 30.0, z: 45.2 },
       ],
     },
   },
