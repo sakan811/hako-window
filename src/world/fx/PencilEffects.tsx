@@ -22,16 +22,19 @@ function hidePointsDuringPass(pass: NormalPass, scene: Scene) {
   const tracked: Object3D[] = []
   const hidden: Object3D[] = []
   let frame = 0
-  let lastChildren = -1
+  let lastCount = -1
+  let lastChild: Object3D | undefined
   const collect = (o: Object3D) => {
     if (o instanceof Points || o.userData.noNormalPass === true) tracked.push(o)
   }
   pass.render = (...args: Parameters<typeof original>) => {
     // rooms swap parts of the scene behind the loading card, so look more often then
-    if (frame++ % (rabbit.phase === 'steady' ? 120 : 10) === 0 || scene.children.length !== lastChildren) {
+    // (the last child is compared too: people's bodies come and go, and one in for one out keeps the count)
+    if (frame++ % (rabbit.phase === 'steady' ? 120 : 10) === 0 || scene.children.length !== lastCount || scene.children.at(-1) !== lastChild) {
       tracked.length = 0
       scene.traverse(collect)
-      lastChildren = scene.children.length
+      lastCount = scene.children.length
+      lastChild = scene.children.at(-1)
     }
     hidden.length = 0
     for (let i = 0; i < tracked.length; i++) {

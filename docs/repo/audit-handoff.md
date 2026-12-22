@@ -15,11 +15,10 @@ Line numbers are from that day, so search for the symbol if one has moved. "Chec
 
 ## Batch 5: draw calls (L, one PR per item)
 
-Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow draws (the last every 3rd frame at best); Tokyo about the same; the four outer cities 1,900-2,340 colour. Simulating every fix cut main-thread time from 66-87 to 15-20 ms in London and 44-56 to 14-16 ms in Vienna. Those times come from a busy machine: trust the ratios. They were taken before batch 1 mounted the missing scenery, so measure again first.
+Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow draws (the last every 3rd frame at best); Tokyo about the same; the four outer cities 1,900-2,340 colour. Simulating every fix cut main-thread time from 66-87 to 15-20 ms in London and 44-56 to 14-16 ms in Vienna. Those times come from a busy machine: trust the ratios. They were taken before batch 1 mounted the missing scenery, so measure again first. Item 5.1 (mount only the people near the active layer) has landed: a district now holds 26-63 bodies instead of 261, and script time per frame fell by a fifth to a half in every view.
 
 | # | Problem | Where | Fix | Expected |
 |---|---|---|---|---|
-| 5.1 | Everyone is mounted and animated in every section and room (about 8,400 meshes). | `characters/Npcs.tsx:301`, `characters/Character.tsx` | Mount `<Person>` only for people in the active section, checked twice a second with a margin. At least skip `useFrame` when hidden. | 10-20 % in London, about half in rooms (M) |
 | 5.2 | Static props are thousands of single meshes: 2,310 in London with 112 material combinations. | `props/parts.tsx:71, 102`; the stall files | A `<StaticBatch>` that merges static children by material and shadow flags. Leave out `StallShutter`, dropping walls and anything animated. Keep the originals for the audits in dev. | 35-40 % (M-L) |
 | 5.3 | The scene is drawn twice for the outline normals. | `fx/PencilEffects.tsx:179` | Quick: tag parts under about 2 px `noNormalPass`. Full: write normals as a second output of the main pass. | 25-50 % (S-M / L) |
 | 5.4 | About 32 draws per person at every zoom. | `characters/CharacterParts.tsx:39` | Below zoom 35 hide face, mitten and boot detail and cut segments. Later merge or instance by bone. | 10-25 % (S, then L) |
@@ -37,6 +36,9 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 
 - `playtest/phone.mjs` is out of date: its "next / previous" and "tap follows a person" steps run on the hub, where nobody is drawn and a tap opens a district. They fail on `main` from before batch 3 as well. Enter a section first.
 - On a landscape phone the first whisper card sits under the gesture card (`l844 first load: overlap`).
+
+- Now and then the people sim reports someone frozen in a ride queue (Prague's wheel once, the star flyer once at 95 s). Likely cause: `ride()` in `sim/scenes.ts` looks at `giveUp` (35 s) only between steps, and each step up the queue may spend another 25 s in `goTo`, so a wait can pass the 75 s limit.
+- The logic test `watch: selectNpc follows the person` fails on some runs and passes on others.
 
 ## Not covered by the audits
 
