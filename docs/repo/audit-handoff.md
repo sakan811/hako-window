@@ -25,9 +25,7 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 
 ## Found while fixing
 
-- `playtest/phone.mjs` is out of date: its "next / previous" and "tap follows a person" steps run on the hub, where nobody is drawn and a tap opens a district. They fail on `main` from before batch 3 as well. Enter a section first.
-- `playtest/views.mjs` has the same problem: it never enters a section, so every view it measures is the hub.
-- On a landscape phone the first whisper card sits under the gesture card (`l844 first load: overlap`).
+- Following a resident or a "now happening" entry from the Places guide does not open their district: from the hall, someone in London leaves the camera on the hall's west edge with nobody in view. The click handlers in `ui/Hud.tsx` only call `setWatching`, and the camera is clamped to the current district.
 
 ## Not covered by the audits
 

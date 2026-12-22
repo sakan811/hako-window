@@ -112,6 +112,29 @@ export async function boot(page, url, n) {
   if (n > 1) await waitFrames(page, n - 1)
 }
 
+/**
+ * Go to a layer of the miniature and wait until it is drawn: a district (`hall`), a room of one (`london`, `pub`) or, with
+ * no section, the overview hub. Nobody is drawn on the hub, so anything about people needs a district.
+ */
+export async function goTo(page, section = '', room = '', ms = 90000) {
+  let at
+  for (const t0 = Date.now(); Date.now() - t0 < ms; ) {
+    at = await page.evaluate(([section, room]) => {
+      const { rabbit, debug, enterSection, enter, stepOut } = window.__hako
+      if (rabbit.phase === 'steady') {
+        if (rabbit.section === section && rabbit.id === room && (!section || debug.scene?.getObjectByName(`section-${section}`))) return 'there'
+        if (rabbit.id || !section) stepOut()
+        else if (rabbit.section !== section) enterSection(section)
+        else if (room) enter(room)
+      }
+      return `${rabbit.section || 'hub'}/${rabbit.id}/${rabbit.phase}`
+    }, [section, room])
+    if (at === 'there') return waitFrames(page, 2)
+    await waitFrames(page, 1)
+  }
+  throw new Error(`never reached ${section || 'the hub'}${room && `/${room}`} (last seen: ${at})`)
+}
+
 /** `[  12.3s] label` on stderr: where a run spends its time. */
 export function timer() {
   const t0 = Date.now()
