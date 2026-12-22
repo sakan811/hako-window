@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import type { Object3D, Scene } from 'three'
 import { camInput } from './camInput'
-import { doorFront, footprintOf, insideFootprint, interiorDef, nearestInterior, roomFocus, type InteriorDef } from './interiors'
+import { doorFront, footprintOf, insideFootprint, interiorAt, interiorDef, nearestInterior, roomFocus, type InteriorDef } from './interiors'
 import { LAYOUT } from './layout'
 import { easeTo } from './math'
 import { motion } from './motion'
@@ -47,6 +47,12 @@ export const FOLLOW_ZOOM = 48
 const CLOSE_S = 0.5
 const LOAD_S = 0.55
 const OPEN_S = 0.5
+/** The card waits this long at most for a district or room that is still loading. */
+const LOAD_MAX_S = 15
+/** Someone you follow has to be through a door or over a border this long before the camera goes along. */
+const GO_ALONG_S = 0.6
+/** Frames between a district mounting and its buildings having registered (their effects run after the commit). */
+const SETTLE_FRAMES = 3
 
 type Phase = 'steady' | 'closing' | 'loading' | 'opening'
 /** `follow`: the person to follow on arrival, at `zoom` (0: you go along with them and keep yours). */
@@ -64,6 +70,10 @@ export const rabbit = {
   next: { section: '', id: '' } as TargetLayer,
   /** 0..1 smooth: how much "inside a room" there is (interior lights and room audio ramp with it) */
   amount: 0,
+  /** seconds the followed person has been off the layer on screen */
+  away: 0,
+  /** frames the district has been mounted while the card is up */
+  mounted: 0,
 }
 
 /** HUD state: what the loading card says, whether it covers the screen, which target is hovered, and current layer. */
@@ -143,29 +153,42 @@ export function leaveInterior(): boolean {
   return true
 }
 
-/** Is this person on the layer on screen? */
-const onLayer = (a: Agent) => (rabbit.id ? inRoom(a.x, a.z) : rabbit.section !== '' && showsIn(rabbit.section, a.x, a.z))
-
 /** The district to open to see this person: the one that owns the ground, else (at the south boulevard) one that draws it. */
 function districtOf(a: Agent): SectionId | undefined {
   const owner = sectionAt(a.x, a.z)
   return showsIn(owner, a.x, a.z) ? owner : SECTIONS.find((d) => showsIn(d.id, a.x, a.z))?.id
 }
 
-function beginFollow(section: SectionId, a: Agent, zoom: number) {
-  begin({ section, id: '', follow: a.id, zoom }, `Finding ${a.def.name}`, 'loading the district…')
+/** The closed building this person is in, or ''. Known only in the open district: buildings register their floor on mounting. */
+function roomOf(a: Agent): string {
+  const id = interiorAt(a.x, a.z, 0, true)
+  return id && interiorDef(id)?.enterable ? id : ''
+}
+
+/** Where to look to see this person; undefined when nowhere draws them. The room in another district is found on arrival. */
+function layerOf(a: Agent): TargetLayer | undefined {
+  if (rabbit.id && inRoom(a.x, a.z)) return { section: rabbit.section, id: rabbit.id }
+  if (rabbit.section && showsIn(rabbit.section, a.x, a.z)) return { section: rabbit.section, id: roomOf(a) }
+  const section = districtOf(a)
+  return section && { section, id: '' }
+}
+
+const onScreen = (l: TargetLayer) => l.section === rabbit.section && l.id === rabbit.id
+
+function beginFollow(to: TargetLayer, a: Agent, zoom: number) {
+  begin({ ...to, follow: a.id, zoom }, `Finding ${a.def.name}`, to.id ? 'loading the room…' : 'loading the district…')
 }
 
 /**
- * Follow someone picked by name (the Places guide, the idle tour), wherever they are: opens their district first when it is
- * not the layer on screen. `zoom` 0 keeps the current zoom where no district has to open. False when they cannot be shown.
+ * Follow someone picked by name (the Places guide, the idle tour), wherever they are: opens their district and goes into
+ * their room first when that is not the layer on screen. `zoom` 0 keeps the current zoom where no district has to open. False when they cannot be shown.
  */
 export function followPerson(id: string, zoom = 0): boolean {
   const a = sim.agents.get(id)
   if (busy() || !a || a.gone) return false
-  if (!onLayer(a)) {
-    const to = districtOf(a)
-    if (!to) return false
+  const to = layerOf(a)
+  if (!to) return false
+  if (!onScreen(to)) {
     beginFollow(to, a, zoom || FOLLOW_ZOOM)
     return true
   }
@@ -286,8 +309,11 @@ function swap(scene: Scene): boolean {
   const at = follow ? sim.agents.get(follow) : undefined
   // not if they went home meanwhile, or (going along, zoom 0) if the visitor let go of them while the veil closed
   if (at && !at.gone && (zoom || w.watching === at.id)) {
-    camInput.jump = { x: at.x, z: at.z }
-    if (zoom) camInput.zoomTo = zoom
+    // a room keeps its own framing, and the street outside opens at the usual zoom
+    if (!nextId) {
+      camInput.jump = { x: at.x, z: at.z, zoom: prevId ? EXIT_ZOOM : undefined }
+      if (zoom) camInput.zoomTo = zoom
+    }
     w.setWatching(at.id)
   } else w.setWatching(null)
   if (w.glideTarget) w.clearGlide()
@@ -303,24 +329,36 @@ export function tickRabbit(dt: number, scene: Scene) {
       swap(scene)
       rabbit.phase = 'loading'
       rabbit.t = 0
+      rabbit.mounted = 0
     }
   } else if (rabbit.phase === 'loading') {
     rabbit.t += dt
-    // When jumping directly into a building whose section chunk is still lazy-loading, retry isolate() until mounted (capped at 4 s).
+    // When jumping directly into a building whose section chunk is still lazy-loading, retry isolate() until mounted (capped).
     const needIsolate = rabbit.next.id !== '' && rabbit.id !== rabbit.next.id
     if (needIsolate) {
       const ok = swap(scene)
-      if (!ok && rabbit.t < 4.0) return
+      if (!ok && rabbit.t < LOAD_MAX_S) return
       if (!ok) {
         // Fallback: stay cleanly at the district level and run swap() so the camera lands on the district framing.
         rabbit.next = { section: rabbit.section, id: '' }
         swap(scene)
       }
     }
-    if (rabbit.t >= LOAD_S * k) {
-      useRabbit.setState({ veil: false })
-      rabbit.phase = 'opening'
-      rabbit.t = 0
+    // the card stays up until the district is there (Suspense keeps a half-loaded one invisible)
+    const there = !rabbit.section || scene.getObjectByName(`section-${rabbit.section}`)?.visible === true
+    rabbit.mounted = there ? rabbit.mounted + 1 : 0
+    if (rabbit.t >= LOAD_S * k && (rabbit.mounted > SETTLE_FRAMES || rabbit.t >= LOAD_MAX_S)) {
+      const { follow } = rabbit.next
+      const a = follow && !rabbit.next.id && useWorld.getState().watching === follow ? sim.agents.get(follow) : undefined
+      const room = a ? roomOf(a) : ''
+      if (room) {
+        // the person you came for is indoors: go straight on into their room
+        rabbit.next = { ...rabbit.next, id: room }
+      } else {
+        useRabbit.setState({ veil: false })
+        rabbit.phase = 'opening'
+        rabbit.t = 0
+      }
     }
   } else if (rabbit.phase === 'opening') {
     rabbit.t += dt
@@ -329,20 +367,22 @@ export function tickRabbit(dt: number, scene: Scene) {
   rabbit.amount = easeTo(rabbit.amount, rabbit.id && rabbit.next.id !== '' ? 1 : 0, Math.min(1, dt * 4))
   if (rabbit.amount < 0.002) rabbit.amount = 0
 
-  // the person you follow walked out of the room: let go (the rest of the world is hidden)
-  if (rabbit.id) {
-    const w = useWorld.getState()
-    const a = w.watching ? sim.agents.get(w.watching) : undefined
-    if (a && !inRoom(a.x, a.z)) w.setWatching(null)
-  } else if (rabbit.section && rabbit.phase === 'steady') {
-    // the person you follow walked into the next district: go with them (not with someone on their way out of the gates)
-    const { watching } = useWorld.getState()
-    const a = watching ? sim.agents.get(watching) : undefined
-    if (a && !a.gone && a.script?.name !== 'leave' && !onLayer(a)) {
-      const to = districtOf(a)
-      if (to) beginFollow(to, a, 0)
-    }
+  if (rabbit.phase === 'steady') goAlong(dt)
+}
+
+/** The person you follow went through a door or over a border: go with them (not with someone on their way out of the gates). */
+function goAlong(dt: number) {
+  const { watching } = useWorld.getState()
+  const a = watching && rabbit.section ? sim.agents.get(watching) : undefined
+  const to = a && !a.gone ? layerOf(a) : undefined
+  if (!a || !to || onScreen(to) || (to.section !== rabbit.section && a.script?.name === 'leave')) {
+    rabbit.away = 0
+    return
   }
+  rabbit.away += dt
+  if (rabbit.away < GO_ALONG_S) return
+  rabbit.away = 0
+  beginFollow(to, a, 0)
 }
 
 /** Is this world point on the floor of the room you are in? */

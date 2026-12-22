@@ -889,6 +889,23 @@ try {
       expect(r.ok, `${id}: ${r.at}`)
       return `${id}: ${r.at}`
     })
+    await test('watch: following someone indoors goes into their room, and out again with them', async () => {
+      const spots = await page.evaluate(() => { const L = window.__hako.layout; return { room: [L.pub.x, L.pub.z], street: [-20, 12] } })
+      const id = await someoneIn('london')
+      // hold them in place: their own errands would walk them off
+      const hold = (at) => page.evaluate(([id, at]) => { clearInterval(window.__hold); if (!at) return; const f = () => { const a = window.__hako.sim.agents.get(id); a.x = at[0]; a.z = at[1] }; f(); window.__hold = setInterval(f, 5) }, [id, at])
+      const layer = (room) => until(() => page.evaluate(([id, room]) => { const { rabbit, camera } = window.__hako; return { ok: rabbit.phase === 'steady' && rabbit.section === 'london' && rabbit.id === room && camera().watching === id, at: `${rabbit.section}/${rabbit.id}/${rabbit.phase}, watching ${camera().watching}` } }, [id, room]), 80)
+      try {
+        await hold(spots.room)
+        await page.evaluate((id) => window.__hako.selectNpc(id), id)
+        const inside = await layer('pub')
+        expect(inside.ok, `${id} in the pub: ${inside.at}`)
+        await hold(spots.street)
+        const out = await layer('')
+        expect(out.ok, `${id} back outside: ${out.at}`)
+      } finally { await hold(null) }
+      return id
+    })
     await test('watch: a resident picked in the guide on the overview opens their district', async () => {
       await goHub()
       const id = await someoneIn('prague')

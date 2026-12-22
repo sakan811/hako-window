@@ -49,7 +49,7 @@ A night-time winter market in eight sections under one glass case, joined by a h
 | `PageUp` / `PageDown` | Tilt |
 | Scroll wheel | Zoom toward the cursor: in to figure height, out to the whole display case |
 | `Home` | Reset the camera |
-| Click a person | Follow them and overhear what they say; the camera goes along when they walk into another district |
+| Click a person | Follow them and overhear what they say; the camera goes along when they walk into a building or another district |
 | `Esc` / click the ground / pan | Stop following |
 | `1`–`6` | Glide to a postcard vantage point |
 | `[` / `]` | Follow the previous / next person |
