@@ -19,8 +19,9 @@ export function FarBankRocks() {
       const sc = 0.45 + s.k * 0.9
       const ry = r() * Math.PI * 2
       const sy = 0.55 + r() * 0.35
-      rockMs.push(xf(s.x, 0.12 * sc, s.z, { sx: sc * (0.9 + r() * 0.4), sy: sc * sy, sz: sc, ry }))
-      capMs.push(xf(s.x, 0.12 * sc + sc * sy * 0.55, s.z, { sx: sc * 0.74, sy: sc * 0.45, sz: sc * 0.74, ry }))
+      // centres sit just under the ground and caps well inside the rock, so no jittered facet overhangs the snow
+      rockMs.push(xf(s.x, -0.08 * sc, s.z, { sx: sc * (0.9 + r() * 0.4), sy: sc * sy, sz: sc, ry }))
+      capMs.push(xf(s.x, -0.08 * sc + sc * sy * 0.45, s.z, { sx: sc * 0.66, sy: sc * 0.52, sz: sc * 0.66, ry }))
       rockCols.push(s.k < 0.4 ? P.stoneShade : s.k < 0.75 ? P.cobble : P.stone)
     }
     const pineMs: THREE.Matrix4[] = []
