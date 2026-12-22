@@ -67,10 +67,21 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'cottage-bjorn': { role: 'visitor', roams: true, homebody: 9, friends: ['cottage-nils', 'cottage-baker', 'cottage-traveller'], drain: { rest: 1.8, warmth: 1.3, company: 1.0 } },
 
   // ---- north-west: Strasbourg ----
-  'stork-child': { role: 'kid', roams: true, friends: ['mamie-odile', 'tourist-ines'], drain: { fun: 1.8, food: 1.3, warmth: 1.0 } },
-  'mamie-odile': { role: 'visitor', roams: true, homebody: 14, friends: ['stork-child', 'tourist-paul', 'sb-verger'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
-  'tourist-ines': { role: 'visitor', roams: true, friends: ['tourist-paul', 'stork-child'], drain: { food: 1.4, fun: 1.1, warmth: 1.0 } },
+  'stork-child': { role: 'kid', roams: true, friends: ['mamie-odile', 'tourist-ines', 'sb-minou'], drain: { fun: 1.8, food: 1.3, warmth: 1.0 } },
+  'mamie-odile': { role: 'visitor', roams: true, homebody: 14, friends: ['stork-child', 'tourist-paul', 'sb-verger', 'sb-hansel'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'tourist-ines': { role: 'visitor', roams: true, friends: ['tourist-paul', 'stork-child', 'sb-bruno'], drain: { food: 1.4, fun: 1.1, warmth: 1.0 } },
   'tourist-paul': { role: 'visitor', roams: true, homebody: 14, friends: ['tourist-ines', 'mamie-odile', 'sb-pilgrim'], drain: { fun: 1.2, rest: 1.3, food: 1.0 } },
+
+  'sb-etienne': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-odon', 'sb-margaux', 'sb-bruno'], drain: { fun: 1.2, warmth: 1.1, food: 1.0 } },
+  'sb-odon': { role: 'visitor', roams: true, homebody: 16, friends: ['sb-etienne', 'sb-hansel', 'sb-jules'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'sb-margaux': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-jules', 'sb-etienne', 'sb-viviane'], drain: { warmth: 1.4, company: 1.1, food: 1.0 } },
+  'sb-jules': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-margaux', 'sb-minou', 'sb-odon'], drain: { food: 1.5, rest: 1.2, company: 0.9 } },
+  'sb-viviane': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-bruno', 'sb-margaux'], drain: { warmth: 1.3, fun: 1.1, company: 1.0 } },
+  'sb-bruno': { role: 'visitor', roams: true, friends: ['sb-viviane', 'sb-etienne', 'tourist-ines'], drain: { food: 1.6, fun: 1.1, warmth: 1.0 } },
+  'sb-hansel': { role: 'visitor', roams: true, homebody: 16, friends: ['mamie-odile', 'sb-odon', 'sb-dario'], drain: { rest: 1.5, warmth: 1.2, company: 1.1 } },
+  'sb-dario': { role: 'visitor', roams: true, homebody: 14, friends: ['sb-wen', 'sb-hansel'], drain: { fun: 1.2, food: 1.2, warmth: 1.0 } },
+  'sb-wen': { role: 'visitor', roams: true, friends: ['sb-dario', 'sb-bruno'], drain: { food: 1.5, fun: 1.1, warmth: 1.0 } },
+  'sb-minou': { role: 'kid', roams: true, friends: ['sb-jules', 'stork-child', 'sb-wen'], drain: { fun: 1.8, food: 1.4, warmth: 1.0 } },
 
   // ---- north-east: Nuremberg ----
   christkind: { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['kunigunde', 'fritzi', 'tourist-theo', 'nb-sacristan'], drain: { warmth: 1.1, food: 1.2 } },
@@ -595,6 +606,42 @@ export const TALKS: readonly Talk[] = [
     [1, 'Fabrice, I am only lighting one. For the stork, in case she is cold.'],
     [0, 'The stork has a warmer chimney than this nave. But the candle is welcome.'],
     [1, 'Then I will light a second one, for the chimney.'],
+  ] },
+  { who: ['sb-margaux', 'sb-jules'], kind: 'chat', lines: [
+    [0, 'Jules, you have a bredele crumb on your moustache. The left side.'],
+    [1, 'It is a reserve, Margaux. A man should never walk this market without provisions.'],
+    [0, 'And the vin chaud is nearly gone. Same chalet again before the clock strikes?'],
+    [1, 'Same chalet, same cinnamon, and a bag for Minou to share with the storks.'],
+  ] },
+  { who: ['sb-dario', 'sb-wen'], kind: 'chat', lines: [
+    [0, 'Wen, is that the cathedral clock or a very polite bell?'],
+    [1, 'Both. The little figures come out at half past noon, but the bell never stops caring.'],
+    [0, 'Then we will come back tomorrow. And have another flammekueche in the meantime.'],
+    [1, 'Folded once, with the fingers. The stallholder showed me, and I will not forget.'],
+  ] },
+  { who: ['sb-etienne', 'sb-odon'], kind: 'chat', lines: [
+    [0, 'Odon, that star at the top is leaning. I am almost sure of it.'],
+    [1, 'It has leaned since 1984, Etienne. The tree has simply grown used to it.'],
+    [0, 'Then I will lean too. A little. For the photograph.'],
+    [1, 'Lean towards the tarte flambee cart, and we shall both be happier.'],
+  ] },
+  { who: ['sb-viviane', 'sb-bruno'], kind: 'chat', lines: [
+    [0, 'Bruno, the Riesling is warm in my hands and the square smells of cloves.'],
+    [1, 'It smells of cloves and burnt sugar. The roasted almonds are two chalets down.'],
+    [0, 'Then we pace ourselves. The wine, the almonds, then the tarte flambee.'],
+    [1, 'In that order, and not one sip faster.'],
+  ] },
+  { who: ['sb-hansel', 'mamie-odile'], kind: 'chat', lines: [
+    [0, 'Odile, she put the other foot up. That is a sign of snow before morning.'],
+    [1, 'Hansel, storks have called the snow in Alsace for four hundred years. Never wrong.'],
+    [0, 'Not once. Unlike the radio, which has been wrong all week.'],
+    [1, 'Then we trust the stork and carry an extra scarf.'],
+  ] },
+  { who: ['sb-minou', 'sb-jules'], kind: 'chat', lines: [
+    [0, 'Papi, I rang the bell on the wooden stork and nobody noticed.'],
+    [1, 'Minou, a stork with a bell and a child who rings it. A very old Alsace tradition.'],
+    [0, 'Can I have one bredele now, the star one?'],
+    [1, 'One star, and the rest wait for supper. I will pretend I did not see the second.'],
   ] },
   { who: ['nb-sacristan', 'nb-pilgrim'], kind: 'chat', lines: [
     [0, 'Ottilie, the clock figures are resting. They walk again at noon.'],
