@@ -10,5 +10,6 @@ Open on demand, not every session. Core rules live in [`../CLAUDE.md`](../CLAUDE
 | Visuals | [`visuals/palette-pastel-comfort.md`](visuals/palette-pastel-comfort.md) | The five colours, `P.*` tokens, usage rules |
 | Src | [`src/architecture.md`](src/architecture.md) | File map of `src/` |
 | Repo | [`repo/roadmap.md`](repo/roadmap.md) | Planned work |
+| Repo | [`repo/audit-handoff.md`](repo/audit-handoff.md) | Open audit findings, in fix batches |
 | Agents | [`agents/models-and-agents.md`](agents/models-and-agents.md) | Model routing (Haiku / Sonnet / Opus by task), agents, skills |
 | Agentic development | [`agentic-development/verification.md`](agentic-development/verification.md) | Screenshots, playtests, headless checks |
