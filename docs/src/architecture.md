@@ -39,7 +39,7 @@ src/world/sim/              the people simulation, headless (no React, no three)
 src/world/characters/       Character (chibi mesh + anim; CharacterParts, HeldItem), CatModel, Npcs (draws sim agents, no behaviour), npcData.ts (names,
                             overheard lines, outfits, routes, schedules, hobbies; click a person to follow them), CameraRig (the free camera: pan, orbit, tilt, zoom,
                             follow the watched NPC; writes useWorld.getState().focus every frame)
-src/world/fx/               Lighting (moon + hemisphere + fog), PencilEffects (Bloom, then a
+src/world/fx/               Lighting (moon + hemisphere + fog; the shadow map is fitted to the room, section or case on show), PencilEffects (Bloom, then a
                             custom PencilEffect: wobbly Sobel outlines, paper grain, pencil
                             tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette,
                             depth-based miniature focus blur around the camera focus that scales with zoom and is off at the whole-case view).
@@ -61,6 +61,7 @@ src/world/sim/ids.ts        ids of people the sim treats specially (skaters, the
 src/world/sections/         one lazy-loaded chunk per district (HallSection, LondonSection, TokyoSection, StrasbourgSection, NurembergSection, PragueSection, ViennaSection); index.tsx (`ActiveSection`) mounts only the entered one
 src/world/scenery/OverviewHub.tsx, SectionStage.tsx  the overview table with a clickable tile per section, and the plinth a district stands on
 src/world/scenery/RoomStage.tsx  the round table a room stands on while you are inside
+src/world/scenery/Swept.tsx frees every geometry below it when it unmounts; wraps each section and each room's inside-only parts
 src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles

@@ -56,6 +56,16 @@ interface BoxProps {
 /** Snow-coloured primitives are snow caps, so they get the snow preset unless told otherwise. */
 const kindFor = (color: string, kind?: PencilKind): PencilKind => kind ?? (color === P.snow ? 'snow' : 'default')
 
+/** Trim (thin strips, mullions, small knobs) casts no shadow: too small to see one, and there are thousands of them. */
+const TRIM = 0.05
+const TRIM_WIDTH = 0.3
+/** True when a box is under 5 cm thick and under 30 cm across; a thin but broad panel (awning, sign, roof sheet) still casts. */
+function isTrim(a: number, b: number, c: number): boolean {
+  const thin = Math.min(a, b, c)
+  const long = Math.max(a, b, c)
+  return thin < TRIM && a + b + c - thin - long < TRIM_WIDTH
+}
+
 export function Box({ size, pos, rot, color, lit, receive = false, kind }: BoxProps) {
   return (
     <mesh
@@ -63,7 +73,7 @@ export function Box({ size, pos, rot, color, lit, receive = false, kind }: BoxPr
       rotation={rot}
       geometry={boxGeo(size)}
       material={lit !== undefined ? glow(color, lit) : pencil(color, { kind: kindFor(color, kind) })}
-      castShadow={lit === undefined}
+      castShadow={lit === undefined && !isTrim(size[0], size[1], size[2])}
       receiveShadow={receive}
     />
   )
@@ -89,7 +99,7 @@ export function Cyl({ r, h, pos, rot, color, seg = 12, lit, receive = false, kin
       rotation={rot}
       geometry={cylGeo(r, h, seg)}
       material={lit !== undefined ? glow(color, lit) : pencil(color, { kind: kindFor(color, kind) })}
-      castShadow={lit === undefined}
+      castShadow={lit === undefined && !isTrim(r * 2, r * 2, h)}
       receiveShadow={receive}
     />
   )

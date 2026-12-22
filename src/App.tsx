@@ -75,6 +75,8 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
 
 /** Touch-first devices start on a lighter tier (no AO / MSAA, 1.5x cap); the monitor can still raise the tier. */
 const COARSE_QUERY = '(pointer: coarse)'
+/** PerformanceMonitor factor a touch device starts at: inside tier 1 (0.4..0.8). */
+const PHONE_FACTOR = 0.7
 const isCoarse = () => typeof window !== 'undefined' && !!window.matchMedia?.(COARSE_QUERY).matches
 if (isCoarse()) quality.level = 1
 
@@ -167,16 +169,14 @@ export default function App() {
           <RoomStage />
           <CameraRig />
           <PerformanceMonitor
-            flipflops={3}
+            // start at the tier the device starts on: drei's default of 0.5 turned the first improvement into a drop.
+            // No `flipflops`: drei counts every steady window as one, so a smooth machine would hit the limit
+            key={PHONE ? 'phone' : 'desktop'}
+            factor={PHONE ? PHONE_FACTOR : 1}
             onChange={({ factor }) => {
               setAutoDpr(Math.round((0.75 + (Math.min(MAX_DPR, AUTO_MAX_DPR) - 0.75) * factor) * 20) / 20)
               setMsaa(!PHONE && factor > 0.8 ? 2 : 0)
               quality.level = factor > 0.8 ? 2 : factor > 0.4 ? 1 : 0
-            }}
-            onFallback={() => {
-              setAutoDpr(0.75)
-              setMsaa(0)
-              quality.level = 0
             }}
           />
           <Sky />

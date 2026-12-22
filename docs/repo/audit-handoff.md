@@ -1,30 +1,17 @@
 # Audit handoff: fix batches
 
-Findings from three read-only audits (3D models, graphics, performance) run on 2026-12-22 against the code merged in [PR 56](https://github.com/sakan811/hako-window/pull/56). Batch 1 (missing scenery and lights) has landed; the rest is open. Delete each batch when it lands, and this file with the last one.
+Findings from three read-only audits (3D models, graphics, performance) run on 2026-12-22 against the code merged in [PR 56](https://github.com/sakan811/hako-window/pull/56). Batches 1 (missing scenery and lights) and 2 (quality, shadows and small wins) have landed; the rest is open. Delete each batch when it lands, and this file with the last one.
 
 Line numbers are from that day, so search for the symbol if one has moved. "Checked" = confirmed in the code a second time by the main session. Everything else was confirmed by the auditing agent only, so read the cited lines before editing.
 
 ## How to work through it
 
 - One branch and one PR per batch, from `main`. Batch 5 is best split into one PR per item.
-- Suggested order: 2, 3, 4, 5. Batch 6 is decisions for the owner. Ask before starting any of it.
-- Run `pnpm verify` before each commit and `pnpm verify:full` (about 3.5 min) after batches 2 and 5. The people sim is not seeded, so rerun a section that fails once before blaming the change. Restart the dev server first if you edited shared modules: hot reloading can leave two copies of a store and report people inside walls.
+- Suggested order: 3, 4, 5. Batch 6 is decisions for the owner. Ask before starting any of it.
+- Run `pnpm verify` before each commit and `pnpm verify:full` (about 3.5 min) after batch 5. The people sim is not seeded, so rerun a section that fails once before blaming the change. Restart the dev server first if you edited shared modules: hot reloading can leave two copies of a store and report people inside walls.
 - Take before and after screenshots for every visual change. The audit screenshots were not kept.
-- No GPU was available, so no GPU time has been measured. If you have one, check batches 2 and 5 on it.
+- No GPU was available, so no GPU time has been measured. If you have one, check batch 5 on it, and the shadow and quality changes that landed with batch 2.
 - PR 56 was merged without the independent review that CLAUDE.md asks for. A `bug-hunter` pass over `core/nav.ts`, `sim/core.ts` (`walkStep`), `sim/director.ts` and `sim/dog.ts` would close that gap.
-
-## Batch 2: quality, shadows and small wins (S-M)
-
-| # | Problem | Where | Fix |
-|---|---|---|---|
-| 2.1 | Smooth machines drop to the lowest quality after about 12 s, for good. drei's monitor starts at factor 0.5, so the first improvement lowers quality; every step also counts as a flip-flop, and the fallback is permanent. Checked. | `src/App.tsx:169-185` | Pass `factor={1}`, drop `flipflops={3}`, and make the fallback keep the current tier. |
-| 2.2 | The shadow camera covers 200 x 200 m for a 40-50 m section and sits 39-49 m from the origin, so at low sun the outer districts lose their shadows (Prague at golden hour draws 22 of 1,137 casters, Vienna at sunrise 232 of 1,206). Frustum checked. | `fx/Lighting.tsx:15, 66-86`; `core/daycycle.ts:46-49` | Centre the light target on the active section or room, put the light at target + direction x 120, shrink the frustum to about +-40 m. 2048 is then sharper than 4096 is today. Check bias and edges. |
-| 2.3 | Geometries leak on every section visit (Tokyo 134, London 104, Hall 72). | `useMemo(() => new ...Geometry())`: `scenery/Ground.tsx:147`, `ChristmasHouseInterior.tsx:545`, `Shrine.tsx:122`, `YukitsuriPines.tsx:22-28`, `StrasbourgStreet.tsx:64`, others, and the scenery batch 1 mounted (`Boundary`, `SouthStreet`, `NorthStreet`, `Trees`) | `useDisposable` (`props/parts.tsx:15`), or module constants for fixed sizes. |
-| 2.4 | Matrices are recomputed twice per frame (14 of 75 ms in London, 22 of 48 ms in the konbini). | both scene passes | Update once, then `scene.matrixWorldAutoUpdate = false` for the normal pass. Small gain alone; most comes with 5.1. |
-| 2.5 | The crowd check compares everyone with everyone (1.9 of 4.4 ms sim time). | `sim/core.ts:544` (moved slightly in PR 56) | Compare squared distance before `Math.hypot`, or use a coarse grid. |
-| 2.6 | Every `Box` and `Cyl` casts a shadow, even 2 cm trim (London 2,160 shadow draws). | `props/parts.tsx:71, 102` | Default `castShadow` off when the smallest side is under about 5 cm. |
-
-**Done when:** the hub stays at top quality for 60 s on a smooth machine, Prague and Vienna cast shadows at sunrise and golden hour, and repeat section visits keep `renderer.info.memory.geometries` flat.
 
 ## Batch 3: colour, light and screen (S-M, needs a visual eye)
 
@@ -67,7 +54,7 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 | 5.2 | Static props are thousands of single meshes: 2,310 in London with 112 material combinations. | `props/parts.tsx:71, 102`; the stall files | A `<StaticBatch>` that merges static children by material and shadow flags. Leave out `StallShutter`, dropping walls and anything animated. Keep the originals for the audits in dev. | 35-40 % (M-L) |
 | 5.3 | The scene is drawn twice for the outline normals. | `fx/PencilEffects.tsx:179` | Quick: tag parts under about 2 px `noNormalPass`. Full: write normals as a second output of the main pass. | 25-50 % (S-M / L) |
 | 5.4 | About 32 draws per person at every zoom. | `characters/CharacterParts.tsx:39` | Below zoom 35 hide face, mitten and boot detail and cut segments. Later merge or instance by bone. | 10-25 % (S, then L) |
-| 5.5 | Quality tiers never reduce draw calls. | `App.tsx:171-184`, `core/quality.ts` | At tiers 1 and 0 apply 5.3 and 5.4 and turn off small casters. Needs 2.1 first. | low tiers only (S) |
+| 5.5 | Quality tiers never reduce draw calls. | `App.tsx:171-184`, `core/quality.ts` | At tiers 1 and 0 apply 5.3 and 5.4 and turn off small casters. The tiers themselves work since batch 2. | low tiers only (S) |
 | 5.6 | Touch devices download AO code they do not use. | N8AO import | Lazy-load on first use. | about 65 of 610 kB gzip (S-M) |
 
 `setLook` in `Npcs.tsx` was measured and is fine. Leave it alone.

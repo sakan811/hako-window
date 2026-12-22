@@ -12,6 +12,7 @@ import { npcPoses } from '../characters/npcPoses'
 import { Box, Collide, Cyl, facesCamera, localToWorld } from './parts'
 import { easeTo } from '../core/math'
 import { PaneGlow } from './PaneGlow'
+import { Swept } from '../scenery/Swept'
 
 // Generic rabbit-hole building shell. Local frame: origin at the footprint centre on the ground,
 // +z is the front (door), +x east, footprint W (x) x D (z). rotY must be a multiple of PI/2.
@@ -448,7 +449,7 @@ export function Enterable({
         </group>
 
         {children}
-        {here && annex}
+        {here && <Swept>{annex}</Swept>}
         {interior && (
           <group ref={interiorRef} visible={false}>
             {interior}

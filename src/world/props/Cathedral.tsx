@@ -8,6 +8,7 @@ import { useRabbit } from '../core/rabbit'
 import { InteriorDoor } from './InteriorDoor'
 import { StrasbourgCathedralAnnex, StrasbourgCathedralRoom } from './StrasbourgCathedralRoom'
 import { Box, Collide, Cyl, localToWorld } from './parts'
+import { Swept } from '../scenery/Swept'
 
 // Notre-Dame de Strasbourg in miniature. Local frame: centre of the footprint on the ground, front (the rose window facade)
 // on +z. Two towers flank the facade; only the west one (local -x) carries on up into the single tall spire, so the
@@ -67,10 +68,10 @@ export function StrasbourgCathedral() {
     <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'strasbourgCathedral' }}>
       <InteriorDoor id="strasbourgCathedral" W={W} D={D} H={16} />
       {here && (
-        <>
+        <Swept>
           <StrasbourgCathedralRoom />
           <StrasbourgCathedralAnnex />
-        </>
+        </Swept>
       )}
       <group visible={!here}>
       {/* plinth */}

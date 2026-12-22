@@ -9,6 +9,7 @@ import { InteriorDoor } from './InteriorDoor'
 import { MarketHallAnnex } from './MoreAnnexes'
 import { registerFootprint } from '../core/interiors'
 import { useRabbit } from '../core/rabbit'
+import { Swept } from '../scenery/Swept'
 
 const { x: HX, z: HZ } = LAYOUT.marketHall
 const HALF_W = 7
@@ -167,7 +168,7 @@ export function MarketHall() {
     <group position={[HX, 0, HZ]} userData={{ interiorId: 'marketHall' }}>
       {/* rabbit-hole click target; you can see in through the glass, so people under the pointer win the click */}
       <InteriorDoor id="marketHall" W={HALL_W} D={HALL_D} H={APEX_Y} yieldToPeople />
-      {here && <MarketHallAnnex />}
+      {here && <Swept><MarketHallAnnex /></Swept>}
       {/* cobbled floor under the hall */}
       <Box size={[HALF_W * 2, FLOOR_Y, HALF_D * 2]} pos={[0, FLOOR_Y / 2, 0]} color={P.cobble} receive />
 

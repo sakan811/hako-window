@@ -10,6 +10,7 @@ import { InteriorDoor } from './InteriorDoor'
 import { TownHallAnnex, TownHallRoom } from './TownHallRoom'
 import { Box, Collide, Cyl, Dots, localToWorld, ringPoints } from './parts'
 import type { V3 } from './parts'
+import { Swept } from '../scenery/Swept'
 
 // The Prague Old Town Hall in miniature: a cream block with a lit bay and a steep clay roof, and the ~25 m tower at its west end
 // with the Astronomical Clock on the +z face: a blue astronomical dial over a calendar dial under a Gothic frame, the apostles'
@@ -121,10 +122,10 @@ export function TownHall() {
     <group position={[x, 0, z]} rotation={[0, rotY, 0]} userData={{ interiorId: 'pragueTownHall' }}>
       <InteriorDoor id="pragueTownHall" W={W} D={D} H={BLOCK_H + ROOF_RISE} />
       {here && (
-        <>
+        <Swept>
           <TownHallRoom />
           <TownHallAnnex />
-        </>
+        </Swept>
       )}
       <group visible={!here}>
       <Box size={[W + 0.5, 0.4, D + 0.5]} pos={[0, 0.2, 0]} color={P.stoneShade} receive />

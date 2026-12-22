@@ -565,8 +565,10 @@ export function stepElbows(): void {
       if (a === b || b.ride) continue
       const dx = a.x - b.x
       const dz = a.z - b.z
-      const d = Math.hypot(dx, dz)
-      if (d >= ELBOW) continue
+      // squared: this runs for every pair of people on every tick
+      const d2 = dx * dx + dz * dz
+      if (d2 >= ELBOW * ELBOW) continue
+      const d = Math.sqrt(d2)
       // dead centre: split along x by id
       const ux = d > 1e-3 ? dx / d : a.id < b.id ? 1 : -1
       const uz = d > 1e-3 ? dz / d : 0

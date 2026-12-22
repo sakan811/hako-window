@@ -3,14 +3,41 @@ import { useRef } from 'react'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { day, tickDay } from '../core/daycycle'
+import { interiorDef } from '../core/interiors'
+import { LAYOUT } from '../core/layout'
 import { tickSnowCover } from '../core/materials'
 import { quality } from '../core/quality'
+import { rabbit, STAGE_RADIUS } from '../core/rabbit'
+import { sectionDef } from '../core/sections'
 import { WarmLights } from './WarmLights'
 
 // One light for the whole map. The day / night cycle (core/daycycle.ts) is ticked here once per frame and sets
-// the fog, hemisphere, ambient, key (moon at night, sun by day) and fill lights. Nothing here depends on where
-// the camera looks or which building it is zoomed into, so the time of day is the same everywhere in the case.
-const SHADOW_RES: [number, number] = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? [1024, 1024] : [4096, 4096]
+// the fog, hemisphere, ambient, key (moon at night, sun by day) and fill lights. The light itself does not
+// depend on where you are, so the time of day is the same everywhere in the case; only the shadow map is fitted to what is
+// on show (the case, one section or one room), so its texels are not spent on ground nobody sees.
+const SHADOW_RES: [number, number] = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches ? [1024, 1024] : [2048, 2048]
+
+/** How far up the light the shadow camera stands. Only the direction of `day.keyPos` matters to a directional light. */
+const KEY_DIST = 140
+/** Room around the ground circle for roofs and upper walls that catch a shadow. */
+const SHADOW_PAD = 6
+const _dir = new THREE.Vector3()
+
+/** Centres the shadow camera on the active room, section or whole case, just wide enough to cover it from any sun angle. */
+function fitShadow(light: THREE.DirectionalLight) {
+  const room = rabbit.id ? interiorDef(rabbit.id) : undefined
+  const b = sectionDef(rabbit.section) ?? LAYOUT.diorama
+  // a section's deck reaches 3 m past its bounds (scenery/SectionStage.tsx)
+  const r = (room ? STAGE_RADIUS : Math.hypot((b.maxX - b.minX) / 2 + 3, (b.maxZ - b.minZ) / 2 + 3)) + SHADOW_PAD
+  light.target.position.set(room?.x ?? (b.minX + b.maxX) / 2, 0, room?.z ?? (b.minZ + b.maxZ) / 2)
+  light.target.updateMatrixWorld() // the target is not in the scene graph
+  const cam = light.shadow.camera
+  cam.left = cam.bottom = -r
+  cam.right = cam.top = r
+  cam.near = Math.max(1, KEY_DIST - r - LAYOUT.diorama.glassTop)
+  cam.far = KEY_DIST + r
+  cam.updateProjectionMatrix()
+}
 
 export function Lighting() {
   const fogRef = useRef<THREE.Fog>(null)
@@ -20,12 +47,19 @@ export function Lighting() {
   const fillRef = useRef<THREE.DirectionalLight>(null)
 
   const frame = useRef(0)
+  const fitted = useRef<string | null>(null)
   useFrame(({ clock, gl }) => {
     tickDay(clock.elapsedTime)
     tickSnowCover()
     // the moon / sun shadow map is the single biggest GPU cost: redraw it every few frames (3 / 4 / 6 by quality tier);
     // moving people and rides still get a shadow that follows them, only a touch less often
     gl.shadowMap.autoUpdate = false
+    const place = `${rabbit.section}/${rabbit.id}`
+    if (fitted.current !== place && keyRef.current) {
+      fitted.current = place
+      fitShadow(keyRef.current)
+      frame.current = 0 // redraw now
+    }
     const every = quality.level >= 2 ? 3 : quality.level === 1 ? 4 : 6
     if (frame.current++ % every === 0) gl.shadowMap.needsUpdate = true
     fogRef.current?.color.copy(day.fog)
@@ -44,7 +78,7 @@ export function Lighting() {
     if (k) {
       k.color.copy(day.key)
       k.intensity = day.keyI
-      k.position.copy(day.keyPos)
+      k.position.copy(k.target.position).addScaledVector(_dir.copy(day.keyPos).normalize(), KEY_DIST)
     }
     const f = fillRef.current
     if (f) {
@@ -69,12 +103,6 @@ export function Lighting() {
         intensity={1.2}
         position={[-24, 36, -16]}
         shadow-mapSize={SHADOW_RES}
-        shadow-camera-left={-100}
-        shadow-camera-right={100}
-        shadow-camera-top={100}
-        shadow-camera-bottom={-100}
-        shadow-camera-near={1}
-        shadow-camera-far={260}
         shadow-bias={-0.0005}
         shadow-normalBias={0.04}
       />
