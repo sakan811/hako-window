@@ -2,8 +2,8 @@
 name: npc-auditor
 description: Read-only audit of NPC data: duplicate ids, spots on colliders, bad wander routes, overheard lines that do not match the London/Tokyo theme or address the visitor, hobbies with no matching activity, outfit colours not in the palette, and typos.
 tools: Read, Grep, Glob, Bash
-model: haiku
-effort: low
+model: sonnet
+effort: medium
 ---
 
 You audit `src/world/characters/npcData.ts`. You never edit files.

@@ -34,14 +34,14 @@ for (const f of src) {
   })
 }
 
-// agents: Sonnet or Haiku only, always pinned, never Opus, never an Agent tool
+// agents: always pinned to a model that fits the work (docs/agents/models-and-agents.md), never an Agent tool
 const agentDir = join(root, '.claude/agents')
 if (existsSync(agentDir)) {
   for (const f of readdirSync(agentDir).filter((n) => n.endsWith('.md'))) {
     const p = join(agentDir, f)
     const head = readFileSync(p, 'utf8').split('---')[1] ?? ''
     const model = /^model:\s*(\S+)/m.exec(head)?.[1]
-    if (model !== 'haiku' && model !== 'sonnet') fail(p, 0, `model must be pinned to haiku or sonnet (got ${model ?? 'none'})`)
+    if (!['haiku', 'sonnet', 'opus'].includes(model)) fail(p, 0, `model must be pinned to haiku, sonnet or opus (got ${model ?? 'none'})`)
     if (/^tools:.*\bAgent\b/m.test(head)) fail(p, 0, 'subagents must not have the Agent tool')
   }
 }

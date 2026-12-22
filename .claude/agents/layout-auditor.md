@@ -2,8 +2,8 @@
 name: layout-auditor
 description: Read-only layout and flow audit of the London / hallway / Tokyo map. Looks at NPC walkability, dead ends, pinch points, density balance between strips, sightlines from the free camera and whether paths connect every area.
 tools: Read, Grep, Glob, Bash
-model: haiku
-effort: low
+model: sonnet
+effort: medium
 ---
 
 You review the map's layout as a level designer. You never edit repo files.

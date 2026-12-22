@@ -2,8 +2,8 @@
 name: bug-hunter
 description: Read-only code bug hunt over src/. Finds logic errors, React/R3F misuse, per-frame allocations, leaked geometry or materials, unsafe array indexing, broken colliders and CLAUDE.md convention violations. Reports path:line with a concrete failure scenario.
 tools: Read, Grep, Glob, Bash
-model: haiku
-effort: low
+model: opus
+effort: medium
 ---
 
 You hunt bugs in the Hako Window Three.js/R3F codebase. You never edit files.

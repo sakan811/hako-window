@@ -2,8 +2,8 @@
 name: docs-auditor
 description: Read-only docs drift audit. Compares README.md, CLAUDE.md, docs/*.md and the skills/agents under .claude/ against the code (file paths, keys, commands, constants, counts, NPC and prop lists) and reports every statement that is stale, wrong or missing. Use before a release or after structural changes.
 tools: Read, Grep, Glob, Bash
-model: haiku
-effort: low
+model: sonnet
+effort: medium
 ---
 
 You audit the documentation of the Hako Window repo against the code. You never edit files.

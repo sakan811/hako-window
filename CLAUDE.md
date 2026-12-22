@@ -32,7 +32,7 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 
 ## Commands
 - **`pnpm verify`: the one command that proves a change is sound** (conventions script, typecheck, lint; about 2 s). Run it before every commit. `pnpm verify:full` adds the scene audits and the people-sim test (about 3.5 minutes); run it after touching colliders, props, NPCs or `sim/`.
-- `pnpm check:rules`: `scripts/check-conventions.mjs`, the CLAUDE.md rules a script can check (no local copies of `core/math.ts` helpers, no react/three in `sim/`, no hard-coded hex colours, no `walkStraight` in the map, agents pinned to haiku/sonnet, pnpm only). When you have to correct the same mistake twice, add it there instead of adding prose here.
+- `pnpm check:rules`: `scripts/check-conventions.mjs`, the CLAUDE.md rules a script can check (no local copies of `core/math.ts` helpers, no react/three in `sim/`, no hard-coded hex colours, no `walkStraight` in the map, agents pinned to haiku/sonnet/opus, pnpm only). When you have to correct the same mistake twice, add it there instead of adding prose here.
 - `pnpm dev`: dev server
 - `pnpm build`: typecheck (`tsc -b`) and production build
 - `pnpm exec tsc -b --noEmit`: typecheck only
@@ -61,7 +61,7 @@ The target look is the **Pastel Comfort** palette (tea green, beige, sage mist, 
 | Agentic development: screenshots, playtests | [`docs/agentic-development/verification.md`](docs/agentic-development/verification.md) |
 | Agent and skill definitions | `.claude/agents/*.md`, `.claude/skills/*/SKILL.md` (`.agents/skills` is a symlink to it); each says when to use it |
 
-Hard rules that live in those docs: the sim decides and `characters/` only draws (no behaviour in components, no React or three in `sim/`); every `sim.agents` loop skips `a.gone`; never `walkStraight` inside the map; no Opus models, ever (Sonnet 5.5 for the main thread and anything that writes, Haiku 5.5 for read-only or run-and-report work, always pass `model` explicitly to agents); don't split into `src/maps/` until a second map exists. When you change a convention, update the matching skill and doc.
+Hard rules that live in those docs: the sim decides and `characters/` only draws (no behaviour in components, no React or three in `sim/`); every `sim.agents` loop skips `a.gone`; never `walkStraight` inside the map; pick the agent model that fits the work (Haiku for lookups and run-and-report, Sonnet for writing and rule-based audits, Opus for hard judgement: bug hunts, performance, visual quality) and always pass `model` explicitly; don't split into `src/maps/` until a second map exists. When you change a convention, update the matching skill and doc.
 
 ## Conventions
 - **Coordinates:** XZ ground plane with Y up, 1 unit ≈ 1 m. The camera looks from (+x, +y, +z), so -Z is far (top of screen) and +Z is near. At the default camera yaw, screen-up is world (-1, 0, -1); the camera orbits, so the default view is what layout rules aim at.

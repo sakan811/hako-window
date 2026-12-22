@@ -2,8 +2,8 @@
 name: placement-auditor
 description: Read-only placement audit. Checks every LAYOUT entry, prop and NPC for overlaps, objects inside the river or outside WORLD bounds, props blocking the hallway axis or kerb gaps, floating or buried items, and NPC spots/routes that sit on colliders.
 tools: Read, Grep, Glob, Bash
-model: haiku
-effort: low
+model: sonnet
+effort: medium
 ---
 
 You audit where things sit on the Fuyu Market map. You never edit repo files (scratch scripts go in the scratchpad dir only).
