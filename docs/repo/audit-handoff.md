@@ -26,8 +26,6 @@ Baseline, default view: London 4,167 colour + 4,104 normal-pass + 2,160 shadow d
 ## Found while fixing
 
 - Postcards and event whispers glide only within the open district: picking a postcard of another district, or a whisper on the overview, stops the camera at an edge (`handleSelect` and `handleInspect` in `ui/Hud.tsx`; the number keys skip such postcards already).
-- Following someone who is inside a closed building shows its roof. When checked, 12 of London's 58 people and 14 of Tokyo's 52 were indoors. `followPerson` in `core/rabbit.ts` could go into the room, but footprints are only known once the district is mounted.
-- The loading card lifts after half a second whether or not the district's chunk has mounted (`tickRabbit`), so a slow first visit shows bare ground for a while.
 
 ## Not covered by the audits
 
