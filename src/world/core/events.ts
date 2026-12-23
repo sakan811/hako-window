@@ -2,7 +2,7 @@ import { chime, requestCarol, softTone } from '../../audio/ambience'
 import { spawn } from '../interact/bursts'
 import { LAYOUT } from './layout'
 import { isChristmasMidnight } from './christmas'
-import { day, dayHours } from './daycycle'
+import { day, dayClock, dayHours } from './daycycle'
 import { marketTime, PHASE_COUNT, PHASE_SECONDS } from './phase'
 import { useWorld } from './store'
 
@@ -168,6 +168,7 @@ export function fireBeat(id: BeatId, t: number, phase = 0): void {
 const CYCLE = PHASE_SECONDS * PHASE_COUNT
 let last: number | null = null
 let lastHour: number | null = null
+let lastOffset = 0
 
 /** True when a time `offset (mod period)` lies in (from, to]. */
 function crossed(from: number, to: number, period: number, offset: number): boolean {
@@ -183,7 +184,10 @@ export function tickEvents(t: number): void {
 
   // Christmas midnight follows the day clock the HUD and Elizabeth Tower show, not the market's 90 s phases
   const hour = dayHours()
-  if (lastHour !== null && lastHour > 23.9 && hour < 0.1 && isChristmasMidnight()) fireBeat('midnight', t)
+  // it has to run through midnight: moving the slider past it does not count
+  const ran = dayClock.pin === null && dayClock.offset === lastOffset
+  lastOffset = dayClock.offset
+  if (ran && lastHour !== null && lastHour > 23.9 && hour < 0.1 && isChristmasMidnight(dayClock.offset !== 0)) fireBeat('midnight', t)
   lastHour = hour
 
   const now = marketTime(t)

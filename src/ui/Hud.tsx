@@ -14,8 +14,11 @@ import {
   syncDayToReal,
   selectDayPhase,
   setDayLocked,
+  switchChristmas,
   useDayControl,
 } from '../world/core/daycycle'
+import { isChristmas } from '../world/core/christmas'
+import { CHRISTMAS_MOMENTS, playMoment } from '../world/core/moments'
 import { marketPhase } from '../world/core/phase'
 import { motion } from '../world/core/motion'
 import { regionAt, type Region } from '../world/core/regions'
@@ -1047,6 +1050,8 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
   const highContrastCaptions = useSettings((s) => s.highContrastCaptions)
   const calmMotion = useSettings((s) => s.calmMotion)
   const idleTour = useSettings((s) => s.idleTour)
+  useSettings((s) => s.christmasMode) // re-render when it is switched
+  const christmas = isChristmas()
   const setCalmMotion = useSettings((s) => s.setCalmMotion)
   const setIdleTour = useSettings((s) => s.setIdleTour)
 
@@ -1194,6 +1199,50 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             ))}
           </div>
         </div>
+      </div>
+
+      <div className="hud-settings-section">
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
+            <span>Christmas mode</span>
+            <small>Lights on all day and bells at midnight. Comes on by itself on 24 and 25 December.</small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={christmas}
+            aria-label="Christmas mode"
+            onClick={(e) => {
+              switchChristmas(!christmas)
+              blurOnPointer(e)
+            }}
+          >
+            {christmas ? 'On' : 'Off'}
+          </button>
+        </div>
+        {christmas && (
+          <div className="hud-moments" role="group" aria-label="Christmas by the hour">
+            {CHRISTMAS_MOMENTS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className="hud-dir-item"
+                onClick={(e) => {
+                  blurOnPointer(e)
+                  playMoment(m, debug.clockT)
+                  // the panel would cover what happens next
+                  onClose()
+                }}
+              >
+                <span className="hud-dir-row">
+                  <span className="hud-dir-name">{m.name}</span>
+                  <span className="hud-dir-tag">{m.time}</span>
+                </span>
+                <span className="hud-dir-sub">{m.blurb}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="hud-settings-section">

@@ -1,18 +1,34 @@
+import { useSettings } from './settings'
+
 /**
- * Christmas on the visitor's own calendar: 24 and 25 December. The market is a Christmas market all winter; only what
- * belongs to these two days asks here (the opening hour, the daytime lights, the bells at midnight).
- * Dev builds can force it with `?xmas=1` or `?xmas=0`.
+ * Christmas mode: on by itself on 24 and 25 December (the visitor's own calendar), and any day the visitor switches it on
+ * in the settings panel. The market is a Christmas market all winter; only what belongs to these two days asks here (the
+ * opening hour, the daytime lights, the bells at midnight, the list of moments in core/moments.ts).
+ * Dev builds can force the date with `?xmas=1` or `?xmas=0`.
  */
 const forced: string | null =
   import.meta.env.DEV && typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('xmas') : null
 
-export function isChristmas(now: Date = new Date()): boolean {
+function onCalendar(now: Date): boolean {
   if (forced !== null) return forced !== '0'
   return now.getMonth() === 11 && (now.getDate() === 24 || now.getDate() === 25)
 }
 
-/** Whether the midnight just struck is the one that begins Christmas Day (not the one that begins Christmas Eve). */
-export function isChristmasMidnight(now: Date = new Date()): boolean {
-  if (forced !== null) return forced !== '0'
-  return now.getMonth() === 11 && now.getDate() === 25
+export function isChristmas(now: Date = new Date()): boolean {
+  const mode = useSettings.getState().christmasMode
+  return mode === 'auto' ? onCalendar(now) : mode === 'on'
+}
+
+/** The visitor's switch. A choice that matches the calendar is kept as 'auto', so the mode still comes and goes with the date. */
+export function setChristmas(on: boolean): void {
+  useSettings.getState().setChristmasMode(on === onCalendar(new Date()) ? 'auto' : on ? 'on' : 'off')
+}
+
+/**
+ * Whether the midnight just struck is Christmas midnight. On the visitor's real clock by date that is only the one that
+ * begins Christmas Day, not the one that begins Christmas Eve; with the mode switched on, or a chosen hour, it is any.
+ */
+export function isChristmasMidnight(chosenHour: boolean, now: Date = new Date()): boolean {
+  if (!isChristmas(now)) return false
+  return chosenHour || forced !== null || useSettings.getState().christmasMode === 'on' || now.getDate() === 25
 }

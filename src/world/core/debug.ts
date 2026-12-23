@@ -13,7 +13,7 @@ import { BEATS, fireBeat, type BeatId } from './events'
 import { dayClock, dayPhaseAt, dayPosition, useDayControl } from './daycycle'
 import { enterInterior, enterSection, leaveInterior, leaveSection, rabbit, stepOut } from './rabbit'
 import { SECTIONS, sectionAt } from './sections'
-import { marketPhase, marketTime, phaseClock, PHASE_SECONDS } from './phase'
+import { marketPhase, marketTime, phaseClock, PHASE_SECONDS, skipMarketTo } from './phase'
 
 /** A camera move requested by a script; CameraRig applies it on its next frame (instantly, no easing) and clears it. */
 export type LookRequest = { x: number; z: number; zoom?: number; yaw?: number; pitch?: number }
@@ -99,12 +99,7 @@ if (import.meta.env.DEV) {
         debug.hold = h
       },
       /** Jump the market clock to `secs` into phase `phase` (0..2): schedules switch at once; beats in between do not fire. */
-      skipToPhase: (phase: number, secs = 1) => {
-        const cur = marketTime(debug.clockT)
-        const cycle = PHASE_SECONDS * 3
-        const target = Math.floor(cur / cycle) * cycle + phase * PHASE_SECONDS + secs
-        phaseClock.offset += target - cur + (target < cur ? cycle : 0)
-      },
+      skipToPhase: (phase: number, secs = 1) => skipMarketTo(phase, secs, debug.clockT),
       /** Freeze the market clock at `secs` into `phase` (slow headless frames would otherwise run a phase out); null releases. */
       pinPhase: (phase: number | null, secs = 10) => {
         phaseClock.pin = phase === null ? null : phase * PHASE_SECONDS + secs
