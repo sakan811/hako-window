@@ -1,7 +1,7 @@
 import { requestCarol } from '../../audio/ambience'
 import { playFromHour } from './daycycle'
 import { skipMarketTo } from './phase'
-import { leaveInterior } from './rabbit'
+import { goOutside } from './rabbit'
 import { useWorld } from './store'
 
 /**
@@ -41,5 +41,5 @@ export function playMoment(m: ChristmasMoment, t: number): void {
   if (m.carol) requestCarol(m.carol)
   // the last moment's message would sit over this one, and the midnight greeting holds others back
   useWorld.getState().setEventWhisper(null)
-  leaveInterior()
+  goOutside()
 }
