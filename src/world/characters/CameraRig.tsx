@@ -25,7 +25,7 @@ import {
 import { showsIn, sectionDef } from '../core/sections'
 import { rideSeatPose } from '../props/rideState'
 import { sim } from '../sim/core'
-import { CASE_ZOOM_FULL, CASE_ZOOM_SHOW, setCaseZoomScale } from '../scenery/displayCaseShared'
+import { setCaseZoomScale } from '../scenery/displayCaseShared'
 import { npcPoses } from './npcPoses'
 
 /** Orbit distance from the focus (the old fixed (20, 20, 20) offset); pitch sets how it splits into height and radius. */
@@ -40,9 +40,10 @@ const ZOOM_DEFAULT = 38
 const MIN_ZOOM = 4
 /** Close-up at about figure height. */
 const MAX_ZOOM = 120
-/** Centre of the display case: zooming out past CASE_ZOOM_SHOW eases the view onto it. */
-const CASE_X = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
-const CASE_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
+/** On the hub, how far the focus may leave the centre of the case (share of its half size) with the whole case in view... */
+const HUB_PAN_FIT = 0.4
+/** ...growing to the full case at this many times that zoom, so the case never slides off the screen. */
+const HUB_PAN_FULL_AT = 2.5
 const ROTATE_KEY_SPEED = 1.6 // rad/s while Q / R is held
 const DRAG_ROTATE = 0.006 // rad per px of right-button drag (horizontal: orbit, vertical: tilt)
 /** Keyboard pan speed in screen pixels per second, so it feels the same at every zoom; Shift multiplies it. */
@@ -279,6 +280,8 @@ export function CameraRig() {
   // viewport-dependent limits; phones need to zoom further out to fit the case, and start a little wider
   const view = useRef({ w: 0, h: 0, compact: false, minZoom: MIN_ZOOM, homeZoom: ZOOM_DEFAULT })
   const flingDecay = useRef(FLING_DECAY_MOUSE)
+  // the visitor is zooming out: on the hub, once the whole case is in view, it eases back to the middle
+  const framing = useRef(false)
   const keys = useRef<Set<string>>(null as unknown as Set<string>)
   keys.current ??= new Set<string>()
 
@@ -309,9 +312,8 @@ export function CameraRig() {
       if (sdef) camInput.jump = { x: sdef.cx, z: sdef.cz, zoom: sdef.defaultZoom, yaw: 0, pitch: PITCH_DEFAULT }
       return
     }
-    target.current.x = OVERVIEW_CENTER_X
-    target.current.z = OVERVIEW_CENTER_Z
     zoomTarget.current = overviewFit.zoom
+    w.glideTo({ x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: 0, pitch: PITCH_DEFAULT })
   }
 
   /** [ / ] and the HUD's previous / next buttons: follow another person. */
@@ -366,6 +368,8 @@ export function CameraRig() {
       lmx: 0,
       lmy: 0,
       twisting: false,
+      // how much the whole gesture has zoomed (one read jitters around 1)
+      zoomed: 1,
     }
     // recent one-finger positions, for the fling speed
     const trail = { n: 0, t: new Float64Array(8), x: new Float64Array(8), y: new Float64Array(8) }
@@ -424,6 +428,8 @@ export function CameraRig() {
       t.mode = 'two'
       t.multi = true
       t.twisting = false
+      t.zoomed = 1
+      framing.current = false
       t.d0 = Math.hypot(b.x - a.x, b.y - a.y)
       t.a0 = Math.atan2(b.y - a.y, b.x - a.x)
       t.mx0 = (a.x + b.x) / 2
@@ -497,6 +503,7 @@ export function CameraRig() {
           cancelGlide()
         }
         if (t.mode !== 'pan') return
+        framing.current = false
         moveGesture(t.lx, t.ly, p.x, p.y, 1, 0, 0)
         t.lx = p.x
         t.ly = p.y
@@ -544,6 +551,9 @@ export function CameraRig() {
       }
       if (t.mode !== 'move') return
       const k = t.ld > 10 && d > 10 ? d / t.ld : 1
+      t.zoomed *= k
+      if (t.zoomed < 0.95) framing.current = true
+      else if (t.zoomed > 1.05) framing.current = false
       let dYaw = 0
       if (t.twisting) {
         dYaw = -wrapAngle(ang - t.la)
@@ -620,6 +630,7 @@ export function CameraRig() {
       const modeScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 240 : 1
       const dy = e.deltaY * modeScale
       const sens = e.ctrlKey ? 0.004 : 0.0008
+      if (dy !== 0) framing.current = dy > 0
       zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-dy * sens), view.current.minZoom, MAX_ZOOM)
       const r = el.getBoundingClientRect()
       anchor.current.sx = e.clientX - r.left - r.width / 2
@@ -920,6 +931,11 @@ export function CameraRig() {
       if (look.yaw !== undefined) yaw.current = yawTarget.current = look.yaw
       if (look.pitch !== undefined) pitch.current = pitchTarget.current = MathUtils.clamp(look.pitch, PITCH_MIN, PITCH_MAX)
       anchor.current.until = 0
+      // a look at the whole case is centred on it
+      if (!rabbit.section && !rabbit.id && look.zoom !== undefined && zoomTarget.current <= overviewFit.zoom + 0.01) {
+        tg.x = OVERVIEW_CENTER_X
+        tg.z = OVERVIEW_CENTER_Z
+      }
     }
 
     // initialize newly requested glide targets once (unwrapping yaw to take the shortest turn)
@@ -991,6 +1007,7 @@ export function CameraRig() {
     if (zin !== zout) {
       if (world.glideTarget) world.clearGlide()
       anchor.current.until = 0
+      framing.current = zout
       zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp((zin ? 1 : -1) * ZOOM_KEY_RATE * dt), vp.minZoom, MAX_ZOOM)
     }
 
@@ -1055,11 +1072,9 @@ export function CameraRig() {
     // zoom eases from wherever it is; wheel / pinch keeps the point under the cursor in place
     const zoom0 = cam.zoom
     const zoom1 = zoom0 + (zoomTarget.current - zoom0) * (1 - Math.exp(-zoomRate * dt))
-    // full-case centering only applies on Layer 0 OverviewHub (each city uses its own SectionStage on Layer 1)
-    const frame = !rabbit.section && !rabbit.id ? MathUtils.smoothstep(CASE_ZOOM_SHOW - zoom1, 0, CASE_ZOOM_SHOW - CASE_ZOOM_FULL) : 0
     if (Math.abs(zoom1 - zoom0) > 1e-4) {
       const a = anchor.current
-      if (!world.watching && !world.glideTarget && frame === 0 && performance.now() < a.until) {
+      if (!world.watching && !world.glideTarget && performance.now() < a.until) {
         const g = 1 / zoom0 - 1 / zoom1
         tg.x += a.sx * g * rx - a.sy * g * upScale * ux
         tg.z += a.sx * g * rz - a.sy * g * upScale * uz
@@ -1071,6 +1086,7 @@ export function CameraRig() {
     // pointer drags: the world moves with the cursor
     const dp = dragPan.current
     if (dp.x !== 0 || dp.y !== 0) {
+      framing.current = false
       const px = 1 / cam.zoom
       tg.x += -dp.x * px * rx + dp.y * px * upScale * ux
       tg.z += -dp.x * px * rz + dp.y * px * upScale * uz
@@ -1102,6 +1118,7 @@ export function CameraRig() {
     if (held(k, 'KeyD', 'ArrowRight')) r += 1
     if (held(k, 'KeyA', 'ArrowLeft')) r -= 1
     if (f !== 0 || r !== 0) {
+      framing.current = false
       const n = Math.hypot(f, r)
       const speed = (PAN_KEY_PX / cam.zoom) * (held(k, 'ShiftLeft', 'ShiftRight') ? PAN_FAST : 1) * dt
       tg.x += ((r * rx + f * upScale * ux) / n) * speed
@@ -1184,11 +1201,26 @@ export function CameraRig() {
         tg.z = MathUtils.clamp(tg.z, sdef.minZ, sdef.maxZ)
         if (zoomTarget.current < sdef.minZoom) zoomTarget.current = sdef.minZoom
       }
+    } else {
+      // a pinch rarely ends exactly at the whole case: close to it counts
+      if (framing.current && !world.glideTarget && zoomTarget.current <= overviewFit.zoom * 1.1) {
+        panVel.current.x = 0
+        panVel.current.y = 0
+        const kc = 1 - Math.exp(-(inertia ? 6 : 14) * dt)
+        tg.x += (OVERVIEW_CENTER_X - tg.x) * kc
+        tg.z += (OVERVIEW_CENTER_Z - tg.z) * kc
+        if (Math.hypot(OVERVIEW_CENTER_X - tg.x, OVERVIEW_CENTER_Z - tg.z) < 0.05) framing.current = false
+      }
+      const grown = MathUtils.clamp((cam.zoom / overviewFit.zoom - 1) / (HUB_PAN_FULL_AT - 1), 0, 1)
+      const reach = MathUtils.lerp(HUB_PAN_FIT, 1, grown)
+      const hx = ((maxX - minX) / 2) * reach
+      const hz = ((maxZ - minZ) / 2) * reach
+      tg.x = MathUtils.clamp(tg.x, OVERVIEW_CENTER_X - hx, OVERVIEW_CENTER_X + hx)
+      tg.z = MathUtils.clamp(tg.z, OVERVIEW_CENTER_Z - hz, OVERVIEW_CENTER_Z + hz)
     }
 
-    // zoomed far out, frame the whole display case instead of the focus
-    const fx = tg.x + (CASE_X - tg.x) * frame
-    const fz = tg.z + (CASE_Z - tg.z) * frame
+    const fx = tg.x
+    const fz = tg.z
     world.focus.x = fx
     world.focus.z = fz
 

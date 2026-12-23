@@ -54,7 +54,7 @@ src/world/fx/               also AmbientAudio (starts audio, mixes by the camera
 src/world/scenery/FarBankRocks.tsx  instanced jittered low-poly boulders (snow caps) and faceted pines on the far bank (LAYOUT.farBank, tier-scaled)
 src/world/scenery/DisplayCase.tsx  (also draws thin soil strata bands on the plinth edge)  the map is a museum diorama: wooden plinth with a brass label, glass vitrine, table and gallery floor (bounds in
                             LAYOUT.diorama). Its backdrop writes stencil 1; Sky materials use insideCase() (displayCaseShared.ts) so the night sky only shows
-                            through the glass. Camera-side panes fade in below zoom CASE_ZOOM_SHOW, where CameraRig also eases the view onto the case centre
+                            through the glass. Camera-side panes fade in below zoom CASE_ZOOM_SHOW. On the overview CameraRig lets the visitor pan at every zoom (HUB_PAN_FIT keeps the case on screen) and eases back to the case centre when they zoom all the way out
 src/world/scenery/Fireflies.tsx  glowing motes over the koi pond and bamboo; Snow.tsx runs on the GPU (vertex shader patched into PointsMaterial)
 src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area at the camera focus
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
