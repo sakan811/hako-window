@@ -87,6 +87,22 @@
   }
 }
 
+/* calm motion: the card fades instead of wiping, faster than the halved phases in core/rabbit.ts, and the dots stand still */
+.calm-motion .rabbit-veil,
+.calm-motion .rabbit-veil.is-closed {
+  clip-path: none;
+  transition: opacity 0.18s linear;
+}
+.calm-motion .rabbit-veil:not(.is-closed) {
+  opacity: 0;
+}
+.calm-motion .rabbit-veil.is-closed .rabbit-card {
+  transition-delay: 0s;
+}
+.calm-motion .rabbit-ring {
+  animation: none;
+}
+
 .rabbit-hint {
   position: absolute;
   top: 86px;
