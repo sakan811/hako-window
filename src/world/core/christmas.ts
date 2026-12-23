@@ -14,6 +14,9 @@ function onCalendar(now: Date): boolean {
   return now.getMonth() === 11 && (now.getDate() === 24 || now.getDate() === 25)
 }
 
+// switched on before the day, the mode goes over to the calendar once it is here, so it ends by itself after Christmas
+if (forced === null && useSettings.getState().christmasMode === 'on' && onCalendar(new Date())) useSettings.getState().setChristmasMode('auto')
+
 export function isChristmas(now: Date = new Date()): boolean {
   const mode = useSettings.getState().christmasMode
   return mode === 'auto' ? onCalendar(now) : mode === 'on'
