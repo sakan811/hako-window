@@ -27,7 +27,7 @@
 // Kaiserburg castle (35, -82.8) on the north edge.
 //
 // SOUTH (z > 41.5, beyond the market hall and the old south fence): a hedge-lined boulevard (z 45.2) joins the two south gates and
-// two openings beside the hall (x +-18); the main street continues the hallway axis to z 86. West of it is PRAGUE (x -41..-5.3):
+// two openings beside the hall (x +-18); the main street continues the hallway axis to z 90.2. West of it is PRAGUE (x -41..-5.3):
 // the Tyn church (-29, 52.5) with twin spires and the Old Town Hall with the Astronomical Clock (-13.5, 52.5) at the north edge,
 // a cobbled square with the Jan Hus monument (-21.5, 67.6), a big tree (-13.5, 67.6), 14 wooden stalls in two facing rows, a
 // nativity crib with a small animal pen, and pastel burgher houses along the west and south edges. East of it is VIENNA (x 5.3..41): the neo-Gothic Rathaus (32, 52.5) with a ~26 m tower on the north edge, the
@@ -387,7 +387,7 @@ const vnHouses: ReadonlyArray<HouseDef> = [
       plain: true,
     }),
   ),
-  // (the row starts at x 10.6: the open corner x 5.3..10.6 keeps the strip behind the huts connected to the ground south of the street's closing hedge)
+  // (the row starts at x 10.6: the open corner x 5.3..10.6 keeps the strip behind the huts connected to the main street)
   ...[12.9, 17.3, 21.9, 26.4, 31.0].map(
     (x, i): HouseDef => ({
       x,
@@ -561,7 +561,7 @@ export const LAYOUT = {
 
   /**
    * The way south: the hedge-lined boulevard (z 45.2) behind the old south fence and pine row, reached through the two south gates
-   * and two openings beside the hall (`fenceGaps`), and the main street along the hallway axis (x 0, z 47.3..86) between the two
+   * and two openings beside the hall (`fenceGaps`), and the main street along the hallway axis (x 0, z 47.3..90.2) between the two
    * halves (Prague west, Vienna east). The old fence and pine row stay; `pineGaps` are the stretches of that pine dressing left out
    * so the openings read (rects: centre x, z and half sizes). See scenery/SouthStreet.tsx.
    */

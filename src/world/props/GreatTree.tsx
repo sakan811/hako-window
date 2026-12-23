@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { clamp01 } from '../core/math'
 import { LIVE } from '../core/batches'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
@@ -16,13 +17,13 @@ import { Box, Collide, Cyl, ringPoints, starGeometry, useDisposable } from './pa
 // bulbs wound round it. Local frame: the foot of the tree at the origin. The toy train at its foot is props/TreeTrain.tsx.
 
 const BASE = 2.3 // lowest boughs
-const CROWN = 18.4 // the leader ends here; the star stands on it
+const CROWN = LAYOUT.grove.tree.height - 1.6 // the leader ends here; the star stands on it
 const R_BASE = 6.1
 const LAYERS = 24
 
 /** Outline of the tree: nearly straight, a little full in the lower half. */
 function radiusAt(y: number): number {
-  const u = Math.min(1, Math.max(0, (y - BASE) / (CROWN - BASE)))
+  const u = clamp01((y - BASE) / (CROWN - BASE))
   return 0.25 + (R_BASE - 0.25) * Math.pow(1 - u, 0.92)
 }
 

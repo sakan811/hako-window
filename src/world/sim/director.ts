@@ -275,7 +275,7 @@ function stepClosing(): void {
   if (!closingStarted) {
     closingStarted = true
     nextClosePair = sim.t
-    stallsToClose = [...LAYOUT.marketStalls, ...LAYOUT.yatai, LAYOUT.cocoaHut].map((s) => stallKey(s.x, s.z))
+    stallsToClose = [...LAYOUT.marketStalls, ...LAYOUT.yatai, LAYOUT.cocoaHut, ...LAYOUT.grove.stalls].map((s) => stallKey(s.x, s.z))
     nextCloseAt = sim.t
     for (const a of sim.agents.values()) {
       if (a.person.sells && outdoors(a) && !a.gone) a.closed = true

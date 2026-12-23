@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
+import { clamp01 } from '../core/math'
 import { motion } from '../core/motion'
 import { instanced, rng, xf } from '../scenery/util'
 import { MarketStall } from './MarketStall'
@@ -51,7 +52,7 @@ function FireBowl({ x, z }: { x: number; z: number }) {
   })
   return (
     <group position={[x, 0, z]}>
-      <Cyl r={1.0} h={0.05} pos={[0, 0.095, 0]} color={P.stoneShade} seg={16} receive />
+      <Cyl r={1.0} h={0.14} pos={[0, 0.05, 0]} color={P.stoneShade} seg={16} receive />
       {[0, 1, 2].map((i) => {
         const a = (i / 3) * Math.PI * 2
         return <Cyl key={i} r={0.04} h={0.6} pos={[Math.cos(a) * 0.36, 0.3, Math.sin(a) * 0.36]} color={P.iron} seg={6} />
@@ -68,7 +69,7 @@ function FireBowl({ x, z }: { x: number; z: number }) {
   )
 }
 
-/** Low timber podium with a carved back rail and a string of bulbs; the singers stand in front of it and on it. */
+/** Low timber podium with a carved back rail and a string of bulbs; the singers stand in front of it. */
 function Podium() {
   const { x, z, rotY, width: W, depth: D } = GV.podium
   const bulbs = useMemo<V3[]>(() => Array.from({ length: 15 }, (_, i) => [-W / 2 + (W * i) / 14, 2.42 - Math.sin((i / 14) * Math.PI) * 0.3, -D / 2 + 0.12]), [W, D])
@@ -140,7 +141,7 @@ function PineArch() {
     for (let i = 0; i <= n; i++) {
       // up one post, over the crown, down the other
       const t = i / n
-      const a = Math.PI * Math.min(1, Math.max(0, (t - 0.27) / 0.46))
+      const a = Math.PI * clamp01((t - 0.27) / 0.46)
       const y = t < 0.27 ? 0.12 + (t / 0.27) * 2.68 : t > 0.73 ? 0.12 + ((1 - t) / 0.27) * 2.68 : 2.8 + Math.sin(a) * 1.5
       const x = -Math.cos(a) * span
       for (let k = 0; k < 3; k++) bm.push(xf(x + (r() - 0.5) * 0.2, y + (r() - 0.5) * 0.12, (r() - 0.5) * 0.3, { rx: r() * 6, ry: r() * 6, rz: r() * 6, s: 0.8 + r() * 0.5 }))
