@@ -72,7 +72,7 @@ const K_SPANS = kerbSpans()
 /**
  * The way south: the cobbled boulevard behind the old south fence (joined to the gates and the two hall-flank openings by short
  * links through the pine row), its hedge on the south side with the Prague and Vienna lanes, and the main street along the
- * hallway axis with its kerbs, side openings, piers, lanterns and closing hedge.
+ * hallway axis with its kerbs, side openings, piers, and lanterns, open at its south end onto the Christmas Grove.
  * Shared by the Prague and Vienna sections: `bounds` clips the boulevard to the section's slab.
  */
 export function SouthStreet({ bounds }: { bounds?: Bounds }) {
@@ -140,12 +140,6 @@ export function SouthStreet({ bounds }: { bounds?: Bounds }) {
         }
       }
     }
-    // the closing hedge across the south end of the street
-    const capN = Math.round(STREET_W / COLLIDE_STEP)
-    for (let i = 1; i < capN; i++) colliders.push({ x: -ST.kerbX + (STREET_W * i) / capN, z: ST.maxZ, r: 0.5 })
-    const capBulbN = Math.round(STREET_W / 0.55)
-    for (let i = 0; i <= capBulbN; i++) bulbMs.push(xf(-ST.kerbX + (STREET_W * i) / capBulbN, HEDGE_H + 0.1, ST.maxZ - 0.3))
-
     // tile bands across the street runner
     const bandMs: THREE.Matrix4[] = []
     for (let z = ST.minZ + 1.5; z < ST.maxZ - 0.5; z += 3) bandMs.push(xf(0, Y_RUNNER, z))
@@ -190,9 +184,6 @@ export function SouthStreet({ bounds }: { bounds?: Bounds }) {
         hedge: new THREE.BoxGeometry(HEDGE_W, HEDGE_H, z1 - z0),
         snow: new THREE.BoxGeometry(HEDGE_W - 0.12, 0.08, z1 - z0 - 0.1),
       })),
-      heap: new THREE.SphereGeometry(1, 9, 4, 0, Math.PI * 2, 0, Math.PI / 2),
-      cap: new THREE.BoxGeometry(STREET_W, HEDGE_H, HEDGE_W),
-      capSnow: new THREE.BoxGeometry(STREET_W - 0.1, 0.08, HEDGE_W - 0.12),
     }),
     [BX0, BX1, B_SPANS, N_SPANS],
   )
@@ -230,21 +221,11 @@ export function SouthStreet({ bounds }: { bounds?: Bounds }) {
           </group>
         )),
       )}
-      <group position={[0, 0, ST.maxZ]}>
-        <mesh geometry={geos.cap} material={pencil(P.pine, { kind: 'foliage' })} position={[0, HEDGE_H / 2, 0]} castShadow receiveShadow />
-        <mesh geometry={geos.capSnow} material={pencil(P.snow, { kind: 'snow' })} position={[0, HEDGE_H + 0.04, 0]} />
-      </group>
       <primitive object={parts.bulbs} />
       <primitive object={parts.piers} />
       <primitive object={parts.pierCaps} />
       <primitive object={parts.lanterns} />
 
-      {ST.snowHeaps.map((h) => (
-        <group key={h.x}>
-          <mesh geometry={geos.heap} material={pencil(P.snow, { kind: 'snow' })} position={[h.x, 0, h.z]} rotation={[0, h.x, 0]} scale={[h.r * 1.08, 0.9, h.r]} castShadow receiveShadow />
-          <Collide x={h.x} z={h.z} r={h.r * 0.95} />
-        </group>
-      ))}
       {parts.colliders.map((c, i) => (
         <Collide key={i} x={c.x} z={c.z} r={c.r} />
       ))}

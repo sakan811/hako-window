@@ -80,10 +80,11 @@ const TOUCH_TILT = 0.0045
 const FLING_MIN = 150
 const FLING_DECAY_TOUCH = 5
 const FLING_DECAY_MOUSE = 7.5
-/** Projected size of the display case seen from the default 45 deg yaw, with a little margin: what a small screen must fit. */
+/** Projected size of the display case seen from the default 45 deg yaw, with a little margin: what the screen must fit. */
 const CASE_SPAN = (LAYOUT.diorama.maxX - LAYOUT.diorama.minX + LAYOUT.diorama.maxZ - LAYOUT.diorama.minZ) * Math.SQRT1_2
 const CASE_FIT_W = CASE_SPAN * 1.06
-const CASE_FIT_H = (CASE_SPAN * Math.sin(PITCH_DEFAULT) + (LAYOUT.diorama.glassTop - LAYOUT.diorama.tableY) * Math.cos(PITCH_DEFAULT)) * 1.06
+// the view centres on the ground, so the glass above it counts on both sides
+const CASE_FIT_H = (CASE_SPAN * Math.sin(PITCH_DEFAULT) + 2 * LAYOUT.diorama.glassTop * Math.cos(PITCH_DEFAULT)) * 1.03
 const projected = new Vector3()
 /** Two fingers must slide this far (px) together before they let go of the person being followed. */
 const PINCH_PAN_RELEASE_PX = 24
@@ -882,7 +883,7 @@ export function CameraRig() {
       vp.w = width
       vp.h = height
       vp.compact = window.matchMedia('(pointer: coarse)').matches
-      vp.minZoom = vp.compact ? Math.min(MIN_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H) : MIN_ZOOM
+      vp.minZoom = Math.min(MIN_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H)
       overviewFit.zoom = Math.max(vp.minZoom, Math.min(OVERVIEW_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H))
       vp.homeZoom = vp.compact ? ZOOM_DEFAULT * MathUtils.clamp(width / 560, 0.7, 1) : ZOOM_DEFAULT
       setCaseZoomScale(vp.minZoom / MIN_ZOOM)

@@ -206,6 +206,24 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'promenade-bess': { role: 'visitor', roams: true, homebody: 16, friends: ['promenade-isolde', 'bridge-nell'], drain: { rest: 1.4, company: 1.1 } },
   'promenade-kofi': { role: 'visitor', roams: true, friends: ['bridge-fergus', 'promenade-isolde'], drain: { food: 1.4, rest: 0.6 } },
 
+  // ---- far south: the Christmas Grove ----
+  'gv-noelle': { role: 'kid', roams: true, homebody: 26, friends: ['gv-kasper', 'gv-mila'], drain: { fun: 1.8, food: 1.3, warmth: 1.0 } },
+  'gv-kasper': { role: 'kid', roams: true, homebody: 26, friends: ['gv-noelle', 'gv-mila', 'gv-keeper'], drain: { fun: 1.8, food: 1.5, warmth: 1.0 } },
+  'gv-mila': { role: 'kid', roams: true, homebody: 26, friends: ['gv-bastian', 'gv-noelle', 'gv-kasper'], drain: { fun: 1.4, food: 1.2, warmth: 1.1 } },
+  'gv-bastian': { role: 'visitor', roams: true, homebody: 26, friends: ['gv-mila', 'gv-punch'], drain: { food: 1.2, warmth: 1.1, rest: 1.0 } },
+  'gv-margit': { role: 'visitor', roams: true, homebody: 26, friends: ['gv-aksel', 'gv-emil', 'gv-cantor'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'gv-aksel': { role: 'visitor', roams: true, homebody: 26, friends: ['gv-margit', 'gv-emil', 'gv-keeper'], drain: { rest: 1.4, warmth: 1.2, company: 1.0 } },
+  'gv-amara': { role: 'visitor', friends: ['gv-ginger', 'gv-yara'], drain: { warmth: 0.8, company: 0.5 } },
+  'gv-jun': { role: 'visitor', roams: true, homebody: 26, friends: ['gv-signe', 'gv-yara'], drain: { fun: 1.2, food: 1.2, warmth: 1.1 } },
+  'gv-signe': { role: 'visitor', roams: true, homebody: 26, friends: ['gv-jun', 'gv-cantor'], drain: { warmth: 1.3, fun: 1.0, food: 1.0 } },
+  'gv-yara': { role: 'visitor', roams: true, homebody: 26, friends: ['gv-jun', 'gv-amara', 'gv-emil'], drain: { food: 1.2, fun: 1.1, company: 1.1 } },
+  'gv-emil': { role: 'visitor', roams: true, homebody: 26, friends: ['gv-margit', 'gv-aksel', 'gv-yara', 'gv-ginger'], drain: { rest: 1.5, food: 1.2, company: 1.2 } },
+  'gv-cantor': { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['gv-tenor', 'gv-margit', 'gv-signe'], drain: { warmth: 1.1, food: 1.0 } },
+  'gv-tenor': { role: 'performer', plays: 'sing', prop: 'songbook', friends: ['gv-cantor', 'gv-punch'], drain: { warmth: 1.1, food: 1.2 } },
+  'gv-keeper': { role: 'staff', prop: 'broom', friends: ['gv-aksel', 'gv-kasper', 'gv-punch'], drain: { company: 1.1, warmth: 0.9 } },
+  'gv-punch': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'a mug of hot punch' }, friends: ['gv-ginger', 'gv-keeper', 'gv-tenor', 'gv-bastian'], drain: { company: 1.1, rest: 1.1 } },
+  'gv-ginger': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'a gingerbread heart' }, friends: ['gv-punch', 'gv-amara', 'gv-emil'], drain: { company: 1.1, rest: 1.1 } },
+
   ...STAFF_PEOPLE,
 }
 
@@ -751,6 +769,30 @@ export const TALKS: readonly Talk[] = [
     [1, 'Neither am I, Leopold. The windows are still being admired.'],
     [0, 'Take your time. The Festsaal has waited a century for a guest who looks up.'],
     [1, 'Then I will look up twice, and the torte can wait a quarter hour.'],
+  ] },
+  { who: ['gv-margit', 'gv-aksel'], kind: 'chat', lines: [
+    [0, 'Aksel, which one is your favourite this year?'],
+    [1, 'The bent star, low down on the left. I hung it, so I am not impartial.'],
+    [0, 'I thought so. It leans the way you do.'],
+    [1, 'Then it is in good company. Shall we sit and lean together?'],
+  ] },
+  { who: ['gv-noelle', 'gv-kasper'], kind: 'chat', lines: [
+    [0, 'The train wins. It always wins. It never gets out of breath.'],
+    [1, 'That is because it is wound up. We should get wound up.'],
+    [0, 'Papa says we already are.'],
+    [1, 'Then on the next whistle. Ready?'],
+  ] },
+  { who: ['gv-mila', 'gv-bastian'], kind: 'chat', lines: [
+    [0, 'Papa, who put the star on top?'],
+    [1, 'A very long ladder, and a man with very steady knees.'],
+    [0, 'Did you hold the ladder?'],
+    [1, 'I held the biscuits. It is also an important job.'],
+  ] },
+  { who: ['gv-jun', 'gv-signe'], kind: 'chat', lines: [
+    [0, 'How do you draw something that keeps twinkling?'],
+    [1, 'Slowly, and then all at once. How do you photograph it?'],
+    [0, 'Badly, forty times, and then once by accident.'],
+    [1, 'That sounds like drawing after all.'],
   ] },
   { who: ['pg-radek', 'pg-tereza'], kind: 'chat', lines: [
     [0, 'Tereza, five hundred years to the day, and it has been snowed on ever since.'],

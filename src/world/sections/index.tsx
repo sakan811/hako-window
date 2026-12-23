@@ -11,6 +11,7 @@ const SECTION_LOADERS: Record<SectionId, LazyExoticComponent<ComponentType>> = {
   tokyo: lazy(() => import('./TokyoSection')),
   prague: lazy(() => import('./PragueSection')),
   vienna: lazy(() => import('./ViennaSection')),
+  grove: lazy(() => import('./GroveSection')),
 }
 
 /**

@@ -27,12 +27,15 @@
 // Kaiserburg castle (35, -82.8) on the north edge.
 //
 // SOUTH (z > 41.5, beyond the market hall and the old south fence): a hedge-lined boulevard (z 45.2) joins the two south gates and
-// two openings beside the hall (x +-18); the main street continues the hallway axis to z 86. West of it is PRAGUE (x -41..-5.3):
+// two openings beside the hall (x +-18); the main street continues the hallway axis to z 90.2. West of it is PRAGUE (x -41..-5.3):
 // the Tyn church (-29, 52.5) with twin spires and the Old Town Hall with the Astronomical Clock (-13.5, 52.5) at the north edge,
 // a cobbled square with the Jan Hus monument (-21.5, 67.6), a big tree (-13.5, 67.6), 14 wooden stalls in two facing rows, a
 // nativity crib with a small animal pen, and pastel burgher houses along the west and south edges. East of it is VIENNA (x 5.3..41): the neo-Gothic Rathaus (32, 52.5) with a ~26 m tower on the north edge, the
 // Rathauspark skating trail winding round a tree (25.5, 71), 14 market huts, a children's choir stage, a carousel, a crib, Ringstrasse
 // townhouses on three edges and the Riesenrad (37.5, 84.0) at the south-east corner.
+//
+// FAR SOUTH (z > 90.5): the main street runs on through a pine arch into the CHRISTMAS GROVE, a round cobbled clearing in a pine wood
+// with one great decorated tree (0, 107), ~20 m, a toy train round its foot, benches, two fire bowls, two huts and carol singers.
 //
 // Deliberate back-facing rows (exceptions to the +x / +z facing rule; do not rotate them): the Strasbourg chalet ring round the
 // square (each chalet faces the tree), Nuremberg's east house row (faces -x across the square; its two end stalls at x 30 face +x), Vienna's east Ringstrasse row
@@ -204,20 +207,14 @@ const SOUTH_STREET = {
   kerbX: 5.3,
   /** the boulevard's south hedge line; the main street starts here */
   minZ: 47.3,
-  /** closing hedge across the south end of the street */
-  maxZ: 86,
+  /** the street runs on to the arch of the Christmas Grove */
+  maxZ: 90.2,
   gaps: [
     [50.5, 55.5], // west: beside the Old Town Hall.  east: Vienna
     [62, 73], // west: into the Old Town Square, between the stall rows.  east: Vienna
     [78, 83], // west: the south lane before the houses.  east: Vienna
   ] as const,
   lampZs: [49.5, 58, 67, 76, 84] as const,
-  /** snow shovelled off the street, heaped behind the closing hedge (it fills the strip up to the fence, which nobody could reach) */
-  snowHeaps: [
-    { x: -3.9, z: 88.2, r: 1.65 },
-    { x: 0, z: 88.2, r: 1.65 },
-    { x: 3.9, z: 88.2, r: 1.65 },
-  ],
 }
 const southBoulevard = {
   /** cobbled promenade between the old fence / pine row (north) and the hedge (south): z 43.4..47.0 */
@@ -390,7 +387,7 @@ const vnHouses: ReadonlyArray<HouseDef> = [
       plain: true,
     }),
   ),
-  // (the row starts at x 10.6: the open corner x 5.3..10.6 keeps the strip behind the huts connected to the ground south of the street's closing hedge)
+  // (the row starts at x 10.6: the open corner x 5.3..10.6 keeps the strip behind the huts connected to the main street)
   ...[12.9, 17.3, 21.9, 26.4, 31.0].map(
     (x, i): HouseDef => ({
       x,
@@ -407,6 +404,21 @@ const vnHouses: ReadonlyArray<HouseDef> = [
   ),
 ]
 
+// ---- far south: the Christmas Grove ----
+const GROVE = { x: 0, z: 107 } as const
+/** A spot on a circle round the great tree, facing it. `deg` 0 = east (+x), 90 = south (+z), 270 = the lane from the main street. */
+export function groveSpot(deg: number, r: number): { x: number; z: number; rotY: number } {
+  const a = (deg * Math.PI) / 180
+  const dx = Math.cos(a) * r
+  const dz = Math.sin(a) * r
+  return { x: +(GROVE.x + dx).toFixed(2), z: +(GROVE.z + dz).toFixed(2), rotY: Math.atan2(-dx, -dz) }
+}
+const gvLamps = Array.from({ length: 12 }, (_, k) => {
+  const { x, z } = groveSpot(15 + k * 30, 14)
+  return { x, z }
+})
+const gvFestoons = gvLamps.map((l, i) => [l, gvLamps[(i + 1) % gvLamps.length] ?? l] as const)
+
 /**
  * The model base and glass vitrine the whole map stands in (a museum diorama on a table).
  * Everything drawn, backdrops included, stays inside minX..maxX / minZ..maxZ; the river, bridge, grass and far bank span it edge to edge.
@@ -414,9 +426,9 @@ const vnHouses: ReadonlyArray<HouseDef> = [
 const diorama = {
   minX: -56,
   maxX: 56,
-  // grown for the North (Strasbourg, Nuremberg) and South (Prague, Vienna) sections; see `fuyuCore` for the original extent
+  // grown for the North (Strasbourg, Nuremberg) and South (Prague, Vienna, then the Christmas Grove) sections; see `fuyuCore` for the original extent
   minZ: -92,
-  maxZ: 97,
+  maxZ: 130,
   /** raised wooden rim round the base board; hides the cut edges of the terrain and the river */
   rimH: 0.7,
   /** top of the glass case (Tokyo Tower's tip reaches ~27 m) */
@@ -549,7 +561,7 @@ export const LAYOUT = {
 
   /**
    * The way south: the hedge-lined boulevard (z 45.2) behind the old south fence and pine row, reached through the two south gates
-   * and two openings beside the hall (`fenceGaps`), and the main street along the hallway axis (x 0, z 47.3..86) between the two
+   * and two openings beside the hall (`fenceGaps`), and the main street along the hallway axis (x 0, z 47.3..90.2) between the two
    * halves (Prague west, Vienna east). The old fence and pine row stay; `pineGaps` are the stretches of that pine dressing left out
    * so the openings read (rects: centre x, z and half sizes). See scenery/SouthStreet.tsx.
    */
@@ -623,6 +635,46 @@ export const LAYOUT = {
   },
 
   /**
+   * The Christmas Grove, south of Prague and Vienna at the end of the main street: a round clearing (radius `plazaR`) in a pine wood.
+   * Everything stands on circles round the tree (`groveSpot`): the tree's own railing, the strolling ring, benches, lamps, huts.
+   */
+  grove: {
+    ...GROVE,
+    plazaR: 14.9,
+    /** the great tree: height (m), and the round railing people stop at */
+    tree: { height: 20, railR: 7.5 },
+    /** the walkable clearing: inside x +-halfX, from the arch to the south fence */
+    halfX: 22,
+    minZ: 90.9,
+    maxZ: 122,
+    lane: { halfWidth: 2.6, archZ: 91.6 },
+    lamps: gvLamps,
+    /** log benches facing the tree */
+    benches: [25, 65, 115, 155, 215, 325].map((d) => groveSpot(d, 11.7)),
+    fireBowls: [groveSpot(35, 17), groveSpot(145, 17)],
+    /** wooden huts north of the clearing, front +z: hot punch (west) and gingerbread (east) */
+    stalls: [
+      { x: -13, z: 94.6, rotY: 0, variant: 3 },
+      { x: 13, z: 94.6, rotY: 0, variant: 2 },
+    ],
+    /** the singers' podium on the west side, front +x */
+    podium: { x: -17.6, z: 107, rotY: Math.PI / 2, width: 5, depth: 2.4 },
+    /** letterbox for Father Christmas, front +z */
+    letterbox: { x: 17.4, z: 102.4 },
+    snowmen: [
+      { x: 18.4, z: 107.6, s: 1, r: 0.55 },
+      { x: 17.6, z: 109.2, s: 0.7, r: 0.4 },
+    ],
+    /** kept out of the pine wood and its fence: either side of the lane, and west and east of the clearing */
+    noGo: [
+      { minX: -41, maxX: -2.6, minZ: 90.5, maxZ: 92.4 },
+      { minX: 2.6, maxX: 41, minZ: 90.5, maxZ: 92.4 },
+      { minX: -41, maxX: -22, minZ: 90.5, maxZ: 123 },
+      { minX: 22, maxX: 41, minZ: 90.5, maxZ: 123 },
+    ] as readonly { minX: number; maxX: number; minZ: number; maxZ: number }[],
+  },
+
+  /**
    * Six visitor entrances round the edge of the walkable area. (x, z) is the open threshold between the two posts (inside WORLD,
    * clear of colliders, opening 2.5 m); `out` is 3 m further out along the same line, where a visitor fades in or out.
    * rotY 0 = passage along z (north / south gates), PI/2 = passage along x (west / east gates).
@@ -654,7 +706,7 @@ export const LAYOUT = {
   },
   riversideLamps,
   hallwayLamps,
-  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons, ...nbFestoons, ...southFestoons, ...vnFestoons],
+  festoons: [...riversideFestoons, ...hallwayFestoons, ...sbFestoons, ...nbFestoons, ...southFestoons, ...vnFestoons, ...gvFestoons],
   bigTree: { x: 0, z: -3 },
   plazaRadius: 5,
   statue: { x: 0, z: 7 },
@@ -1104,9 +1156,12 @@ export const LAYOUT = {
    * before the big ones around them. Anything left over falls back to its strip (see core/regions.ts).
    */
   regions: [
+    // far south: the clearing with the great tree
+    { id: 'grove-tree', name: 'The Great Tree', strip: 'Grove', minX: -11, maxX: 11, minZ: 96, maxZ: 118 },
+    { id: 'grove', name: 'Christmas Grove', strip: 'Grove', minX: -57, maxX: 57, minZ: 90.5, maxZ: 131 },
     // south: the boulevard, the main street and the two sections beyond the old fence
     { id: 'south-promenade', name: 'South Promenade', strip: 'Hallway', minX: -41, maxX: 41, minZ: 42, maxZ: 47.3 },
-    { id: 'south-street', name: 'South Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: 47.3, maxZ: 92 },
+    { id: 'south-street', name: 'South Promenade', strip: 'Hallway', minX: -5.3, maxX: 5.3, minZ: 47.3, maxZ: 90.5 },
     { id: 'tyn-church', name: 'Tyn Church', strip: 'Prague', minX: -41, maxX: -20, minZ: 47.3, maxZ: 58 },
     { id: 'old-town-hall', name: 'Old Town Hall & Astronomical Clock', strip: 'Prague', minX: -20, maxX: -5.3, minZ: 47.3, maxZ: 58 },
     { id: 'old-town-square', name: 'Old Town Square', strip: 'Prague', minX: -41, maxX: -5.3, minZ: 58, maxZ: 86 },
@@ -1160,7 +1215,7 @@ export const LAYOUT = {
     { id: 'illumination', name: 'Illumination Tunnel', strip: 'Tokyo', minX: 5, maxX: 31, minZ: 8.2, maxZ: 13.5 },
     { id: 'izakaya-alley', name: 'Izakaya Alley', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 13.5, maxZ: 28 },
     { id: 'konbini-plaza', name: 'Konbini Plaza', strip: 'Tokyo', minX: 5, maxX: 41, minZ: 28, maxZ: 42 },
-  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'Riverside' | 'London' | 'Tokyo' | 'Strasbourg' | 'Nuremberg' | 'Prague' | 'Vienna'; minX: number; maxX: number; minZ: number; maxZ: number }>,
+  ] as ReadonlyArray<{ id: string; name: string; strip: 'Hallway' | 'Riverside' | 'London' | 'Tokyo' | 'Strasbourg' | 'Nuremberg' | 'Prague' | 'Vienna' | 'Grove'; minX: number; maxX: number; minZ: number; maxZ: number }>,
   /** Where the camera looks when the page opens and after Home. */
   cameraStart: { x: 0, z: 10 },
 } as const

@@ -11,9 +11,9 @@ src/world/core/             shared contracts: read these first
                             tuned via the shared `pencilSurface` uniforms
                             glow(color, k): unlit, toneMapped:false, >1 colour so it blooms
   layout.ts                 LAYOUT: single source of truth for where everything sits on the map
-  store.ts                  useWorld zustand store, WORLD (x ±40, z -86..90) and NO_GO, resolveMovement() (circle colliders + WORLD bounds);
+  store.ts                  useWorld zustand store, WORLD (x ±40, z -86..122) and NO_GO, resolveMovement() (circle colliders + WORLD bounds);
                             collider adds/removes in one tick are batched into one store update (queueCollider)
-  sections.ts               SECTIONS: the eight districts (bounds, camera start, zoom, overview tile); rabbit.ts layers: hub, district, room
+  sections.ts               SECTIONS: the nine districts (bounds, camera start, zoom, overview tile); rabbit.ts layers: hub, district, room
   useCollider.ts            useCollider(x, z, r): registers a static ground-plane circle collider
 src/world/scenery/          ground/paths, river and embankment, twin-tower bridge backdrop, lamps, festoon strings,
                             hallway (hedge kerbs, floor), bunting + paper-lantern strings, big Christmas tree, hall
@@ -98,7 +98,10 @@ src/world/props/StrasbourgTree.tsx, NativityCrib.tsx  the ~14 m giant Christmas 
 src/world/scenery/NurembergStreet.tsx  ground of the Nuremberg half: cobbled lanes (stall aisle, way into the Hauptmarkt, church forecourt, quay), the Hauptmarkt square with its inlay ring, snow dusting (LAYOUT.nuremberg); the main street is NorthStreet's
 src/world/props/NurembergMarket.tsx  the 16 red-and-white striped Christkindlesmarkt stalls (instanced roofs, valances, gables and bulbs; per-stall bodies and goods for lebkuchen, Rostbratwurst, Zwetschgenmaennle, Feuerzangenbowle, toys, glass) and the `BratwurstGrill` cart; keepers in characters/staffData.ts, ACTIVITIES `nb-*`
 src/world/props/SchoenerBrunnen.tsx, Frauenkirche.tsx, Kaiserburg.tsx  the ~10 m gilded Gothic fountain with its fence and wish ring; the Frauenkirche front (stepped gable, clock and Maenleinlaufen, porch-balcony with the Christkind); the Kaiserburg castle backdrop (round and pentagonal towers, wall) with footing colliders
-src/world/scenery/SouthStreet.tsx  the way south (LAYOUT.south): the cobbled boulevard (z 45.2) behind the old south fence with its north and south hedges (openings at the two south gates, x +-18 beside the hall, the Prague / Vienna lanes), links through the pine row, the main street's kerbs along x +-5.3 (z 47.3..86, side openings, piers, lanterns, closing hedge), snow heaps behind it. Mounted in Prague and Vienna, clipped by `bounds`
+src/world/scenery/SouthStreet.tsx  the way south (LAYOUT.south): the cobbled boulevard (z 45.2) behind the old south fence with its north and south hedges (openings at the two south gates, x +-18 beside the hall, the Prague / Vienna lanes), links through the pine row, the main street's kerbs along x +-5.3 (z 47.3..90.2, side openings, piers, lanterns), open to the Christmas Grove at its south end. Mounted in Prague and Vienna, clipped by `bounds`
+src/world/scenery/GroveClearing.tsx  ground of the Christmas Grove (LAYOUT.grove): the lane, the round plaza and the pine wood round it
+src/world/props/GreatTree.tsx, TreeTrain.tsx  the ~20 m great tree (instanced boughs, snow, ornaments, lights, star, planter, presents, railing and its collider) and the toy train that circles its foot
+src/world/props/GroveProps.tsx  the grove's pine arch, log benches, fire bowls, stalls, singers' podium, wish letterbox and snowmen
 src/world/scenery/Boundary.tsx  the post-and-rail fence round the walkable area and along the old south edge (z 41.5, with its own colliders), clipped by `bounds`
 src/world/scenery/PragueSquare.tsx  ground of Prague (LAYOUT.prague): the cobbled Old Town Square, the lane from the boulevard, inlay rings round the monument and the tree, setts and snow dusting
 src/world/props/TynChurch.tsx, TownHall.tsx  the twin-spired Tyn church (spire tips ~24 m) and the Old Town Hall with its ~25 m tower and the animated Astronomical Clock (dial ring, hand, sun); footprint colliders

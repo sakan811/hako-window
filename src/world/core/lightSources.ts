@@ -72,7 +72,7 @@ const room = (interiorId: string, b: Spot, y: number, r: number, color: string, 
 
 function build(): LightSource[] {
   const L = LAYOUT
-  const { strasbourg: SB, nuremberg: NB, prague: PG, vienna: VN, lawnScenes: K } = L
+  const { strasbourg: SB, nuremberg: NB, prague: PG, vienna: VN, grove: GV, lawnScenes: K } = L
   const tun = L.illuminationTunnel
   // corner lawn scenes (props/LawnScenes.tsx, scaled 1.4 about their anchor): a light at each lantern
   const lawn = (k: Spot, dx: number, dz: number, color: string = P.warmLight) =>
@@ -169,6 +169,13 @@ function build(): LightSource[] {
     at(VN.carousel.x, VN.carousel.z, P.warmLight, { r: 3.6, strength: 0.2 }, { y: 2.2, r: 4.6, strength: 0.8 }),
     at(VN.riesenrad.x + 1.4, VN.riesenrad.z, P.coolLight, { r: 4.2, strength: 0.16 }, { y: 2.4, r: 4.6, strength: 0.5 }),
     room('viennaRathaus', VN.rathaus, 2.8, 6.8, P.warmLight, 0.8),
+
+    // ---- the Christmas Grove: the lamp ring, the huts, the fire bowls, the singers and the great tree ----
+    ...lamps(GV.lamps),
+    ...stalls(GV.stalls),
+    tree(GV, 11, 0.26, 7.5, 13),
+    ...GV.fireBowls.map((f) => at(f.x, f.z, P.ember, { r: 3.0, strength: 0.24 }, { y: 1.0, r: 4.0, strength: 1.0 })),
+    at(GV.podium.x + 2.2, GV.podium.z, P.goldLight, { r: 3.0, strength: 0.22 }, { y: 1.8, r: 3.8, strength: 0.8 }),
   ]
 }
 

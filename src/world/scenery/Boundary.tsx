@@ -18,15 +18,24 @@ const INSET = 0.5
 
 /** Each side of the walkable area that gets a fence. The river is closed off by the embankment and `NO_GO`, not by a fence. */
 const [WATER_N, WATER_S] = LAYOUT.north.waterZ
+const GV = LAYOUT.grove
+/** The fence behind the Prague and Vienna houses. */
+const SOUTH_Z = 90.5
 const SIDES: Array<{ ax: number; az: number; bx: number; bz: number; /** extra openings, as x along the side (besides the gates) */ openings?: readonly number[] }> = [
   // west and east run from the north edge past the far bank, then (after the river, which has no fence) on from the embankment
   { ax: WORLD.minX - INSET, az: WORLD.minZ - INSET, bx: WORLD.minX - INSET, bz: WATER_N }, // west, north of the river
-  { ax: WORLD.minX - INSET, az: WATER_S, bx: WORLD.minX - INSET, bz: WORLD.maxZ + INSET }, // west, south of the river
+  { ax: WORLD.minX - INSET, az: WATER_S, bx: WORLD.minX - INSET, bz: SOUTH_Z }, // west, south of the river
   { ax: WORLD.maxX + INSET, az: WORLD.minZ - INSET, bx: WORLD.maxX + INSET, bz: WATER_N }, // east, north of the river
-  { ax: WORLD.maxX + INSET, az: WATER_S, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // east, south of the river
+  { ax: WORLD.maxX + INSET, az: WATER_S, bx: WORLD.maxX + INSET, bz: SOUTH_Z }, // east, south of the river
   // the old south fence (the original edge of the walkable area) stays, with openings at the two south gates and beside the hall
   { ax: WORLD.minX - INSET, az: LAYOUT.south.oldFenceZ, bx: WORLD.maxX + INSET, bz: LAYOUT.south.oldFenceZ, openings: LAYOUT.south.fenceGaps.map((x) => x - (WORLD.minX - INSET)) },
-  { ax: WORLD.minX - INSET, az: WORLD.maxZ + INSET, bx: WORLD.maxX + INSET, bz: WORLD.maxZ + INSET }, // south, closing the South sections
+  // south, closing Prague and Vienna on either side of the lane into the Christmas Grove
+  { ax: WORLD.minX - INSET, az: SOUTH_Z, bx: -GV.lane.halfWidth, bz: SOUTH_Z },
+  { ax: GV.lane.halfWidth, az: SOUTH_Z, bx: WORLD.maxX + INSET, bz: SOUTH_Z },
+  // the grove's clearing: west, east and south
+  { ax: -GV.halfX - 0.1, az: SOUTH_Z + 0.6, bx: -GV.halfX - 0.1, bz: WORLD.maxZ + INSET },
+  { ax: GV.halfX + 0.1, az: SOUTH_Z + 0.6, bx: GV.halfX + 0.1, bz: WORLD.maxZ + INSET },
+  { ax: -GV.halfX - 0.1, az: WORLD.maxZ + INSET, bx: GV.halfX + 0.1, bz: WORLD.maxZ + INSET },
   { ax: WORLD.minX - INSET, az: WORLD.minZ - INSET, bx: WORLD.maxX + INSET, bz: WORLD.minZ - INSET }, // north
 ]
 

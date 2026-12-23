@@ -15,7 +15,9 @@ const COUNT = 3000
 /** The whole case, stopping 1 m short of its near and far edge so no flake (swaying up to ~0.5 m) leaves the glass. */
 const CASE: Bounds = { minX: -46, maxX: 46, minZ: LAYOUT.diorama.minZ + 1, maxZ: LAYOUT.diorama.maxZ - 1 }
 const area = (b: Bounds) => (b.maxX - b.minX) * (b.maxZ - b.minZ)
-const TOP = 14 // well under LAYOUT.diorama.glassTop
+/** Where flakes start (m), well under LAYOUT.diorama.glassTop; higher in the grove, so it snows on the top of the great tree too. */
+const TOP = 14
+const GROVE_TOP = LAYOUT.grove.tree.height + 4
 
 /** Soft round white sprite for each flake. */
 function makeFlakeTexture(): THREE.CanvasTexture {
@@ -42,7 +44,8 @@ function makeFlakeTexture(): THREE.CanvasTexture {
 export function Snow() {
   const section = useRabbit((s) => s.section)
   const b: Bounds = sectionDef(section) ?? CASE
-  const count = Math.round((COUNT * area(b)) / area(CASE))
+  const top = section === 'grove' ? GROVE_TOP : TOP
+  const count = Math.round((COUNT * area(b) * top) / (area(CASE) * TOP))
   const { geometry, material, uniforms } = useMemo(() => {
     const spanX = (b.maxX - b.minX).toFixed(1)
     const r = rng(99)
@@ -51,7 +54,7 @@ export function Snow() {
     const drift = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
       pos[i * 3] = b.minX + r() * (b.maxX - b.minX)
-      pos[i * 3 + 1] = r() * TOP
+      pos[i * 3 + 1] = r() * top
       pos[i * 3 + 2] = b.minZ + r() * (b.maxZ - b.minZ)
       drift[i * 3] = 0.3 + r() * 0.35
       drift[i * 3 + 1] = r() * Math.PI * 2
@@ -88,15 +91,15 @@ uniform float uTime, uFall, uWind, uSway, uCalm;`,
         .replace(
           '#include <begin_vertex>',
           `vec3 transformed = position;
-transformed.y = mod(position.y - aDrift.x * uFall, ${TOP.toFixed(1)});
+transformed.y = mod(position.y - aDrift.x * uFall, ${top.toFixed(1)});
 float sway = -cos(uTime * 0.6 + aDrift.y) / 0.6 * aDrift.z * 0.5 * uSway * uCalm;
 transformed.x = mod(position.x + sway + uWind - (${b.minX.toFixed(1)}), ${spanX}) + (${b.minX.toFixed(1)});`,
         )
     }
     // the bounds are baked into the shader text, so each area needs its own program
-    material.customProgramCacheKey = () => `snow-${b.minX}-${spanX}`
+    material.customProgramCacheKey = () => `snow-${b.minX}-${spanX}-${top}`
     return { geometry, material, uniforms }
-  }, [b, count])
+  }, [b, count, top])
 
   const u = useRef(uniforms)
   useEffect(() => {

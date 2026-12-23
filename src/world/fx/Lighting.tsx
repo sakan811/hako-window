@@ -102,9 +102,9 @@ export function Lighting() {
 
   return (
     <>
-      {/* fog starts past the far corner of the table at the fully zoomed-out case view (~105 m deep), so the plinth
+      {/* fog starts past the far corner of the table at the fully zoomed-out case view (~131 m deep), so the plinth
           and case edges stay crisp against the gallery */}
-      <fog ref={fogRef} attach="fog" args={[P.nightDeep, 110, 260]} />
+      <fog ref={fogRef} attach="fog" args={[P.nightDeep, 135, 285]} />
 
       <hemisphereLight ref={hemiRef} args={[P.dusk, P.clayDeep, 0.95]} />
       <ambientLight ref={ambientRef} color={P.night} intensity={0.25} />
