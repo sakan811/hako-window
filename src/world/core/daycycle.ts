@@ -283,10 +283,24 @@ export const dayClock = { offset: 0, pin: null as number | null }
  * the settings panel, "my local time" included, ends it for the visit.
  */
 let christmasDusk = true
+/** Last look at the clock with the page in view: when (ms), whether it was daylight, and whether this visit watched the sun come up. */
+const duskCheck = { at: 0, daylight: false, sunrise: false }
+/** Looks closer together than this (ms) are one visit running on, not a tab opened again. */
+const DUSK_LIVE_MS = 60_000
 function atChristmasDusk(): boolean {
   if (!christmasDusk || !isChristmas()) return false
-  const h = realHours()
-  return h >= CHRISTMAS_DAYLIGHT[0] && h < CHRISTMAS_DAYLIGHT[1]
+  const now = Date.now()
+  const h = realHours(now)
+  const daylight = h >= CHRISTMAS_DAYLIGHT[0] && h < CHRISTMAS_DAYLIGHT[1]
+  // the HUD's timers go on in a hidden tab, where nobody is watching
+  if (!document.hidden) {
+    // whoever is watching the real sunrise keeps it: the light does not cut back to dusk in front of them
+    if (now - duskCheck.at >= DUSK_LIVE_MS) duskCheck.sunrise = false
+    else if (daylight && !duskCheck.daylight) duskCheck.sunrise = true
+    duskCheck.at = now
+    duskCheck.daylight = daylight
+  }
+  return daylight && !duskCheck.sunrise
 }
 
 interface DayControl {
@@ -367,7 +381,10 @@ export function playFromHour(hours: number): void {
 /** Switch Christmas mode on or off. Switched on by day it goes to dusk, lights on, unless the visitor has chosen an hour. */
 export function switchChristmas(on: boolean): void {
   setChristmas(on)
-  if (on && dayClock.pin === null && dayClock.offset === 0) christmasDusk = true
+  if (on && dayClock.pin === null && dayClock.offset === 0) {
+    christmasDusk = true
+    duskCheck.at = 0
+  }
 }
 
 /** Freeze the day on the phase it is in now, or let it run again from there. */
