@@ -26,6 +26,7 @@ const metIn = new Set<string>()
 // ---- stories: next step of each, reset when the evening starts over ----
 const storyAt = new Map<string, number>()
 let lastPhase = -1
+let skipsSeen = 0
 let showSeen = 0
 let nextGreet = 0
 let nextSkate = 18
@@ -46,7 +47,8 @@ const greeted = new Map<string, number>()
 function onPhase(): void {
   metIn.clear()
   sim.phaseStart = sim.t
-  if (sim.phase !== 2) {
+  // also when a skip goes back to the start of the late market: the stalls open again
+  if (sim.phase !== 2 || lastPhase === 2) {
     clearStallsClosed()
     closingStarted = false
     stallsToClose = []
@@ -483,7 +485,10 @@ function stepVisitors(): void {
 
 function step(dt: number, renderT: number): void {
   beginTick(dt, renderT)
-  if (sim.phase !== lastPhase) onPhase()
+  if (sim.phase !== lastPhase || phaseClock.skips !== skipsSeen) {
+    skipsSeen = phaseClock.skips
+    onPhase()
+  }
   if (eventSignals.fireworks !== showSeen) {
     showSeen = eventSignals.fireworks
     sim.showUntil = sim.t + 18

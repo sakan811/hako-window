@@ -6,6 +6,8 @@ export type Resolution = 'auto' | number
 
 export type ParticleDensity = 'low' | 'medium' | 'high'
 export type CaptionSize = 'normal' | 'large'
+/** 'auto' follows the calendar (core/christmas.ts). 'off' lasts for the visit only, so the mode comes back next Christmas. */
+export type ChristmasMode = 'auto' | 'on' | 'off'
 
 export const RESOLUTION_STEPS: readonly number[] = [1, 1.5, 2, 2.5, 3]
 
@@ -25,6 +27,7 @@ interface Persisted {
   highContrastCaptions: boolean
   calmMotion: boolean
   idleTour: boolean
+  christmasMode: ChristmasMode
 }
 
 const DEFAULTS: Persisted = {
@@ -38,6 +41,7 @@ const DEFAULTS: Persisted = {
   highContrastCaptions: false,
   calmMotion: false,
   idleTour: false,
+  christmasMode: 'auto',
 }
 
 const validUnit = (v: unknown, fallback: number): number =>
@@ -68,6 +72,7 @@ function load(): Persisted {
         typeof p.highContrastCaptions === 'boolean' ? p.highContrastCaptions : DEFAULTS.highContrastCaptions,
       calmMotion: typeof p.calmMotion === 'boolean' ? p.calmMotion : DEFAULTS.calmMotion,
       idleTour: typeof p.idleTour === 'boolean' ? p.idleTour : DEFAULTS.idleTour,
+      christmasMode: p.christmasMode === 'on' ? 'on' : DEFAULTS.christmasMode,
     }
   } catch {
     return { ...DEFAULTS }
@@ -85,6 +90,7 @@ export interface SettingsState extends Persisted {
   setHighContrastCaptions: (v: boolean) => void
   setCalmMotion: (v: boolean) => void
   setIdleTour: (v: boolean) => void
+  setChristmasMode: (m: ChristmasMode) => void
 }
 
 /** Visitor settings, kept in localStorage. Read in components with a selector; elsewhere with getState(). */
@@ -102,6 +108,7 @@ export const useSettings = create<SettingsState>((set, get) => {
         highContrastCaptions,
         calmMotion,
         idleTour,
+        christmasMode,
       } = get()
       localStorage.setItem(
         KEY,
@@ -116,6 +123,7 @@ export const useSettings = create<SettingsState>((set, get) => {
           highContrastCaptions,
           calmMotion,
           idleTour,
+          christmasMode,
         }),
       )
     } catch {
@@ -162,6 +170,10 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setIdleTour: (v) => {
       set({ idleTour: v })
+      save()
+    },
+    setChristmasMode: (m) => {
+      set({ christmasMode: m })
       save()
     },
   }

@@ -2,8 +2,8 @@
 export const PHASE_SECONDS = 90
 export const PHASE_COUNT = 3
 
-/** Dev-only controls of the evening clock (`__hako.skipToPhase`, `__hako.pinPhase`); offset 0 and pin null in normal runs. */
-export const phaseClock = { offset: 0, pin: null as number | null }
+/** `offset` is seconds skipped; `skips` counts the jumps (skipMarketTo), so the sim starts the phase afresh even when it lands in the same one; `pin` freezes the clock and is dev-only (`__hako.pinPhase`). */
+export const phaseClock = { offset: 0, skips: 0, pin: null as number | null }
 
 let lastT = 0
 /**
@@ -17,9 +17,18 @@ export function syncMarketClock(t: number): void {
   lastT = t
 }
 
-/** Market time: the render clock's elapsed seconds plus the dev offset (or the dev pin, which freezes it). Pure. */
+/** Market time: the render clock's elapsed seconds plus the skipped offset (or the dev pin, which freezes it). Pure. */
 export function marketTime(t: number): number {
   return phaseClock.pin ?? t + phaseClock.offset
+}
+
+/** Jump forward to `secs` into phase `phase` (0..2): schedules switch at once; beats in between do not fire. `t` is the render clock. */
+export function skipMarketTo(phase: number, secs: number, t: number): void {
+  const cur = marketTime(t)
+  const cycle = PHASE_SECONDS * PHASE_COUNT
+  const target = Math.floor(cur / cycle) * cycle + phase * PHASE_SECONDS + secs
+  phaseClock.offset += target - cur + (target < cur ? cycle : 0)
+  phaseClock.skips++
 }
 
 export function marketPhase(t: number): number {

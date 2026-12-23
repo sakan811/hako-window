@@ -519,6 +519,13 @@ kbd {
   cursor: pointer;
 }
 
+/* Christmas by the hour, under the Christmas mode switch */
+.hud-moments {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .hud-toggle-row {
   display: flex;
   align-items: center;

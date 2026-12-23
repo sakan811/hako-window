@@ -79,8 +79,10 @@ src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, 
 src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion and the idle tour, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
-src/world/core/christmas.ts isChristmas(): 24 and 25 December on the visitor's calendar (dev: ?xmas=1 / ?xmas=0). On those days the market waits at dusk
+src/world/core/christmas.ts isChristmas(): Christmas mode, on by itself on 24 and 25 December (visitor's calendar) or by the settings switch (dev date: ?xmas=1 / ?xmas=0). In it the market waits at dusk
                             (18:00) through the visitor's daylight hours, bulbs stay lit by day (daycycle.ts), and midnight rings the bells (events.ts 'midnight')
+src/world/core/moments.ts   CHRISTMAS_MOMENTS: the hours a visitor can jump to in Christmas mode (settings panel); playMoment sets the day clock and the market clock just before
+                            the beats of that hour
 src/world/core/daycycle.ts  the day / night clock: follows the visitor's local time at real speed; 6 phases (evening 17:30, night 19:30, pre-dawn 03:30,
                             sunrise 05:30, day 07:30, golden hour 15:30). The settings panel sets a time, jumps to a phase, holds it or
                             syncs back (setDayHour, selectDayPhase, setDayLocked, syncDayToReal); dev: __hako.pinDay(u)

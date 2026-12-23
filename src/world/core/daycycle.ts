@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { P } from './palette'
 import { create } from 'zustand'
 import { ease, lerp } from './math'
-import { isChristmas } from './christmas'
+import { isChristmas, setChristmas } from './christmas'
 
 /**
  * The one clock of light for the whole map. It follows the visitor's real local time (their timezone, via the
@@ -238,7 +238,7 @@ export const day: DayState = {
 /** Shared uniform for every glow() material: 1 at night, near 0 by day, so all lamps, bulbs and lanterns switch together. */
 export const glowLevel = { value: 1 }
 const GLOW_DAY_FLOOR = 0.1
-/** On 24 and 25 December the trees and bulbs stay lit through the day. */
+/** In Christmas mode the trees and bulbs stay lit through the day. */
 const GLOW_CHRISTMAS_FLOOR = 0.6
 
 /** Local clock hours (0..24) of the visitor's timezone right now. Date handles the zone and daylight saving. */
@@ -277,7 +277,7 @@ export function formatHours(hours: number): string {
 export const dayClock = { offset: 0, pin: null as number | null }
 
 /**
- * On 24 and 25 December the market waits at dusk, lights on, through the visitor's daylight hours, instead of looking
+ * In Christmas mode (24 and 25 December, or switched on) the market waits at dusk, lights on, through the visitor's daylight hours, instead of looking
  * switched off. After dark it runs on their own clock, so midnight on Christmas Eve is their own midnight. Any choice in
  * the settings panel, "my local time" included, ends it for the visit.
  */
@@ -352,6 +352,19 @@ export function syncDayToReal(): void {
   dayClock.pin = null
   dayClock.offset = 0
   useDayControl.setState({ locked: null, synced: true })
+}
+
+/** Go to a clock hour and run on from there, letting go of a held day. */
+export function playFromHour(hours: number): void {
+  dayClock.pin = null
+  useDayControl.setState({ locked: null })
+  setDayHour(hours)
+}
+
+/** Switch Christmas mode on or off. Switched on by day it goes to dusk, lights on, unless the visitor has chosen an hour. */
+export function switchChristmas(on: boolean): void {
+  setChristmas(on)
+  if (on && dayClock.pin === null && dayClock.offset === 0) christmasDusk = true
 }
 
 /** Freeze the day on the phase it is in now, or let it run again from there. */
