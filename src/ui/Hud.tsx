@@ -39,6 +39,7 @@ import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
 import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
+import { useDialogFocus } from './useDialogFocus'
 import { usePeek } from './usePeek'
 import './Hud.css'
 
@@ -820,6 +821,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
   const ref = useRef<HTMLDivElement>(null)
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-pamphlet-toggle', onClose)
+  useDialogFocus(ref, !compact)
 
   useEffect(() => {
     if (tab !== 'now') return
@@ -849,6 +851,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
       className="hud-card hud-pamphlet"
       ref={ref}
       role={compact ? undefined : 'dialog'}
+      tabIndex={compact ? undefined : -1}
       aria-label={compact ? undefined : 'Museum pamphlet directory'}
     >
       <div className="hud-pamphlet-head">
@@ -1050,7 +1053,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
   const highContrastCaptions = useSettings((s) => s.highContrastCaptions)
   const calmMotion = useSettings((s) => s.calmMotion)
   const idleTour = useSettings((s) => s.idleTour)
-  useSettings((s) => s.christmasMode) // re-render when it is switched
+  const christmasMode = useSettings((s) => s.christmasMode) // also re-renders when it is switched
   const christmas = isChristmas()
   const setCalmMotion = useSettings((s) => s.setCalmMotion)
   const setIdleTour = useSettings((s) => s.setIdleTour)
@@ -1069,6 +1072,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
   const ref = useRef<HTMLDivElement>(null)
   const locked = useDayControl((s) => s.locked)
   const synced = useDayControl((s) => s.synced)
+  const dusk = useDayControl((s) => s.dusk)
   const clock = useDayClockText()
   const [dayMinutes, setDayMinutes] = useState(() => dayHours() * 60)
   useEffect(() => {
@@ -1078,6 +1082,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
   const dayPhase = useDayPhaseIndex()
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-settings-toggle', onClose)
+  useDialogFocus(ref, !onHelp)
 
   // hand the keyboard back to the camera after a pointer used a slider, so the arrow keys pan again
   // (keyboard users keep their focus; buttons use blurOnPointer)
@@ -1092,6 +1097,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
       ref={ref}
       // inside the compact sheet (which passes onHelp) the sheet is the dialog
       role={onHelp ? undefined : 'dialog'}
+      tabIndex={onHelp ? undefined : -1}
       aria-label={onHelp ? undefined : 'Settings'}
     >
       {onHelp && (
@@ -1205,7 +1211,10 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
         <div className="hud-toggle-row">
           <div className="hud-toggle-copy">
             <span>Christmas mode</span>
-            <small>Lights on all day and bells at midnight. Comes on by itself on 24 and 25 December.</small>
+            <small>
+              Lights on all day and bells at midnight. Comes on by itself on 24 and 25 December
+              {christmas && christmasMode === 'auto' ? '; switched off, it stays off until you reload.' : '.'}
+            </small>
           </div>
           <button
             type="button"
@@ -1250,7 +1259,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
           <span>
             time of day{' '}
             <b>
-              {clock} · {locked !== null ? `held: ${DAY_PHASES[locked]}` : synced ? 'your local time' : 'running'}
+              {clock} · {locked !== null ? `held: ${DAY_PHASES[locked]}` : dusk ? 'waiting at dusk' : synced ? 'your local time' : 'running'}
             </b>
           </span>
           <input
@@ -1259,7 +1268,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
             min={0}
             max={1439}
             step={1}
-            value={Math.floor(dayMinutes)}
+            value={Math.floor(dayMinutes + 1e-6)}
             aria-label="Time of day"
             aria-valuetext={clock}
             onChange={(e) => {
@@ -1267,6 +1276,8 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
               setDayMinutes(m)
               setDayHour(m / 60)
             }}
+            onPointerUp={release}
+            onPointerCancel={release}
           />
           <div className="hud-seg hud-seg-phases" role="group" aria-label="Time of day">
             {DAY_PHASES.map((name, i) => (
@@ -1284,7 +1295,11 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
               </button>
             ))}
           </div>
-          <small>Follows your clock and keeps passing in real time. Drag to pick another hour, or jump to a phase.</small>
+          <small>
+            {dusk
+              ? 'The market waits at dusk for Christmas until evening comes to your clock. Drag to pick another hour, or jump to a phase.'
+              : 'Follows your clock and keeps passing in real time. Drag to pick another hour, or jump to a phase.'}
+          </small>
           {synced ? (
             <p className="hud-sync-note" role="status">
               following your local time

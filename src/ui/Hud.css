@@ -345,7 +345,8 @@ kbd {
 }
 
 .hud-caption.is-high-contrast .hud-next {
-  opacity: 0.92;
+  color: var(--p-snow);
+  opacity: 1;
 }
 
 .hud-caption.is-high-contrast kbd {
@@ -946,6 +947,8 @@ kbd {
 }
 
 /* a sheet takes focus when it opens; only its controls need a ring */
+.hud-settings:focus,
+.hud-pamphlet:focus,
 .hud-sheet:focus {
   outline: none;
 }
@@ -1141,9 +1144,8 @@ kbd {
   display: none;
 }
 @media (max-height: 760px) {
-  .hud.is-following .hud-top-left {
-    opacity: 0.0;
-    pointer-events: none;
+  .hud.is-following .hud-title {
+    display: none;
   }
 }
 
