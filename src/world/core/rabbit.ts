@@ -78,6 +78,8 @@ export const rabbit = {
   mounted: 0,
   /** its walls have only just gone up: whoever they caught has yet to be put outside */
   unsettled: false,
+  /** go back outside as soon as the layer now opening is there (goOutside) */
+  leaving: false,
 }
 
 /** HUD state: what the loading card says, whether it covers the screen, which target is hovered, and current layer. */
@@ -155,6 +157,11 @@ export function leaveInterior(): boolean {
   if (!rabbit.id || busy()) return false
   begin({ section: rabbit.section, id: '' }, 'Stepping back outside', 'loading the street…')
   return true
+}
+
+/** Out of the building you are in, or are just going into: that one opens first, then you step out. */
+export function goOutside(): void {
+  if (!leaveInterior() && busy()) rabbit.leaving = true
 }
 
 /** The district to open to see this person: the one that owns the ground, else (at the south boulevard) one that draws it. */
@@ -437,6 +444,10 @@ export function tickRabbit(dt: number, scene: Scene) {
   rabbit.amount = easeTo(rabbit.amount, rabbit.id && rabbit.next.id !== '' ? 1 : 0, Math.min(1, dt * 4))
   if (rabbit.amount < 0.002) rabbit.amount = 0
 
+  if (rabbit.phase === 'steady' && rabbit.leaving) {
+    rabbit.leaving = false
+    leaveInterior()
+  }
   if (rabbit.phase === 'steady') goAlong(dt)
 }
 
