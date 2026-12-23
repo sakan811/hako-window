@@ -72,7 +72,7 @@ See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hun
   waypoints (a wander route loops, so the leg from the last point back to the first counts too), keeps >= 0.4 m edge clearance from all colliders (NPCs' own body colliders excluded), and each point is
   reachable with `findPath` from the section's open ground. Residents who never leave a solid landmark room (no `roams`) are skipped, and sellers may stand up to 2.2 m from reachable ground. Every activity stand spot is reachable the same way (also in `report.checks.unreachable`).
 - **Camera** (`--logic`): W / arrows pan screen-relative at several yaws, the focus stays inside `LAYOUT.diorama`,
-  zooming far out frames the case, Home resets to the framing of the layer you are on (hub or section). **Watching**: `selectNpc` converges the focus on the NPC, the HUD caption
+  a drag on the overview moves the case and zooming out centres it again, zooming far out frames the case, Home resets to the framing of the layer you are on (hub or section). **Watching**: `selectNpc` converges the focus on the NPC, the HUD caption
   shows their name and lines, Esc / a pan key release. **Rabbit holes** (`rabbit:` tests): buildings stay closed from outside at any zoom; going in hides the rest of the world, drops the camera-side
   walls (counted as opaque meshes above 2.3 m on the camera side of the footprint), stepping out shows the world and the building again, I / Esc go in and out, and the camera stays on the room table.
   **Console**: the run ends with no console error.

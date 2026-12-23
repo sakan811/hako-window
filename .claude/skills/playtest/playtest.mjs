@@ -820,6 +820,36 @@ try {
       expect(c.ok, `after Home: focus (${c.x.toFixed(2)}, ${c.z.toFixed(2)}) zoom ${c.zoom.toFixed(1)} yaw ${c.yaw.toFixed(3)} pitch ${c.pitch.toFixed(3)} (was ${p0.toFixed(3)}), expected (${at.x}, ${at.z}) zoom ${at.zoom}`)
     }
     await test('camera: Home on the overview hub frames the whole case', homeTest(() => page.evaluate(async () => { const m = await import('/src/world/core/rabbit.ts'); return { x: m.OVERVIEW_CENTER_X, z: m.OVERVIEW_CENTER_Z, zoom: m.overviewFit.zoom } })))
+    // the glass case itself moves too: a drag shows at the opening zoom, and zooming out brings the whole case back
+    await test('hub: dragging moves the case, zooming out centres it again', async () => {
+      const size = page.viewportSize()
+      await page.setViewportSize({ width: 1440, height: 900 }) // so that the drag starts clear of the HUD
+      await waitFrames(6)
+      try {
+        const hub = await page.evaluate(async () => { const m = await import('/src/world/core/rabbit.ts'); return { x: m.OVERVIEW_CENTER_X, z: m.OVERVIEW_CENTER_Z, zoom: m.overviewFit.zoom } })
+        const off = (c) => Math.hypot(c.x - hub.x, c.z - hub.z)
+        const { width, height } = page.viewportSize()
+        for (const zoom of [hub.zoom, hub.zoom * 1.6]) {
+          await look(hub.x, hub.z, zoom, 0, 3)
+          await page.mouse.move(width / 2, height / 2)
+          await page.mouse.down()
+          for (let i = 1; i <= 6; i++) await page.mouse.move(width / 2 + i * 10, height / 2)
+          await waitFrames(2)
+          const c = await cam()
+          await page.mouse.up()
+          // 60 px of ground, whatever the zoom
+          expect(Math.abs(off(c) - 60 / zoom) < 60 / zoom * 0.2, `a 60 px drag at zoom ${zoom.toFixed(1)} moved ${off(c).toFixed(1)} m, expected ${(60 / zoom).toFixed(1)}`)
+        }
+        for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400)
+        const c = await until(async () => { const c = await cam(); return { ...c, ok: off(c) < 0.5 } }, 40)
+        expect(c.ok, `after zooming out the focus is ${off(c).toFixed(1)} m off the centre`)
+      } finally {
+        await page.mouse.up()
+        await page.mouse.move(2, 2)
+        await page.setViewportSize(size)
+        await waitFrames(3)
+      }
+    })
     // the near half of the case lies behind the camera's plane: every tile must still answer the mouse, on its near and far edge
     await test('hub: every district tile answers the mouse, from two sides', async () => {
       const bad = []

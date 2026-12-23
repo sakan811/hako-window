@@ -4,6 +4,7 @@ import { CylinderGeometry, MeshBasicMaterial, type Intersection, type Mesh, type
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
+import { motion } from '../core/motion'
 import { enterSection, rabbit, setHoverSection, useRabbit } from '../core/rabbit'
 import { SECTIONS, type SectionDef, type SectionId } from '../core/sections'
 import { Box, Cyl } from '../props/parts'
@@ -226,9 +227,10 @@ function DistrictTile({ def }: { def: SectionDef }) {
   useFrame(({ clock }) => {
     const m = ringRef.current
     if (!m) return
-    const pulse = 1 + Math.sin(clock.elapsedTime * 2.2 + def.tile.x * 0.1) * 0.03
+    const pulse = motion.reduced ? 1 : 1 + Math.sin(clock.elapsedTime * 2.2 + def.tile.x * 0.1) * 0.03
     const k = hovered ? 1.05 : pulse
-    m.scale.set(k, 1, k)
+    // the ring lies in its own xy plane (the mesh is turned flat)
+    m.scale.set(k, k, 1)
   })
 
   const onClick = (e: ThreeEvent<MouseEvent>) => {
