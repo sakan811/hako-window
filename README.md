@@ -14,7 +14,7 @@ Every map is a **3D miniature**: a handmade **museum diorama in a glass display 
 
 ## Current Map: Fuyu Market
 
-A night-time winter market in eight sections under one glass case, joined by a hedge-lined main street. Click a section on the overview table to go into it:
+A night-time winter market in nine sections under one glass case, joined by a hedge-lined main street. Click a section on the overview table to go into it:
 
 - **Central Promenade** — Hedge-lined walkway with festooned lights, a towering Christmas tree, and a glass market hall.
 - **London Market (west)** — Elizabeth Tower, a pub, red double-decker café, black cabs, Ferris wheel, carousel, ice rink, and chalet street.
@@ -24,6 +24,7 @@ A night-time winter market in eight sections under one glass case, joined by a h
 - **Nuremberg (north-east)** — Hauptmarkt with red-and-white stalls, the gilded Schöner Brunnen, Frauenkirche and the Kaiserburg castle.
 - **Prague (south-west)** — Old Town Hall with the Astronomical Clock, the twin-spired Týn church, trdelník stalls and the Jan Hus monument.
 - **Vienna (south-east)** — Rathaus, a skating trail through the Rathauspark, punch huts, a children's choir stage and the Riesenrad.
+- **Christmas Grove (south end)** — A 20-metre Christmas tree hung with baubles, stars, bells and candles, a toy train running round its foot, carol singers, fire bowls and people who come to stand and look up.
 
 ## Features
 
