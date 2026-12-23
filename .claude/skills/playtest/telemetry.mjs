@@ -116,9 +116,10 @@ try {
         const boarding = a.script?.name === 'ride' || p.script === 'ride' // boarding and dismounting snap to the seat by design
         if (!warps) {
           out.maxSpeed[a.id] = Math.max(out.maxSpeed[a.id] ?? 0, d)
+          const box = window.__hako.layout.diorama
           if (d > LIMIT && boarding) out.rideSnaps++
           else if (d > LIMIT && out.teleports.length < 20) out.teleports.push({ id: a.id, t, d: +d.toFixed(1), script: a.script?.name ?? null, from: p.script })
-          if (!a.gone && (Math.abs(a.x) > 60 || a.z < -45 || a.z > 50) && out.outside.length < 20) out.outside.push({ id: a.id, t, x: +a.x.toFixed(1), z: +a.z.toFixed(1), script: a.script?.name ?? null })
+          if (!a.gone && (a.x < box.minX || a.x > box.maxX || a.z < box.minZ || a.z > box.maxZ) && out.outside.length < 20) out.outside.push({ id: a.id, t, x: +a.x.toFixed(1), z: +a.z.toFixed(1), script: a.script?.name ?? null })
         }
         p.x = a.x; p.z = a.z; p.gone = a.gone; p.script = a.script?.name ?? null
       }
