@@ -238,6 +238,20 @@ function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number
 export function CameraRig() {
   const camera = useThree((s) => s.camera)
   const gl = useThree((s) => s.gl)
+  const setEvents = useThree((s) => s.setEvents)
+
+  // three starts an orthographic pick ray at the camera's own plane, but this camera also draws what lies behind it
+  // (near < 0, App.tsx): start the ray at the near plane, or the near side of the case shows but cannot be hovered or clicked
+  useEffect(() => {
+    setEvents({
+      compute: (event, state) => {
+        state.pointer.set((event.offsetX / state.size.width) * 2 - 1, -(event.offsetY / state.size.height) * 2 + 1)
+        state.raycaster.setFromCamera(state.pointer, state.camera)
+        const { ray } = state.raycaster
+        if (state.camera instanceof OrthographicCamera) ray.origin.addScaledVector(ray.direction, state.camera.near)
+      },
+    })
+  }, [setEvents])
 
   const target = useRef<{ x: number; z: number }>({ x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z })
   const zoomTarget = useRef(OVERVIEW_ZOOM)

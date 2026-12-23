@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { BoxGeometry, CylinderGeometry, MeshBasicMaterial, type Mesh } from 'three'
+import { CylinderGeometry, MeshBasicMaterial, type Intersection, type Mesh, type Raycaster } from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
@@ -10,6 +10,18 @@ import { Box, Cyl } from '../props/parts'
 
 const CLICK_PX = 6
 const PICK_MAT = new MeshBasicMaterial({ visible: false })
+
+/**
+ * Pick test of a tile's one target mesh: the nearest hit on anything drawn in the tile (its siblings), reported as itself.
+ * A tall box would cover the tile behind it, and handlers on the group lose the hover between its board and landmarks.
+ */
+function pickTile(this: Mesh, raycaster: Raycaster, hits: Intersection[]) {
+  const found: Intersection[] = []
+  for (const o of this.parent?.children ?? []) if (o !== this) raycaster.intersectObject(o, true, found)
+  let near = found[0]
+  for (const h of found) if (near && h.distance < near.distance) near = h
+  if (near) hits.push({ distance: near.distance, point: near.point, object: this })
+}
 
 const TILE_COLOR: Record<SectionDef['tile']['colorKey'], string> = {
   sage: P.sage,
@@ -191,8 +203,6 @@ function DistrictSilhouette({ id }: { id: SectionId }) {
 function DistrictTile({ def }: { def: SectionDef }) {
   const hovered = useRabbit((s) => s.hoverKind === 'section' && s.hover === def.id)
   const ringRef = useRef<Mesh>(null)
-  const pickGeo = useMemo(() => new BoxGeometry(def.tile.w, 16, def.tile.d), [def.tile.w, def.tile.d])
-  useEffect(() => () => pickGeo.dispose(), [pickGeo])
 
   useFrame(({ clock }) => {
     const m = ringRef.current
@@ -224,7 +234,7 @@ function DistrictTile({ def }: { def: SectionDef }) {
     <group position={[def.tile.x, 0, def.tile.z]}>
       {/* Raised wooden rim + pastel district board (top at 0.34) */}
       <Box size={[def.tile.w + 0.8, 0.24, def.tile.d + 0.8]} pos={[0, 0.12, 0]} color={hovered ? P.goldLight : P.woodDark} />
-      <Box size={[def.tile.w, 0.34, def.tile.d]} pos={[0, 0.17, 0]} color={TILE_COLOR[def.tile.colorKey]} receive />
+      <Box size={[def.tile.w, 0.34, def.tile.d]} pos={[0, 0.17, 0]} color={hovered ? P.goldLight : TILE_COLOR[def.tile.colorKey]} lit={hovered ? 1.3 : undefined} receive />
       {/* Subtle snow dusting slab sitting cleanly above the board (0.36..0.40, no z-fight) */}
       <Box size={[def.tile.w * 0.92, 0.04, def.tile.d * 0.92]} pos={[0, 0.38, 0]} color={P.snow} kind="snow" receive />
       {/* District miniature silhouette */}
@@ -233,15 +243,8 @@ function DistrictTile({ def }: { def: SectionDef }) {
       <mesh ref={ringRef} position={[0, 0.43, def.tile.d / 2 - 4]} rotation={[-Math.PI / 2, 0, 0]} material={hovered ? PORTAL_HOVER_GLOW : PORTAL_GLOW}>
         <ringGeometry args={[1.6, 2.15, 32]} />
       </mesh>
-      {/* Invisible pick box */}
-      <mesh
-        geometry={pickGeo}
-        material={PICK_MAT}
-        position={[0, 8, 0]}
-        onClick={onClick}
-        onPointerOver={onOver}
-        onPointerOut={onOut}
-      />
+      {/* Invisible target for the whole tile */}
+      <mesh material={PICK_MAT} raycast={pickTile} onClick={onClick} onPointerOver={onOver} onPointerOut={onOut} />
     </group>
   )
 }
