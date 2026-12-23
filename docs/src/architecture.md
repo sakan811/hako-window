@@ -46,7 +46,8 @@ src/world/fx/               Lighting (moon + hemisphere + fog; the shadow map is
                             tooth streaks, sparse hatching in deep shadow whose strokes follow nearby luminance contours, pastel grade, vignette,
                             depth-based miniature focus blur around the camera focus that scales with zoom and is off at the whole-case view).
                             Bloom intensity eases down with zoom. Characters draw a soft contact-shadow disc (Character.tsx)
-src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, caption blips, a sparse generative music box that ducks while a caption plays); started on first key/click, M mutes
+src/audio/ambience.ts       procedural Web Audio (wind, crowd murmur, caption blips, a music box that plays traditional carols between loose notes and ducks while a caption plays); started on first key/click, M mutes
+src/audio/carols.ts         the carols as [MIDI note, beats] pairs (public-domain tunes only); near carol singers they play back to back
 src/world/fx/PencilEffects.tsx  trimNormalPass(): the outline pass skips points, `userData.noNormalPass` and parts under 3 pen strokes across, and shows `normalPassOnly` meshes
 src/world/fx/AoPass.tsx     corner shading (n8ao) in a chunk of its own: touch screens never download it, desktops fetch it beside the scene and low tiers switch it off. The `treeshake` rule in vite.config.ts keeps it out of the first load
 src/world/fx/               also AmbientAudio (starts audio, mixes by the camera focus)
@@ -78,6 +79,8 @@ src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, 
 src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion and the idle tour, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
+src/world/core/christmas.ts isChristmas(): 24 and 25 December on the visitor's calendar (dev: ?xmas=1 / ?xmas=0). On those days the market waits at dusk
+                            (18:00) through the visitor's daylight hours, bulbs stay lit by day (daycycle.ts), and midnight rings the bells (events.ts 'midnight')
 src/world/core/daycycle.ts  the day / night clock: follows the visitor's local time at real speed; 6 phases (evening 17:30, night 19:30, pre-dawn 03:30,
                             sunrise 05:30, day 07:30, golden hour 15:30). The settings panel sets a time, jumps to a phase, holds it or
                             syncs back (setDayHour, selectDayPhase, setDayLocked, syncDayToReal); dev: __hako.pinDay(u)
@@ -113,6 +116,7 @@ src/world/props/Vignettes.tsx  tiny hidden scenes (LAYOUT.vignettes) placed out 
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
 src/world/props/Motion.tsx  <Sway>: pivoted wind/idle swing for signs, noren, lanterns (reads gust(t), honours motion.reduced)
+src/world/fx/SleighFlight.tsx   Santa's sleigh, once per market phase (events.ts 'sleigh'); LOOPS keeps each district's flight clear of its towers
 src/world/fx/Sky.tsx, SkyLanterns.tsx   stars + aurora + moon + shooting stars (camera-attached), rising sky lanterns
 src/world/interact/bursts.ts  spawn({kind: heart|steam|note|sparkle|snow|ripple|ember}); drained by BurstEffects.tsx's pool
 src/world/fx/Breath.tsx     NPC breath puffs near the camera focus; App.tsx PerformanceMonitor scales dpr and MSAA

@@ -107,7 +107,7 @@ export function TreeTrain() {
     [],
   )
   useFrame((_, dt) => {
-    if (useWorld.getState().photo) return
+    if (useWorld.getState().photoPaused) return
     angle.current += (Math.min(dt, 0.05) * SPEED * (motion.reduced ? 0.25 : 1)) / TRACK_R
     cars.current.forEach((g, i) => {
       if (!g) return

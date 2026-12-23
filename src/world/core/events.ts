@@ -1,7 +1,8 @@
-import { chime, softTone } from '../../audio/ambience'
+import { chime, requestCarol, softTone } from '../../audio/ambience'
 import { spawn } from '../interact/bursts'
 import { LAYOUT } from './layout'
-import { day } from './daycycle'
+import { isChristmasMidnight } from './christmas'
+import { day, dayHours } from './daycycle'
 import { marketTime, PHASE_COUNT, PHASE_SECONDS } from './phase'
 import { useWorld } from './store'
 
@@ -11,7 +12,7 @@ import { useWorld } from './store'
  * Beats with a visual part only bump a counter in `eventSignals`; the components that draw them (EventFx, SkyLanterns)
  * compare it with their own ref in useFrame, so nothing here re-renders React.
  */
-export type BeatId = 'phase-chime' | 'hall-bell' | 'lantern-release' | 'fireworks'
+export type BeatId = 'phase-chime' | 'hall-bell' | 'lantern-release' | 'fireworks' | 'sleigh' | 'midnight'
 
 export type Beat = {
   id: BeatId
@@ -27,6 +28,7 @@ export const BEATS: readonly Beat[] = [
   { id: 'hall-bell', phase: 2, at: 4, label: 'the market hall bells ring for the late market' },
   { id: 'lantern-release', phase: 2, at: 10, label: 'a cluster of sky lanterns is let go from the hall plaza' },
   { id: 'fireworks', phase: 2, at: 22, label: 'soft fireworks bloom over the river' },
+  { id: 'sleigh', phase: 'every', at: 35, label: 'a sleigh and reindeer circle overhead' },
 ]
 
 /** Duration (ms) a quiet beat whisper stays visible before expiring. */
@@ -47,7 +49,7 @@ function beatWhisperData(id: BeatId, phase: number): { text: string; x: number; 
   switch (id) {
     case 'phase-chime':
       return {
-        text: PHASE_CHIME_LINES[phase % PHASE_CHIME_LINES.length] ?? PHASE_CHIME_LINES[0],
+        text: day.lamp < 0.5 ? 'A chime turns the hour, and the market carries on.' : (PHASE_CHIME_LINES[phase % PHASE_CHIME_LINES.length] ?? PHASE_CHIME_LINES[0]),
         x: LAYOUT.bigTree.x,
         z: (LAYOUT.hallway.minZ + LAYOUT.hallway.maxZ) / 2,
         zoom: 32,
@@ -73,6 +75,12 @@ function beatWhisperData(id: BeatId, phase: number): { text: string; x: number; 
         z: LAYOUT.river.z,
         zoom: 16, // the shells burst 13-17 m up: closer in, they are above the screen
       }
+    case 'sleigh': {
+      const { x, z } = useWorld.getState().focus
+      return { text: 'Sleigh bells overhead. Look up!', x, z, zoom: 14 }
+    }
+    case 'midnight':
+      return { text: 'Midnight, and every bell in the market is ringing. Merry Christmas!', x: LAYOUT.grove.x, z: LAYOUT.grove.z, zoom: 20 }
   }
 }
 
@@ -85,6 +93,8 @@ export const eventSignals = {
   lanterns: 0,
   fireworks: 0,
   fireworksAt: -1e9,
+  /** bumped once per sleigh flight (fx/SleighFlight.tsx) */
+  sleigh: 0,
 }
 
 // one rising chord per phase: early (bright), middle (warm), late (low and round)
@@ -127,7 +137,23 @@ export function fireBeat(id: BeatId, t: number, phase = 0): void {
       eventSignals.fireworks++
       eventSignals.fireworksAt = t
       break
+    case 'sleigh':
+      eventSignals.sleigh++
+      break
+    case 'midnight':
+      ringHallBells()
+      requestCarol('Silent Night')
+      eventSignals.pulseAt = t
+      eventSignals.fireworks++
+      eventSignals.fireworksAt = t
+      eventSignals.sleigh++
+      break
   }
+  // the sleigh comes by every phase; it is announced once an evening, then it is there for whoever looks up
+  if (id === 'sleigh' && phase !== 0) return
+  // the Christmas greeting is not cut short by the next chime
+  const showing = useWorld.getState().eventWhisper
+  if (showing?.id === 'midnight' && Date.now() < showing.expiresAt) return
   const w = beatWhisperData(id, phase)
   useWorld.getState().setEventWhisper({
     id,
@@ -141,6 +167,7 @@ export function fireBeat(id: BeatId, t: number, phase = 0): void {
 
 const CYCLE = PHASE_SECONDS * PHASE_COUNT
 let last: number | null = null
+let lastHour: number | null = null
 
 /** True when a time `offset (mod period)` lies in (from, to]. */
 function crossed(from: number, to: number, period: number, offset: number): boolean {
@@ -153,6 +180,11 @@ function crossed(from: number, to: number, period: number, offset: number): bool
 export function tickEvents(t: number): void {
   const whisper = useWorld.getState().eventWhisper
   if (whisper && Date.now() >= whisper.expiresAt) useWorld.getState().setEventWhisper(null)
+
+  // Christmas midnight follows the day clock the HUD and Elizabeth Tower show, not the market's 90 s phases
+  const hour = dayHours()
+  if (lastHour !== null && lastHour > 23.9 && hour < 0.1 && isChristmasMidnight()) fireBeat('midnight', t)
+  lastHour = hour
 
   const now = marketTime(t)
   const prev = last

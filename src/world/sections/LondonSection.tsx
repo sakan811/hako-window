@@ -13,6 +13,7 @@ import { FestiveArch } from '../props/FestiveArch'
 import { PostalProps } from '../props/PhoneBox'
 import { DoubleDecker } from '../props/DoubleDecker'
 import { Pub } from '../props/Pub'
+import { PragueTree } from '../props/PragueTree'
 import { ElizabethTower } from '../props/ElizabethTower'
 import { BlackCabs } from '../props/BlackCab'
 import { Bandstand } from '../props/Bandstand'
@@ -83,6 +84,7 @@ export default function LondonSection() {
         <Carousel />
         <Pub />
         <ElizabethTower />
+        <PragueTree at={LAYOUT.londonTree} scale={0.75} />
         <WarmingHut />
         <BarrelOrgan />
         <FirePit />

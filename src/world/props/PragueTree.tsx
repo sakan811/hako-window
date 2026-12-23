@@ -60,7 +60,7 @@ export function PragueTree({ at = LAYOUT.prague.tree, scale = 1 }: { at?: { x: n
     <group position={[x, 0, z]} scale={scale}>
       <Cyl r={1.75} h={0.4} pos={[0, 0.2, 0]} color={P.woodDark} seg={18} receive />
       <Cyl r={1.85} h={0.08} pos={[0, 0.42, 0]} color={P.wood} seg={18} />
-      <Cyl r={1.55} h={0.04} pos={[0, 0.46, 0]} color={P.snow} seg={18} />
+      <Cyl r={1.55} h={0.04} pos={[0, 0.48, 0]} color={P.snow} seg={18} />
       <Cyl r={0.3} h={1.2} pos={[0, 0.9, 0]} color={P.woodDark} seg={8} />
       {TIERS.map((t, i) => (
         <mesh key={i} geometry={tierGeos[i]} material={pencil(i % 2 === 0 ? P.pine : P.pineLight, { kind: 'foliage' })} position={[0, t.y + t.h / 2, 0]} castShadow receiveShadow />

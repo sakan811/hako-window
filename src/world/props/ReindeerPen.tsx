@@ -95,7 +95,7 @@ interface ReindeerProps {
 }
 
 /** A chibi reindeer facing +z: capsule body, round head with a muzzle, four legs, antlers, a white tail. */
-function Reindeer({ pos: [x, z], rotY, coat, nose = false }: ReindeerProps) {
+export function Reindeer({ pos: [x, z], rotY, coat, nose = false }: ReindeerProps) {
   return (
     <group position={[x, 0, z]} rotation={[0, rotY, 0]}>
       <mesh geometry={BODY_GEO} material={pencil(coat)} position={[0, 0.62, 0]} castShadow />

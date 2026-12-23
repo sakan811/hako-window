@@ -31,7 +31,7 @@ import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/n
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
 import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, leaveSection, rabbit, showSpot, useRabbit } from '../world/core/rabbit'
-import { SECTIONS, sectionDef } from '../world/core/sections'
+import { SECTIONS, sectionDef, sectionForInterior } from '../world/core/sections'
 import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
@@ -120,7 +120,8 @@ interface InteriorEntry {
   id: string
   kind: InteriorKind
   name: string
-  strip: StripKind
+  /** The district it stands in, as the overview names it. */
+  strip: string
   x: number
   z: number
 }
@@ -144,7 +145,7 @@ const INTERIOR_BLURB: Record<InteriorKind, string> = {
 const INTERIOR_ENTRIES: readonly InteriorEntry[] = INTERIORS.filter((d) => d.enterable)
   .map((d) => {
     const name = d.name.replace(/^the /i, '')
-    const strip: StripKind = d.x < -LAYOUT.hallway.halfWidth ? 'London' : d.x > LAYOUT.hallway.halfWidth ? 'Tokyo' : 'Hallway'
+    const strip = sectionDef(sectionForInterior(d.id))?.name ?? 'Hallway'
     return { id: d.id, kind: d.kind, name: name.charAt(0).toUpperCase() + name.slice(1), strip, x: d.x, z: d.z }
   })
   .sort((a, b) => a.x - b.x)
@@ -989,7 +990,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
         {tab === 'residents' && (
           <>
             <div className="hud-pamphlet-filters" role="group" aria-label="Filter residents by strip">
-              {(['all', 'Hallway', 'London', 'Tokyo', 'Riverside'] as const).map((f) => (
+              {(['all', 'Hallway', 'London', 'Tokyo', 'Riverside', 'Strasbourg', 'Nuremberg', 'Prague', 'Vienna', 'Grove'] as const).map((f) => (
                 <button
                   key={f}
                   type="button"

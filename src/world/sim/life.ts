@@ -29,6 +29,12 @@ type Idea = { score: number; start: () => void; ok: () => boolean }
 
 export const isClosing = () => sim.phase === 2 && sim.t - sim.phaseStart >= 50
 
+/**
+ * Whether closing time sends this person to the glass market hall: only from London, the hallway and Tokyo. From the
+ * outer districts the walk takes longer than closing lasts, and it emptied them (the Christmas Grove most of all).
+ */
+export const shelters = (a: Agent) => a.person.homebody === undefined && a.z > LAYOUT.hallway.minZ - 2 && a.z < 45
+
 /** The best thing to do right now, or null when nothing is worth it. */
 function choose(a: Agent): Idea | null {
   if (isClosing()) return null
@@ -191,7 +197,7 @@ function* linger(a: Agent, secs: number): Generator<void, boolean> {
   const phase = sim.phase
   while (sim.t < end) {
     if (phase !== sim.phase) return true
-    if (isClosing() && (a.closed || (canRoam(a) && outdoors(a))) && dist(a, LAYOUT.marketHall) > 6.5) return false
+    if (isClosing() && shelters(a) && (a.closed || (canRoam(a) && outdoors(a))) && dist(a, LAYOUT.marketHall) > 6.5) return false
     if (react(a)) return false
     yield
   }
@@ -245,7 +251,7 @@ export function* life(a: Agent): Gen {
       continue
     }
     // staff shut inside their booth (def.serveDist) stay put once the stall is tidied: the counter ring has no way out
-    if (isClosing() && !sim.reserved.has(a.id) && !a.def.serveDist && !hallKeeper(a) && (a.closed || (canRoam(a) && outdoors(a)))) {
+    if (isClosing() && shelters(a) && !sim.reserved.has(a.id) && !a.def.serveDist && !hallKeeper(a) && (a.closed || (canRoam(a) && outdoors(a)))) {
       const spot = hallSpotFor(a)
       if (dist(a, LAYOUT.marketHall) > 9 && !a.closed) {
         a.free = true
@@ -289,7 +295,7 @@ export function* life(a: Agent): Gen {
         a.emote = skating ? 'glide' : null
         if (walk.next().done) break
         if (phase !== sim.phase) return
-        if (isClosing() && !sim.reserved.has(a.id) && canRoam(a) && outdoors(a)) return
+        if (isClosing() && shelters(a) && !sim.reserved.has(a.id) && canRoam(a) && outdoors(a)) return
         if (react(a)) return
         yield
       }

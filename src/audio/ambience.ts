@@ -1,4 +1,5 @@
-/** Procedural Web Audio: wind, market murmur, area soundscapes, music box with busker motifs, and tiny speech blips. No audio files, no dependencies. */
+/** Procedural Web Audio: wind, market murmur, area soundscapes, a music box that plays carols and busker motifs, and tiny speech blips. No audio files, no dependencies. */
+import { CAROLS, midiHz, type Carol } from './carols'
 
 export type InteriorAudioKind = 'hearth' | 'tavern' | 'shop' | 'hall'
 export type BuskerAudioKind = 'carol' | 'organ' | 'busker'
@@ -102,11 +103,26 @@ function scheduleBoxNote(
 /**
  * A sparse generative music box under the ambience (no audio files, so no licence to track).
  * A look-ahead timer schedules a random walk through the scale, and gently weaves in short
- * pentatonic/waltz motifs when the camera is near a live carol, barrel organ, or busker.
+ * pentatonic/waltz motifs when the camera is near a barrel organ or busker. Every so often (and one after another near
+ * carol singers) it plays a whole traditional carol (carols.ts), one note at a time so a tune can be cut short.
  */
+/** Notes of the random walk between two carols. */
+const CAROL_GAP = [5, 10] as const
+let requestedCarol: string | null = null
+/** Play this carol next, whatever the music box is doing (the bells at midnight ask for Silent Night). */
+export function requestCarol(name: string): void {
+  requestedCarol = name
+}
+
 function startMusic(ctx: AudioContext, musicDuckGain: GainNode): void {
   let at = ctx.currentTime + 2
   let idx = 4
+  let tune: Carol | null = null
+  let note = 0
+  let next = Math.floor(Math.random() * CAROLS.length)
+  // a few loose notes first, then the first carol: a short visit should hear one
+  let untilCarol = 3
+  const gap = () => CAROL_GAP[0] + Math.floor(Math.random() * (CAROL_GAP[1] - CAROL_GAP[0] + 1))
   const tick = () => {
     if (ctx.state !== 'running') {
       at = Math.max(at, ctx.currentTime + 0.5)
@@ -115,6 +131,34 @@ function startMusic(ctx: AudioContext, musicDuckGain: GainNode): void {
     // after a long stall (throttled timer), resume from now instead of firing the backlog at once
     at = Math.max(at, ctx.currentTime)
     while (at < ctx.currentTime + 1.5) {
+      if (requestedCarol) {
+        tune = CAROLS.find((c) => c.name === requestedCarol) ?? tune
+        note = 0
+        requestedCarol = null
+      }
+      const singing = buskerKind === 'carol' && buskerWeight >= 0.08
+      if (!tune && (singing || (!buskerKind && untilCarol <= 0))) {
+        tune = CAROLS[next % CAROLS.length] ?? null
+        next++
+        note = 0
+      }
+      const n = tune?.notes[note]
+      if (tune && n) {
+        const secs = n[1] * tune.beat
+        const vol = singing ? 0.03 + 0.012 * buskerWeight : 0.03
+        scheduleBoxNote(ctx, musicDuckGain, at, midiHz(n[0]), vol, Math.max(1.3, secs * 1.5), 0.008)
+        // a quiet octave below the long notes, like the second comb of a music box
+        if (n[1] >= 2) scheduleBoxNote(ctx, musicDuckGain, at, midiHz(n[0] - 12), vol * 0.4, secs * 1.4, 0.002)
+        at += secs
+        note++
+        if (note >= tune.notes.length) {
+          tune = null
+          untilCarol = gap()
+          at += 2.5
+        }
+        continue
+      }
+      untilCarol--
       if (buskerKind && buskerWeight >= 0.08 && Math.random() < 0.3 + 0.55 * buskerWeight) {
         const list = BUSKER_MOTIFS[buskerKind]
         const motif = list[Math.floor(Math.random() * list.length)] ?? list[0]!
@@ -362,7 +406,8 @@ function startOutdoorFoley(ctx: AudioContext, dest: GainNode, crackleBuf: AudioB
 /** Start audio. Must be called from a user gesture (browsers block autoplay). Safe to call repeatedly. */
 export function startAmbience(): void {
   if (engine) {
-    if (engine.ctx.state === 'suspended') void engine.ctx.resume()
+    // iOS also reports 'interrupted' (after a call), which needs the same nudge
+    if (engine.ctx.state !== 'running' && engine.ctx.state !== 'closed') void engine.ctx.resume().catch(() => {})
     return
   }
   const Ctor = window.AudioContext
@@ -541,9 +586,11 @@ export function startAmbience(): void {
   startMusic(ctx, musicDuckGain)
   startInteriorFoley(ctx, ambienceGain, crackleBuffer)
   startOutdoorFoley(ctx, ambienceGain, crackleBuffer, whiteBuffer)
-  // the browser may suspend the context while the tab is hidden (or after a phone call): pick it up again on return
+  // a hidden tab goes quiet (the wind and crowd beds loop on their own); pick it up again on return
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && ctx.state !== 'running' && ctx.state !== 'closed') void ctx.resume().catch(() => {})
+    if (document.hidden) void ctx.suspend().catch(() => {})
+    // even while still 'running': a suspend asked for a moment ago may not have settled yet
+    else if (ctx.state !== 'closed') void ctx.resume().catch(() => {})
   })
 }
 

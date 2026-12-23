@@ -129,7 +129,7 @@ const yataiKeepers: Staff[] = LAYOUT.yatai.flatMap((s, i) => {
 // ---------------- izakaya alley row shops (the flagship has Masaru) ----------------
 const IZAKAYA_NAMES = ['Fumio', 'Kazue', 'Hiroshi', 'Chieko', 'Isamu', 'Noriko', 'Tetsu', 'Sumire']
 const IZAKAYA_LINES: readonly (readonly string[])[] = [
-  ['Four seats and a stool, and the whole alley can smell the grill.', 'Skewers, pickles and a flask of warm sake. What more does a Tuesday need?'],
+  ['Four seats and a stool, and the whole alley can smell the grill.', 'Skewers, pickles and a flask of warm sake. What more does Christmas need?'],
   ['I wipe this counter forty times a night, and the wood still looks better for it.', 'Regulars sit on the left. The right-hand stool is for whoever needs cheering up.'],
   ['The barrel by the door is my grandfather\'s. The sake in it is mine.', 'The noren drops behind the last guest, or all the warmth goes out to the lanterns.'],
   ['Nothing is on the menu board, because I make whatever the evening asks for.', 'The grill spits sparks when it rains, and everyone leans in closer. Nobody minds.'],
@@ -161,6 +161,7 @@ const cartKeepers: Staff[] = [
   { id: 'kumade-keeper', name: 'Gen', x: 33.0, z: 1.8, rotY: 0, serveDist: 2.2, sells: { item: 'bag', need: 'fun', what: 'a lucky bamboo rake' }, lines: ['A kumade rakes in good fortune. Bigger rake, bigger luck, or so the shrine says.', 'Every year they come back for a larger one. Business is good that way.'], outfit: o(P.clay, P.cream, P.snow, P.skinTan, P.iron, 'none', ['happi', 'hachimaki']) },
   { id: 'omikuji-keeper', name: 'Nanami', x: 9.2, z: 14.7, rotY: 0, sells: { item: 'omikuji', need: 'fun', what: 'an omikuji fortune' }, lines: ['Shake the box, pull the stick, read the number. Good luck is only a drawer away.', 'Bad fortunes get tied to the rack, and then they stay with the wind.', 'Nobody carries a bad day home.'], outfit: o(P.snow, P.clay, P.clay, P.skin, P.iron, 'none', ['long-hair']) },
   { id: 'mochitsuki-keeper', name: 'Shun', x: 32.2, z: 7.9, rotY: 0, serveDist: 1.6, sells: { item: 'bun', need: 'food', what: 'a fresh mochi' }, lines: ['Hai, hai! The mallet only works if somebody turns the rice at exactly the right moment.', 'Hot mochi with soy and a little sugar. It has never once lasted long enough to cool.'], outfit: o(P.indigo, P.cream, P.snow, P.skinTan, P.iron, 'none', ['hachimaki', 'happi'], 'stout') },
+  { id: 'cake-keeper', name: 'Momoka', x: LAYOUT.cakeStall.x, z: LAYOUT.cakeStall.z - 1.3, rotY: 0, serveDist: 2.6, sells: { item: 'bag', need: 'food', what: 'a Christmas cake' }, lines: ['Merii Kurisumasu! Sponge, cream and one strawberry each. No arguing over the strawberry.', 'In Japan, Christmas is a cake with a strawberry on top. I will hear no other theory.', 'The hat came with the job. I may keep the hat.'], outfit: o(P.red, P.red, P.snow, P.skin, P.iron, 'santa', ['apron', 'long-hair']) },
   // glass market hall craft booths (props/MarketHall.tsx BOOTHS): no room behind them, so the keeper stands in the gap beside each counter
   { id: 'hall-potter', name: 'Wynn', x: -3.0, z: 38.1, rotY: Math.PI, sells: { item: 'bag', need: 'fun', what: 'a hand-thrown mug' }, lines: ['Every mug has a thumbprint in the base. That is how you know it was made by a person.', 'The kiln is three streets away and the glaze still smells of smoke.'], outfit: o(P.clay, P.cream, P.snow, P.skin, P.woodDark, 'beanie', ['apron', 'glasses']) },
   { id: 'hall-weaver', name: 'Odile', x: -1.2, z: 37.4, rotY: Math.PI, sells: { item: 'mitten', need: 'warmth', what: 'a woven mitten' }, lines: ['Wool dyed in madder and indigo, and a loom that creaks in tune with the carols.', 'Mittens come in pairs, but I always make a spare. Somebody always loses one.'], outfit: o(P.coatBlue, P.tangerine, P.cream, P.skinTan, P.iron, 'none', ['apron', 'long-hair']) },
@@ -372,7 +373,7 @@ const PG_KEEPERS: Record<(typeof LAYOUT.prague.stalls)[number]['kind'], { sells:
     sells: { item: 'cup', need: 'warmth', what: 'a mug of hot medovina', grownUps: true },
     prop: 'ladle',
     lines: [
-      ['Mead from the barrel, warmed with a little cinnamon.', 'Honey, water and patience, nothing else.', 'Little ones get the hot apple, with a cloves star on top. No mead for you, small person.'],
+      ['Mead from the barrel, warmed with a little cinnamon.', 'Honey, water and patience, nothing else.', 'Little ones get the hot apple, with a clove star on top. No mead for you, small person.'],
       ['The jars on the shelf are the same honey, in case you want to take the evening home.', 'Mead was drunk here long before beer, my grandmother liked to remind us.', 'She was right about most things.'],
     ],
   },
@@ -485,10 +486,36 @@ const vnKeepers: Staff[] = LAYOUT.vienna.stalls.map((s, i) => {
 
 const ALL: readonly Staff[] = [...chaletKeepers, ...yataiKeepers, ...izakayaKeepers, ...cartKeepers, ...sbKeepers, sbCartKeeper, ...nbKeepers, nbGrillKeeper, ...pgKeepers, ...vnKeepers]
 
+/** One extra line for a keeper whose stall shares its patter with an earlier one, so neighbours do not talk in chorus. */
+const FESTIVE_LINES: Readonly<Record<string, readonly string[]>> = {
+  chalet: ['Merry Christmas! The last of the ribbon goes on the last of the parcels.', 'My sister has the same stall two doors down. We compare mince pies at midnight.', 'Holly on the beam, bells on the door, and my feet in two pairs of socks.'],
+  yatai: ['Merii Kurisumasu! Lanterns above, tinsel below. I hung both myself.', 'Half the lane is dressed for New Year and half for Christmas. I sell to both halves.'],
+  izakaya: ['Merii Kurisumasu. There is a tiny tree by the till. It has one bauble, and it is a good one.', 'Everyone queues for chicken tonight, so I put chicken on every skewer.', 'My daughter hung a stocking on the noren. Santa will have to duck.', 'Christmas cake goes surprisingly well with pickles. I am told I am alone in this.'],
+  nb: ['Frohe Weihnachten! The roof of the stall has more snow than the Kaiserburg.', 'My grandchildren open the last little door of the calendar without me, and tell me all of it.', 'When the brass players start on the balcony, I stop counting change.', 'One candle in the window for whoever is still on the road.', 'The Christkind waved at this stall. At mine, not at the neighbours.'],
+  pg: ['Vesele Vanoce! At home there are biscuits in every tin, and we are not to touch them.', 'We float walnut shells with little candles, to see whose boat stays by the shore.', 'Carp, potato salad, and then somebody rings the bell. That is Christmas.', 'My mother puts a fish scale under every plate, so the purse is never empty.', 'Snow on the roofs and carols by the tree. The clock can take its time tonight.'],
+  vn: ['Frohe Weihnachten! Vanilla crescents first, and the tree after. Never the other way round.', 'The children listen for the little bell. I listen for the kettle.'],
+}
+
+const spoken = new Set<string>()
+const festiveUsed = new Map<string, number>()
+function linesOf(s: Staff): Staff['lines'] {
+  const patter = s.lines.join('|')
+  if (!spoken.has(patter)) {
+    spoken.add(patter)
+    return s.lines
+  }
+  const place = s.id.split('-')[0] ?? ''
+  const pool = FESTIVE_LINES[place]
+  if (!pool) return s.lines
+  const n = festiveUsed.get(place) ?? 0
+  festiveUsed.set(place, n + 1)
+  return [pool[n % pool.length] ?? '', ...s.lines]
+}
+
 export const STAFF: readonly NpcDef[] = ALL.map((s) => ({
   id: s.id,
   name: s.name,
-  lines: s.lines,
+  lines: linesOf(s),
   outfit: s.outfit,
   route: { kind: 'idle', x: s.x, z: s.z, rotY: s.rotY },
   ...(s.serveDist ? { serveDist: s.serveDist } : {}),

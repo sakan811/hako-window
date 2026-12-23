@@ -9,7 +9,7 @@ import { beginTick, buskerPerformanceAt, clearCarry, dist, end, drop, goTo, join
 import { stepCat } from './cat'
 import { isRinkRegular, SKATER_ELSIE, SKATER_KASPER } from './ids'
 import { dog, stepDog } from './dog'
-import { canRoam, isClosing, life, outdoors } from './life'
+import { canRoam, isClosing, life, outdoors, shelters } from './life'
 import { MEETINGS, STORIES } from './people'
 import { lampCue, lampGoal } from './lamplight'
 import { carolChoir, choirIds, dogWalk, lamplighter, rideQueues, santaWalk } from './scenes'
@@ -118,7 +118,7 @@ function stepSantaWalk(): void {
   if (sim.t < nextSantaWalk || isClosing()) return
   const a = sim.agents.get('santa')
   if (!a || a.gone || !a.free || a.script?.name !== 'life') return
-  nextSantaWalk = sim.t + rnd(110, 170)
+  nextSantaWalk = sim.t + rnd(70, 110)
   run('santaWalk', [a], () => santaWalk(a))
 }
 
@@ -291,6 +291,7 @@ function stepClosing(): void {
       (a) =>
         a.free &&
         !a.gone &&
+        shelters(a) &&
         !sim.reserved.has(a.id) &&
         !closingPaired.has(a.id) &&
         !a.def.serveDist &&
