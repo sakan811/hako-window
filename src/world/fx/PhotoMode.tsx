@@ -517,7 +517,7 @@ export function PhotoMode() {
 
       saveLabel.textContent = savedTimer ? 'Saved' : pending ? 'Share photo' : compact ? 'Save photo' : 'Save'
       styleControlButton(saveBtn, false)
-      Object.assign(saveBtn.style, { background: P.tangerine, borderColor: P.clayDeep })
+      Object.assign(saveBtn.style, { background: P.tangerine, borderColor: P.clayDeep, color: P.galleryFloor })
       styleControlButton(backBtn, false)
       styleControlButton(exitBtn, false)
 

@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { camInput } from '../world/core/camInput'
+import { useDialogFocus } from './useDialogFocus'
 import { usePeek } from './usePeek'
 import './TouchHud.css'
 
@@ -31,21 +32,23 @@ export function Sheet({
   const ref = useRef<HTMLDivElement>(null)
   const drag = useRef<{ x: number; y: number; side: boolean; d: number } | null>(null)
 
-  // take focus on open, hand it back on close (unless something else has taken it meanwhile)
-  useEffect(() => {
-    const before = document.activeElement
-    const sheet = ref.current
-    sheet?.focus({ preventScroll: true })
-    return () => {
-      const now = document.activeElement
-      if (before instanceof HTMLElement && before.isConnected && (now === document.body || sheet?.contains(now))) {
-        before.focus({ preventScroll: true })
-      }
-    }
-  }, [])
+  useDialogFocus(ref)
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      const sheet = ref.current
+      if (e.code === 'Tab' && sheet) {
+        // the sheet is modal: Tab goes round inside it, not on to the dock behind the scrim
+        const stops = [...sheet.querySelectorAll<HTMLElement>('button, input, select, a[href]')].filter((el) => !el.matches(':disabled') && el.getClientRects().length > 0)
+        const now = document.activeElement
+        const inside = sheet.contains(now) && now !== sheet
+        const edge = e.shiftKey ? stops[0] : stops[stops.length - 1]
+        if (!inside || now === edge) {
+          e.preventDefault()
+          ;(e.shiftKey ? stops[stops.length - 1] : stops[0])?.focus()
+        }
+        return
+      }
       if (e.code !== 'Escape') return
       e.stopPropagation()
       onClose()

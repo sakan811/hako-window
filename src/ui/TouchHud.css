@@ -85,6 +85,11 @@
   margin: -6px -8px 0 0;
 }
 
+/* a one-line whisper is still a full touch target */
+.hud.is-compact .hud-whisper-main {
+  min-height: 44px;
+}
+
 /* back to map */
 .hud.is-compact .hud-action {
   min-height: 44px;
