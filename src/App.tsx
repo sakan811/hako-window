@@ -22,6 +22,7 @@ import { Steam } from './world/fx/Steam'
 import { Sky } from './world/fx/Sky'
 import { SkyLanterns } from './world/fx/SkyLanterns'
 import { EventFx } from './world/fx/EventFx'
+import { SleighFlight } from './world/fx/SleighFlight'
 import { AmbientAudio } from './world/fx/AmbientAudio'
 import { PhotoMode } from './world/fx/PhotoMode'
 import { Whispers } from './world/fx/Whispers'
@@ -68,7 +69,7 @@ class SceneBoundary extends Component<{ children: ReactNode }, { failed: boolean
     if (!this.state.failed) return this.props.children
     return (
       <div className="hako-paper" role="alert">
-        The miniature could not be drawn. Please try a browser with WebGL 2 turned on, then reload.
+        The miniature could not be drawn. Please check your connection and reload; if it stays away, try a browser with WebGL 2 turned on.
       </div>
     )
   }
@@ -190,6 +191,7 @@ export default function App() {
           <Sky />
           <SkyLanterns />
           <EventFx />
+          <SleighFlight />
           <Breath />
           <Steam />
           <AmbientAudio />

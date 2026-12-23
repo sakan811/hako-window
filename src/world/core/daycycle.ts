@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { P } from './palette'
 import { create } from 'zustand'
 import { ease, lerp } from './math'
+import { isChristmas } from './christmas'
 
 /**
  * The one clock of light for the whole map. It follows the visitor's real local time (their timezone, via the
@@ -171,6 +172,9 @@ export const DAY_PHASE_COUNT = DAY_PHASES.length
  * piecewise map between clock hours and the 0..1 day position `u` (phase i covers u in [i/6, (i+1)/6)).
  */
 export const DAY_PHASE_START_HOURS = [17.5, 19.5, 3.5, 5.5, 7.5, 15.5] as const
+/** Real hours in which Christmas visitors are shown the evening instead, and the hour they find. */
+const CHRISTMAS_DAYLIGHT = [6.5, 17.8] as const
+const CHRISTMAS_OPENING = 18
 /** Hours since the evening started at which each phase begins, plus the closing 24. */
 const BREAKS: readonly number[] = [...DAY_PHASE_START_HOURS.map((h) => (h - DAY_PHASE_START_HOURS[0] + 24) % 24), 24]
 /** Share of a phase spent holding its look; the rest is the slow ease into the next phase. */
@@ -234,6 +238,8 @@ export const day: DayState = {
 /** Shared uniform for every glow() material: 1 at night, near 0 by day, so all lamps, bulbs and lanterns switch together. */
 export const glowLevel = { value: 1 }
 const GLOW_DAY_FLOOR = 0.1
+/** On 24 and 25 December the trees and bulbs stay lit through the day. */
+const GLOW_CHRISTMAS_FLOOR = 0.6
 
 /** Local clock hours (0..24) of the visitor's timezone right now. Date handles the zone and daylight saving. */
 export function realHours(now: number = Date.now()): number {
@@ -270,6 +276,18 @@ export function formatHours(hours: number): string {
  */
 export const dayClock = { offset: 0, pin: null as number | null }
 
+/**
+ * On 24 and 25 December the market waits at dusk, lights on, through the visitor's daylight hours, instead of looking
+ * switched off. After dark it runs on their own clock, so midnight on Christmas Eve is their own midnight. Any choice in
+ * the settings panel, "my local time" included, ends it for the visit.
+ */
+let christmasDusk = true
+function atChristmasDusk(): boolean {
+  if (!christmasDusk || !isChristmas()) return false
+  const h = realHours()
+  return h >= CHRISTMAS_DAYLIGHT[0] && h < CHRISTMAS_DAYLIGHT[1]
+}
+
 interface DayControl {
   /** The phase the visitor has locked the day to, or null while the day runs on its own. */
   locked: number | null
@@ -277,16 +295,17 @@ interface DayControl {
   synced: boolean
 }
 /** What the visitor chose in the settings panel; the HUD subscribes, nothing else needs to. */
-export const useDayControl = create<DayControl>(() => ({ locked: null, synced: true }))
+export const useDayControl = create<DayControl>(() => ({ locked: null, synced: !atChristmasDusk() }))
 
 /** The clock hour the day shows (0..24). */
 export function dayHours(_t?: number): number {
-  return dayClock.pin !== null ? hoursOfDayPos(dayClock.pin) : (((realHours() + dayClock.offset) % 24) + 24) % 24
+  if (dayClock.pin !== null) return hoursOfDayPos(dayClock.pin)
+  return atChristmasDusk() ? CHRISTMAS_OPENING : (((realHours() + dayClock.offset) % 24) + 24) % 24
 }
 
 /** Position in the day (0..1). The render time is no longer needed: the day follows the wall clock. */
 export function dayPosition(_t?: number): number {
-  return dayClock.pin ?? dayPosOfHours(realHours() + dayClock.offset)
+  return dayClock.pin ?? dayPosOfHours(dayHours())
 }
 
 /** Phase index (0..DAY_PHASE_COUNT-1) of day position u. */
@@ -303,6 +322,7 @@ const phaseSettled = (i: number) => (i + (1 - HOLD) / 2) / DAY_PHASE_COUNT
 /** Jump to phase i. If the day is held it stays held at the middle of the phase; otherwise it carries on from where its look settles. */
 export function selectDayPhase(i: number, _t?: number): void {
   const phase = ((Math.round(i) % DAY_PHASE_COUNT) + DAY_PHASE_COUNT) % DAY_PHASE_COUNT
+  christmasDusk = false
   const { locked } = useDayControl.getState()
   if (locked !== null) {
     dayClock.pin = phaseCentre(phase)
@@ -315,6 +335,7 @@ export function selectDayPhase(i: number, _t?: number): void {
 
 /** Set the time of day to a clock hour (0..24). It keeps passing from there, or stays put while the day is held. */
 export function setDayHour(hours: number): void {
+  christmasDusk = false
   const h = ((hours % 24) + 24) % 24
   if (useDayControl.getState().locked !== null) {
     dayClock.pin = dayPosOfHours(h)
@@ -327,6 +348,7 @@ export function setDayHour(hours: number): void {
 
 /** Back to the visitor's own local time, running. */
 export function syncDayToReal(): void {
+  christmasDusk = false
   dayClock.pin = null
   dayClock.offset = 0
   useDayControl.setState({ locked: null, synced: true })
@@ -337,6 +359,7 @@ export function setDayLocked(locked: boolean, _t?: number): void {
   if (locked) {
     // hold the exact time shown, not the middle of its phase
     dayClock.pin = dayPosition()
+    christmasDusk = false
     useDayControl.setState({ locked: dayPhaseAt(dayClock.pin), synced: false })
   } else {
     // resume from the frozen spot instead of snapping back to where the clock would have been
@@ -349,6 +372,11 @@ export function setDayLocked(locked: boolean, _t?: number): void {
 /** Fills `day` for render-clock time t. Call exactly once per frame. */
 export function tickDay(_t?: number): DayState {
   let u = dayPosition()
+  // dusk hands over to the visitor's clock by itself: keep the settings panel in step
+  if (christmasDusk && dayClock.pin === null) {
+    const synced = !atChristmasDusk()
+    if (useDayControl.getState().synced !== synced) useDayControl.setState({ synced })
+  }
   // find the segment; before the first look and after the last, the day wraps round
   let i = KEYS.length - 1
   for (let k = 0; k < KEYS.length - 1; k++) {
@@ -385,6 +413,7 @@ export function tickDay(_t?: number): DayState {
   day.lamp = lerp(a.lamp, b.lamp, k)
   day.stars = lerp(a.stars, b.stars, k)
   day.night = (day.stars + day.lamp) * 0.5
-  glowLevel.value = GLOW_DAY_FLOOR + (1 - GLOW_DAY_FLOOR) * day.lamp
+  const floor = isChristmas() ? GLOW_CHRISTMAS_FLOOR : GLOW_DAY_FLOOR
+  glowLevel.value = floor + (1 - floor) * day.lamp
   return day
 }

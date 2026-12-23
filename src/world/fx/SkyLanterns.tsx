@@ -9,6 +9,7 @@ import { LAYOUT } from '../core/layout'
 import { eventSignals } from '../core/events'
 import { debug } from '../core/debug'
 import { rabbit } from '../core/rabbit'
+import { day } from '../core/daycycle'
 
 const MAX = 9
 /** extra slots for the late-phase release (core/events.ts 'lantern-release'): a cluster let go together from the hall plaza */
@@ -108,7 +109,8 @@ export function SkyLanterns() {
         (s.z[i] as number) - age * 0.18,
       )
       dummy.rotation.set(0, (s.ph[i] as number) + age * 0.15, 0)
-      dummy.scale.setScalar(Math.max(0.0001, vis) * (1 - k * 0.3))
+      // only seen in the dark, like the release itself (core/events.ts)
+      dummy.scale.setScalar(Math.max(0.0001, vis * day.lamp) * (1 - k * 0.3))
       dummy.updateMatrix()
       m.setMatrixAt(i, dummy.matrix)
       dirty = true

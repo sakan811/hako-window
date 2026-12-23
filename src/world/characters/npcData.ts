@@ -121,6 +121,7 @@ const HAND_NPCS: readonly NpcDef[] = [
       ['Nobody is ever really lost in a market. Just pleasantly delayed.', 'Bram at the cocoa hut gives an extra marshmallow if folk say Pip sent them.'],
     ],
     lines: [
+      'Merry Christmas! London to the west, Tokyo to the east, mince pies either way.',
       'London to the west, Tokyo to the east, and this lane belongs to all of us.',
       'The sleigh in the glass hall is for looking, not for sale.',
       'I tell folk to follow their noses: cinnamon for London, grilled squid for Tokyo.',
@@ -266,6 +267,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'pub-landlord',
     name: 'Reg',
     lines: [
+      'Merry Christmas, all. The fire is up and the crackers are by the till.',
       'The Holly & Hog: warm fire, warmer ale, and a very cold doorstep.',
       'Pie of the day is steak and ale. Pie of tomorrow is also steak and ale.',
       'Pulling pints on this corner since before Big Ben had its chimes.',
@@ -545,6 +547,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'konbini-shopper',
     name: 'Mio',
     lines: [
+      'Fried chicken and a strawberry cake. Christmas, sorted in one trip.',
       'I came in for one onigiri. Now I am holding four things and a hot can of corn soup.',
       'Konbini at midnight in winter is the best place in the city. Warm light, no questions.',
       'Do not tell the clerk, but I read the whole magazine rack.',
@@ -560,6 +563,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'miko',
     name: 'Sakura',
     lines: [
+      'A Christmas wish at a shrine is allowed. The kami are very broad-minded.',
       'Our little Asakusa shrine. Grandmother says bow once at the gate and winter is kind.',
       'The paper strips on the rope are shide. They keep the snow spirits happy.',
       'I ask everyone for small wishes at the offering box. The box is small too.',
@@ -599,6 +603,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'sando-kid',
     name: 'Yuki',
     lines: [
+      'We have no chimney. Mama says Santa is very good with windows.',
       'I ran all the way up Nakamise. Do not tell the stone lanterns.',
       'Mama says the first person to see the snow on the torii gets good luck.',
       'Shh, Mama. When it is quiet, the pines creak under their ropes.',
@@ -647,6 +652,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'yakitori',
     name: 'Kenji',
     lines: [
+      'Everyone wants chicken for Christmas. Grandfather never saw such a queue.',
       'Yakitori, brushed with tare. My grandfather kept this sauce going for fifty winters.',
       'Salt for the first skewer, sauce for the rest. That is how Grandfather did it.',
       'The smoke gets in my coat every night. Best perfume there is.',
@@ -685,6 +691,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'cocoa',
     name: 'Bram',
     lines: [
+      'Merry Christmas. Today the marshmallows are shaped like little snowmen.',
       'Hot amazake or cocoa, extra thick. The marshmallows are a state secret.',
       'Amazake is sweet rice, warm as a blanket. Cocoa is my cousin from the other side.',
       'Vending machine cocoa is fine in a pinch. Mine is better, and the snow agrees.',
@@ -734,6 +741,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'tunnel-couple',
     name: 'Mei & Daichi',
     lines: [
+      'Christmas Eve is for two, Daichi says. He booked nothing, so we walk.',
       'We walk the illumination every winter. The arches light up one by one.',
       'Shh, Daichi. The lights hum when the wind is quiet.',
       'Our first date was in Shibuya. Our second was here, and it was better.',
@@ -764,6 +772,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'konbini-clerk',
     name: 'Sota',
     lines: [
+      'Merii Kurisumasu! Strawberry cake is in the chiller, two slices left.',
       'Onigiri restocked, hot tea in the warmer, and the fried chicken is fresh.',
       'Night shelves full of mochi and cocoa. The late-shift crowd clears them by two.',
       'Mio always eats hers by the window. The steamed buns are warm either way.',
@@ -792,6 +801,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'izakaya-master',
     name: 'Masaru',
     lines: [
+      'Merry Christmas. The first cup is warm sake, the second comes with cake.',
       'One seat left at the counter, and the sake is warm. Good night for business.',
       'Tonight: edamame, karaage, and sake warm enough to fog the windows.',
       'The alley is prettiest once the lanterns are lit. My wife says so too.',
@@ -816,7 +826,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Hana',
     lines: [
       'Taiko practice! Ba-dum, ba-dum, please do not tell the shopkeepers.',
-      'Festival next month, and I get to carry the small mikoshi. Very heavy, very proud.',
+      'Santa had better know I moved. I wrote the new address very big.',
       'The paper lanterns sway like they are dancing with the snow.',
     ],
     outfit: { coat: P.carrot, hat: P.cream, scarf: P.sage, skin: P.skin, hair: P.woodDark, hatStyle: 'bobble', build: 'kid', wear: ['pigtails'] },
@@ -836,6 +846,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'porter',
     name: 'Tam',
     lines: [
+      'Last crates before Christmas. Somebody\'s presents are in the bottom one.',
       'Crates for the chalets, crates for the yatai. Nobody ever asks who carries the crates.',
       'Left foot, right foot, mind the kerb. The cart does the rest.',
       'Every cart has a squeak. Mine plays a little tune on the cobbles.',
@@ -1235,7 +1246,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'visitor-saki',
     name: 'Saki',
     lines: [
-      'I have an exam at nine and I am looking at lanterns. This is a terrible plan.',
+      'My exam is in January and I am looking at lanterns. This is a fine plan.',
       'Dev, the scarf is not mine, it is my mother\'s. She would be happy it is outdoors.',
       'The tunnel hums when no one speaks. I tested it. For research.',
     ],
@@ -1269,6 +1280,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'visitor-jun',
     name: 'Jun',
     lines: [
+      'Last parcel of Christmas. After this I am only carrying chestnuts.',
       'Parcel for the chalet street, parcel for the alley. The bike is parked and I am on foot.',
       'Fastest route in the market is the hallway. Slowest is any lane with a vendor in it.',
       'Hollis owes me a tip for the directions. Paid in chestnuts, preferably.',
@@ -1358,6 +1370,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'santa',
     name: 'Nicholas',
     lines: [
+      'Ho ho ho, merry Christmas! Mind your elbows, I have a sack.',
       'Ho ho, mind the bells, Winifred. They tell the whole aisle I am coming.',
       'The sleigh is parked by the hall, so the reindeer get a rest.', 'Do not tell them about the stairs.',
       'Every chalet gets a wave and a jingle. That is the whole secret of Christmas.',
@@ -1373,6 +1386,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'pub-marge',
     name: 'Marge',
     lines: [
+      'Stan is wearing the paper crown from the cracker. He thinks it suits him.',
       'Stan has told the one about the horse three times. I counted, and I kept the change.',
       'Hot pie, cold feet, warm company, Stan. The order has never mattered.',
       'I come for the fire and stay for the gossip. The fire is the lesser draw.',
@@ -1403,7 +1417,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'konbini-haruka',
     name: 'Haruka',
     lines: [
-      'Night shift, last train missed, hot coffee in a can. A very good Tuesday.',
+      'Night shift, last train missed, hot coffee in a can. A very merry one, all the same.',
       'I only came in for tissues. I am leaving with oden, a magazine and a small plush frog.',
       'The warm shelf is the best invention of the century. I would marry the warm shelf.',
     ],
@@ -1548,6 +1562,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'cottage-nils',
     name: 'Nils',
     lines: [
+      'A mince pie for Santa and a carrot for the reindeer. I checked the list.',
       'I am not peeking. I am inspecting. For the family.',
       'The big one with the green bow is mine. I can tell by how it rattles.',
       'Grandpa says Santa only comes if the biscuits are the good ones.', 'Edith, are these the good ones?',
@@ -1698,6 +1713,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'chalet-leo',
     name: 'Leo',
     lines: [
+      'One present left, and it is for Dora. Dora, stop looking.',
       'Dora walks the aisle slowly. I walk it twice as slowly and look at everything.',
       'Someone hung bunting over the gingerbread chalet. Very patriotic, very sticky.',
     ],
@@ -1858,7 +1874,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'stork-child',
     name: 'Lotte',
     lines: [
-      'There she is, Mamie. The stork is back on the chimney, and I counted two eggs.',
+      'There she is, Mamie, a stork who stayed for Christmas. She has snow on her back.',
       'Grandpa says storks bring luck to the house. This house has been lucky since forever.',
       'If I stand very still she might clap her beak at me. That is how storks say hello.',
     ],
@@ -1882,6 +1898,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Mamie Odile',
     idle: 'sway',
     lines: [
+      'The buche is in the larder, Lotte, and I have counted the meringue mushrooms.',
       'Fifty winters on this quay, and the storks have never missed one. Not one.',
       'The houses lean towards each other like gossips. That is how Petite France keeps warm.',
     ],
@@ -1975,6 +1992,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'sb-margaux',
     name: 'Margaux',
     lines: [
+      'Joyeux Noel, Jules. Even the stork gets one.',
       'Jules, one vin chaud and one hot apple, please. Cinnamon on both, and a clove for luck.',
       'The mugs are the point. I collect one every year, and my shelf is a map by now.',
       'Under the tree is where the evening starts, so I will take mine there.',
@@ -2115,7 +2133,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Christkind',
     idle: 'sway',
     lines: [
-      'Crown straight, wings straight. The prologue starts the moment the bells stop.',
+      'Crown straight, wings straight. Frohe Weihnachten, to the very back of the square.',
       'Nuremberg has had a Christkind every year since the war.', 'And each one worries about the stairs.',
       'The gold hair is wool, the voice is my own. Both have to carry to the back of the square.',
     ],
@@ -2151,7 +2169,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'fritzi',
     name: 'Fritzi',
     lines: [
-      'The golden ring, Mama said. Turn it three times and the wish comes true by Christmas.',
+      'Turn the golden ring three times, Mama said. A Christmas wish works fastest.',
       'I can see the Christkind from here. She waved, and nobody else saw. Only me.',
       'Prune men have no hands and no feet, but they are still the best toy in the square.',
     ],
@@ -2215,7 +2233,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Gerhard',
     idle: 'look',
     lines: [
-      'Irmgard, nineteen figures on the Schoener Brunnen and I have only ever found eighteen.',
+      'Irmgard, forty figures on the Schoener Brunnen and I have only ever found thirty-nine.',
       'They say the golden ring has to be turned with the right hand and a quiet mind.',
       'My father built the scaffolding when they restored it. He never let us touch the gold.',
     ],
@@ -2229,7 +2247,8 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'nb-irmgard',
     name: 'Irmgard',
     lines: [
-      'Gerhard, you say eighteen every year and every year somebody finds a nineteenth.',
+      'Potato salad and sausages at Christmas. Gerhard would riot at anything else.',
+      'Gerhard, you say thirty-nine every year, and the fortieth is always behind you.',
       'Hot Gluehwein first, then the ring. A wish goes down better with something warm inside.',
       'The cobbles here are older than the fountain. I like to think they remember the market.',
     ],
@@ -2243,6 +2262,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'nb-hedwig',
     name: 'Hedwig',
     lines: [
+      'Frohe Weihnachten, Wolfram. There, I said it before you did.',
       'Leni, one more lap of the Hauptmarkt before the Rostbratwurst. It is a Franconian rule.',
       'Three sausages in a bun, mustard on the side, and a paper napkin the size of a stamp.',
       'The lamps are lit, the roofs have snow, and nobody here is in a hurry. Lovely.',
@@ -2398,6 +2418,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'zdenka',
     name: 'Zdenka',
     lines: [
+      'Vesele Vanoce, Honza. Now eat something before the clock does anything.',
       'The dough has to rest before it is wound.', 'Resting is the hardest part of the recipe for everyone.',
       'Sugar, walnuts and a little cinnamon.', 'My mother added the cream at the end, and I add the stories.',
       'A trdelnik is a chimney you can eat. It is warmer than the one on the Old Town Hall.',
@@ -2566,7 +2587,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     lines: [
       'Filip, hold my trdelnik. No, hold it. That was not an invitation to bite.',
       'The sugar crackles when it is hot. I give it a minute, and then I give up waiting.',
-      'Cinnamon on the scarf again. By Christmas Eve I will be a pastry myself.',
+      'Cinnamon on the scarf again. This Christmas I am mostly pastry.',
     ],
     outfit: { coat: P.coatMustard, hat: P.cream, scarf: P.dustyGreen, skin: P.skinTan, hair: P.woodDark, hatStyle: 'beanie', build: 'stout', wear: ['beard'] },
     hobbies: ['sip', 'admire', 'watch', 'warm'],
@@ -2577,6 +2598,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'pg-vlasta',
     name: 'Vlasta',
     lines: [
+      'No supper until the first star, Dusan, or you will not see the golden pig.',
       'Dusan, medovina is only honey that went out for the evening and came home cheerful.',
       'One cup for the cold, and one because the cup is so pretty.',
       'I danced on this square when I was twenty. The cobbles have not forgiven my shoes.',
@@ -2614,6 +2636,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Jana',
     idle: 'look',
     lines: [
+      'The carp is still in the bathtub, Marta. The children have named him.',
       'Marta, both spires in one picture, and only half of my thumb.',
       'The church looks as if it was sharpened tonight, ready to write on the sky.',
       'If I crouch, the lamps line up with the towers. If I crouch longer, I stay there.',
@@ -2704,6 +2727,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'vn-resi',
     name: 'Frau Resi',
     lines: [
+      'Frohe Weihnachten, Hiro. Stand up straight, it is Christmas.',
       'Punch first, then the chestnuts.', 'Then a sit-down by the trail so I can disapprove of the skaters properly.',
       'In my day the Rathaus was lit by candles.', 'Now it is lit by everything, and I like it better.',
       'My late husband proposed under that tower.', 'He dropped the ring. We still found it by spring.',
@@ -2891,6 +2915,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Theres',
     idle: 'look',
     lines: [
+      'We lit our candle from the Peace Light. It came all the way from Bethlehem.',
       'Mimi, the smallest shepherd moved over one step. Somebody has been playing.',
       'Each year I add one figure to my own Krippe. This year it is a very round sheep.',
       'The straw is real, the star is tin, and the quiet round it is the best part.',
@@ -2904,6 +2929,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'vn-mimi',
     name: 'Mimi',
     lines: [
+      'The Christkind rings a little bell, and only then may we see the tree.',
       'Poldi says the red saddle is fastest. I think the horse decides, not the saddle.',
       'I can hum the whole choir song, except the middle and the end.',
       'Grandma Theres has a gingerbread heart in her bag. I can smell it from here.',
@@ -2991,7 +3017,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'nb-pilgrim',
     name: 'Ottilie',
     lines: [
-      'Albrecht, how many nights until the Christkind comes down those stairs?',
+      'Albrecht, I waited all Advent for this, and I am still not ready.',
       'Gothic arches always make me stand straighter. I did not decide that, my back did.',
       'I come in to get warm and stay to look at the windows. It works every time.',
     ],
@@ -3057,6 +3083,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Fergus',
     idle: 'look',
     lines: [
+      'Merry Christmas, river. Thirty years, and it has never once said it back.',
       'Here she comes, Nell, round the far pier. The lantern barge, never once on time.',
       'Thirty years I opened the big bridge. Now I just lean on the little one.',
       'Hear the ice tick against the stone? The river is counting the night for us.',
@@ -3068,6 +3095,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'bridge-nell',
     name: 'Nell',
     lines: [
+      'Merry Christmas, barge! Grandad, I think it heard me.',
       'Grandad, there is an owl on the pier. It looked at me first.',
       'I waved at the barge and its lantern waved back. It did!',
       'Nine ice floes. No, ten. That one was a swan.',
@@ -3117,6 +3145,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'gv-noelle',
     name: 'Noelle',
     lines: [
+      'Merry Christmas, tree. I drew you a card, but you are too tall to read it.',
       'The engine has gone past eleven times. I wave every time, in case it is shy.',
       'Kasper, if you run the other way round we meet twice as often!',
       'I counted the candles as far as forty. Then one of them twinkled and I lost my place.',
@@ -3144,6 +3173,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     name: 'Margit',
     idle: 'sway',
     lines: [
+      'Merry Christmas, Aksel. Same spot, same tree, same you.',
       'Aksel, we stood just here when it was no taller than you are.',
       'The straw stars are the old ones. My mother tied the thread on every one of them.',
       'I do not need to do anything tonight. Looking is plenty.',
@@ -3237,6 +3267,7 @@ const HAND_NPCS: readonly NpcDef[] = [
     id: 'gv-cantor',
     name: 'Cosima',
     lines: [
+      '♪ O Christmas tree, O Christmas tree, how lovely are thy branches ♪',
       'One carol for the tree, one for the train, and one for whoever has cold feet.',
       'Breathe with the bulbs. In as they brighten, out as they fade.',
       'Lovely. Again from the second verse, and Ivo, that was my note.',

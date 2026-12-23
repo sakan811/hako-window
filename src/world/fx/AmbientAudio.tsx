@@ -52,6 +52,8 @@ export function AmbientAudio() {
     }
     window.addEventListener('keydown', key)
     window.addEventListener('pointerdown', start)
+    // a touch only counts as a user gesture once the finger lifts
+    window.addEventListener('pointerup', start)
     const unsub = useWorld.subscribe((s, prev) => {
       if (s.muted !== prev.muted) setMuted(s.muted)
       if ((s.watching !== null) !== (prev.watching !== null)) duckMusic(s.watching !== null)
@@ -71,6 +73,7 @@ export function AmbientAudio() {
       unsubVolume()
       window.removeEventListener('keydown', key)
       window.removeEventListener('pointerdown', start)
+      window.removeEventListener('pointerup', start)
       unsub()
     }
   }, [])

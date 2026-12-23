@@ -196,6 +196,7 @@ const THIRD_LINES = [
   'That sounds about right for tonight.',
   'Haha, I was just thinking the same thing!',
   'Oh, now that is a good story.',
+  'Merry Christmas to that!',
 ]
 
 function triSpot(a: Agent, b: Agent): Point {
@@ -1446,7 +1447,7 @@ export function* closingStroll(s: Script, a: Agent, b: Agent): Gen {
   b.status = `finding ${name(a)} for closing time`
   if (!(yield* approach(a, b))) return
   a.emote = b.emote = 'wave'
-  const secs = say(a, 'Closing time already—shall we head to the glass hall together?', [b])
+  const secs = say(a, 'Closing time, and merry Christmas! Shall we walk to the glass hall together?', [b])
   yield* wait(Math.min(1.8, secs))
   a.emote = b.emote = null
   a.convo = b.convo = null
@@ -1540,6 +1541,12 @@ export function* dogWalk(a: Agent): Gen {
   }
 }
 
+/** One line of a carol per verse (all in the public domain). */
+const CAROL_VERSES = [
+  '♪ Silent night, holy night, all is calm, all is bright ♪',
+  '♪ O Christmas tree, O Christmas tree, how lovely are thy branches ♪',
+  '♪ We wish you a merry Christmas, and a happy New Year ♪',
+] as const
 const CHOIR_IDS = ['choir-lead', 'choir-alto', 'choir-tenor', 'choir-bass', 'choir-soprano'] as const
 export const choirIds: readonly string[] = CHOIR_IDS
 
@@ -1563,6 +1570,7 @@ export function* carolChoir(cast: Agent[]): Gen {
     notice(lead)
     for (let verse = 0; verse < 3; verse++) {
       spot.perform(audible(lead))
+      say(lead, CAROL_VERSES[verse % CAROL_VERSES.length] ?? CAROL_VERSES[0])
       const end = sim.t + rnd(7, 10)
       while (sim.t < end) {
         cast.forEach((c, i) => {

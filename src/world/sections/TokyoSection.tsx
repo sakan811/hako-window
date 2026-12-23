@@ -31,6 +31,7 @@ import { Omikuji } from '../props/Omikuji'
 import { Kotatsu } from '../props/Kotatsu'
 import { Mochitsuki } from '../props/Mochitsuki'
 import { KumadeStall } from '../props/KumadeStall'
+import { CakeStall } from '../props/CakeStall'
 import { JoyaBell } from '../props/JoyaBell'
 import { sectionDef } from '../core/sections'
 import { EntranceGates } from '../props/EntranceGate'
@@ -80,6 +81,7 @@ export default function TokyoSection() {
         <Kotatsu />
         <Mochitsuki />
         <KumadeStall />
+        <CakeStall />
         <SnowGarden />
         <CrateStalls />
         <PathLanterns bounds={BOUNDS} />

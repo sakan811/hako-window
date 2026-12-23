@@ -99,7 +99,7 @@ export function FerrisWheel() {
   const legLen = Math.hypot(2.2, HUB_Y)
 
   useFrame(({ camera, size, clock }, dt) => {
-    if (useWorld.getState().photo) return
+    if (useWorld.getState().photoPaused) return
     // Fade when the camera focus is behind the wheel plane and inside its projected disc.
     const p = useWorld.getState().focus
     // depth test at figure height: comparing against the raised hub would bias it by the hub's height

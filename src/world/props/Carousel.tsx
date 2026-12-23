@@ -30,7 +30,7 @@ export function Carousel() {
   const trimGeo = useMemo(() => new THREE.TorusGeometry(3.0, 0.06, 6, 40), [])
 
   useFrame((state, dt) => {
-    if (useWorld.getState().photo) return
+    if (useWorld.getState().photoPaused) return
     if (spinRef.current) {
       spinRef.current.rotation.y += Math.min(dt, 0.05) * (motion.reduced ? 0.07 : 0.22)
       rideClock.carousel = spinRef.current.rotation.y

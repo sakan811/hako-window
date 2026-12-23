@@ -57,7 +57,7 @@ export function StarFlyer() {
   const bulbs = useMemo(() => mastBulbs(crownY), [crownY])
 
   useFrame(({ clock }, dt) => {
-    if (useWorld.getState().photo) return
+    if (useWorld.getState().photoPaused) return
     if (crownRef.current) {
       crownRef.current.rotation.y += Math.min(dt, 0.05) * SPIN * (motion.reduced ? 0.3 : 1)
       rideClock.flyer = crownRef.current.rotation.y
@@ -114,7 +114,7 @@ function Seat({ index, color }: { index: number; color: string }) {
   const seat = useRef<THREE.Group>(null)
 
   useFrame(({ clock }) => {
-    if (useWorld.getState().photo) return
+    if (useWorld.getState().photoPaused) return
     const tilt = TILT + (motion.reduced ? 0.015 : 0.05) * Math.sin(clock.elapsedTime * 1.6 + index * 0.7)
     pivot.current?.rotation.set(0, -a, tilt, 'YZX')
     seat.current?.rotation.set(0, 0, -tilt)

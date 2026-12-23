@@ -1,5 +1,6 @@
 import type { Meeting, Person, Story, Talk } from './types'
 import { STAFF_PEOPLE } from '../characters/staffData'
+import { groveSpot } from '../core/layout'
 
 /**
  * Who everyone is to the sim: role, what they run low on, who they like, what vendors hand over. One entry per NPC id
@@ -275,7 +276,7 @@ export const TALKS: readonly Talk[] = [
   ] },
   { who: ['christkind', 'kunigunde'], kind: 'chat', lines: [
     [0, 'Kunigunde, is the crown crooked? Tell me honestly, the whole square will see.'],
-    [1, 'Straight as a roof beam, Christkind. Take a lebkuchen, you have a long prologue ahead.'],
+    [1, 'Straight as a roof beam, Christkind. Take a lebkuchen, you have a long evening of waving ahead.'],
     [0, 'Ginger and honey, and I am ready for the balcony.'],
     [1, 'Mind the third step. It has been waiting for an angel since 1952.'],
   ] },
@@ -385,7 +386,7 @@ export const TALKS: readonly Talk[] = [
     [1, 'Daichi does that with the trains. We have a very scenic marriage.'],
     [0, 'Ours began under a tree, you know. A plain, dull tree.'],
     [1, 'Ours under a tunnel of lights. Dull would have been cheaper.'],
-    [0, 'Cheaper is not better. Happy winter, dear.'],
+    [0, 'Cheaper is not better. Merry Christmas, dear.'],
   ] },
   { who: ['stroller-nan', 'stroller-ken'], kind: 'chat', lines: [
     [0, 'Ken, you have sighed four times since the bells. I counted.'],
@@ -1035,7 +1036,18 @@ export const MEETINGS: readonly Meeting[] = [
   { id: 'lost-friends', who: ['waiting', 'stroller-mia'], phase: 2, x: -2.8, z: -5.8 },
 ]
 
+const at = ({ x, z }: { x: number; z: number }) => ({ x, z })
+
 export const STORIES: readonly Story[] = [
+  {
+    id: 'grove-present',
+    item: 'gift',
+    steps: [
+      { phase: 0, kind: 'drop', actor: 'gv-bastian', ...at(groveSpot(118, 11)), line: 'If I leave it here by the tree, she will think the tree brought it.' },
+      { phase: 1, kind: 'pickup', actor: 'gv-bastian', ...at(groveSpot(118, 11)), line: 'Still here. Nobody has shaken it but me.' },
+      { phase: 1, kind: 'give', actor: 'gv-bastian', to: 'gv-mila', ...at(groveSpot(112, 11)), line: 'Mila, this one has your name on it. Merry Christmas.', reply: 'It rattles! That is the good kind.' },
+    ],
+  },
   {
     id: 'lost-mitten',
     item: 'mitten',

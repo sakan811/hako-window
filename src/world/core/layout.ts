@@ -765,6 +765,8 @@ export const LAYOUT = {
   ferrisWheel: { x: -10.5, z: -2 },
   carousel: { x: -33.2, z: 2.2 },
   iceRink: { x: -23, z: 11.5, width: 14, depth: 9 },
+  /** Trafalgar Square's kind of tree, on the open ground between the cabs and the rink (props/PragueTree.tsx, scaled) */
+  londonTree: { x: -21.5, z: 2.5 },
   igloo: { x: -34.8, z: 11.5, r: 1.9 },
   snowman: { x: -11.9, z: 32.5 },
   // Union-flag-coloured pennant strings: [from, to], each end { x, z, y } (post top height)
@@ -1055,6 +1057,11 @@ export const LAYOUT = {
   adventStall: { x: -21.5, z: 27.8, rotY: 0 },
   /** snow-globe and ornament maker's bench inside the glass market hall's west bay (world x, z; clear of the seating nook at -5.9, 34.65 and the craft booths); the maker sits on the north side facing +z */
   snowGlobeMaker: { x: 0.0, z: 37.3 },
+
+  /** Tokyo's Christmas cake stall (props/CakeStall.tsx) on the south plaza, 2.6 x 1.1 m, front faces +z: the keeper stands at z - 1.3,
+   *  buyers at z + 1.3; its little tree stands to the west */
+  cakeStall: { x: 17.2, z: 38.6, rotY: 0 },
+  cakeTree: { x: 14.7, z: 38.7 },
 
   // ---- hidden vignettes (props/Vignettes.tsx): tiny scenes (< 1 m) on the sides the default camera does not look at,
   // a reward for zooming in and orbiting. rotY turns the scene's front (local +z) toward where it is seen from. ----
