@@ -7,7 +7,7 @@
 //        [--fast] [--metrics] [--no-png]   (--fast: fewer settle frames; --metrics: per-stop numbers in report.json and a table on stdout;
 //                                          --no-png: keep no PNGs, for number-only runs: add --metrics --fast --no-png --size 640x400)
 //        [--url http://localhost:5181/]   (another dev server, e.g. of a second worktree)
-//        [--section prague,vienna]   (audits and data tests: only these sections; default all eight)
+//        [--section prague,vienna]   (audits and data tests: only these sections; default all nine)
 //        [--draw]   (paint frames even without screenshots; off by default, it makes a GPU-less run ~5x slower)
 //        [--tests 'regex']   (--logic: only the tests whose name matches, e.g. 'rabbit: pub'; see SKILL.md for the parallel split)
 //        [--audits]   (= --checks-only --geometry --collision --zfight --invariants: every in-page audit, in every section)
@@ -99,6 +99,9 @@ const STOPS = {
   // Vienna (south-east): the Rathaus, the Rathauspark trail and tree, the choir stage, the huts, the carousel, the Riesenrad, the crib, the townhouses
   'vienna-square': [23, 68, 28], 'vienna-rathaus': [32, 54, 24], 'vienna-trail': [25.5, 71, 30], 'vienna-choir': [11, 67, 50], 'vienna-stalls': [20, 60, 40],
   'vienna-carousel': [13.4, 76, 40], 'vienna-riesenrad': [37.5, 83.6, 24], 'vienna-crib': [7.8, 75.6, 55], 'vienna-houses': [30, 80, 30],
+  // the Christmas Grove: the whole tree, its foot with the train and presents, the singers, the huts, the arch, the fires
+  'grove-tree': [-5, 102, 20], 'grove-foot': [1, 109, 58], 'grove-carols': [-14, 107, 55], 'grove-huts': [-9, 96, 45], 'grove-arch': [0, 93, 45],
+  'grove-fire': [14, 117, 55], 'grove-letterbox': [17.5, 105, 55], 'grove-from-nw': [0, 103, 20, Math.PI],
   'vienna-from-se': [23, 68, 14], 'vienna-from-nw': [23, 68, 24, Math.PI],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],
@@ -801,7 +804,8 @@ try {
     })
     await test('camera: zooming far out frames the whole display case', async () => {
       const d = await page.evaluate(() => window.__hako.layout.diorama)
-      await look(30, 30, 8, 0, 3)
+      // as far out as this window goes: a small one needs a smaller zoom to fit the case
+      await look(30, 30, await page.evaluate(async () => (await import('/src/world/core/rabbit.ts')).overviewFit.zoom), 0, 3)
       const c = await cam()
       const cx = (d.minX + d.maxX) / 2, cz = (d.minZ + d.maxZ) / 2
       expect(Math.hypot(c.x - cx, c.z - cz) < 0.5, `focus (${c.x.toFixed(1)}, ${c.z.toFixed(1)}) not on the case centre (${cx}, ${cz}) at zoom ${c.zoom.toFixed(1)}`)
@@ -815,7 +819,7 @@ try {
       const c = await until(async () => { const c = await cam(); return { ...c, ok: Math.hypot(c.x - at.x, c.z - at.z) < 0.05 && Math.abs(c.zoom - at.zoom) < 1 && Math.abs(c.yaw) < 0.03 && Math.abs(c.pitch - p0) > 0.3 } }, 40)
       expect(c.ok, `after Home: focus (${c.x.toFixed(2)}, ${c.z.toFixed(2)}) zoom ${c.zoom.toFixed(1)} yaw ${c.yaw.toFixed(3)} pitch ${c.pitch.toFixed(3)} (was ${p0.toFixed(3)}), expected (${at.x}, ${at.z}) zoom ${at.zoom}`)
     }
-    await test('camera: Home on the overview hub frames the whole case', homeTest(() => page.evaluate(async () => { const m = await import('/src/world/core/rabbit.ts'); return { x: m.OVERVIEW_CENTER_X, z: m.OVERVIEW_CENTER_Z, zoom: m.OVERVIEW_ZOOM } })))
+    await test('camera: Home on the overview hub frames the whole case', homeTest(() => page.evaluate(async () => { const m = await import('/src/world/core/rabbit.ts'); return { x: m.OVERVIEW_CENTER_X, z: m.OVERVIEW_CENTER_Z, zoom: m.overviewFit.zoom } })))
     // the near half of the case lies behind the camera's plane: every tile must still answer the mouse, on its near and far edge
     await test('hub: every district tile answers the mouse, from two sides', async () => {
       const bad = []
