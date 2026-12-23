@@ -26,9 +26,11 @@ export function setChristmas(on: boolean): void {
 
 /**
  * Whether the midnight just struck is Christmas midnight. On the visitor's real clock by date that is only the one that
- * begins Christmas Day, not the one that begins Christmas Eve; with the mode switched on, or a chosen hour, it is any.
+ * begins Christmas Day, never the one that begins Christmas Eve; with the mode switched on (on other days), or a chosen hour, it is any.
  */
 export function isChristmasMidnight(chosenHour: boolean, now: Date = new Date()): boolean {
   if (!isChristmas(now)) return false
-  return chosenHour || forced !== null || useSettings.getState().christmasMode === 'on' || now.getDate() === 25
+  if (chosenHour || forced !== null) return true
+  if (now.getMonth() === 11 && now.getDate() === 24) return false
+  return useSettings.getState().christmasMode === 'on' || now.getDate() === 25
 }
