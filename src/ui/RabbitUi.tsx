@@ -1,6 +1,7 @@
 import { interiorDef } from '../world/core/interiors'
 import { useRabbit } from '../world/core/rabbit'
 import { sectionDef } from '../world/core/sections'
+import { useWorld } from '../world/core/store'
 import './RabbitUi.css'
 
 /**
@@ -23,8 +24,11 @@ export function RabbitUi() {
   const insideName = inside ? interiorDef(inside)?.name : undefined
   const sectionName = section ? sectionDef(section)?.name : undefined
 
+  const photo = useWorld((s) => s.photo)
   const hint =
-    !veil && !inside && hoverBuildingName
+    photo
+      ? ''
+      : !veil && !inside && hoverBuildingName
       ? `click to go inside ${hoverBuildingName}`
       : !veil && !section && hoverSectionName
         ? `click to explore ${hoverSectionName}`
