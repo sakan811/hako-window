@@ -1484,7 +1484,7 @@ export function Hud() {
     })
   }
 
-  const hintShown = !compact && hintOpen && !watched && !panel && !insideRoom && !photo
+  const hintShown = !compact && hintOpen && !watched && !hoveredNpc && !panel && !insideRoom && !photo
   const dismissHint = () => {
     setHintOpen(false)
     writeDismissed(HINT_STORAGE_KEY, true)
