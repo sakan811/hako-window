@@ -108,6 +108,14 @@ const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'M · H', desc: 'mute · hide title' },
 ]
 
+/** The overview hub has no people or buildings to click, only districts. */
+const hubControls = (items: typeof DESKTOP_CONTROLS, verb: string) => [
+  { keys: `${verb} a district`, desc: 'explore it · Esc steps back out' },
+  ...items.filter((i) => !/person|building/i.test(i.keys)),
+]
+const TOUCH_HUB_CONTROLS = hubControls(TOUCH_CONTROLS, 'Tap')
+const DESKTOP_HUB_CONTROLS = hubControls(DESKTOP_CONTROLS, 'Click')
+
 interface InteriorEntry {
   id: string
   kind: InteriorKind
@@ -560,8 +568,8 @@ function ResetIcon({ size = 14 }: { size?: number }) {
 }
 
 /** Quiet, dismissible control legend tailored to touch or desktop. */
-function ControlLegend({ isTouch, onDismiss }: { isTouch: boolean; onDismiss: () => void }) {
-  const items = isTouch ? TOUCH_CONTROLS : DESKTOP_CONTROLS
+function ControlLegend({ isTouch, onHub, onDismiss }: { isTouch: boolean; onHub: boolean; onDismiss: () => void }) {
+  const items = onHub ? (isTouch ? TOUCH_HUB_CONTROLS : DESKTOP_HUB_CONTROLS) : isTouch ? TOUCH_CONTROLS : DESKTOP_CONTROLS
   return (
     <aside className="hud-card hud-legend" aria-label="Controls guide">
       <div className="hud-legend-head">
@@ -1632,7 +1640,11 @@ export function Hud() {
       {liveRegion}
       {hintShown && (
         <aside className="hud-card hud-hint" aria-label="Getting started">
-          <span>drag to look around · click a building to go inside · click a person to follow</span>
+          <span>
+            {activeSection
+              ? 'drag to look around · click a building to go inside · click a person to follow'
+              : 'drag to look around · click a district to explore it'}
+          </span>
           <button type="button" className="hud-close-btn" aria-label="Dismiss hint" onClick={dismissHint}>
             ×
           </button>
@@ -1778,7 +1790,7 @@ export function Hud() {
           <p className="hud-title-note">Miniature museum diorama under glass · H compacts</p>
         </div>
 
-        {legendOpen && <ControlLegend isTouch={isTouch} onDismiss={dismissLegend} />}
+        {legendOpen && <ControlLegend isTouch={isTouch} onHub={!activeSection} onDismiss={dismissLegend} />}
       </div>
 
       {isTouch && !photo && <TouchControls />}

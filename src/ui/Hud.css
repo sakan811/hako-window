@@ -1156,7 +1156,19 @@ kbd {
   color: var(--p-ink);
   background: var(--p-snow);
   pointer-events: auto;
-  animation: hud-whisper-in 0.5s ease both;
+  animation: hud-hint-in 0.5s ease both;
+}
+/* opacity only: a transform here would undo the centring above */
+@keyframes hud-hint-in {
+  from {
+    opacity: 0;
+  }
+}
+/* not enough room beside the whisper toast in the corner: sit above it */
+@media (max-width: 1260px) {
+  .hud-hint {
+    bottom: 120px;
+  }
 }
 
 /* time-of-day slider in the settings panel */

@@ -815,6 +815,34 @@ try {
       expect(c.ok, `after Home: focus (${c.x.toFixed(2)}, ${c.z.toFixed(2)}) zoom ${c.zoom.toFixed(1)} yaw ${c.yaw.toFixed(3)} pitch ${c.pitch.toFixed(3)} (was ${p0.toFixed(3)}), expected (${at.x}, ${at.z}) zoom ${at.zoom}`)
     }
     await test('camera: Home on the overview hub frames the whole case', homeTest(() => page.evaluate(async () => { const m = await import('/src/world/core/rabbit.ts'); return { x: m.OVERVIEW_CENTER_X, z: m.OVERVIEW_CENTER_Z, zoom: m.OVERVIEW_ZOOM } })))
+    // the near half of the case lies behind the camera's plane: every tile must still answer the mouse, on its near and far edge
+    await test('hub: every district tile can be hovered from two sides', async () => {
+      const bad = []
+      const size = page.viewportSize()
+      await page.setViewportSize({ width: 1440, height: 900 }) // the whole case, clear of the HUD
+      for (const yaw of [0, Math.PI]) {
+        await page.evaluate((y) => { const d = window.__hako.layout.diorama; window.__hako.look((d.minX + d.maxX) / 2, (d.minZ + d.maxZ) / 2, 5, y) }, yaw)
+        await waitFrames(3)
+        const pts = await page.evaluate(() => {
+          const { sections, debug } = window.__hako
+          const camera = debug.cam
+          const r = document.querySelector('canvas').getBoundingClientRect()
+          return sections.flatMap((s) => [-0.46, 0.46].map((k) => {
+            const v = camera.position.clone().set(s.tile.x + s.tile.w * k, 0.4, s.tile.z + s.tile.d * k).project(camera)
+            return { id: s.id, x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }
+          }))
+        })
+        for (const p of pts) {
+          await page.mouse.move(p.x, p.y)
+          const got = await page.evaluate(async () => (await import('/src/world/core/rabbit.ts')).useRabbit.getState().hover)
+          if (got !== p.id) bad.push(`${p.id} -> ${got || 'nothing'} at (${p.x.toFixed(0)}, ${p.y.toFixed(0)}) yaw ${yaw.toFixed(1)}`)
+        }
+      }
+      await page.mouse.move(2, 2)
+      await page.setViewportSize(size)
+      await waitFrames(3)
+      expect(!bad.length, bad.join('; '))
+    })
     await goSection('london')
     await test('camera: Home inside a section resets to its framing', homeTest(() => page.evaluate(() => { const d = window.__hako.sections.find((d) => d.id === 'london'); return { x: d.cx, z: d.cz, zoom: d.defaultZoom } })))
 
