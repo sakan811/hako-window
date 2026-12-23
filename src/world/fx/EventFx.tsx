@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { P } from '../core/palette'
 import { glow } from '../core/materials'
+import { day } from '../core/daycycle'
 import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { syncMarketClock } from '../core/phase'
@@ -124,7 +125,14 @@ export function EventFx() {
     }
     if (!sh.active) return
     // the show waits behind a loading card, and goes along to the layer that opens (the whisper about it leads to the river)
-    if (rabbit.phase === 'closing' || rabbit.phase === 'loading') sh.t0 += delta
+    // and for a visitor indoors, like the sleigh: they see it when they step out
+    if (rabbit.id !== '' || rabbit.phase === 'closing' || rabbit.phase === 'loading') sh.t0 += delta
+    if (rabbit.id !== '') {
+      fm.visible = false
+      // fireworks are for the dark (core/events.ts): a show that has waited until daylight is over
+      if (day.lamp < 0.5) sh.active = false
+      return
+    }
     if (sh.placed !== eventSignals.fireworks || sh.section !== rabbit.section) {
       sh.placed = eventSignals.fireworks
       sh.section = rabbit.section
@@ -186,9 +194,10 @@ export function EventFx() {
   })
 
   return (
-    <>
+    // the group is what a visit indoors hides (core/rabbit.ts); the frame loop only switches the meshes in it
+    <group>
       <instancedMesh ref={haloRef} args={[haloGeo, glow(P.warmLight, 3.2), lamps.length]} frustumCulled={false} visible={false} />
       <instancedMesh ref={fwRef} args={[sparkGeo, glow(P.white, 3), SHELLS * (SPARKS + 1)]} frustumCulled={false} visible={false} />
-    </>
+    </group>
   )
 }

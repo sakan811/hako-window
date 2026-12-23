@@ -184,11 +184,13 @@ export function tickEvents(t: number): void {
 
   // Christmas midnight follows the day clock the HUD and Elizabeth Tower show, not the market's 90 s phases
   const hour = dayHours()
-  // it has to run through midnight: moving the slider past it does not count
+  // it has to run through midnight: moving the slider past it does not count. A tab hidden before midnight and opened
+  // again within minutes after it still gets the bells
   const ran = dayClock.pin === null && dayClock.offset === lastOffset
   lastOffset = dayClock.offset
-  if (ran && lastHour !== null && lastHour > 23.9 && hour < 0.1 && isChristmasMidnight(dayClock.offset !== 0)) fireBeat('midnight', t)
-  lastHour = hour
+  if (ran && lastHour !== null && lastHour > 12 && hour < 0.1 && isChristmasMidnight(dayClock.offset !== 0)) fireBeat('midnight', t)
+  // a held clock does not run up to midnight, so letting go of it just after does not count either
+  lastHour = dayClock.pin === null ? hour : null
 
   const now = marketTime(t)
   const prev = last

@@ -7,6 +7,7 @@ import { glow, pencil } from '../core/materials'
 import { eventSignals } from '../core/events'
 import { clamp01 } from '../core/math'
 import { motion } from '../core/motion'
+import { phaseClock } from '../core/phase'
 import { rabbit } from '../core/rabbit'
 import type { SectionId } from '../core/sections'
 import { useWorld } from '../core/store'
@@ -62,7 +63,7 @@ export function SleighFlight() {
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const sparkGeo = useMemo(() => new THREE.SphereGeometry(0.13, 6, 5), [])
   useEffect(() => () => sparkGeo.dispose(), [sparkGeo])
-  const run = useRef({ seen: eventSignals.sleigh, age: -1, rung: 0 })
+  const run = useRef({ seen: eventSignals.sleigh, skips: phaseClock.skips, age: -1, rung: 0 })
 
   useFrame((_, delta) => {
     const g = flight.current
@@ -72,11 +73,12 @@ export function SleighFlight() {
     const r = run.current
     if (r.seen !== eventSignals.sleigh) {
       r.seen = eventSignals.sleigh
-      // already in the air: let it finish its round
-      if (r.age < 0) {
+      // already in the air: let it finish its round, unless the visitor jumped to another moment to see it
+      if (r.age < 0 || r.skips !== phaseClock.skips) {
         r.age = 0
         r.rung = 0
       }
+      r.skips = phaseClock.skips
     }
     // it waits behind a loading card, a paused photo and a visit indoors
     const waiting = rabbit.id !== '' || rabbit.phase === 'closing' || rabbit.phase === 'loading'

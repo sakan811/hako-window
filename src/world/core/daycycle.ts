@@ -172,9 +172,9 @@ export const DAY_PHASE_COUNT = DAY_PHASES.length
  * piecewise map between clock hours and the 0..1 day position `u` (phase i covers u in [i/6, (i+1)/6)).
  */
 export const DAY_PHASE_START_HOURS = [17.5, 19.5, 3.5, 5.5, 7.5, 15.5] as const
-/** Real hours in which Christmas visitors are shown the evening instead, and the hour they find. */
-const CHRISTMAS_DAYLIGHT = [6.5, 17.8] as const
+/** Real hours in which Christmas visitors are shown the evening instead, and the hour they find: it ends at that hour, so the clock runs on without a step. */
 const CHRISTMAS_OPENING = 18
+const CHRISTMAS_DAYLIGHT = [6.5, CHRISTMAS_OPENING] as const
 /** Hours since the evening started at which each phase begins, plus the closing 24. */
 const BREAKS: readonly number[] = [...DAY_PHASE_START_HOURS.map((h) => (h - DAY_PHASE_START_HOURS[0] + 24) % 24), 24]
 /** Share of a phase spent holding its look; the rest is the slow ease into the next phase. */
@@ -265,7 +265,8 @@ export function hoursOfDayPos(u: number): number {
 
 /** "07:05" for a clock hour. */
 export function formatHours(hours: number): string {
-  const total = Math.floor((((hours % 24) + 24) % 24) * 60)
+  // the nudge undoes rounding: an hour turned into a day position and back can come out a hair under its minute
+  const total = Math.floor((((hours % 24) + 24) % 24) * 60 + 1e-6) % 1440
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`
 }
 
@@ -293,9 +294,11 @@ interface DayControl {
   locked: number | null
   /** True while the day shows the visitor's own local time (nothing chosen, nothing held). */
   synced: boolean
+  /** True while the market waits at dusk for a Christmas visitor (the clock stands still). */
+  dusk: boolean
 }
 /** What the visitor chose in the settings panel; the HUD subscribes, nothing else needs to. */
-export const useDayControl = create<DayControl>(() => ({ locked: null, synced: !atChristmasDusk() }))
+export const useDayControl = create<DayControl>(() => ({ locked: null, synced: !atChristmasDusk(), dusk: atChristmasDusk() }))
 
 /** The clock hour the day shows (0..24). */
 export function dayHours(_t?: number): number {
@@ -390,6 +393,8 @@ export function tickDay(_t?: number): DayState {
     const synced = !atChristmasDusk()
     if (useDayControl.getState().synced !== synced) useDayControl.setState({ synced })
   }
+  const dusk = dayClock.pin === null && atChristmasDusk()
+  if (useDayControl.getState().dusk !== dusk) useDayControl.setState({ dusk })
   // find the segment; before the first look and after the last, the day wraps round
   let i = KEYS.length - 1
   for (let k = 0; k < KEYS.length - 1; k++) {
