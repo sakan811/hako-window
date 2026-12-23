@@ -197,6 +197,25 @@ function DistrictSilhouette({ id }: { id: SectionId }) {
           <Box size={[2.8, 1.8, 2.2]} pos={[6, 0.9, -1]} color={P.cream} />
         </group>
       )
+    case 'grove':
+      return (
+        <group position={[0, 0.4, 0]}>
+          {/* The great tree on its round plaza, with a star and a ring of presents */}
+          <Cyl r={8.4} h={0.3} pos={[0, 0.15, 0]} color={P.stone} seg={24} />
+          <Cyl r={1.0} h={2.4} pos={[0, 1.2, 0]} color={P.woodDark} seg={8} />
+          <Spire rBot={6.2} rTop={2.4} h={6} pos={[0, 5.2, 0]} color={P.pine} seg={12} />
+          <Spire rBot={4.8} rTop={1.4} h={5.5} pos={[0, 9.4, 0]} color={P.pineLight} seg={12} />
+          <Spire rBot={3.2} rTop={0.2} h={6.4} pos={[0, 13.8, 0]} color={P.pine} seg={12} />
+          <Cyl r={0.9} h={1.2} pos={[0, 17.4, 0]} color={P.goldLight} lit={2} seg={6} />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Box key={i} size={[1.3, 1.2, 1.3]} pos={[Math.cos(i * 1.05 + 0.4) * 6.8, 0.9, Math.sin(i * 1.05 + 0.4) * 6.8]} color={i % 2 ? P.clay : P.gold} />
+          ))}
+          {/* Pine wood on both sides */}
+          {[-26, -22, -17.5, 17.5, 22, 26].map((x, i) => (
+            <Spire key={x} rBot={1.9} rTop={0.15} h={4.6 + (i % 3) * 1.1} pos={[x, 2.3 + (i % 3) * 0.55, i % 2 ? 6 : -6]} color={i % 2 ? P.pineLight : P.pine} seg={7} />
+          ))}
+        </group>
+      )
   }
 }
 
@@ -268,7 +287,7 @@ export function OverviewHub() {
       </mesh>
       {/* Painted river ribbon aligned to DisplayCase cutaway */}
       <Box size={[w - 2, 0.06, LAYOUT.river.width]} pos={[cx, 0.03, LAYOUT.river.z]} color={P.water} />
-      <Box size={[6, 0.08, 168]} pos={[0, 0.04, 2]} color={P.path} receive />
+      <Box size={[6, 0.08, 180]} pos={[0, 0.04, 8]} color={P.path} receive />
       {/* Clickable district tiles */}
       {SECTIONS.map((def) => (
         <DistrictTile key={def.id} def={def} />

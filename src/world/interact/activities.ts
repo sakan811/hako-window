@@ -1,4 +1,4 @@
-import { LAYOUT } from '../core/layout'
+import { groveSpot, LAYOUT } from '../core/layout'
 import { localToWorld } from '../props/parts'
 import { chime, softTone } from '../../audio/ambience'
 import { strikeBonsho } from '../props/bonshoState'
@@ -543,6 +543,38 @@ function build(): Activity[] {
       const [ex, ez] = localToWorld(b.x, b.z, b.rotY, 0, 1.0)
       add({ id: `river-bench-${i}`, kind: 'sit', x: ex, z: ez, tx: b.x, tz: b.z, label: 'sit on the promenade', secs: 14, sound: tone([261.63]), seat: { x: sx, y: 0.44, z: sz, rotY: b.rotY } })
     })
+  }
+
+  // Christmas Grove: gazing at the great tree from every side, the toy train, the log benches, the fires, the huts and the letterbox
+  {
+    const gv = LAYOUT.grove
+    const gaze = ['look all the way up to the star', 'pick out a favourite bauble', 'count the candles on the great tree', 'watch the lights breathe in the branches'] as const
+    ;[5, 35, 58, 95, 125, 145, 190, 230, 312, 340].forEach((deg, i) => {
+      const s = groveSpot(deg, 8.7)
+      const b = groveSpot(deg, 6)
+      add({ id: `gv-tree-${i}`, kind: 'admire', x: s.x, z: s.z, tx: gv.x, tz: gv.z, label: gaze[i % gaze.length] ?? gaze[0], secs: 14, sound: chord([523.25, 659.25, 783.99, 1046.5]), fx: { kind: 'sparkle', x: b.x, y: 2.2, z: b.z } })
+    })
+    ;[72, 165, 325].forEach((deg, i) => {
+      const s = groveSpot(deg, 8.5)
+      const b = groveSpot(deg, 6.4)
+      add({ id: `gv-train-${i}`, kind: 'watch', x: s.x, z: s.z, tx: b.x, tz: b.z, label: 'watch the toy train go round', secs: 12, sound: chord([392, 523.25]), fx: { kind: 'steam', x: b.x, y: 1.2, z: b.z } })
+    })
+    gv.benches.forEach((b, i) => {
+      const [sx, sz] = localToWorld(b.x, b.z, b.rotY, 0, 0.08)
+      const [ex, ez] = localToWorld(b.x, b.z, b.rotY, 0, 1.0)
+      add({ id: `gv-bench-${i}`, kind: 'sit', x: ex, z: ez, tx: b.x, tz: b.z, label: 'sit and look at the great tree', secs: 18, sound: tone([261.63]), seat: { x: sx, y: 0.44, z: sz, rotY: b.rotY } })
+    })
+    gv.fireBowls.forEach((f, i) => {
+      for (const s of [-1, 1]) add({ id: `gv-fire-${i}${s < 0 ? 'a' : 'b'}`, kind: 'warm', x: f.x + s * 1.2, z: f.z - 0.5, tx: f.x, tz: f.z, label: 'warm up by the fire bowl', secs: 10, sound: tone([196, 261.63]), fx: { kind: 'ember', x: f.x, y: 1.1, z: f.z } })
+    })
+    gv.stalls.forEach((st, i) => {
+      const [bx2, bz2] = localToWorld(st.x, st.z, st.rotY, i ? -0.9 : 0.9, 1.75)
+      add({ id: `gv-stall-${i}`, kind: 'sip', x: bx2, z: bz2, tx: st.x, tz: st.z, label: i ? 'nibble a gingerbread heart' : 'drink a mug of hot punch', secs: 8, sound: tone([i ? 329.63 : 261.63, 392]), fx: { kind: i ? 'sparkle' : 'steam', x: bx2, y: 1.5, z: bz2 } })
+    })
+    const { letterbox: lb, snowmen } = gv
+    add({ id: 'gv-letter', kind: 'post', x: lb.x, z: lb.z + 1.1, tx: lb.x, tz: lb.z, label: 'post a letter to Father Christmas', secs: 6, sound: chord([659.25, 783.99]), fx: { kind: 'heart', x: lb.x, y: 1.9, z: lb.z + 0.3 } })
+    const sn = snowmen[0]
+    if (sn) add({ id: 'gv-snowman', kind: 'play', x: sn.x - 1.5, z: sn.z, tx: sn.x, tz: sn.z, label: 'pat more snow onto the snowman', secs: 8, sound: tone([330]), fx: { kind: 'snow', x: sn.x - 0.4, y: 1.0, z: sn.z } })
   }
 
   return out

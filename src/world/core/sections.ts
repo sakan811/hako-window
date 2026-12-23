@@ -1,7 +1,7 @@
 import { LAYOUT } from './layout'
 import { interiorDef } from './interiors'
 
-export type SectionId = 'strasbourg' | 'nuremberg' | 'river' | 'london' | 'hall' | 'tokyo' | 'prague' | 'vienna'
+export type SectionId = 'strasbourg' | 'nuremberg' | 'river' | 'london' | 'hall' | 'tokyo' | 'prague' | 'vienna' | 'grove'
 
 /** A rectangle on the XZ plane (metres). */
 export interface Bounds {
@@ -40,7 +40,7 @@ export interface SectionDef {
 }
 
 /**
- * The 8 lazy-loaded city / district rabbit holes of Hako Window.
+ * The 9 lazy-loaded city / district rabbit holes of Hako Window.
  * Layer 0 shows the full DisplayCase with the lightweight OverviewHub and clickable tiles for each city;
  * Layer 1 mounts only the active city's code-split chunk and its NPCs on a tailored SectionStage plinth;
  * Layer 2 (inside a building) isolates that building's interior room on its round RoomStage table.
@@ -161,6 +161,21 @@ export const SECTIONS: readonly SectionDef[] = [
     minZoom: 11,
     tile: { x: 23, z: 64, w: 36, d: 42, colorKey: 'sage' },
   },
+  {
+    id: 'grove',
+    name: 'Christmas Grove',
+    subtitle: 'The Great Tree · Toy Train · Carols',
+    minX: -30,
+    maxX: 30,
+    minZ: 90.5,
+    maxZ: 126,
+    // up and left of the tree's foot, so the whole tree fits the opening view
+    cx: -5,
+    cz: 102,
+    defaultZoom: 20,
+    minZoom: 11,
+    tile: { x: 0, z: 110, w: 60, d: 30, colorKey: 'teaGreen' },
+  },
 ] as const
 
 const BY_ID = new Map<string, SectionDef>(SECTIONS.map((s) => [s.id, s]))
@@ -200,6 +215,7 @@ const HALL_HW = LAYOUT.hallway.halfWidth
 /** Determine which city / section owns a world point (x, z). */
 export function sectionAt(x: number, z: number): SectionId {
   if (z < LAYOUT.north.sectionZ) return x < 0 ? 'strasbourg' : 'nuremberg'
+  if (z > LAYOUT.grove.minZ - 0.4) return 'grove'
   if (z > LAYOUT.south.sectionZ) return x < 0 ? 'prague' : 'vienna'
   if (z < LAYOUT.north.waterZ[1]) return 'river'
   if (x < -HALL_HW) return 'london'
