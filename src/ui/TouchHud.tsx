@@ -178,7 +178,7 @@ export function ViewControls({ children }: { children: ReactNode }) {
 const GESTURES: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag', desc: 'move around' },
   { keys: 'Pinch · double-tap', desc: 'zoom' },
-  { keys: 'Tap a building / House button', desc: 'go inside; tap again to step out' },
+  { keys: 'Tap a district or building', desc: 'go inside; House button steps out' },
   { keys: 'Twist two fingers', desc: 'orbit' },
   { keys: 'Two fingers up/down', desc: 'tilt' },
   { keys: 'Tap a person', desc: 'follow & overhear' },
