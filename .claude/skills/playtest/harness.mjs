@@ -38,13 +38,14 @@ export function findChromium() {
 const up = (url) => fetch(url).then((r) => r.ok).catch(() => false)
 
 /**
- * Reuse a dev server on the URL's port, or start `pnpm dev` there. Returns stop(): kills only a server we started, and
+ * Reuse a dev server on the URL's port, or start Vite (`pnpm dev`) there. Returns stop(): kills only a server we started, and
  * not at all with keep (so a series of runs pays Vite's cold module transform once; stop it with `kill <pid>` later).
  */
 export async function ensureDev(url, { keep = false } = {}) {
   if (await up(url)) return { stop: () => {}, started: false }
   const port = new URL(url).port || '5173'
-  const dev = spawn('pnpm', ['dev', '--port', port, '--strictPort'], { cwd: root, detached: true, stdio: 'ignore' })
+  // Vite itself, run by this node: a pnpm launcher without a #! line cannot be spawned (ENOEXEC)
+  const dev = spawn(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), '--port', port, '--strictPort'], { cwd: root, detached: true, stdio: 'ignore' })
   if (keep) dev.unref()
   for (let i = 0; i < 160 && !(await up(url)); i++) await new Promise((r) => setTimeout(r, 250))
   if (keep) console.error(`dev server left running (pid ${dev.pid}); stop it with: kill -- -${dev.pid}`)
