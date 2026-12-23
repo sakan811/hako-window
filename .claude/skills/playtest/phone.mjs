@@ -130,6 +130,11 @@ async function runDevice(name, [width, height]) {
     await frames(8)
   }
   const look = async (x, z, zoom, yaw) => { await page.evaluate((a) => window.__hako.look(...a), [x, z, zoom, yaw]); await frames(5) }
+  // a whisper card that has just come up takes the finger that lands on it: put it away before touching the model
+  const clearWhisper = async () => {
+    await page.evaluate(() => document.querySelector('.hud-whisper .hud-close-btn')?.click())
+    await page.waitForTimeout(300)
+  }
   // people and the camera gestures belong to a district: on the hub nobody is drawn and a tap opens a district
   const reset = async () => { await goTo(page, 'hall'); await look(0, 8, 24, Math.PI / 4) }
 
@@ -272,6 +277,7 @@ async function runDevice(name, [width, height]) {
   const cy = height * 0.45
   const gestureStep = (label, from, to, ok) => step(label, async () => {
     await reset()
+    await clearWhisper()
     const a = await cam()
     await gesture(from, to)
     const b = await cam()
@@ -318,6 +324,7 @@ async function runDevice(name, [width, height]) {
     })
     check(start, 'nobody in the hall')
     await look(...start); await frames(5)
+    await clearWhisper()
     // screen position of whoever is nearest the centre
     const p = await page.evaluate(() => {
       const h = window.__hako
