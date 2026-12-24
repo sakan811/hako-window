@@ -4,7 +4,17 @@ Planned or in-progress work only; finished items are removed (see `git log` and 
 
 ## Planned
 
-- **Second diorama map.** The groundwork is in `core/mapConfig.ts`; the actual split into `src/maps/<romaji-id>/` happens when the second map is added (see "Maps" in `docs/features/maps.md`).
+- **Second diorama map: Haru Garden** (spring + garden, id `haru-garden`; proposed 2026-12-24, not started). A spring garden under cherry blossom, seen mostly from morning to golden hour: daylight and petals where Fuyu Market has night and snow. The river, tea pavilion, shrine, koi pond and bamboo can be adapted. Three districts and about 40 people to begin with:
+  - **Hanami Park:** the central set piece, one giant cherry tree with picnic mats and food stalls.
+  - **Tea Garden:** a tea house to go inside, a stepping-stone pond and a moon bridge.
+  - **Walled Garden:** an English glasshouse to go inside, rose beds and a bandstand.
+
+  One PR for each step:
+  1. Move Fuyu Market into `src/maps/fuyu-market/` with no visible change, proven by `pnpm verify:full` and the logic suite (see [`maps.md`](../features/maps.md); the groundwork is in `core/mapConfig.ts`). 32 files outside `props/`, `scenery/` and `sections/` still read `LAYOUT` directly, and snow has to become a setting of each map.
+  2. A way to switch maps, and the empty Haru Garden case.
+  3. The three districts, one PR each.
+
+  Other themes considered: **Umi Harbour** (fishing port at sunset; needs the most new building) and **Aki Valley** (hot-spring village in autumn; closest in mood to Fuyu Market).
 
 ## Not checked yet
 
