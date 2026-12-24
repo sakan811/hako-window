@@ -84,6 +84,7 @@ See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hun
 
 ```bash
 node .claude/skills/playtest/phone.mjs --out <scratchpad>/ph                 # 7 phone sizes, portrait and landscape, ~90 s each on a GPU (~5 min without: run one device per process)
+node .claude/skills/playtest/phone.mjs --only p320,l844 --no-shots               # same steps and audits, nothing painted: under 2 min a device without a GPU
 node .claude/skills/playtest/phone.mjs --only p320,l844 --out <scratchpad>/ph
 ```
 
