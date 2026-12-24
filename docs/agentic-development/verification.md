@@ -5,6 +5,9 @@ Read on demand. Applies to Claude Code and any agent that reads `AGENTS.md`.
 ## The fast loop
 `pnpm verify` (about 2 s: conventions script, typecheck, lint) after every edit; `pnpm verify:full` (about 3.5 min: plus `playtest.mjs --audits` and `sim.mjs`, both in all nine sections; `--section <id>` runs either in just one) before pushing changes to colliders, props, NPCs or `sim/`. Keep the loop fast: a slow check gets skipped. Cap fix attempts at 2 rounds per failure, then report instead of looping. Failures that recur become a rule in `scripts/check-conventions.mjs`.
 
+## The merge gate
+There is no hosted CI: `node .claude/skills/ship/gate.mjs` is it. It maps the files changed against `origin/main` to checks (docs: `verify` only; `src/ui/`, `src/audio/`: build, logic and two phones; the rest of `src/`: those plus audits and sim), runs the browser ones three at a time, and fails on audit findings that `playtest.mjs` only prints (void, unsupported, rail leaks, z-fights, collider overlaps, console errors). A pass stamps the git tree, and `--check` refuses to ship any other tree or one that is behind `main`. It needs port 5173 free. Used by `/ship` and `/pipeline`; when you add a check, add its row to `RULES` there.
+
 ## Verifying visually
 There is no GPU in the headless environment (≈1–2 fps), so movement in screenshots looks slow. Use `node .claude/skills/screenshot/shot.mjs --out /tmp/shot.png [--eval "__hako.look(x, z, zoom, yaw)"] [--frames 16]` to frame a spot (zoom 90 near a walk-in building shows it cut away), or `--eval "__hako.selectNpc('id')"` to follow an NPC with their caption. Waits are counted in rendered frames; take several views in one boot with `--batch "a.png=expr ;; b.png=expr"`. Both scripts pin the render scale to 1x (`--dpr`) and share `.claude/skills/playtest/harness.mjs`. It runs the cached Playwright chromium with `--use-gl=angle --use-angle=gl-egl` and starts `pnpm dev` if needed. Then open the PNG.
 

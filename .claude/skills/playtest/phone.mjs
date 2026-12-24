@@ -1,10 +1,11 @@
 // Phone UX playtest: the touch HUD on emulated phones (real touch events through CDP), portrait and landscape.
-//   node .claude/skills/playtest/phone.mjs [--only p375,l844] [--out DIR] [--url URL] [--keep-dev]
+//   node .claude/skills/playtest/phone.mjs [--only p375,l844] [--out DIR] [--url URL] [--keep-dev] [--no-shots]
 // Per device: walks the gesture card, dock sheets, following, view pad, camera gestures and photo mode, and audits each
 // screen for touch targets under 44 px, covered / off-screen / overlapping controls and clipped text. Exit 1 on any.
+// --no-shots paints nothing and saves no pictures: the same steps and audits, much faster without a GPU.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { ensureDev, goTo, launchBrowser, parseArgs, timer, waitFrames } from './harness.mjs'
+import { ensureDev, goTo, launchBrowser, noDraw, parseArgs, timer, waitFrames } from './harness.mjs'
 
 const DEVICES = {
   p320: [320, 568], p360: [360, 640], p375: [375, 667], p390: [390, 844], p430: [430, 932],
@@ -96,13 +97,14 @@ async function runDevice(name, [width, height]) {
     navigator.canShare = () => true
     navigator.share = async ({ files }) => { window.__shares.push(`${files[0].type} ${files[0].size}`) }
   })
+  if (args['no-shots']) await noDraw(page)
   const cdp = await ctx.newCDPSession(page)
   const frames = async (n) => {
     await waitFrames(page, n)
     await page.waitForTimeout(350)
   }
   const cam = () => page.evaluate(() => ({ ...window.__hako.debug.camera, watching: window.__hako.store.getState().watching }))
-  const shot = (s) => page.screenshot({ path: join(out, `${name}-${s}.png`), timeout: 120000 })
+  const shot = async (s) => args['no-shots'] || page.screenshot({ path: join(out, `${name}-${s}.png`), timeout: 120000 })
   const audit = async (at) => r.issues.push(...(await page.evaluate(auditHud)).map((f) => `${at}: ${f}`))
   const check = (ok, message) => { if (!ok) throw new Error(message) }
   const step = async (label, fn) => {
@@ -390,5 +392,5 @@ try {
   await browser.close()
   dev.stop()
 }
-console.log(`${failed ? 'FAIL' : 'PASS'}: screenshots and report.json in ${out}`)
+console.log(`${failed ? 'FAIL' : 'PASS'}: ${args['no-shots'] ? '' : 'screenshots and '}report.json in ${out}`)
 process.exit(failed ? 1 : 0)

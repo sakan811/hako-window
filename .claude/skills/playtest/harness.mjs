@@ -82,12 +82,15 @@ export async function openPage({ width = 960, height = 600, dpr = 1, draw = true
     Object.defineProperty(Document.prototype, 'hidden', { configurable: true, get: () => window.__ptHidden === true })
     Object.defineProperty(Document.prototype, 'visibilityState', { configurable: true, get: () => (window.__ptHidden ? 'hidden' : 'visible') })
   }, dpr)
-  if (!draw) await page.addInitScript(() => {
-    for (const fn of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'generateMipmap'])
-      WebGL2RenderingContext.prototype[fn] = () => {}
-  })
+  if (!draw) await noDraw(page)
   return { browser, page }
 }
+
+/** Turn this page's WebGL draw calls into no-ops (see draw: false above). Call before the page loads. */
+export const noDraw = (page) => page.addInitScript(() => {
+  for (const fn of ['drawArrays', 'drawElements', 'drawArraysInstanced', 'drawElementsInstanced', 'drawRangeElements', 'clear', 'blitFramebuffer', 'generateMipmap'])
+    WebGL2RenderingContext.prototype[fn] = () => {}
+})
 
 /** Stop (true) or resume (false) rendering. Frame-counted waits never advance while paused. */
 export const pauseRendering = (page, on) => page.evaluate((v) => { window.__ptHidden = v; document.dispatchEvent(new Event('visibilitychange')) }, on)
