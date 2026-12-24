@@ -23,6 +23,7 @@ import { Sky } from './world/fx/Sky'
 import { SkyLanterns } from './world/fx/SkyLanterns'
 import { EventFx } from './world/fx/EventFx'
 import { SleighFlight } from './world/fx/SleighFlight'
+import { Sights } from './world/fx/Sights'
 import { AmbientAudio } from './world/fx/AmbientAudio'
 import { PhotoMode } from './world/fx/PhotoMode'
 import { Whispers } from './world/fx/Whispers'
@@ -192,6 +193,7 @@ export default function App() {
           <SkyLanterns />
           <EventFx />
           <SleighFlight />
+          <Sights />
           <Breath />
           <Steam />
           <AmbientAudio />

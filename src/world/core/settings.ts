@@ -27,6 +27,8 @@ interface Persisted {
   highContrastCaptions: boolean
   calmMotion: boolean
   idleTour: boolean
+  /** Sights start by themselves now and then (core/sights.ts). */
+  surprises: boolean
   christmasMode: ChristmasMode
 }
 
@@ -41,6 +43,7 @@ const DEFAULTS: Persisted = {
   highContrastCaptions: false,
   calmMotion: false,
   idleTour: false,
+  surprises: true,
   christmasMode: 'auto',
 }
 
@@ -72,6 +75,7 @@ function load(): Persisted {
         typeof p.highContrastCaptions === 'boolean' ? p.highContrastCaptions : DEFAULTS.highContrastCaptions,
       calmMotion: typeof p.calmMotion === 'boolean' ? p.calmMotion : DEFAULTS.calmMotion,
       idleTour: typeof p.idleTour === 'boolean' ? p.idleTour : DEFAULTS.idleTour,
+      surprises: typeof p.surprises === 'boolean' ? p.surprises : DEFAULTS.surprises,
       christmasMode: p.christmasMode === 'on' ? 'on' : DEFAULTS.christmasMode,
     }
   } catch {
@@ -90,6 +94,7 @@ export interface SettingsState extends Persisted {
   setHighContrastCaptions: (v: boolean) => void
   setCalmMotion: (v: boolean) => void
   setIdleTour: (v: boolean) => void
+  setSurprises: (v: boolean) => void
   setChristmasMode: (m: ChristmasMode) => void
 }
 
@@ -108,6 +113,7 @@ export const useSettings = create<SettingsState>((set, get) => {
         highContrastCaptions,
         calmMotion,
         idleTour,
+        surprises,
         christmasMode,
       } = get()
       localStorage.setItem(
@@ -123,6 +129,7 @@ export const useSettings = create<SettingsState>((set, get) => {
           highContrastCaptions,
           calmMotion,
           idleTour,
+          surprises,
           christmasMode,
         }),
       )
@@ -170,6 +177,10 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setIdleTour: (v) => {
       set({ idleTour: v })
+      save()
+    },
+    setSurprises: (v) => {
+      set({ surprises: v })
       save()
     },
     setChristmasMode: (m) => {

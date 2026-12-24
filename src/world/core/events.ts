@@ -151,9 +151,9 @@ export function fireBeat(id: BeatId, t: number, phase = 0): void {
   }
   // the sleigh comes by every phase; it is announced once an evening, then it is there for whoever looks up
   if (id === 'sleigh' && phase !== 0) return
-  // the Christmas greeting is not cut short by the next chime
+  // the Christmas greeting is not cut short by the next chime, and nor is the note of a sight that has just begun
   const showing = useWorld.getState().eventWhisper
-  if (showing?.id === 'midnight' && Date.now() < showing.expiresAt) return
+  if (showing && (showing.id === 'midnight' || (showing.sight && id !== 'midnight')) && Date.now() < showing.expiresAt) return
   const w = beatWhisperData(id, phase)
   useWorld.getState().setEventWhisper({
     id,

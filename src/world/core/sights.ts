@@ -1,0 +1,300 @@
+import { chime } from '../../audio/ambience'
+import { cue, dropScene, requestScene, type Scene } from '../sim/cues'
+import { sim } from '../sim/core'
+import { dayHours, dayPhaseAt, dayPosOfHours, DAY_PHASES, setDayHour } from './daycycle'
+import { fireBeat, type BeatId } from './events'
+import { insideFootprint, interiorDef, type InteriorId } from './interiors'
+import { LAYOUT } from './layout'
+import { marketPhase, marketTime, PHASE_SECONDS, skipMarketTo } from './phase'
+import { motion } from './motion'
+import { followPerson, OVERVIEW_CENTER_X, OVERVIEW_CENTER_Z, overviewFit, rabbit, ROOM_EDGE, showSpot } from './rabbit'
+import { sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
+import { useSettings } from './settings'
+import { useWorld, type ViewSpot } from './store'
+
+/**
+ * Sights: the events worth looking at, spread over the whole day. The visitor picks one in the settings panel or the
+ * guide's Now tab (`playSight`: the clock, the camera and the event all go there), and the market starts one that suits the hour by
+ * itself every minute or so (`tickSights`, unless switched off), with a whisper that says where to look.
+ * fx/Sights.tsx draws the ones with a `sky` part; the townspeople play the ones with a `scene` (sim/director.ts).
+ */
+export type SkyId = 'balloons' | 'rainbow' | 'cranes' | 'starlings' | 'stars' | 'riverLights'
+
+export interface Sight {
+  id: string
+  name: string
+  blurb: string
+  /** The whisper when it starts. */
+  hint: string
+  /** Clock hours it can be seen, from..to (may run past midnight), and the hour the day jumps to when picked outside them. */
+  hours: readonly [from: number, to: number]
+  hour: number
+  /** Seconds it lasts. */
+  secs: number
+  /** Exactly one of these. */
+  sky?: SkyId
+  scene?: Scene
+  beat?: BeatId
+  /** A chord as it starts, for a scene. */
+  tune?: readonly number[]
+  /** Where it happens; without one, over whatever layer is on screen. */
+  place?: ViewSpot
+}
+
+const { marketHall, hallway, river, grove, strasbourg, prague, vienna, mochitsuki } = LAYOUT
+/** Inside a building (core/interiors.ts). */
+function room(id: InteriorId): ViewSpot {
+  const { x, z } = interiorDef(id)!
+  return { room: id, x, z }
+}
+
+/** The ones over every layer, then the districts north to south, each with something for the day, the evening and indoors. The beats have their own timetable (core/events.ts), so only the others come up at random. */
+export const SIGHTS: readonly Sight[] = [
+  // ---- overhead, on whatever layer is on screen ----
+  { id: 'balloons', name: 'Hot-air balloons', blurb: 'Five little balloons drift over the roofs', hint: 'Look up: hot-air balloons are drifting over the roofs.', hours: [5.5, 10], hour: 7, secs: 45, sky: 'balloons' },
+  { id: 'rainbow', name: 'Winter rainbow', blurb: 'Ice crystals glitter under a pale arc', hint: 'Ice crystals in the sun, and a rainbow over the roofs.', hours: [9, 15], hour: 12, secs: 34, sky: 'rainbow' },
+  { id: 'cranes', name: 'Paper cranes', blurb: 'A flock of folded cranes comes by', hint: 'Look up: a flock of paper cranes is passing.', hours: [10, 16.5], hour: 13, secs: 32, sky: 'cranes' },
+  { id: 'starlings', name: 'Starlings', blurb: 'A great swirl of birds before dusk', hint: 'The starlings are dancing over the roofs before dusk.', hours: [15, 18], hour: 16.5, secs: 36, sky: 'starlings' },
+  { id: 'sleigh', name: "Santa's sleigh", blurb: 'Reindeer, bells and gold sparks', hint: '', hours: [17.5, 31.5], hour: 22, secs: 18, beat: 'sleigh' },
+  { id: 'stars', name: 'Shooting stars', blurb: 'Make a wish, there are several', hint: 'Shooting stars! Make a wish.', hours: [19.5, 29.5], hour: 23, secs: 26, sky: 'stars' },
+
+  // ---- Strasbourg ----
+  { id: 'organ', name: 'Morning organ', blurb: 'The cathedral fills with sound', hint: 'The great organ is playing in Strasbourg Cathedral.', hours: [7.5, 13], hour: 9, secs: 30, tune: [261.6, 329.6, 392, 523.3], place: room('strasbourgCathedral'),
+    scene: { kind: 'gather', status: 'listening to the great organ', line: 'Hush now. The great organ.', emotes: ['lookup', 'pray', 'listen'], secs: 28, burst: 'note' } },
+  { id: 'ring-dance', name: 'Ring dance', blurb: 'Hand in hand round the great tree', hint: 'They are dancing round the great tree in Strasbourg.', hours: [16, 23.5], hour: 18, secs: 40, tune: [587.3, 740, 880], place: { x: strasbourg.tree.x, z: strasbourg.tree.z, zoom: 34 },
+    scene: { kind: 'gather', status: 'dancing round the great tree', line: 'Everyone round the tree, and off we go!', emotes: ['dance', 'dance', 'clap', 'laugh'], secs: 30, burst: 'note', ring: { x: strasbourg.tree.x, z: strasbourg.tree.z, r: 4 } } },
+  // ---- Nuremberg ----
+  { id: 'christkind', name: 'The Christkind speaks', blurb: 'A greeting for the whole square', hint: 'The Christkind is greeting the square in Nuremberg.', hours: [10, 20], hour: 17, secs: 40, tune: [784, 987.8, 1174.7], place: { x: 21, z: -74, zoom: 44 },
+    scene: { kind: 'gather', status: "at the Christkind's greeting", line: 'You men and women who were children once yourselves, welcome!', emotes: ['wave', 'clap', 'lookup', 'cheer'], secs: 30, burst: 'sparkle', lead: 'christkind', ring: { x: 21, z: -74.6, r: 3.2 } } },
+  { id: 'candles', name: 'Evening song', blurb: 'Two voices in the Frauenkirche', hint: 'Someone is singing in the Frauenkirche.', hours: [17, 24], hour: 20, secs: 30, tune: [392, 493.9, 587.3], place: room('nurembergFrauenkirche'),
+    scene: { kind: 'gather', status: 'singing by candlelight', line: '♪ Lo, how a rose e\'er blooming ♪', emotes: ['sing', 'sing', 'pray'], secs: 28, burst: 'note' } },
+  // ---- Riverside ----
+  { id: 'river-lights', name: 'River lanterns', blurb: 'Candles in paper boxes float downstream', hint: 'Paper lanterns are floating down the river.', hours: [17.5, 29.5], hour: 20, secs: 60, sky: 'riverLights', place: { x: 6, z: river.z, zoom: 24 } },
+  { id: 'fireworks', name: 'Fireworks', blurb: 'Soft bursts above the river', hint: '', hours: [18, 28], hour: 21, secs: 12, beat: 'fireworks', place: { x: 0, z: river.z, zoom: 16 } },
+  // ---- London ----
+  { id: 'baking', name: 'Gingerbread morning', blurb: 'First tray out in the cottage', hint: 'The first gingerbread is coming out of the oven in the Christmas Cottage.', hours: [6, 12], hour: 8, secs: 30, place: room('christmasHouse'),
+    scene: { kind: 'gather', status: 'tasting the first gingerbread', line: 'Careful, the tray is hot!', emotes: ['eat', 'cook', 'laugh', 'clap'], secs: 28, item: 'snack', burst: 'steam' } },
+  { id: 'santa', name: "Santa's round", blurb: 'He rings his way along the chalets', hint: 'Santa is ringing his way along the London chalets.', hours: [10, 21], hour: 14, secs: 60, scene: { kind: 'santa' }, place: { x: -20, z: 22, zoom: 44 } },
+  { id: 'singalong', name: 'Pub singalong', blurb: 'The whole bar knows the words', hint: 'The whole pub is singing.', hours: [17, 25], hour: 20.5, secs: 32, tune: [440, 554.4, 659.3], place: room('pub'),
+    scene: { kind: 'gather', status: 'singing along in the pub', line: '♪ Here we come a-wassailing among the leaves so green ♪', emotes: ['sing', 'sip', 'sing', 'cheer'], secs: 30, item: 'cup', burst: 'note' } },
+  { id: 'stories', name: 'Stories by the stove', blurb: 'Night owls in the warming hut', hint: 'Someone is telling a story by the stove in the Warming Hut.', hours: [21, 30], hour: 23.5, secs: 30, place: room('warmingHut'),
+    scene: { kind: 'gather', status: 'trading stories by the stove', line: 'So there I was, up to my knees in snow, and the bell rang by itself.', emotes: ['talk', 'listen', 'warm', 'laugh'], secs: 28, burst: 'steam' } },
+  // ---- the hallway ----
+  { id: 'bells', name: 'Hall bells', blurb: 'The market hall rings out', hint: '', hours: [7, 22], hour: 9, secs: 8, beat: 'hall-bell', place: { x: 4, z: 35.5, zoom: 64 } },
+  { id: 'parade', name: 'Lantern parade', blurb: 'Neighbours carry lanterns down the promenade', hint: 'A lantern parade is gathering on the promenade.', hours: [17, 24], hour: 19, secs: 90, scene: { kind: 'parade' }, place: { x: 1.5, z: hallway.maxZ - 7, zoom: 44 } },
+  { id: 'sky-lanterns', name: 'Sky lanterns', blurb: 'Let go together from the hall plaza', hint: '', hours: [18, 28], hour: 21.5, secs: 40, beat: 'lantern-release', place: { x: marketHall.x, z: marketHall.z - marketHall.depth / 2 - 4, zoom: 32 } },
+  // ---- Tokyo ----
+  { id: 'prayer', name: 'First prayer', blurb: 'Dawn at the shrine', hint: 'The first prayer of the day is said at the shrine.', hours: [4, 9], hour: 6, secs: 28, tune: [220, 329.6], place: room('shrine'),
+    scene: { kind: 'gather', status: 'saying the first prayer of the day', line: 'May the day be kind to everyone at the market.', emotes: ['pray', 'bow', 'pray'], secs: 26, burst: 'sparkle' } },
+  { id: 'mochi', name: 'Mochi pounding', blurb: 'A crowd claps the mallet along', hint: 'They are pounding mochi in Tokyo, and everyone claps along.', hours: [9, 17], hour: 11, secs: 40, tune: [659.3, 784], place: { x: mochitsuki.x, z: mochitsuki.z, zoom: 48, yaw: Math.PI },
+    scene: { kind: 'gather', status: 'clapping along to the mochi pounding', line: 'Yoisho! And again, yoisho!', emotes: ['clap', 'cheer', 'clap', 'laugh'], secs: 30, burst: 'steam', ring: { x: mochitsuki.x, z: mochitsuki.z, r: 2.6 } } },
+  { id: 'tea', name: 'Tea ceremony', blurb: 'A quiet bowl in the pavilion', hint: 'Tea is being served in the Tea Pavilion.', hours: [9, 18], hour: 15, secs: 30, tune: [440, 523.3], place: room('teaPavilion'),
+    scene: { kind: 'gather', status: 'sharing a bowl of tea', line: 'Please, turn the bowl twice, then drink.', emotes: ['sip', 'bow', 'sip', 'listen'], secs: 28, item: 'cup', burst: 'steam' } },
+  { id: 'kanpai', name: 'Kanpai!', blurb: 'A toast in the izakaya', hint: 'Glasses are going up in the izakaya. Kanpai!', hours: [17, 26], hour: 19.5, secs: 30, tune: [784, 1046.5], place: room('flagshipIzakaya'),
+    scene: { kind: 'gather', status: 'raising a glass in the izakaya', line: 'To the snow, and to whoever has to shovel it. Kanpai!', emotes: ['cheer', 'sip', 'laugh', 'sip'], secs: 28, item: 'cup', burst: 'heart' } },
+  // ---- Prague ----
+  { id: 'clock', name: 'The clock strikes', blurb: 'A crowd looks up at the Orloj', hint: 'The Astronomical Clock is about to strike in Prague.', hours: [8, 23], hour: 12, secs: 40, tune: [329.6, 415.3, 493.9], place: { x: prague.lane.x + 2, z: prague.lane.maxZ - 2.5, zoom: 38, yaw: -Math.PI / 4 },
+    scene: { kind: 'gather', status: 'watching the Astronomical Clock strike', line: 'Look, look, the little doors are opening!', emotes: ['lookup', 'point', 'clap', 'lookup'], secs: 28, burst: 'sparkle', ring: { x: prague.lane.x + 1, z: prague.lane.maxZ, r: 1.8, look: { x: prague.townHall.x - 2.5, z: prague.townHall.z + 3 } } } },
+  { id: 'clockwork', name: 'Behind the clock', blurb: 'A tour of the Old Town Hall', hint: 'The clerk is showing someone round the Old Town Hall.', hours: [9, 18], hour: 10, secs: 28, place: room('pragueTownHall'),
+    scene: { kind: 'gather', status: 'on a tour of the Old Town Hall', line: 'Six hundred years, and it is still only a little late.', emotes: ['point', 'lookup', 'talk', 'listen'], secs: 26 } },
+  // ---- Vienna ----
+  { id: 'ball', name: 'Waltz lesson', blurb: 'One, two, three in the Rathaus', hint: 'There is a waltz lesson in the Rathaus.', hours: [13, 19], hour: 16, secs: 30, tune: [523.3, 659.3, 784], place: room('viennaRathaus'),
+    scene: { kind: 'gather', status: 'learning to waltz', line: 'One, two, three, and mind the feet!', emotes: ['dance', 'dance', 'laugh', 'bow'], secs: 28, burst: 'note' } },
+  { id: 'waltz', name: 'Open-air waltz', blurb: 'Dancing on the Rathausplatz', hint: 'They are waltzing in the snow in Vienna.', hours: [18, 25], hour: 21, secs: 40, tune: [587.3, 740, 880], place: { x: vienna.tree.x, z: vienna.rathaus.z + 8, zoom: 40 },
+    scene: { kind: 'gather', status: 'waltzing on the Rathausplatz', line: 'May I have this one? It is a slow one.', emotes: ['dance', 'dance', 'dance', 'laugh'], secs: 30, burst: 'heart', ring: { x: vienna.tree.x, z: vienna.rathaus.z + 8, r: 2.4 } } },
+  // ---- the Christmas Grove ----
+  { id: 'snowballs', name: 'Snowball fight', blurb: 'The children have found the good snow', hint: 'Snowballs are flying: the children have started something.', hours: [8, 17], hour: 11, secs: 40, scene: { kind: 'snowballs' }, place: { x: grove.x, z: grove.z - 6, zoom: 40 } },
+  { id: 'grove-carols', name: 'Round the Great Tree', blurb: 'Everybody sings up at the star', hint: 'Everyone is singing round the Great Tree in the grove.', hours: [16, 24], hour: 19, secs: 45, tune: [392, 523.3, 659.3], place: { x: grove.x, z: grove.z, zoom: 28 },
+    scene: { kind: 'gather', status: 'singing round the Great Tree', line: '♪ O Christmas tree, O Christmas tree, how lovely are thy branches ♪', emotes: ['sing', 'lookup', 'sing', 'clap'], secs: 32, burst: 'note', ring: { x: grove.x, z: grove.z, r: grove.tree.railR + 1 } } },
+]
+
+/** Bumped once per showing; fx/Sights.tsx compares them with its own refs. */
+export const skySignals: Record<SkyId, number> = { balloons: 0, rainbow: 0, cranes: 0, starlings: 0, stars: 0, riverLights: 0 }
+/** The one in the sky now: another one ends it. */
+export const skyNow = { id: '' as SkyId | '' }
+
+export function suits(s: Sight, hour = dayHours()): boolean {
+  const [from, to] = s.hours
+  return (hour >= from && hour < to) || (hour + 24 >= from && hour + 24 < to)
+}
+
+/** The district it belongs to; '' for the ones seen everywhere. */
+export const sightSection = (s: Sight): SectionId | '' => (!s.place ? '' : s.place.room ? sectionForInterior(s.place.room) : sectionAt(s.place.x, s.place.z))
+
+/** Where to look for it, in a word or two. */
+export function sightWhere(s: Sight): string {
+  if (s.place?.room) return interiorDef(s.place.room)?.name.replace(/^(the|an?) /i, '') ?? ''
+  return sectionDef(sightSection(s))?.name ?? 'Overhead'
+}
+
+/** The part of the day it belongs to, for the button. */
+export const sightTime = (s: Sight): string => DAY_PHASES[dayPhaseAt(dayPosOfHours(s.hour))] ?? ''
+
+/** Seconds into the late phase from which the stalls close and everyone heads for the hall (sim/life.ts isClosing), less a margin. */
+const CLOSING = 45
+const closing = (t: number) => marketPhase(t) === 2 && marketTime(t) % PHASE_SECONDS > CLOSING
+
+/** The children play where the visitor is, when there are two of them there. */
+function kidsHere(section: SectionId | ''): boolean {
+  if (!section) return false
+  let n = 0
+  for (const a of sim.agents.values()) if (!a.gone && a.person.role === 'kid' && a.person.roams && showsIn(section, a.x, a.z)) n++
+  return n >= 2
+}
+
+/** Where to go to see it: its own place, or the layer on screen (from a room: the district round it). */
+function spotOf(s: Sight): ViewSpot {
+  const here = sectionDef(rabbit.section)
+  if (here && !s.place) return { x: here.cx, z: here.cz, zoom: here.defaultZoom }
+  return s.place ?? { overview: true, x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom }
+}
+
+/** Whether it can be seen on the layer on screen now, without going anywhere. */
+const isHere = (s: Sight) => (s.place?.room ?? '') === rabbit.id && (!!s.place?.room || !s.place || (rabbit.section !== '' && (showsIn(rabbit.section, s.place.x, s.place.z) || (s.scene?.kind === 'snowballs' && kidsHere(rabbit.section)))))
+
+function whisper(s: Sight): void {
+  const { x, z, zoom } = spotOf(s)
+  useWorld.getState().setEventWhisper({ id: s.id, text: s.hint, x, z, zoom: zoom ?? 14, sight: s.id, here: running.id === s.id && isHere(s), expiresAt: Date.now() + WHISPER_MS })
+}
+
+function start(s: Sight, t: number): void {
+  running = { id: s.id, at: t }
+  if (s.sky) {
+    skySignals[s.sky]++
+    skyNow.id = s.sky
+  }
+  if (s.beat) fireBeat(s.beat, t)
+  if (s.scene) {
+    const { section, id } = rabbit
+    requestScene(s.scene, id ? (x, z) => insideFootprint(id, x, z, ROOM_EDGE) : (x, z) => showsIn(section, x, z, s.scene?.kind === 'parade' ? PARADE_PAD : 0))
+    if (s.tune) chime([...s.tune])
+  }
+}
+
+const WHISPER_MS = 12_000
+/** The promenade is narrow: neighbours come out of London and Tokyo to join the parade from this far (m). */
+const PARADE_PAD = 12
+/** Seconds between two sights the market starts by itself, and before the first. */
+const GAP = [50, 80] as const
+const FIRST = 18
+/** A scene that finds no cast in this long is let go. */
+const CAST_S = 12
+/** ...and a place that cannot be reached in this long, too. */
+const ARRIVE_S = 30
+/** How often one that is on screen is preferred to an invitation elsewhere. */
+const HERE_FIRST = 0.65
+/** This many of the last ones do not come up again. */
+const RECENT = 4
+
+let running = { id: '', at: -1e9 }
+/** Picked by the visitor, waiting for its layer to be on screen. */
+let picked: { sight: Sight; moved: boolean; at: number } | null = null
+/** A scene the director is casting; `follow`: the camera goes to its lead; `on`: the layer it was asked for on. */
+let casting: { sight: Sight; at: number; follow: boolean; on: string } | null = null
+const layer = () => `${rabbit.section}/${rabbit.id}`
+let nextAt = -1
+const recent: string[] = []
+
+/** Go and see one: sets the clock when it cannot be seen at this hour, takes the camera there and starts it on arrival. */
+export function playSight(s: Sight, t: number): void {
+  if (!suits(s)) setDayHour(s.hour)
+  // not into closing time, when everyone leaves for the hall
+  if (s.scene && closing(t)) skipMarketTo(0, 1, t)
+  useWorld.getState().setEventWhisper(null)
+  useWorld.getState().setWatching(null)
+  // what is up there now belongs to the last pick, perhaps to another hour
+  skyNow.id = ''
+  picked = { sight: s, moved: false, at: t }
+  casting = null
+}
+
+/** The whisper's button: to the one going on now, or have it begin when it is somewhere else (or over). */
+export function visitSight(id: string, t: number): void {
+  const s = SIGHTS.find((x) => x.id === id)
+  if (!s) return
+  if (running.id !== id || t - running.at > s.secs * 0.6 || !isHere(s)) playSight(s, t)
+  else if (s.scene && s.scene.kind !== 'gather' && cue.lead) followPerson(cue.lead, s.place?.zoom)
+  else showSpot(spotOf(s))
+}
+
+/** One that suits the hour, preferably not a recent one. */
+export function randomSight(all = false, ok: (s: Sight) => boolean = () => true): Sight | undefined {
+  const fit = SIGHTS.filter((s) => suits(s) && (all || !s.beat) && ok(s))
+  const fresh = fit.filter((s) => !recent.includes(s.id))
+  const from = fresh.length > 0 ? fresh : fit
+  const s = from[Math.floor(Math.random() * from.length)]
+  if (s) remember(s)
+  return s
+}
+
+function remember(s: Sight): void {
+  recent.push(s.id)
+  if (recent.length > RECENT) recent.shift()
+}
+
+/** Call once per frame, after tickEvents, with the render clock. */
+export function tickSights(t: number): void {
+  // the clock was moved to another hour: no rainbow at midnight (one that began late in its hours may finish)
+  if (skyNow.id) {
+    const up = SIGHTS.find((s) => s.sky === skyNow.id)
+    const hour = dayHours()
+    if (up && !suits(up, hour) && !suits(up, hour - 1)) skyNow.id = ''
+  }
+  if (picked) {
+    if (rabbit.phase !== 'steady') return
+    // a room that cannot be opened
+    if (!picked.moved && t - picked.at > ARRIVE_S) {
+      picked = null
+      return
+    }
+    if (!picked.moved) {
+      picked.moved = showSpot(spotOf(picked.sight))
+      return
+    }
+    const { sight } = picked
+    picked = null
+    // they went somewhere else on the way, or the room would not open
+    if (!isHere(sight)) return
+    start(sight, t)
+    if (sight.scene) casting = { sight, at: t, follow: sight.scene.kind !== 'gather', on: layer() }
+    else if (sight.hint) whisper(sight)
+    nextAt = t + sight.secs + GAP[0]
+    return
+  }
+  if (casting) {
+    const { sight, at, follow, on } = casting
+    if (on !== layer()) {
+      // the visitor has left: do not fetch them back
+      casting = null
+      dropScene()
+    } else if (cue.lead) {
+      casting = null
+      if (follow) followPerson(cue.lead, sight.place?.zoom)
+      whisper(sight)
+    } else if (t - at > CAST_S) casting = null
+    return
+  }
+  if (nextAt < 0) nextAt = t + FIRST
+  if (t < nextAt) return
+  const { surprises } = useSettings.getState()
+  const w = useWorld.getState()
+  // not over another message, behind a loading card or in a photo
+  if (!surprises || w.eventWhisper || w.photo || rabbit.phase !== 'steady') {
+    nextAt = t + 4
+    return
+  }
+  nextAt = t + GAP[0] + Math.random() * (GAP[1] - GAP[0])
+  // indoors only what happens in that very room; outside mostly what can be seen without leaving
+  const s = randomSight(false, rabbit.id || Math.random() < HERE_FIRST ? isHere : undefined)
+  if (!s || (s.scene && closing(t))) return
+  if (!isHere(s)) {
+    // somewhere else: the whisper is an invitation, and it begins when they get there
+    whisper(s)
+    return
+  }
+  // not before this one is over (slower with calm motion)
+  nextAt = Math.max(nextAt, t + s.secs / (motion.reduced ? 0.6 : 1) + 8)
+  start(s, t)
+  if (s.scene) casting = { sight: s, at: t, follow: false, on: layer() }
+  else whisper(s)
+}

@@ -9,51 +9,21 @@ import { clamp01 } from '../core/math'
 import { motion } from '../core/motion'
 import { phaseClock } from '../core/phase'
 import { rabbit } from '../core/rabbit'
-import type { SectionId } from '../core/sections'
 import { useWorld } from '../core/store'
 import { Box, Cyl } from '../props/parts'
 import { Reindeer } from '../props/ReindeerPen'
+import { HUB_SCALE, skyPath } from './skyPath'
 
 /** Seconds one flight takes. */
 const FLIGHT_S = 18
 /** Turns round the district per flight. */
 const TURNS = 1.15
-/** Flight height (m): over the roofs, under the glass (LAYOUT.diorama top, y 30). Towers are taller, so each loop goes round them. */
-const HEIGHT = 15
-/**
- * The loop flown over each layer ('' = the overview): centre and radii (m), at least 4 m clear of everything above y 12
- * (measured by raycast). Check it again after adding a tower. The hallway is too narrow for a loop (`rx` 0): a straight
- * pass down its length.
- */
-const LOOPS: Readonly<Record<SectionId | '', { x: number; z: number; rx: number; rz: number }>> = {
-  '': { x: 0, z: 19, rx: 40, rz: 88 },
-  london: { x: -30, z: 20.5, rx: 18, rz: 18 },
-  hall: { x: 0, z: 13.5, rx: 0, rz: 21 },
-  tokyo: { x: 30, z: 14.5, rx: 18, rz: 20 },
-  strasbourg: { x: -14.5, z: -60.5, rx: 16, rz: 14 },
-  nuremberg: { x: 18.5, z: -60.5, rx: 20, rz: 12 },
-  river: { x: 8, z: -25.2, rx: 14, rz: 12 },
-  prague: { x: -18.5, z: 74, rx: 20, rz: 12 },
-  vienna: { x: 16.5, z: 72, rx: 18, rz: 14 },
-  grove: { x: 0, z: 108.2, rx: 22, rz: 11 },
-}
-/** The team is tiny on the overview, so it is drawn larger there. */
-const HUB_SCALE = 2.6
 const SCALE = 1.25
 const TRAIL = 56
 const JINGLES = [0.6, 3.4, 6.2, 9, 11.8, 14.6] as const
 
 const at = new THREE.Vector3()
 const ahead = new THREE.Vector3()
-
-/** Where the sleigh is at `u` (0..1) of its flight over the layer on screen. */
-function pathAt(u: number, section: SectionId | '', out: THREE.Vector3): THREE.Vector3 {
-  const { x: cx, z: cz, rx, rz } = LOOPS[section]
-  const y = HEIGHT + Math.sin(u * 19) * 0.45
-  if (rx === 0) return out.set(cx, y, cz + rz * (1 - 2 * u))
-  const a = Math.PI * 0.9 + u * TURNS * Math.PI * 2
-  return out.set(cx + Math.cos(a) * rx, y, cz + Math.sin(a) * rz)
-}
 
 /** Santa's sleigh: now and then (core/events.ts 'sleigh') it circles the district on screen, trailing gold sparks. */
 export function SleighFlight() {
@@ -101,8 +71,8 @@ export function SleighFlight() {
     const size = rabbit.section === '' ? HUB_SCALE : SCALE
     // grows out of the snowfall at the start and fades back into it at the end
     const grow = Math.max(0.0001, Math.min(1, u * 9, (1 - u) * 9))
-    pathAt(u, rabbit.section, at)
-    pathAt(u + 0.004, rabbit.section, ahead)
+    skyPath(u, TURNS, rabbit.section, at)
+    skyPath(u + 0.004, TURNS, rabbit.section, ahead)
     tm.position.copy(at)
     tm.rotation.set(Math.sin(r.age * 2.1) * 0.06, Math.atan2(ahead.x - at.x, ahead.z - at.z), 0)
     tm.scale.setScalar(size * grow)
@@ -110,7 +80,7 @@ export function SleighFlight() {
       const back = u - 0.012 - i * 0.0026
       const fade = 1 - i / TRAIL
       if (back > 0) {
-        pathAt(back, rabbit.section, at)
+        skyPath(back, TURNS, rabbit.section, at)
         const s = i * 2.39996
         const spread = (0.25 + (1 - fade) * 0.9) * size
         dummy.position.set(at.x + Math.cos(s) * spread * 0.6, at.y - (1 - fade) * 1.6 * size + Math.sin(s * 1.7) * spread * 0.4, at.z + Math.sin(s) * spread * 0.6)

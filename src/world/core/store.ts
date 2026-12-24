@@ -14,7 +14,7 @@ export type ViewSpot = GlideTarget & { room?: string; overview?: boolean }
 export type Postcard = ViewSpot & { id: string; label: string; subtitle: string }
 
 /** Brief poetic notification emitted when an evening clock beat fires, with a location to jump to. */
-export type EventWhisper = { id: string; text: string; x: number; z: number; zoom: number; expiresAt: number }
+export type EventWhisper = { id: string; text: string; x: number; z: number; zoom: number; expiresAt: number; /** the sight it announces (core/sights.ts), started or restarted by the jump */ sight?: string; /** it is going on in front of the visitor already */ here?: boolean }
 
 const PITCH_ISO = Math.atan2(20, 20 * Math.SQRT2)
 const CASE_CX = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2

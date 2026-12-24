@@ -5,15 +5,16 @@ import { phaseClock } from '../core/phase'
 import { eventSignals } from '../core/events'
 import { clearStallsClosed, setStallClosed, stallKey } from '../props/shutterState'
 import { npcPoses } from '../characters/npcPoses'
-import { beginTick, buskerPerformanceAt, clearCarry, dist, end, drop, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, walkStraight, type Agent, type Gen, type Stage } from './core'
+import { beginTick, buskerPerformanceAt, clearCarry, dist, end, drop, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, wait, walkStraight, type Agent, type Gen, type Stage } from './core'
 import { stepCat } from './cat'
-import { isRinkRegular, SKATER_ELSIE, SKATER_KASPER } from './ids'
+import { isRinkRegular, isSkater, SKATER_ELSIE, SKATER_KASPER } from './ids'
 import { dog, stepDog } from './dog'
 import { canRoam, isClosing, life, outdoors, shelters } from './life'
 import { MEETINGS, STORIES } from './people'
 import { lampCue, lampGoal } from './lamplight'
-import { carolChoir, choirIds, dogWalk, lamplighter, rideQueues, santaWalk } from './scenes'
-import { areFriends, brazierWarm, canTalk, closingStroll, doActivity, groupPhoto, meeting, shrineBow, skateFall, skatePair, storyStep, watchShow } from './scenes'
+import { cue } from './cues'
+import { carolChoir, choirIds, dogWalk, lamplighter, lanternParade, rideQueues, santaWalk } from './scenes'
+import { areFriends, brazierWarm, canTalk, closingStroll, doActivity, gather, groupPhoto, meeting, ringSpots, shrineBow, skateFall, skatePair, snowballFight, storyStep, walledIn, watchShow } from './scenes'
 
 export { buskerPerformanceAt }
 
@@ -122,6 +123,98 @@ function stepSantaWalk(): void {
   if (!a || a.gone || !a.free || a.script?.name !== 'life') return
   nextSantaWalk = sim.t + rnd(70, 110)
   run('santaWalk', [a], () => santaWalk(a))
+}
+
+let cueSeen = 0
+let cueUntil = 0
+const PARADE_MAX = 7
+const RING_MAX = 9
+/** Seconds the longest of these scenes takes. */
+const SCENE_MAX = 110
+/** What people may be called away from for a cue: everyday things, not stories, meetings, work rounds or the way in and out. */
+const CALLABLE = new Set(['life', 'activity', 'chat', 'buy', 'audience', 'gaze', 'invite', 'strollTogether', 'tag', 'pet-cat', 'shelterSnow', 'groupPhoto', 'brazierWarm', 'shrineBow'])
+const callable = (a: Agent) =>
+  !a.gone && !a.ride && !a.closed && !sim.reserved.has(a.id) && cue.here(a.x, a.z) && (!a.script || CALLABLE.has(a.script.name))
+
+/** Out of whatever they are doing (with everyone else in it), and into the scene. */
+function callUp(cast: Agent[]): void {
+  for (const a of cast) {
+    if (a.script) end(a.script)
+    // a visitor due to go home stays for it: leaving would end it for everyone
+    const v = visits.get(a.id)
+    if (v) v.leaveAt = Math.max(v.leaveAt, sim.t + SCENE_MAX)
+  }
+}
+
+/** A scene the visitor picked, or the market came up with (core/sights.ts): cast it as soon as there are people for it. */
+function stepCue(): void {
+  if (cue.seq !== cueSeen) {
+    cueSeen = cue.seq
+    cueUntil = sim.t + 10
+  }
+  if (cue.lead || sim.t >= cueUntil) return
+  const { scene } = cue
+  const inRoom = scene.kind === 'gather' && !scene.ring
+  const all = [...sim.agents.values()].filter((a) => callable(a) && (inRoom || outdoors(a)))
+  if (scene.kind === 'santa') {
+    const a = sim.agents.get('santa')
+    // already on his round: that is the one to watch
+    if (a?.script?.name === 'santaWalk') cue.lead = a.id
+    else if (a && all.includes(a)) {
+      callUp([a])
+      run('santaWalk', [a], () => santaWalk(a))
+      nextSantaWalk = sim.t + rnd(110, 150)
+      cue.lead = a.id
+    }
+  } else if (scene.kind === 'snowballs') {
+    const kids = all.filter((a) => a.person.role === 'kid' && a.person.roams)
+    // the closest pair, and then another two if there are any
+    for (let n = 0; n < 2; n++) {
+      let best: [Agent, Agent] | null = null
+      for (const a of kids) for (const b of kids) if (a.id < b.id && (!best || dist(a, b) < dist(...best))) best = [a, b]
+      if (!best) {
+        // they are at it already: those are the ones to watch
+        if (!cue.lead) for (const s of sim.scripts) if (s.name === 'snowballs' && s.cast[1] && cue.here(s.cast[1].x, s.cast[1].z)) cue.lead = s.cast[1].id
+        return
+      }
+      const [a, b] = best
+      kids.splice(kids.indexOf(a), 1)
+      kids.splice(kids.indexOf(b), 1)
+      callUp([a, b])
+      run('snowballs', [a, b], function* () {
+        // again when they lost sight of each other half way
+        const until = sim.t + 35
+        for (let i = 0; i < 4 && sim.t < until; i++) {
+          yield* snowballFight(a, b)
+          yield* wait(0.5)
+        }
+      })
+      cue.lead ||= b.id
+    }
+  } else if (scene.kind === 'gather') {
+    const { ring } = scene
+    const lead = scene.lead ? all.find((a) => a.id === scene.lead) : undefined
+    if (scene.lead && !lead) return
+    const others = all.filter((a) => a !== lead && (!ring || (canRoam(a) && !isSkater(a.id) && !walledIn(a) && !a.person.sells && !a.person.plays && dist(a, ring) < Math.min(30, a.person.homebody ?? 30))))
+    if (ring) others.sort((p, q) => dist(p, ring) - dist(q, ring))
+    const spots = ring ? ringSpots(ring, RING_MAX) : []
+    const cast = [...(lead ? [lead] : []), ...others.slice(0, ring ? spots.length : RING_MAX)]
+    // after a few seconds one is enough: a room may have a single person in it who is not busy
+    if (cast.length < (sim.t < cueUntil - 6 ? 2 : 1)) return
+    callUp(cast)
+    run('gather', cast, () => gather(cast, scene, spots))
+    cue.lead = cast[0]!.id
+  } else {
+    const start = { x: 2.2, z: LAYOUT.hallway.maxZ - 8 }
+    const cast = all
+      .filter((a) => canRoam(a) && a.person.homebody === undefined && !isRinkRegular(a.id) && !a.person.prop)
+      .sort((p, q) => dist(p, start) - dist(q, start))
+      .slice(0, PARADE_MAX)
+    if (cast.length < 3) return
+    callUp(cast)
+    run('lanternParade', cast, () => lanternParade(cast))
+    cue.lead = cast[0]!.id
+  }
 }
 
 let nextChoir = 10
@@ -504,6 +597,7 @@ function step(dt: number, renderT: number): void {
   stepDogWalk()
   stepSantaWalk()
   stepChoir()
+  stepCue()
   stepElbows()
   stepBodies()
   if (sim.balls.length) sim.balls = sim.balls.filter((b) => sim.t < b.at + b.secs)
