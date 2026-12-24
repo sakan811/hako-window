@@ -96,7 +96,7 @@ if (import.meta.env.DEV) {
       beats: BEATS,
       /** Fire one beat now (e.g. 'fireworks', 'lantern-release', 'hall-bell', 'phase-chime'). */
       fireBeat: (id: BeatId) => fireBeat(id, debug.clockT, marketPhase(debug.clockT)),
-      /** The sights (core/sights.ts), and going to one by id as the settings panel does. */
+      /** The sights (core/sights.ts), and going to one by id as the guide's Events tab does. */
       sights: SIGHTS,
       playSight: (id: string) => {
         const s = SIGHTS.find((x) => x.id === id)

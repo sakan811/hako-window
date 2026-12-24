@@ -7,6 +7,7 @@ import { instanced, rng, xf } from './util'
 import { useWindUniforms, withWindSway } from './windSway'
 
 const GV = LAYOUT.grove
+const YARD = LAYOUT.tallinn.yard
 // flat layers, all >= 10 mm apart: lane, plaza, inlaid rings and setts
 const Y_LANE = 0.018
 const Y_PLAZA = 0.03
@@ -69,6 +70,7 @@ export function GroveWood() {
       const z = 91.4 + r() * 33.4
       if (!wood(x, z) || placed.some(([a, b]) => Math.hypot(a - x, b - z) < 1.55)) continue
       placed.push([x, z])
+      if (x < -GV.halfX && x > YARD.minX - 3 && z > YARD.minZ + 1.5 && z < YARD.maxZ + 0.5) continue // room behind the Tallinn pharmacy
       const near = x > GV.halfX || z > GV.maxZ
       const north = z < GV.minZ + 1.6 && !near
       const s = near ? 0.38 + r() * 0.3 : north ? 0.7 + r() * 0.35 : 0.85 + r() * 0.65

@@ -11,13 +11,15 @@ export type ChristmasMode = 'auto' | 'on' | 'off'
 
 export const RESOLUTION_STEPS: readonly number[] = [1, 1.5, 2, 2.5, 3]
 
-/** Highest scale 'auto' may reach: respects the screen's own pixel ratio, capped at 2 to keep VRAM and GPU load low. */
-export const AUTO_MAX_DPR = Math.min(2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1)
+/** Highest scale 'auto' may reach: respects the screen's own pixel ratio, capped to keep VRAM and GPU load low (lower on touch devices). */
+export const autoMaxDpr = (phone: boolean): number => Math.min(phone ? 1.5 : 2, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1)
 
 const KEY = 'hako-window.settings.v1'
 
 interface Persisted {
   volume: number
+  /** Mirrored by useWorld's `muted`, which is what to read and set. */
+  muted: boolean
   resolution: Resolution
   ambienceVolume: number
   musicVolume: number
@@ -34,6 +36,7 @@ interface Persisted {
 
 const DEFAULTS: Persisted = {
   volume: 0.8,
+  muted: false,
   resolution: 'auto',
   ambienceVolume: 1,
   musicVolume: 1,
@@ -59,6 +62,7 @@ function load(): Persisted {
     const p = JSON.parse(raw) as Partial<Persisted>
     return {
       volume: validUnit(p.volume, DEFAULTS.volume),
+      muted: typeof p.muted === 'boolean' ? p.muted : DEFAULTS.muted,
       resolution:
         p.resolution === 'auto' || (typeof p.resolution === 'number' && RESOLUTION_STEPS.includes(p.resolution))
           ? p.resolution
@@ -85,6 +89,7 @@ function load(): Persisted {
 
 export interface SettingsState extends Persisted {
   setVolume: (v: number) => void
+  setMuted: (m: boolean) => void
   setResolution: (r: Resolution) => void
   setAmbienceVolume: (v: number) => void
   setMusicVolume: (v: number) => void
@@ -96,43 +101,17 @@ export interface SettingsState extends Persisted {
   setIdleTour: (v: boolean) => void
   setSurprises: (v: boolean) => void
   setChristmasMode: (m: ChristmasMode) => void
+  /** Everything back to how a first visit finds it. */
+  reset: () => void
 }
 
 /** Visitor settings, kept in localStorage. Read in components with a selector; elsewhere with getState(). */
 export const useSettings = create<SettingsState>((set, get) => {
   const save = () => {
     try {
-      const {
-        volume,
-        resolution,
-        ambienceVolume,
-        musicVolume,
-        cameraInertia,
-        particleDensity,
-        captionSize,
-        highContrastCaptions,
-        calmMotion,
-        idleTour,
-        surprises,
-        christmasMode,
-      } = get()
-      localStorage.setItem(
-        KEY,
-        JSON.stringify({
-          volume,
-          resolution,
-          ambienceVolume,
-          musicVolume,
-          cameraInertia,
-          particleDensity,
-          captionSize,
-          highContrastCaptions,
-          calmMotion,
-          idleTour,
-          surprises,
-          christmasMode,
-        }),
-      )
+      const now = get()
+      const keys = Object.keys(DEFAULTS) as (keyof Persisted)[]
+      localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(keys.map((k) => [k, now[k]]))))
     } catch {
       /* private mode or storage full: settings just last for this visit */
     }
@@ -141,6 +120,10 @@ export const useSettings = create<SettingsState>((set, get) => {
     ...load(),
     setVolume: (v) => {
       set({ volume: clampUnit(v) })
+      save()
+    },
+    setMuted: (m) => {
+      set({ muted: m })
       save()
     },
     setResolution: (r) => {
@@ -185,6 +168,10 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setChristmasMode: (m) => {
       set({ christmasMode: m })
+      save()
+    },
+    reset: () => {
+      set(DEFAULTS)
       save()
     },
   }

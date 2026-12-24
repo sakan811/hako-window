@@ -176,6 +176,8 @@ function build(): LightSource[] {
     tree(GV, 11, 0.26, 7.5, 13),
     ...GV.fireBowls.map((f) => at(f.x, f.z, P.ember, { r: 3.0, strength: 0.24 }, { y: 1.0, r: 4.0, strength: 1.0 })),
     at(GV.podium.x + 2.2, GV.podium.z, P.goldLight, { r: 3.0, strength: 0.22 }, { y: 1.8, r: 3.8, strength: 0.8 }),
+    at(L.tallinn.table.x + 0.4, L.tallinn.pharmacy.z - 0.8, P.warmLight, { r: 3.4, strength: 0.22 }, { y: 1.8, r: 4.4, strength: 0.8 }),
+    tree(L.tallinn.tree, 2.4, 0.2, 2.0, 3.4),
   ]
 }
 

@@ -175,7 +175,7 @@ const GESTURES: ReadonlyArray<{ keys: string; desc: string }> = [
 ]
 
 /** The welcome of a first visit: the touch gestures, and the tour for whoever would rather be shown. Re-opened from the settings sheet. */
-export function CoachMark({ minutes, onTour, onDismiss }: { minutes: number; onTour: () => void; onDismiss: () => void }) {
+export function CoachMark({ minutes, resume, onTour, onDismiss }: { minutes: number; resume: boolean; onTour: () => void; onDismiss: () => void }) {
   return (
     <aside className="hud-card hud-coach" aria-label="Welcome">
       <h2>Welcome to Fuyu Market</h2>
@@ -190,7 +190,7 @@ export function CoachMark({ minutes, onTour, onDismiss }: { minutes: number; onT
       <div className="hud-coach-actions">
         <button type="button" className="hud-primary-btn" onClick={onTour}>
           <TourIcon size={18} />
-          Take the tour · {minutes} min
+          {resume ? 'Carry on with the tour' : 'Take the tour'} · {minutes} min
         </button>
         <button type="button" className="hud-coach-ok" onClick={onDismiss}>
           Look around

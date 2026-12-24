@@ -36,6 +36,7 @@
 //
 // FAR SOUTH (z > 90.5): the main street runs on through a pine arch into the CHRISTMAS GROVE, a round cobbled clearing in a pine wood
 // with one great decorated tree (0, 107), ~20 m, a toy train round its foot, benches, two fire bowls, two huts and carol singers.
+// Its south-west corner is a little of TALLINN: the old pharmacy with a marzipan table and a small Christmas tree.
 //
 // Deliberate back-facing rows (exceptions to the +x / +z facing rule; do not rotate them): the Strasbourg chalet ring round the
 // square (each chalet faces the tree), Nuremberg's east house row (faces -x across the square; its two end stalls at x 30 face +x), Vienna's east Ringstrasse row
@@ -675,6 +676,19 @@ export const LAYOUT = {
   },
 
   /**
+   * The Tallinn corner, in the south-west of the grove's clearing: the Raeapteek (the old pharmacy on Tallinn's Town Hall Square,
+   * front +x), a marzipan table in front of it and the square's Christmas tree on its north side, behind it from the default view.
+   */
+  tallinn: {
+    /** its own patch of paving, running in under the plaza's edge */
+    yard: { minX: -21.9, maxX: -12.6, minZ: 110.4, maxZ: 121.4 },
+    pharmacy: { x: -20.1, z: 117, rotY: Math.PI / 2, width: 6.2, depth: 3.2 },
+    /** the keeper stands between the table and the wall (npcData.ts `tn-piret`) */
+    table: { x: -17.1, z: 115.1, rotY: Math.PI / 2 },
+    tree: { x: -18.4, z: 111.7, height: 6 },
+  },
+
+  /**
    * Six visitor entrances round the edge of the walkable area. (x, z) is the open threshold between the two posts (inside WORLD,
    * clear of colliders, opening 2.5 m); `out` is 3 m further out along the same line, where a visitor fades in or out.
    * rotY 0 = passage along z (north / south gates), PI/2 = passage along x (west / east gates).
@@ -1164,6 +1178,7 @@ export const LAYOUT = {
    */
   regions: [
     // far south: the clearing with the great tree
+    { id: 'tallinn', name: 'Tallinn Corner', strip: 'Grove', minX: -23, maxX: -12.5, minZ: 110.4, maxZ: 123 },
     { id: 'grove-tree', name: 'The Great Tree', strip: 'Grove', minX: -11, maxX: 11, minZ: 96, maxZ: 118 },
     { id: 'grove', name: 'Christmas Grove', strip: 'Grove', minX: -57, maxX: 57, minZ: 90.5, maxZ: 131 },
     // south: the boulevard, the main street and the two sections beyond the old fence

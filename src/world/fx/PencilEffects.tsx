@@ -144,6 +144,8 @@ const DOF_ZOOM_DEFAULT = 38
 const DOF_ZOOM_CLOSE = 90
 const DOF_AT_DEFAULT = 0.45
 const DOF_AT_CLOSE = 1
+/** Least blur in photo mode at 1x, so the Focus blur slider does something at the wide opening views too. */
+const DOF_PHOTO_MIN = 0.22
 /** sharp depth either side of the focus, as a share of the half visible height (orthographic world units) */
 const DOF_RANGE = 0.6
 // Screen-space tilt-shift band (soft top and bottom of the frame): full when the whole case is framed, gone by the
@@ -203,7 +205,7 @@ const PencilEffectPass = forwardRef<PencilEffect>(function PencilEffectPass(_pro
       z <= DOF_ZOOM_DEFAULT
         ? DOF_AT_DEFAULT * MathUtils.smoothstep(z, DOF_ZOOM_OFF, DOF_ZOOM_DEFAULT)
         : DOF_AT_DEFAULT + (DOF_AT_CLOSE - DOF_AT_DEFAULT) * MathUtils.smoothstep(z, DOF_ZOOM_DEFAULT, DOF_ZOOM_CLOSE)
-    const k = w.photo ? baseTilt * w.photoTiltShift : baseTilt
+    const k = w.photo ? Math.max(baseTilt, DOF_PHOTO_MIN) * w.photoTiltShift : baseTilt
     if (k <= 0.001) {
       effect.setFocus(0, 1e4, 0)
       return

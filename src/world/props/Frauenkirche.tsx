@@ -71,7 +71,7 @@ function Christkind({ pos }: { pos: [number, number, number] }) {
       <mesh geometry={HALO} material={glow(P.goldLight, 1.8)} position={[0, 1.55, 0]} rotation={[Math.PI / 2, 0, 0]} />
       {/* wings */}
       {[-1, 1].map((s) => (
-        <Box key={s} size={[0.1, 0.8, 0.5]} pos={[s * 0.3, 0.9, -0.22]} rot={[0, s * 0.45, s * 0.3]} color={P.snow} />
+        <Box key={s} size={[0.1, 0.8, 0.5]} pos={[s * 0.3, 0.9, -0.22]} rot={[0, s * 0.45, s * 0.3]} color={P.snow} kind="default" />
       ))}
       {[-1, 1].map((s) => (
         <Box key={`g${s}`} size={[0.06, 0.45, 0.4]} pos={[s * 0.4, 1.1, -0.25]} rot={[0, s * 0.45, s * 0.3]} color={P.goldLight} />

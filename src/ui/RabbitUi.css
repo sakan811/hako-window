@@ -114,6 +114,14 @@
   max-width: calc(100vw - 24px);
 }
 
+/* the title card drops to this height on narrow desktop windows (Hud.css), so the hint goes to the bottom */
+@media (max-width: 860px) {
+  .rabbit-hint {
+    top: auto;
+    bottom: 24px;
+  }
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;

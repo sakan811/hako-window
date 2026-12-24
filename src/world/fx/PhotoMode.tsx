@@ -48,7 +48,7 @@ function renderPostcardCanvas(src: HTMLCanvasElement, crop?: Crop): HTMLCanvasEl
   // understated left collection caption
   ctx.save()
   ctx.fillStyle = P.woodDark
-  ctx.globalAlpha = 0.62
+  ctx.globalAlpha = 0.9
   ctx.font = `italic ${Math.max(12, Math.round(bottom * 0.27))}px ${SERIF_FONT}`
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
@@ -205,7 +205,7 @@ export function PhotoMode() {
       fontStyle: 'italic',
       fontSize: '14px',
       color: P.woodDark,
-      opacity: '0.68',
+      opacity: '0.9',
       whiteSpace: 'nowrap',
     })
     frame.appendChild(leftMark)
@@ -433,6 +433,7 @@ export function PhotoMode() {
               bottom: safe('bottom', 8),
               transform: 'none',
               margin: '0 auto',
+              width: '',
               maxWidth: '640px',
               padding: wide ? '8px 16px' : '10px 12px',
               gridTemplateColumns: wide ? 'minmax(84px, auto) 1fr minmax(84px, auto) minmax(140px, auto)' : '1fr 1.5fr 1fr',
@@ -447,6 +448,7 @@ export function PhotoMode() {
               bottom: '16px',
               transform: 'translateX(-50%)',
               margin: '',
+              width: 'max-content', // left: 50% would cap shrink-to-fit at half the window and wrap the bar
               maxWidth: 'calc(100vw - 24px)',
               padding: '7px 14px',
               gridTemplateColumns: '',

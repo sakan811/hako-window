@@ -188,10 +188,10 @@ function StorkNest({ h }: { h: House }) {
         <Cyl r={0.55} h={0.22} pos={[0, 0.11, 0]} color={P.kraft} seg={10} />
         <Cyl r={0.42} h={0.1} pos={[0, 0.25, 0]} color={P.woodDark} seg={10} />
         {/* stork: white body, black wing, long red beak, one red leg */}
-        <Box size={[0.3, 0.3, 0.55]} pos={[0, 0.55, 0]} color={P.snow} />
+        <Box size={[0.3, 0.3, 0.55]} pos={[0, 0.55, 0]} color={P.snow} kind="default" />
         <Box size={[0.32, 0.12, 0.38]} pos={[0, 0.66, -0.05]} color={P.iron} />
-        <Box size={[0.1, 0.5, 0.1]} pos={[0, 0.9, 0.25]} color={P.snow} />
-        <Box size={[0.14, 0.12, 0.2]} pos={[0, 1.18, 0.3]} color={P.snow} />
+        <Box size={[0.1, 0.5, 0.1]} pos={[0, 0.9, 0.25]} color={P.snow} kind="default" />
+        <Box size={[0.14, 0.12, 0.2]} pos={[0, 1.18, 0.3]} color={P.snow} kind="default" />
         <Box size={[0.05, 0.05, 0.42]} pos={[0, 1.18, 0.6]} color={P.clay} />
         <Box size={[0.04, 0.4, 0.04]} pos={[0.07, 0.3, 0.1]} color={P.clay} />
       </group>

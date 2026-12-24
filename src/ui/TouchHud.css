@@ -572,6 +572,19 @@
     flex: none;
   }
 
+  /* the close button and the tabs stay in reach however far the list is scrolled */
+  .hud.is-compact .hud-sheet .hud-pamphlet-head,
+  .hud.is-compact .hud-sheet .hud-pamphlet > .hud-seg {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--p-beige);
+  }
+
+  .hud.is-compact .hud-sheet .hud-pamphlet > .hud-seg {
+    top: 44px;
+  }
+
   .hud.is-compact .hud-sheet .hud-pamphlet-body {
     overflow: visible;
   }

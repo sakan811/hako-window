@@ -5,7 +5,7 @@ import { P } from './world/core/palette'
 import { ACTIVE_MAP } from './world/core/mapConfig'
 import { quality } from './world/core/quality'
 import { createTierHold } from './world/core/tierHold'
-import { AUTO_MAX_DPR, useSettings } from './world/core/settings'
+import { autoMaxDpr, useSettings } from './world/core/settings'
 import { rabbit, useRabbit } from './world/core/rabbit'
 import { DisplayCase } from './world/scenery/DisplayCase'
 import { OverviewHub } from './world/scenery/OverviewHub'
@@ -82,7 +82,7 @@ const COARSE_QUERY = '(pointer: coarse)'
 const PHONE_FACTOR = 0.7
 /** Render scale at a PerformanceMonitor factor (0..1), in steps of 0.05. */
 const dprAt = (factor: number, phone: boolean) =>
-  Math.round((0.75 + (Math.min(phone ? 1.5 : 2, AUTO_MAX_DPR) - 0.75) * factor) * 20) / 20
+  Math.round((0.75 + (autoMaxDpr(phone) - 0.75) * factor) * 20) / 20
 const startDpr = (phone: boolean) => dprAt(phone ? PHONE_FACTOR : 1, phone)
 const tierHold = createTierHold()
 const isCoarse = () => typeof window !== 'undefined' && !!window.matchMedia?.(COARSE_QUERY).matches

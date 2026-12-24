@@ -39,24 +39,25 @@ const BELLS_CENTER = LAYOUT.bells.reduce(
   { x: 0, z: 0 },
 )
 
+// the phases loop every few minutes whatever the clock says (18:00 to pre-dawn), so no line here may name an hour
 const PHASE_CHIME_LINES = [
-  'A chime turns the hour — warm light ripples down the walkway lamps.',
-  'Evening settles deeper — a gentle pulse of gold wakes the lamps.',
-  'Late night arrives — warm lantern light sweeps along the path.',
+  'A chime rings out — warm light ripples down the walkway lamps.',
+  'The market settles — a gentle pulse of gold wakes the lamps.',
+  'A low chime — warm lantern light sweeps along the path.',
 ] as const
 
 function beatWhisperData(id: BeatId, phase: number): { text: string; x: number; z: number; zoom: number } {
   switch (id) {
     case 'phase-chime':
       return {
-        text: day.lamp < 0.5 ? 'A chime turns the hour, and the market carries on.' : (PHASE_CHIME_LINES[phase % PHASE_CHIME_LINES.length] ?? PHASE_CHIME_LINES[0]),
+        text: day.lamp < 0.5 ? 'A chime rings out, and the market carries on.' : (PHASE_CHIME_LINES[phase % PHASE_CHIME_LINES.length] ?? PHASE_CHIME_LINES[0]),
         x: LAYOUT.bigTree.x,
         z: (LAYOUT.hallway.minZ + LAYOUT.hallway.maxZ) / 2,
         zoom: 32,
       }
     case 'hall-bell':
       return {
-        text: 'The market hall bells ring softly for the late hour.',
+        text: 'The market hall bells ring softly over the square.',
         x: BELLS_CENTER.x,
         z: BELLS_CENTER.z,
         zoom: 64,

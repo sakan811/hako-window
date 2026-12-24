@@ -2,6 +2,7 @@ import { sectionDef } from '../core/sections'
 import { GreatTree } from '../props/GreatTree'
 import { TreeTrain } from '../props/TreeTrain'
 import { GroveProps } from '../props/GroveProps'
+import { TallinnCorner } from '../props/TallinnCorner'
 import { GroveGround, GroveWood } from '../scenery/GroveClearing'
 import { Lamps } from '../scenery/Lamps'
 import { Festoon } from '../scenery/Festoon'
@@ -20,6 +21,7 @@ export default function GroveSection() {
         <GreatTree />
         <TreeTrain />
         <GroveProps />
+        <TallinnCorner />
         <Boundary bounds={BOUNDS} />
       </StaticBatch>
       <GroveWood />

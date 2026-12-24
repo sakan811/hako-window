@@ -155,13 +155,13 @@ function CafeTable({ x, z, r = 0.56, withService = false }: { x: number; z: numb
           {/* two Melange coffee cups on saucers */}
           {[-0.28, 0.28].map((dx) => (
             <group key={dx} position={[dx, 0.735, -0.05]}>
-              <Cyl r={0.075} h={0.018} pos={[0, 0.009, 0]} color={P.snow} seg={10} />
-              <Cyl r={0.042} h={0.06} pos={[0, 0.045, 0]} color={P.snow} seg={10} />
+              <Cyl r={0.075} h={0.018} pos={[0, 0.009, 0]} color={P.snow} kind="default" seg={10} />
+              <Cyl r={0.042} h={0.06} pos={[0, 0.045, 0]} color={P.snow} kind="default" seg={10} />
               <Cyl r={0.036} h={0.012} pos={[0, 0.072, 0]} color={P.cocoa} seg={10} />
             </group>
           ))}
           {/* shared slice of Sachertorte on a cream plate */}
-          <Cyl r={0.095} h={0.02} pos={[0.02, 0.738, 0.22]} color={P.snow} seg={12} />
+          <Cyl r={0.095} h={0.02} pos={[0.02, 0.738, 0.22]} color={P.snow} kind="default" seg={12} />
           <Box size={[0.11, 0.065, 0.09]} pos={[0.02, 0.778, 0.22]} color={P.cocoa} />
           <Box size={[0.115, 0.015, 0.095]} pos={[0.02, 0.812, 0.22]} color={P.clayDeep} />
         </>
@@ -303,14 +303,14 @@ export function RathausAnnex() {
         {/* stacked porcelain cups */}
         {[-0.56, -0.72].map((cx) => (
           <group key={cx} position={[cx, 0.06, 0.12]}>
-            <Cyl r={0.05} h={0.08} pos={[0, 0, 0]} color={P.snow} seg={8} />
+            <Cyl r={0.05} h={0.08} pos={[0, 0, 0]} color={P.snow} kind="default" seg={8} />
             <Cyl r={0.048} h={0.08} pos={[0, 0.085, 0]} color={P.cream} seg={8} />
           </group>
         ))}
       </group>
 
       {/* Chibi figure #2: barista standing behind the pastry/coffee counter, facing +z */}
-      <StandingChibi pos={[7.35, 0.06, -2.42]} rotY={0} coat={P.snow} apron={P.iron} skin={P.skin} hair={P.woodDark} />
+      <StandingChibi pos={[7.35, 0.06, -2.42]} rotY={0} coat={P.beige} apron={P.iron} skin={P.skin} hair={P.woodDark} />
 
       {/* Table 1 with two seated guests enjoying Melange & Sachertorte */}
       <CafeTable x={6.2} z={1.1} r={0.56} withService />

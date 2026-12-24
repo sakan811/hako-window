@@ -3354,6 +3354,33 @@ const HAND_NPCS: readonly NpcDef[] = [
     // inside the gingerbread hut
     route: { kind: 'idle', x: 13, z: 94.65, rotY: 0 },
   },
+  {
+    id: 'tn-piret',
+    name: 'Piret',
+    lines: [
+      'Marzipan was medicine once. One slice for a heavy heart, two for a cold walk home.',
+      'I paint the hedgehogs last. They are nearly all brush.',
+      'The jars inside are only for show now. The peppermint one is not. Peppermint is serious.',
+    ],
+    outfit: { coat: P.cream, hat: P.clay, scarf: P.dustyGreen, skin: P.skin, hair: P.gold, hatStyle: 'none', build: 'adult', wear: ['apron', 'bun-hair', 'glasses'] },
+    serveDist: 1.65,
+    // behind the pharmacy's marzipan table
+    route: { kind: 'idle', x: -18.0, z: 115.1, rotY: Math.PI / 2 },
+  },
+  {
+    id: 'tn-jaak',
+    name: 'Jaak',
+    idle: 'look',
+    lines: [
+      'It is a small tree, but it stands up very straight. We like that at home.',
+      'Piret, my grandmother bought her cough drops from a door just like yours.',
+      'The little gold man on the roof always knows where the wind is. He never says.',
+    ],
+    outfit: { coat: P.coatBlue, hat: P.woodDark, scarf: P.cream, skin: P.skin, hair: P.snow, hatStyle: 'none', build: 'elder', wear: ['flat-cap', 'beard', 'long-coat'] },
+    hobbies: ['admire', 'watch', 'sip', 'warm'],
+    // between the little tree and the fire bowl
+    route: { kind: 'idle', x: -15.4, z: 113.2, rotY: -2.2 },
+  },
 ]
 
 /** Everyone: the hand-written people above, then a shopkeeper for every stall (staffData.ts). */

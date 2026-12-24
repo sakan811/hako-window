@@ -1,6 +1,6 @@
 ---
 name: playtest
-description: Playtest the world headlessly. Points the free camera at ~60 vantage points (orbited views, the whole case, cut-away interiors), screenshots each, and runs automated checks (console errors, activities NPCs cannot reach, overlapping colliders) plus a scripted logic suite for the camera, following NPCs and cut-aways, and a phone UX/UI pass on emulated touch screens. Use to hunt visual bugs or regressions across the whole map instead of panning with --keys.
+description: Playtest the world headlessly. Points the free camera at about 140 vantage points (orbited views, the whole case, cut-away interiors), screenshots each, and runs automated checks (console errors, activities NPCs cannot reach, overlapping colliders) plus a scripted logic suite for the camera, following NPCs and cut-aways, and a phone UX/UI pass on emulated touch screens. Use to hunt visual bugs or regressions across the whole map instead of panning with --keys.
 ---
 
 # Playtest
@@ -8,7 +8,7 @@ description: Playtest the world headlessly. Points the free camera at ~60 vantag
 ```bash
 node .claude/skills/playtest/playtest.mjs --audits --out <scratchpad>/au                 # every in-page audit in all nine sections, about 1 min
 node .claude/skills/playtest/playtest.mjs --logic --no-shots --out <scratchpad>/lg       # scripted logic suite, about 2 min (exit 1 on failure)
-node .claude/skills/playtest/playtest.mjs --out <scratchpad>/pt                          # full screenshot tour, 57 stops, 15-20 min (run in background)
+node .claude/skills/playtest/playtest.mjs --out <scratchpad>/pt                          # full screenshot tour, about 140 stops, 30-40 min (run in background)
 node .claude/skills/playtest/playtest.mjs --only shrine,koi-pond --out ...               # a few stops
 node .claude/skills/playtest/playtest.mjs --at 12,5[,zoom[,yaw]]                         # arbitrary point (look(x, z, zoom, yaw))
 node .claude/skills/playtest/playtest.mjs --list                                         # stop names
@@ -30,8 +30,8 @@ the `npcs: spots` and `activities: every stand spot` tests, so those parts toget
 `--audits` is shorthand for `--checks-only --geometry --collision --zfight --invariants`; each flag also works alone
 (`--collision --no-shots`, ...). Flags: `--size` (default 960x600 with screenshots, 640x400 without), `--dpr` (render
 scale, default 1), `--zoom N` (camera zoom for stops that do not set their own; default 38), `--keep-dev` (leave a dev
-server the script started running, so the next run skips Vite's cold start; it prints the pid to kill). Writes
-`<stop>.png` and `report.json` (console errors/warnings per stop, camera state, fps, check results, and `world`: every
+server the script started running, so the next run skips Vite's cold start; it prints the pid to kill). `--hour h` (hold the day clock at this
+hour for the tour, e.g. 4.5). Writes `<stop>.png` and `report.json` (console errors/warnings per stop, camera state, fps, check results, and `world`: every
 collider in world coordinates, activity spot and NPC route, for read-only agents to compute clearances from). Read the
 PNGs with the Read tool. Timing per phase is printed on stderr as `[  12.3s] phase`.
 
@@ -49,7 +49,7 @@ It relies on the dev-only hook `window.__hako` (`src/world/core/debug.ts`: store
 `debug.frames`, `debug.scene`). Stops are the `STOPS` table in the script (`name: [x, z, zoom?, yaw?]`): add one when you
 add a landmark, and an `-inside` stop at zoom 78 for every walk-in building (list it in `ROOMS`: the stop goes into the building first via `__hako.enter(id)`, waits for the loading card to finish, and climbs out again at the next outdoor stop). Zoomed-in stops wait
 16 frames so the cut-away walls have dropped.
-**Gotchas.** The app boots on the overview hub, so `--at` and the stops that call `__hako.look(...)` frame the hub unless a section is entered first (`__hako.enterSection('prague')`, wait about 20 s, then `__hako.enter(id)` for a room). The script hard-codes `http://localhost:5173/` and reuses any server already there: another dev server (for example from a different worktree) on that port makes the run test the wrong tree. Stop it first.
+**Gotchas.** The app boots on the overview hub. The tour and `--at` open each stop's district (and room) first, district by district; in your own script do the same with `goTo(page, section, room)` from `harness.mjs`. The script hard-codes `http://localhost:5173/` and reuses any server already there: another dev server (for example from a different worktree) on that port makes the run test the wrong tree. Stop it first.
 Use the `screenshotter` agent only for a single custom look; use this for sweeps.
 
 See also: `/visual-hunt` (screenshot tour reviewed by Haiku agents), `/logic-hunt` (scripted suite + code audits), `/stress-test` (both, then fix and verify).

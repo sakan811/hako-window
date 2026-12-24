@@ -184,7 +184,7 @@ export function TourPanel({ panelRef, dialog, onClose }: { panelRef: RefObject<H
 }
 
 /** First visit on a desktop: what this is, and two ways to begin. */
-export function WelcomeCard({ onTour, onExplore }: { onTour: () => void; onExplore: () => void }) {
+export function WelcomeCard({ minutes, resume, onTour, onExplore }: { minutes: number; resume: boolean; onTour: () => void; onExplore: () => void }) {
   return (
     <aside className="hud-card hud-welcome" aria-label="Welcome">
       <div className="hud-welcome-copy">
@@ -194,7 +194,7 @@ export function WelcomeCard({ onTour, onExplore }: { onTour: () => void; onExplo
       <div className="hud-welcome-actions">
         <button type="button" className="hud-primary-btn" onClick={pressOn(onTour, MAIN)}>
           <TourIcon size={18} />
-          Take the tour · {TOUR_LENGTH} min
+          {resume ? 'Carry on with the tour' : 'Take the tour'} · {minutes} min
         </button>
         <button type="button" className="hud-help-btn" onClick={onExplore}>
           Look around myself

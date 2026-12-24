@@ -3,12 +3,24 @@ import { P } from '../core/palette'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
+import { insideFootprint } from '../core/interiors'
+import { rabbit, ROOM_EDGE } from '../core/rabbit'
+import { showsIn } from '../core/sections'
 import { useWorld } from '../core/store'
 
 const RANGE = 8
 const FADE = 2
 /** Phrases only show once the camera is zoomed in this close (they fade in over the next 10 zoom steps). */
 const MIN_ZOOM = 45
+
+/** The HUD's own cards (px): the title and its buttons at the top left, the toolbar (compact: the sound button) at the top right. */
+const WIDE = { titleW: 350, titleH: 250, barW: 460, barH: 100 }
+const COMPACT = { titleW: 270, titleH: 125, barW: 70, barH: 70 }
+/** The compact HUD's own query (ui/Hud.tsx). */
+const COMPACT_QUERY = '(pointer: coarse), (max-width: 680px)'
+
+/** In a room only what belongs to it is called out; outside, only what the open district shows. */
+const heard = (s: Spot) => (rabbit.id ? insideFootprint(rabbit.id, s.x, s.z, ROOM_EDGE) : rabbit.section !== '' && showsIn(rabbit.section, s.x, s.z))
 
 interface Spot {
   x: number
@@ -40,6 +52,7 @@ export function Whispers() {
   const size = useThree((s) => s.size)
   const els = useRef<HTMLDivElement[]>([])
   const v = useMemo(() => new THREE.Vector3(), [])
+  const compact = useMemo(() => window.matchMedia(COMPACT_QUERY), [])
 
   useEffect(() => {
     const root = document.createElement('div')
@@ -77,13 +90,14 @@ export function Whispers() {
 
   useFrame(() => {
     const w = useWorld.getState()
+    const hud = compact.matches ? COMPACT : WIDE
     const zk = Math.min(1, Math.max(0, (camera.zoom - MIN_ZOOM) / 10))
     for (let i = 0; i < SPOTS.length; i++) {
       const el = els.current[i]
       const s = SPOTS[i]
       if (!el || !s) continue
       const d = Math.hypot(w.focus.x - s.x, w.focus.z - s.z)
-      const o = w.photo ? 0 : zk * Math.min(1, Math.max(0, (RANGE - d) / FADE))
+      const o = w.photo || d > RANGE || !heard(s) ? 0 : zk * Math.min(1, Math.max(0, (RANGE - d) / FADE))
       const ov = o.toFixed(2)
       if (el.dataset.o !== ov) {
         el.dataset.o = ov
@@ -102,10 +116,11 @@ export function Whispers() {
           const hh = el.offsetHeight / 2 + 4
           sx = Math.min(Math.max(sx, hw), size.width - hw)
           sy = Math.min(Math.max(sy, hh), size.height - hh)
-          if (sy < 100) {
-            if (sx - hw < 350) sx = 350 + hw
-            else if (sx + hw > size.width - 460) sy = 100
+          if (sy < hud.titleH && sx - hw < hud.titleW) {
+            if (hud.titleW + hw * 2 <= size.width) sx = hud.titleW + hw
+            else sy = hud.titleH
           }
+          if (sy < hud.barH && sx + hw > size.width - hud.barW) sy = hud.barH
           el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px) translate(-50%, -50%)`
         }
       }

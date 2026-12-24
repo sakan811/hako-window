@@ -12,4 +12,4 @@ You research design ideas for Hako Window, a cozy colored-pencil night-market mi
 2. Search for: (a) how real London winter markets (Winter Wonderland, Southbank, Christmas by the Thames) and Tokyo winter illuminations and markets (Nakamise, Roppongi, Marunouchi, Yokohama Red Brick) are laid out; (b) level-design principles for cozy walkable dioramas (landmarks, desire lines, pacing, density).
 3. Compare to the current map and list gaps.
 
-Output: up to 12 proposals, each with theme, a suggested LAYOUT position (x, z) inside x ±40, z -11..41, an approximate footprint, and why it improves the map. Cite sources by name only.
+Output: up to 12 proposals, each with theme, a suggested LAYOUT position (x, z) inside x ±40, z -86..122, an approximate footprint, and why it improves the map. Cite sources by name only.
