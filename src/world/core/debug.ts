@@ -14,6 +14,7 @@ import { playSight, SIGHTS } from './sights'
 import { dayClock, dayPhaseAt, dayPosition, useDayControl } from './daycycle'
 import { enterInterior, enterSection, leaveInterior, leaveSection, rabbit, stepOut } from './rabbit'
 import { SECTIONS, sectionAt } from './sections'
+import { tour } from './tour'
 import { marketPhase, marketTime, phaseClock, PHASE_SECONDS, skipMarketTo } from './phase'
 
 /** A camera move requested by a script; CameraRig applies it on its next frame (instantly, no easing) and clears it. */
@@ -101,6 +102,8 @@ if (import.meta.env.DEV) {
         const s = SIGHTS.find((x) => x.id === id)
         if (s) playSight(s, debug.clockT)
       },
+      /** The guided tour (core/tour.ts): its stops, state and controls. */
+      tour,
       /** Pin the fireworks show / lantern cluster at an age in seconds, or a sky sight at 0..1 of its time (headless frames are slow); null releases. */
       holdEvents: (h: { fireworks?: number; lanterns?: number; sight?: number } | null) => {
         debug.hold = h

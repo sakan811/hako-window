@@ -1,0 +1,475 @@
+/* the guided tour: card, waiting note, panel and first-visit welcome. Desktop first; compact screens below. */
+
+/* the one thing a card wants you to press */
+.hud-primary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 7px 18px;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.2;
+  color: var(--p-snow);
+  background: var(--p-clay);
+  border: 2px solid var(--p-ink);
+  border-radius: 14px 7px 13px 8px / 8px 13px 7px 14px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .hud-primary-btn:hover {
+    background: var(--p-clay-deep);
+  }
+}
+
+/* ---- the card ---- */
+.hud-tour {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  z-index: 3;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(620px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 22px 14px;
+  border-radius: 26px 14px 24px 15px / 15px 24px 14px 26px;
+  pointer-events: auto;
+}
+
+.hud-tour-progress {
+  display: flex;
+  gap: 4px;
+}
+
+.hud-tour-progress i {
+  height: 5px;
+  flex-basis: 0;
+  overflow: hidden;
+  background: var(--p-stone-shade);
+  border-radius: 999px;
+}
+
+.hud-tour-progress b {
+  display: block;
+  height: 100%;
+  background: var(--p-clay);
+  border-radius: 999px;
+  transition: width 0.4s ease;
+}
+
+.hud-tour-copy {
+  /* three lines of text, so the controls stay put from stop to stop */
+  min-height: 98px;
+  animation: hud-tour-in 0.5s ease both;
+}
+
+@keyframes hud-tour-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.hud-tour-where {
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-wood-dark);
+}
+
+.hud-tour h2,
+.hud-welcome h2 {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--p-clay-deep);
+}
+
+.hud-tour p,
+.hud-welcome p {
+  margin: 3px 0 0;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.hud-tour-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hud-tour-gap {
+  flex: 1;
+}
+
+.hud-tour-btn {
+  white-space: nowrap;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  font: inherit;
+  font-size: 16.5px;
+  color: var(--p-ink);
+  background: var(--p-snow);
+  border: 2px solid var(--p-border);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.hud-tour-btn.is-main {
+  min-width: 58px;
+  color: var(--p-snow);
+  background: var(--p-clay);
+  border-color: var(--p-ink);
+}
+
+.hud-tour-btn.is-text {
+  padding: 0 12px;
+}
+
+.hud-tour-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .hud-tour-btn:not(:disabled):hover {
+    background: var(--p-cream);
+    border-color: var(--p-clay);
+  }
+  .hud-tour-btn.is-main:not(:disabled):hover {
+    background: var(--p-clay-deep);
+  }
+}
+
+/* ---- waiting for the visitor to come back ---- */
+.hud-tour-away {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 4px 8px 5px 12px;
+  background: var(--p-snow);
+  pointer-events: auto;
+}
+
+.hud-tour-resume {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 3px 0;
+  font: inherit;
+  text-align: left;
+  color: var(--p-clay);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.hud-tour-resume svg {
+  flex-shrink: 0;
+}
+
+.hud-tour-resume strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--p-clay-deep);
+}
+
+.hud-tour-resume small {
+  display: block;
+  font-size: 14px;
+  color: var(--p-wood-dark);
+}
+
+/* ---- start / join panel ---- */
+.hud-tour-panel {
+  position: absolute;
+  top: 70px;
+  right: 18px;
+  z-index: 5;
+  width: min(366px, calc(100vw - 36px));
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 13px 16px 16px;
+  pointer-events: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--p-stone-shade) var(--p-beige);
+}
+
+.hud-tour-panel > * {
+  flex-shrink: 0;
+}
+
+.hud-tour-panel:focus,
+.hud-legend:focus {
+  outline: none;
+}
+
+.hud-tour-chapters {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+/* ---- first visit (desktop) ---- */
+.hud-welcome {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  z-index: 3;
+  transform: translateX(-50%);
+  box-sizing: border-box;
+  width: min(720px, calc(100vw - 32px));
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 26px 18px;
+  border-radius: 26px 14px 24px 15px / 15px 24px 14px 26px;
+  pointer-events: auto;
+  animation: hud-tour-in 0.6s ease both;
+}
+
+.hud-welcome-copy {
+  flex: 1;
+}
+
+.hud-welcome-actions {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---- district names on the overview ---- */
+.hud-hub-labels {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.hud-hub-labels span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 0 9px 1px;
+  font-size: 16px;
+  line-height: 1.35;
+  white-space: nowrap;
+  color: var(--p-clay-deep);
+  background: var(--p-beige);
+  border: 1.5px solid var(--p-ink);
+  border-radius: 9px 4px 10px 5px / 5px 10px 4px 9px;
+  box-shadow: 1px 2px 0 var(--p-shadow);
+  will-change: transform;
+}
+
+.hud-hub-labels .is-hover {
+  z-index: 1;
+  color: var(--p-snow);
+  background: var(--p-clay);
+}
+
+/* ---- compact screens ---- */
+.hud.is-compact .hud-tour {
+  --card-b: var(--safe-b);
+  bottom: var(--card-b);
+  width: min(560px, calc(100% - var(--safe-l) - var(--safe-r)));
+  gap: 6px;
+  padding: 12px 14px;
+}
+
+.hud.is-compact .hud-tour-copy {
+  min-height: 104px;
+}
+
+.hud.is-compact .hud-tour h2 {
+  font-size: 22px;
+}
+
+.hud.is-compact .hud-tour p {
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.hud.is-compact .hud-tour-controls {
+  gap: 6px;
+}
+
+.hud.is-compact .hud-tour-btn.is-text {
+  flex-shrink: 0;
+  padding: 0 9px;
+}
+
+/* the card stands where the dock and the view buttons are */
+.hud.is-compact.is-touring :is(.hud-dock, .hud-title) {
+  display: none;
+}
+
+.hud.is-compact .hud-tour-away {
+  padding-right: 2px;
+}
+
+.hud.is-compact .hud-tour-resume {
+  min-height: 44px;
+}
+
+.hud.is-compact .hud-primary-btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.hud.is-compact .hud-sheet .hud-tour-panel {
+  position: static;
+  width: auto;
+  max-height: none;
+  min-height: 0;
+  padding: 0 16px 16px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  overscroll-behavior: contain;
+}
+
+.hud.is-compact .hud-hub-labels span {
+  padding: 0 5px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+/* the narrowest phones */
+@media (max-width: 370px) {
+  .hud-tour-long {
+    display: none;
+  }
+
+  .hud.is-compact .hud-tour-controls {
+    gap: 4px;
+  }
+
+  .hud.is-compact .hud-tour-btn:not(.is-text) {
+    flex: 1 1 40px;
+    width: auto;
+    min-width: 0;
+  }
+
+  .hud.is-compact .hud-tour-btn.is-text {
+    padding: 0 7px;
+  }
+
+  .hud.is-compact .hud-tour-gap {
+    display: none;
+  }
+}
+
+/* short landscape phones: the text beside the controls, along the bottom edge */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud.is-compact .hud-tour {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    width: min(760px, calc(100% - var(--safe-l) - var(--safe-r)));
+    column-gap: 14px;
+    padding: 9px 14px 10px;
+  }
+
+  .hud.is-compact .hud-tour-progress {
+    grid-column: 1 / -1;
+  }
+
+  .hud.is-compact .hud-tour-copy {
+    min-height: 88px;
+  }
+
+  .hud.is-compact .hud-tour p {
+    font-size: 16px;
+  }
+
+  .hud.is-compact .hud-tour-controls {
+    width: 164px;
+    flex-wrap: wrap;
+  }
+
+  .hud.is-compact .hud-tour-btn {
+    flex: 1;
+  }
+
+  .hud.is-compact .hud-tour-gap {
+    display: none;
+  }
+}
+
+/* short desktop windows: the same, so the card does not cover what it talks about */
+@media (min-width: 681px) and (max-height: 820px) {
+  .hud:not(.is-compact) .hud-tour {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    width: min(820px, calc(100vw - 32px));
+    bottom: 16px;
+    gap: 4px 22px;
+    padding: 12px 20px 12px;
+  }
+
+  .hud:not(.is-compact) .hud-tour-progress {
+    grid-column: 1 / -1;
+  }
+
+  .hud:not(.is-compact) .hud-tour-gap {
+    display: none;
+  }
+}
+
+/* narrow desktop windows */
+@media (max-width: 760px) {
+  .hud-welcome {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .hud-welcome-actions {
+    flex-direction: row;
+  }
+
+  .hud-welcome-actions > * {
+    flex: 1;
+  }
+}
+
+/* photo mode hides all of it (TouchHud.css has the same for its own rules) */
+.hud.is-photo > :is(.hud-tour, .hud-welcome, .hud-hub-labels) {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-tour-copy,
+  .hud-welcome,
+  .hud-tour-progress b {
+    animation: none;
+    transition: none;
+  }
+}
+
+.calm-motion :is(.hud-tour-copy, .hud-welcome, .hud-tour-progress b) {
+  animation: none;
+  transition: none;
+}

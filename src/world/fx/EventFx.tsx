@@ -9,6 +9,7 @@ import { motion } from '../core/motion'
 import { syncMarketClock } from '../core/phase'
 import { eventSignals, tickEvents } from '../core/events'
 import { tickSights } from '../core/sights'
+import { tickTour } from '../core/tour'
 import { chime } from '../../audio/ambience'
 import { debug } from '../core/debug'
 import { tierShare } from '../core/quality'
@@ -86,6 +87,7 @@ export function EventFx() {
     syncMarketClock(t)
     tickEvents(t)
     tickSights(t)
+    tickTour(Math.min(delta, 0.3))
 
     const section = sectionDef(rabbit.section)
 

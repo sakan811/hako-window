@@ -4,6 +4,7 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { camInput } from '../world/core/camInput'
+import { DoorIcon, ResetIcon, TourIcon } from './icons'
 import { useDialogFocus } from './useDialogFocus'
 import { usePeek } from './usePeek'
 import './TouchHud.css'
@@ -146,17 +147,9 @@ export function ViewControls({ children }: { children: ReactNode }) {
             <path d="M8 1.5v13M1.5 8h13M6 3.5l2-2 2 2M6 12.5l2 2 2-2M3.5 6l-2 2 2 2M12.5 6l2 2-2 2" />
           </svg>
         </button>
-        {(inside.near || inside.on) && (
-          <button
-            type="button"
-            className="hud-card hud-fab hud-fab-inside"
-            aria-label={inside.on ? 'Step back outside' : 'Go inside the nearest building'}
-            aria-pressed={inside.on}
-            onClick={inside.toggle}
-          >
-            <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M2 7.5 8 2.5l6 5M3.5 6.5V13.5h9V6.5M6.5 13.5v-3.5h3v3.5" />
-            </svg>
+        {inside.near && (
+          <button type="button" className="hud-card hud-fab hud-fab-inside" aria-label={`Go inside ${inside.name}`} onClick={inside.toggle}>
+            <DoorIcon size={22} />
           </button>
         )}
         <button
@@ -167,11 +160,7 @@ export function ViewControls({ children }: { children: ReactNode }) {
             camInput.reset = true
           }}
         >
-          <svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
-            <circle cx="8" cy="8" r="4.5" />
-            <circle cx="8" cy="8" r="1.4" fill="currentColor" />
-            <path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15" />
-          </svg>
+          <ResetIcon size={22} />
         </button>
       </div>
     </div>
@@ -179,19 +168,17 @@ export function ViewControls({ children }: { children: ReactNode }) {
 }
 
 const GESTURES: ReadonlyArray<{ keys: string; desc: string }> = [
+  { keys: 'Tap', desc: 'go inside, or follow a person' },
   { keys: 'Drag', desc: 'move around' },
-  { keys: 'Pinch · double-tap', desc: 'zoom' },
-  { keys: 'Tap a district or building', desc: 'go inside; House button steps out' },
-  { keys: 'Twist two fingers', desc: 'orbit' },
-  { keys: 'Two fingers up/down', desc: 'tilt' },
-  { keys: 'Tap a person', desc: 'follow & overhear' },
+  { keys: 'Pinch · twist', desc: 'zoom and turn' },
+  { keys: 'Two fingers up', desc: 'tilt' },
 ]
 
-/** One-time list of the touch gestures; re-opened from the settings sheet. */
-export function CoachMark({ onDismiss }: { onDismiss: () => void }) {
+/** The welcome of a first visit: the touch gestures, and the tour for whoever would rather be shown. Re-opened from the settings sheet. */
+export function CoachMark({ minutes, onTour, onDismiss }: { minutes: number; onTour: () => void; onDismiss: () => void }) {
   return (
-    <aside className="hud-card hud-coach" aria-label="Touch gestures">
-      <h2>Look around</h2>
+    <aside className="hud-card hud-coach" aria-label="Welcome">
+      <h2>Welcome to Fuyu Market</h2>
       <ul className="hud-legend-list">
         {GESTURES.map((g) => (
           <li key={g.keys}>
@@ -200,9 +187,15 @@ export function CoachMark({ onDismiss }: { onDismiss: () => void }) {
           </li>
         ))}
       </ul>
-      <button type="button" className="hud-coach-ok" onClick={onDismiss}>
-        Got it
-      </button>
+      <div className="hud-coach-actions">
+        <button type="button" className="hud-primary-btn" onClick={onTour}>
+          <TourIcon size={18} />
+          Take the tour · {minutes} min
+        </button>
+        <button type="button" className="hud-coach-ok" onClick={onDismiss}>
+          Look around
+        </button>
+      </div>
     </aside>
   )
 }

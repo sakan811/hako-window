@@ -1,14 +1,15 @@
 import { create } from 'zustand'
 import { LAYOUT } from './layout'
+import type { SectionId } from './sections'
 
 /** Circle collider on the XZ ground plane. */
 export type Collider = { id: string; x: number; z: number; r: number; /** the person standing here: it never pushes them */ owner?: string }
 
 /** Smooth camera glide destination consumed by CameraRig. */
-export type GlideTarget = { x: number; z: number; zoom?: number; yaw?: number; pitch?: number }
+export type GlideTarget = { x: number; z: number; zoom?: number; yaw?: number; pitch?: number; /** take a few seconds over it (the guided tour) */ slow?: boolean }
 
-/** A place to look at, on whichever layer shows it (`showSpot`, core/rabbit.ts): inside building `room`, the `overview`, else its district. */
-export type ViewSpot = GlideTarget & { room?: string; overview?: boolean }
+/** A place to look at, on whichever layer shows it (`showSpot`, core/rabbit.ts): inside building `room`, the `overview`, else its district (`section`, or the one that owns the ground). */
+export type ViewSpot = GlideTarget & { room?: string; overview?: boolean; section?: SectionId }
 
 /** Curated postcard viewpoint shown in the HUD and triggered by number keys 1-6. */
 export type Postcard = ViewSpot & { id: string; label: string; subtitle: string }

@@ -565,7 +565,8 @@ export function PhotoMode() {
 
     // this Escape only leaves photo mode: the camera must not also stop following
     const leave = (e: KeyboardEvent) => {
-      e.stopPropagation()
+      // immediate: the tour also listens on the window, and its Esc is another one
+      e.stopImmediatePropagation()
       useWorld.getState().setPhoto(false)
     }
 

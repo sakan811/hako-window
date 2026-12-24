@@ -41,6 +41,15 @@ export const OVERVIEW_CENTER_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
 export const OVERVIEW_ZOOM = 5.0
 /** Zoom the hub opens at on this screen: OVERVIEW_ZOOM, or less where the whole case would not fit (CameraRig keeps it current). */
 export const overviewFit = { zoom: OVERVIEW_ZOOM }
+/** Size of the canvas in CSS px (CameraRig keeps it current). */
+export const viewSize = { w: 1280, h: 800 }
+/** Metres of a room that should fit across and up the screen: small screens step back from its own zoom until they do. */
+const ROOM_FIT_W = 13
+const ROOM_FIT_H = 8.5
+
+/** The zoom a room opens at on this screen. */
+export const roomZoom = (id: string): number =>
+  Math.max(ROOM_MIN_ZOOM, Math.min(interiorDef(id)?.roomZoom ?? ROOM_ZOOM, viewSize.w / ROOM_FIT_W, viewSize.h / ROOM_FIT_H))
 
 /** Zoom a district opens at when it opens to follow someone: close enough to see who is saying what. */
 export const FOLLOW_ZOOM = 48
@@ -215,7 +224,7 @@ export function followPerson(id: string, zoom = 0): boolean {
 export function showSpot(spot: ViewSpot): boolean {
   if (busy()) return false
   const w = useWorld.getState()
-  const view: GlideTarget = { x: spot.x, z: spot.z, zoom: spot.zoom, yaw: spot.yaw, pitch: spot.pitch }
+  const view: GlideTarget = { x: spot.x, z: spot.z, zoom: spot.zoom, yaw: spot.yaw, pitch: spot.pitch, slow: spot.slow }
   if (spot.overview) {
     if (leaveSection()) {
       rabbit.next.pitch = spot.pitch
@@ -230,10 +239,10 @@ export function showSpot(spot: ViewSpot): boolean {
       if (ok) rabbit.next.pitch = spot.pitch
       return ok
     }
-    w.glideTo({ ...view, ...roomFocus(spot.room), zoom: interiorDef(spot.room)?.roomZoom ?? ROOM_ZOOM })
+    w.glideTo({ ...view, ...roomFocus(spot.room), zoom: roomZoom(spot.room) })
     return true
   }
-  const section = rabbit.section && showsIn(rabbit.section, spot.x, spot.z) ? rabbit.section : sectionAt(spot.x, spot.z)
+  const section = spot.section ?? (rabbit.section && showsIn(rabbit.section, spot.x, spot.z) ? rabbit.section : sectionAt(spot.x, spot.z))
   if (section === rabbit.section && !rabbit.id) {
     w.glideTo(view)
     return true
@@ -327,7 +336,7 @@ function swap(scene: Scene): boolean {
     rabbit.id = nextId
     useRabbit.setState({ section: nextSection, inside: nextId })
     const at = roomFocus(nextId) ?? def
-    camInput.jump = { x: at.x, z: at.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0 }
+    camInput.jump = { x: at.x, z: at.z, zoom: roomZoom(nextId), yaw: 0 }
   } else if (nextSection) {
     rabbit.section = nextSection
     rabbit.id = ''

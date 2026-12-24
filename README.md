@@ -30,9 +30,10 @@ A night-time winter market in nine sections under one glass case, joined by a he
 
 - **Colored-pencil shader** — Custom post-processing pass with wobbly Sobel & normal outlines, paper grain, pencil-tooth streaks, contour-following shadow hatching, and bloom.
 - **Lively miniature world** — NPCs with schedules and wandering paths who ring bells, sit on benches, buy cocoa, feed the reindeer, warm up in the pub and chat with each other.
+- **Guided tour** — Press `T` or the Tour button and the camera visits every district, named area and room, with a card saying what you are looking at. Pause, skip, join at a district, or wander off and come back.
 - **Follow and overhear** — Click anyone to follow them with the camera and read what they are saying as a typed caption.
 - **Freestyle camera** — Orbit, tilt, pan and zoom from figure height out to the whole display case on its gallery table. **Buildings are rabbit holes**: click the pub, konbini or cottage (or press `I` near one) and you drop into that room alone, with the camera-facing walls and roof cut away to show the people inside; `Esc` steps back out. **Photo Mode** (`P`) saves PNG snapshots.
-- **29 events, day and night** — Hot-air balloons at sunrise, mochi pounding at eleven, a toast in the izakaya, shooting stars after midnight: something in every district, some of it indoors. One starts by itself about once a minute, with a note that takes you there. Pick any of them from the settings panel, or see what suits the hour under Now in the guide.
+- **29 events, day and night** — Hot-air balloons at sunrise, mochi pounding at eleven, a toast in the izakaya, shooting stars after midnight: something in every district, some of it indoors. One starts by itself about once a minute, with a note that takes you there. Pick any of them from the settings panel, or see what suits the hour under Now in Places.
 - **Christmas mode** — Comes on by itself on 24 and 25 December, or any day from the settings panel. Jump to Christmas morning, Christmas Day, lights-on, the late market or midnight to see what each hour brings.
 - **Procedural Web Audio** — Wind, crowd murmur, voice blips for overheard captions, activity chimes, and a sparse generative music box, mixed by where the camera looks.
 - **Atmospheric details** — GPU snowfall, breath puffs, fireflies, and rippling toon river water.
@@ -48,14 +49,22 @@ A night-time winter market in nine sections under one glass case, joined by a he
 | Shift + left-drag | Orbit and tilt |
 | `+` / `-` | Zoom |
 | `Z` / `X` | Snap-orbit by 90° |
-| `I` / click a building | Go inside the nearest building (a loading card, then just that room); `I` or `Esc` steps back out |
+| `I` / click a building | Go inside the nearest building (a loading card, then just that room); `I` or `Esc` steps back out. The **Go inside** button shows when a building is near |
+| `Esc` / **Back** button (top left) | One step out: room to district, district to the overview map |
 | `PageUp` / `PageDown` | Tilt |
 | Scroll wheel | Zoom toward the cursor: in to figure height, out to the whole display case |
 | `Home` | Reset the camera |
 | Click a person | Follow them and overhear what they say; the camera goes along when they walk into a building or another district |
 | `Esc` / click the ground / pan | Stop following |
-| `1`–`6` | Go to a postcard vantage point, in whichever district, room or overview it is |
+| `1`–`6` / **Postcards** button | Go to a postcard vantage point, in whichever district, room or overview it is |
 | `[` / `]` | Follow the previous / next person |
+| `T` / **Tour** button | `T` starts the guided tour, pauses or resumes it, or returns to it after you stepped off; the button opens the tour panel (start, carry on, or join at a district) |
+| `Space` (on tour) | Pause / resume |
+| `[` / `]` (on tour) | Previous / next stop |
+| `Esc` (on tour) | End the tour |
+| Move the camera, follow someone or go elsewhere (on tour) | Step off the tour; it waits until **Back to the tour** or `T` |
+| Toolbar (top right) | **Tour**, **Places** (districts, rooms, people, what is on now), **Postcards**, **Photo**, reset view, mute, settings, `?` (controls) |
+| Dock (phones and narrow screens) | **Tour**, **Places**, **Postcards**, **Photo**, **Settings**; touch gestures can be shown again from Settings |
 | `P` | Photo Mode (`Enter` saves a PNG, `Space` pauses / resumes, `Esc` leaves) |
 | `M` | Mute / unmute audio |
 | `H` | Hide / show the title card |

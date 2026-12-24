@@ -260,14 +260,15 @@
 .hud.is-compact .hud-coach {
   position: absolute;
   left: 50%;
-  bottom: 84px;
+  bottom: calc(var(--safe-b) + var(--dock-h) + 10px);
   z-index: 5;
   transform: translateX(-50%);
-  width: min(330px, calc(100% - 24px));
-  max-height: min(62%, calc(100% - 100px));
+  width: min(360px, calc(100% - 24px));
+  max-height: calc(100% - var(--safe-t) - var(--safe-b) - var(--dock-h) - 80px);
   overflow-y: auto;
   box-sizing: border-box;
-  padding: 12px 14px 0;
+  padding: 14px 18px 0;
+  border-radius: 22px 12px 20px 13px / 13px 20px 12px 22px;
   background: var(--p-snow);
   font-size: 15px;
   pointer-events: auto;
@@ -299,13 +300,16 @@
   border-radius: 12px;
 }
 
-.hud.is-compact .hud-coach-ok {
-  margin-top: 8px;
-  /* the card scrolls on short phones: keep the dismiss button pinned so it can never slip under the dock */
+/* the card scrolls on short phones: its buttons stay in view */
+.hud.is-compact .hud-coach-actions {
   position: sticky;
   bottom: 0;
-  margin-bottom: 0;
-  box-shadow: 0 12px 0 var(--p-snow), 0 -8px 8px var(--p-snow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 10px -4px 0;
+  padding: 2px 4px 14px;
+  background: var(--p-snow);
 }
 
 /* the smallest phones have no room for a whisper above or beside the gesture card */
@@ -486,14 +490,14 @@
   /* off centre and low, clear of the title card (the dock is on the right, so the bottom edge is free) */
   .hud.is-compact .hud-coach {
     left: calc(50% + 32px);
-    bottom: 16px;
-    max-height: calc(100% - 100px);
+    bottom: 12px;
+    max-height: calc(100% - 24px);
   }
 
-  /* the gesture card (330 px wide) starts at 50vw - 133px: a whisper under the title stays left of it */
+  /* the gesture card (360 px wide) starts at 50vw - 148px: a whisper under the title stays left of it */
   .hud.is-compact:has(> .hud-coach) .hud-whisper {
     box-sizing: border-box;
-    max-width: calc(50vw - 141px - var(--safe-l));
+    max-width: calc(50vw - 156px - var(--safe-l));
   }
 
   .hud.is-compact .hud-dock {
@@ -508,7 +512,7 @@
 
   .hud.is-compact .hud-dock-btn {
     flex: none;
-    min-height: 54px;
+    min-height: 48px;
   }
 
   .hud.is-compact .hud-bottom {
