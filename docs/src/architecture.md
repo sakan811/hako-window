@@ -76,7 +76,7 @@ src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor;
 src/world/core/tierHold.ts  settles the PerformanceMonitor on the lower tier when a machine keeps switching between two (per section)
 src/world/core/motion.ts    motion.reduced is prefers-reduced-motion or the "calm motion" setting (calms gusts, snow and rides, stops camera coasting; `calm-motion` class on <html> for CSS); App pauses the frameloop while the tab is hidden
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
-src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion and the idle tour, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
+src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion, random events (`surprises`) and the idle tour, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
 src/world/core/christmas.ts isChristmas(): Christmas mode, on by itself on 24 and 25 December (visitor's calendar) or by the settings switch (dev date: ?xmas=1 / ?xmas=0). In it the market waits at dusk
@@ -88,6 +88,9 @@ src/world/core/daycycle.ts  the day / night clock: follows the visitor's local t
                             syncs back (setDayHour, selectDayPhase, setDayLocked, syncDayToReal); dev: __hako.pinDay(u)
 src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp glow, hall bell, lantern release, fireworks over the river);
                             tickEvents(t) per frame, fx/EventFx.tsx draws them. Dev: __hako.fireBeat(id), skipToPhase, pinPhase, holdEvents
+src/world/core/sights.ts    SIGHTS: the 29 events a visitor can pick (settings panel, the guide's Now tab), each with its hours, place and what it starts: something overhead (`sky`),
+                            a scene for the townspeople (`scene`, via sim/cues.ts) or a clock beat (`beat`). playSight(s, t) sets the clock, goes there and starts it;
+                            tickSights(t) starts one that suits the hour every 50-80 s (settings `surprises`). Dev: __hako.sights, playSight(id), holdEvents({ sight: 0..1 })
 src/world/core/lightSources.ts  LIGHT_SOURCES: the one list of warm lights (ground pool, light on surfaces, and the room it belongs to); scenery/LightPools.tsx draws the pools, fx/WarmLights.tsx feeds the wash. Add a lamp or lit room here
 src/world/fx/WarmLights.tsx fake warm lamp light: picks the active section's lamps/lanterns/interiors (core/lightSources.ts) nearest the camera focus each frame
                             and feeds them to the pencil surface pass (uPmLight* in core/materials.ts); no real pointLights
@@ -118,7 +121,9 @@ src/world/props/Vignettes.tsx  tiny hidden scenes (LAYOUT.vignettes) placed out 
 src/world/scenery/Sparkle.tsx, flicker.ts   snow glints; useFlicker() for instanced glow meshes (lamps, paper lanterns)
 src/world/scenery/Smoke.tsx, RiverMist.tsx, RiverFx.tsx   chimney/stall smoke + embers, drifting river mist, ice floes + moon glints
 src/world/props/Motion.tsx  <Sway>: pivoted wind/idle swing for signs, noren, lanterns (reads gust(t), honours motion.reduced)
-src/world/fx/SleighFlight.tsx   Santa's sleigh, once per market phase (events.ts 'sleigh'); LOOPS keeps each district's flight clear of its towers
+src/world/fx/SleighFlight.tsx   Santa's sleigh, once per market phase (events.ts 'sleigh')
+src/world/fx/skyPath.ts     the loops things fly over each district and over the overview; LOOPS keeps them clear of the towers
+src/world/fx/Sights.tsx     draws the overhead events of core/sights.ts: balloons, rainbow, paper cranes, starlings, shooting stars, river lanterns
 src/world/fx/Sky.tsx, SkyLanterns.tsx   stars + aurora + moon + shooting stars (camera-attached), rising sky lanterns
 src/world/interact/bursts.ts  spawn({kind: heart|steam|note|sparkle|snow|ripple|ember}); drained by BurstEffects.tsx's pool
 src/world/fx/Breath.tsx     NPC breath puffs near the camera focus; App.tsx PerformanceMonitor scales dpr and MSAA

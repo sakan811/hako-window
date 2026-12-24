@@ -20,6 +20,7 @@ import {
 import { isChristmas } from '../world/core/christmas'
 import { CHRISTMAS_MOMENTS, playMoment } from '../world/core/moments'
 import { marketPhase } from '../world/core/phase'
+import { playSight, randomSight, sightSection, sightTime, sightWhere, SIGHTS, suits, visitSight, type Sight } from '../world/core/sights'
 import { motion } from '../world/core/motion'
 import { regionAt, type Region } from '../world/core/regions'
 import {
@@ -34,7 +35,7 @@ import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/n
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
 import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, leaveSection, rabbit, showSpot, useRabbit } from '../world/core/rabbit'
-import { SECTIONS, sectionDef, sectionForInterior } from '../world/core/sections'
+import { SECTIONS, sectionDef, sectionForInterior, type SectionId } from '../world/core/sections'
 import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
@@ -774,6 +775,11 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
 
   const handleInspect = (e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
+    if (whisper.sight) {
+      useWorld.getState().setEventWhisper(null)
+      visitSight(whisper.sight, debug.clockT)
+      return
+    }
     if (showSpot({ x: whisper.x, z: whisper.z, zoom: whisper.zoom })) useWorld.getState().setEventWhisper(null)
   }
 
@@ -800,7 +806,7 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
         <span className="hud-whisper-text">{whisper.text}</span>
         <span className="hud-whisper-cue">
           <span className="hud-whisper-dot" aria-hidden="true" />
-          {compact ? 'Tap' : 'Click'} to glide closer
+          {whisper.here ? 'happening here now' : `${compact ? 'Tap' : 'Click'} to ${whisper.sight ? 'go and see' : 'glide closer'}`}
         </span>
       </button>
       <button type="button" className="hud-close-btn" aria-label="Dismiss whisper" onClick={handleDismiss}>
@@ -810,12 +816,23 @@ function WhisperToast({ whisper, raised, compact = false }: { whisper: EventWhis
   )
 }
 
+/** How many sights the guide's Now tab suggests. */
+const IDEAS = 5
+
 /** Optional museum pamphlet drawer: strips, rooms you can go inside, residents, and what is happening right now. */
 function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
   const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
   const [happenings, setHappenings] = useState(listHappenings)
+  // a few from all over, different ones each time the guide opens; the settings panel has the whole list
+  const [ideas] = useState(() =>
+    SIGHTS.filter((s) => suits(s))
+      .map((s) => ({ s, k: Math.random() }))
+      .sort((a, b) => a.k - b.k)
+      .slice(0, IDEAS)
+      .map(({ s }) => s),
+  )
   const watching = useWorld((s) => s.watching)
   const insideId = useRabbit((s) => s.inside)
   const ref = useRef<HTMLDivElement>(null)
@@ -962,10 +979,16 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
 
         {tab === 'now' && (
           <>
+            <p className="hud-pamphlet-note">Not sure where to look? These suit the hour. Pick one and it begins.</p>
+            <SightButtons
+              list={ideas}
+              onPlay={closeOnCompactScreen}
+              blurb
+            />
             <p className="hud-pamphlet-note">
               {happenings.length > 0
-                ? 'Happening now. Choose one to follow along.'
-                : 'A quiet moment: no chats or performances just now.'}
+                ? 'People to follow right now:'
+                : 'No chats or performances just now.'}
             </p>
             {happenings.map((h) => {
               const isWatched = watching === h.leadId
@@ -1041,6 +1064,58 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
   )
 }
 
+/** Buttons that each take the camera to a sight and start it there (core/sights.ts). */
+function SightButtons({ list, onPlay, blurb = false }: { list: readonly Sight[]; onPlay: () => void; blurb?: boolean }) {
+  return (
+    <div className={`hud-sights${blurb ? ' is-wide' : ''}`} role="group" aria-label="Things to see">
+      {list.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          className="hud-dir-item"
+          title={blurb ? undefined : s.blurb}
+          onClick={(e) => {
+            blurOnPointer(e)
+            playSight(s, debug.clockT)
+            // the panel would cover what happens next
+            onPlay()
+          }}
+        >
+          <span className="hud-dir-name">{s.name}</span>
+          <span className="hud-dir-sub">{blurb ? `${sightWhere(s)} · ${s.blurb}` : `${sightWhere(s)} · ${suits(s) ? 'now' : sightTime(s).toLowerCase()}`}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The whole list of sights behind one pill per district; it opens on those that suit the hour. */
+function SightPicker({ onPlay }: { onPlay: () => void }) {
+  const [filter, setFilter] = useState<'now' | SectionId | ''>('now')
+  const pills = [{ id: 'now' as const, label: 'Now' }, { id: '' as const, label: 'Overhead' }, ...SECTIONS.map((s) => ({ id: s.id, label: s.name }))]
+  return (
+    <>
+      <div className="hud-pamphlet-filters" role="group" aria-label="Filter things to see by district">
+        {pills.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="hud-filter-pill"
+            aria-pressed={filter === p.id}
+            onClick={(e) => {
+              blurOnPointer(e)
+              setFilter(p.id)
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <SightButtons list={SIGHTS.filter((s) => (filter === 'now' ? suits(s) : sightSection(s) === filter))} onPlay={onPlay} />
+    </>
+  )
+}
+
 /** Audio levels, render scale, particles, camera feel and caption comfort settings. */
 function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () => void }) {
   const volume = useSettings((s) => s.volume)
@@ -1057,6 +1132,8 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
   const christmas = isChristmas()
   const setCalmMotion = useSettings((s) => s.setCalmMotion)
   const setIdleTour = useSettings((s) => s.setIdleTour)
+  const surprises = useSettings((s) => s.surprises)
+  const setSurprises = useSettings((s) => s.setSurprises)
 
   const setVolume = useSettings((s) => s.setVolume)
   const setAmbienceVolume = useSettings((s) => s.setAmbienceVolume)
@@ -1106,108 +1183,44 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
         </button>
       )}
       <div className="hud-settings-section">
-        <label className="hud-setting">
-          <span>
-            master volume <b>{muted ? 'muted' : `${masterPct}%`}</b>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={masterPct}
-            aria-label="Master volume"
-            onChange={(e) => {
-              const v = Number(e.target.value)
-              setVolume(v / 100)
-              if (muted && v > 0) setMuted(false)
+        <h3>Things to see</h3>
+        <button
+          type="button"
+          className="hud-help-btn"
+          onClick={() => {
+            const s = randomSight(true)
+            if (s) playSight(s, debug.clockT)
+            onClose()
+          }}
+        >
+          Surprise me
+        </button>
+        <SightPicker onPlay={onClose} />
+        <div className="hud-setting">
+          <small>Pick one to go there and see it start. If it belongs to another hour, the clock moves too.</small>
+        </div>
+        <div className="hud-toggle-row">
+          <div className="hud-toggle-copy">
+            <span>random events</span>
+            <small>Every minute or so one that suits the hour starts by itself.</small>
+          </div>
+          <button
+            type="button"
+            className="hud-toggle-btn"
+            aria-pressed={surprises}
+            aria-label="Random events"
+            onClick={(e) => {
+              setSurprises(!surprises)
+              blurOnPointer(e)
             }}
-            onPointerUp={release}
-            onPointerCancel={release}
-          />
-        </label>
-        <label className="hud-setting">
-          <span>
-            ambience <b>{`${ambiencePct}%`}</b>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={ambiencePct}
-            aria-label="Ambience volume"
-            onChange={(e) => setAmbienceVolume(Number(e.target.value) / 100)}
-            onPointerUp={release}
-            onPointerCancel={release}
-          />
-        </label>
-        <label className="hud-setting">
-          <span>
-            music box <b>{`${musicPct}%`}</b>
-          </span>
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={musicPct}
-            aria-label="Music box volume"
-            onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
-            onPointerUp={release}
-            onPointerCancel={release}
-          />
-        </label>
-      </div>
-
-      <div className="hud-settings-section">
-        <div className="hud-setting">
-          <span>
-            render scale <b>{resolution === 'auto' ? `auto (up to ${AUTO_MAX_DPR}x)` : `${resolution}x`}</b>
-          </span>
-          <div className="hud-seg" role="group" aria-label="Render scale">
-            {(['auto', ...RESOLUTION_STEPS] as const).map((r) => (
-              <button
-                key={r}
-                type="button"
-                className="hud-seg-btn"
-                aria-pressed={resolution === r}
-                onClick={(e) => {
-                  setResolution(r)
-                  blurOnPointer(e)
-                }}
-              >
-                {r === 'auto' ? 'auto' : `${r}x`}
-              </button>
-            ))}
-          </div>
-          <small>Higher is sharper but heavier. Auto lowers it when the frame rate drops.</small>
-        </div>
-
-        <div className="hud-setting">
-          <span>
-            particle density <b>{particleDensity}</b>
-          </span>
-          <div className="hud-seg" role="group" aria-label="Particle density">
-            {PARTICLE_DENSITY_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                className="hud-seg-btn"
-                aria-pressed={particleDensity === opt.value}
-                onClick={(e) => {
-                  setParticleDensity(opt.value)
-                  blurOnPointer(e)
-                }}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          >
+            {surprises ? 'On' : 'Off'}
+          </button>
         </div>
       </div>
 
       <div className="hud-settings-section">
+        <h3>Christmas</h3>
         <div className="hud-toggle-row">
           <div className="hud-toggle-copy">
             <span>Christmas mode</span>
@@ -1255,6 +1268,7 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
       </div>
 
       <div className="hud-settings-section">
+        <h3>Time of day</h3>
         <div className="hud-setting">
           <span>
             time of day{' '}
@@ -1339,6 +1353,111 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
       </div>
 
       <div className="hud-settings-section">
+        <h3>Sound</h3>
+        <label className="hud-setting">
+          <span>
+            master volume <b>{muted ? 'muted' : `${masterPct}%`}</b>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={masterPct}
+            aria-label="Master volume"
+            onChange={(e) => {
+              const v = Number(e.target.value)
+              setVolume(v / 100)
+              if (muted && v > 0) setMuted(false)
+            }}
+            onPointerUp={release}
+            onPointerCancel={release}
+          />
+        </label>
+        <label className="hud-setting">
+          <span>
+            ambience <b>{`${ambiencePct}%`}</b>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={ambiencePct}
+            aria-label="Ambience volume"
+            onChange={(e) => setAmbienceVolume(Number(e.target.value) / 100)}
+            onPointerUp={release}
+            onPointerCancel={release}
+          />
+        </label>
+        <label className="hud-setting">
+          <span>
+            music box <b>{`${musicPct}%`}</b>
+          </span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={musicPct}
+            aria-label="Music box volume"
+            onChange={(e) => setMusicVolume(Number(e.target.value) / 100)}
+            onPointerUp={release}
+            onPointerCancel={release}
+          />
+        </label>
+      </div>
+
+      <div className="hud-settings-section">
+        <h3>Picture</h3>
+        <div className="hud-setting">
+          <span>
+            render scale <b>{resolution === 'auto' ? `auto (up to ${AUTO_MAX_DPR}x)` : `${resolution}x`}</b>
+          </span>
+          <div className="hud-seg" role="group" aria-label="Render scale">
+            {(['auto', ...RESOLUTION_STEPS] as const).map((r) => (
+              <button
+                key={r}
+                type="button"
+                className="hud-seg-btn"
+                aria-pressed={resolution === r}
+                onClick={(e) => {
+                  setResolution(r)
+                  blurOnPointer(e)
+                }}
+              >
+                {r === 'auto' ? 'auto' : `${r}x`}
+              </button>
+            ))}
+          </div>
+          <small>Higher is sharper but heavier. Auto lowers it when the frame rate drops.</small>
+        </div>
+
+        <div className="hud-setting">
+          <span>
+            particle density <b>{particleDensity}</b>
+          </span>
+          <div className="hud-seg" role="group" aria-label="Particle density">
+            {PARTICLE_DENSITY_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                className="hud-seg-btn"
+                aria-pressed={particleDensity === opt.value}
+                onClick={(e) => {
+                  setParticleDensity(opt.value)
+                  blurOnPointer(e)
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="hud-settings-section">
+        <h3>Comfort</h3>
         <div className="hud-toggle-row">
           <div className="hud-toggle-copy">
             <span>calm motion</span>

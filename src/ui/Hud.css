@@ -520,6 +520,37 @@ kbd {
   cursor: pointer;
 }
 
+.hud-settings-section > h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: normal;
+  line-height: 1.2;
+  color: var(--p-clay-deep);
+}
+
+/* things to see: two to a row in the settings, full width with a line of text in the guide */
+.hud-sights {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.hud-sights.is-wide {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* "surprise me" (the compact sheet has its own, larger one: TouchHud.css) */
+.hud-help-btn {
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 16.5px;
+  color: var(--p-clay-deep);
+  background: var(--p-sage-mist);
+  border: 1.5px solid var(--p-clay);
+  border-radius: 7px;
+  cursor: pointer;
+}
+
 /* Christmas by the hour, under the Christmas mode switch */
 .hud-moments {
   display: flex;

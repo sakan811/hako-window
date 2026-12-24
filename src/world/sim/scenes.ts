@@ -9,6 +9,7 @@ import { TALKS } from './people'
 import type { Emote, Need, Story, StoryStep, Talk } from './types'
 import { lampCue, lampGoal } from './lamplight'
 import { dog } from './dog'
+import type { GatherPlan } from './cues'
 
 /** What doing an activity looks like, and which needs it fills. */
 const DOING: Partial<Record<ActivityKind, Emote>> = {
@@ -1596,6 +1597,149 @@ export function* carolChoir(cast: Agent[]): Gen {
     }
     sim.stages.delete('bandstand')
     occupied.delete('bandstand')
+  }
+}
+
+/** Free places on the ring, evenly spread: each as near to its radius as the props allow. */
+export function ringSpots(ring: NonNullable<GatherPlan['ring']>, n: number): Point[] {
+  const out: Point[] = []
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + 0.4
+    for (let r = ring.r; r < ring.r + 3; r += 0.5) {
+      const p = { x: ring.x + Math.cos(a) * r, z: ring.z + Math.sin(a) * r }
+      if (!isFree(p.x, p.z) || out.some((q) => dist(p, q) < 1)) continue
+      out.push(p)
+      break
+    }
+  }
+  return out
+}
+
+/** Come together and do something in company: dance round a tree, watch a clock strike, raise a glass indoors. */
+export function* gather(cast: Agent[], plan: GatherPlan, spots: readonly Point[]): Gen {
+  const lead = cast[0]
+  if (!lead) return
+  const { ring } = plan
+  // whoever the scene is about stays where they are
+  const spotFor = new Map(cast.filter((c) => c.id !== plan.lead).flatMap((c, i) => (spots[i] ? [[c, spots[i]!] as const] : [])))
+  const middle = ring?.look ?? ring ?? { x: cast.reduce((s, c) => s + c.x, 0) / cast.length, z: cast.reduce((s, c) => s + c.z, 0) / cast.length }
+  for (const c of cast) {
+    c.free = false
+    c.status = plan.status
+    if (plan.item) {
+      clearCarry(c)
+      giveCarry(c, plan.item, plan.secs + 25)
+    }
+  }
+  try {
+    if (ring) {
+      yield* goAll([...spotFor].map(([a, p]) => ({ a, x: p.x, z: p.z, speed: 1.5 })), 10)
+    }
+    say(lead, plan.line, cast.slice(1))
+    notice(lead)
+    const until = sim.t + plan.secs
+    const change = cast.map(() => 0)
+    // those who had further to come join in as they arrive
+    const lateUntil = sim.t + 15
+    let nextPuff = sim.t + 1
+    while (sim.t < until) {
+      cast.forEach((c, i) => {
+        const spot = spotFor.get(c)
+        if (spot && sim.t < lateUntil && dist(c, spot) > 1) {
+          walkStep(c, spot.x, spot.z, 1.6)
+          return
+        }
+        if (sim.t < change[i]!) return
+        change[i] = sim.t + rnd(2, 4)
+        c.emote = plan.emotes[Math.floor(Math.random() * plan.emotes.length)] ?? null
+        const to = c.id === plan.lead && cast.length > 1 ? cast[1 + Math.floor(Math.random() * (cast.length - 1))]! : middle
+        if (dist(c, to) > 0.2) face(c, to)
+      })
+      if (plan.burst && sim.t > nextPuff) {
+        nextPuff = sim.t + 1.8
+        puff(cast[Math.floor(Math.random() * cast.length)]!, plan.burst, 2, 1.8)
+      }
+      yield
+    }
+    for (const c of cast) {
+      c.emote = 'clap'
+      fill(c, 'fun', 0.5)
+      fill(c, 'company', 0.4)
+      feel(c, 'happy', 8)
+    }
+    yield* wait(1.6)
+  } finally {
+    for (const c of cast) {
+      c.emote = null
+      if (plan.item) clearCarry(c)
+    }
+  }
+}
+
+/** Metres between two people in the lantern parade. */
+const PARADE_GAP = 1.5
+
+/** A line of neighbours with lanterns, up one side of the promenade and back down the other, singing as they go. */
+export function* lanternParade(cast: Agent[]): Gen {
+  const lead = cast[0]
+  if (!lead) return
+  const { minZ, maxZ } = LAYOUT.hallway
+  const from: Point = { x: 2.2, z: maxZ - 8 }
+  const stops: Point[] = [{ x: 2.6, z: 6 }, { x: 2.6, z: minZ + 3.5 }, { x: -2.6, z: minZ + 3.5 }, { x: -2.6, z: 6 }, { x: -2.2, z: from.z }]
+  for (const c of cast) {
+    c.free = false
+    clearCarry(c)
+    giveCarry(c, 'lantern', 150)
+    c.status = 'gathering for the lantern parade'
+  }
+  try {
+    yield* goAll(cast.map((a, i) => ({ a, x: from.x, z: from.z + i * PARADE_GAP * 0.7, speed: 1.6 })), 14)
+    say(lead, 'Lanterns up, everyone. Off we go!', cast.slice(1))
+    notice(lead)
+    yield* wait(1.2)
+    for (const c of cast) {
+      c.status = 'walking in the lantern parade'
+      c.follower.version = -1
+      c.stall = 0
+      c.convo = null
+    }
+    // everyone walks in the steps of the one in front, so the line bends round the tree as one
+    const trail: Point[] = [{ x: lead.x, z: lead.z }]
+    const STEP = 0.25
+    let nextSong = sim.t + 3
+    for (const p of stops) {
+      const walk = goTo(lead, p.x, p.z, 0.95, 0.9, 40)
+      while (!walk.next().done) {
+        const last = trail[trail.length - 1]!
+        if (dist(lead, last) >= STEP) trail.push({ x: lead.x, z: lead.z })
+        for (let i = 1; i < cast.length; i++) {
+          const c = cast[i]!
+          const goal = trail[Math.max(0, trail.length - 1 - Math.round((i * PARADE_GAP) / STEP))]!
+          const d = dist(c, goal)
+          if (d > 0.3) walkStep(c, goal.x, goal.z, d > 1.5 ? 1.6 : 1.05)
+        }
+        if (sim.t > nextSong) {
+          nextSong = sim.t + 5
+          const c = cast[Math.floor(Math.random() * cast.length)]!
+          puff(c, 'note', 2, 1.9)
+          c.flash = { emote: 'sing', until: sim.t + 2.5 }
+        }
+        yield
+      }
+    }
+    for (const c of cast) {
+      c.emote = 'cheer'
+      fill(c, 'fun', 0.6)
+      fill(c, 'company', 0.4)
+      feel(c, 'happy', 8)
+    }
+    sim.counts.lanternParade = (sim.counts.lanternParade ?? 0) + 1
+    yield* wait(2)
+  } finally {
+    for (const c of cast) {
+      c.emote = null
+      clearCarry(c)
+    }
   }
 }
 

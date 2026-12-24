@@ -10,6 +10,7 @@ import { cat } from '../sim/cat'
 import { dog } from '../sim/dog'
 import { fastForward, simReport } from '../sim/director'
 import { BEATS, fireBeat, type BeatId } from './events'
+import { playSight, SIGHTS } from './sights'
 import { dayClock, dayPhaseAt, dayPosition, useDayControl } from './daycycle'
 import { enterInterior, enterSection, leaveInterior, leaveSection, rabbit, stepOut } from './rabbit'
 import { SECTIONS, sectionAt } from './sections'
@@ -31,8 +32,8 @@ export const debug = {
   clockT: 0,
   /** Test aid: seconds of no input before the idle tour starts (ui/useIdleTour.ts). Null in normal runs. */
   tourIdleS: null as number | null,
-  /** Screenshot aid: pin the last fireworks show / lantern cluster at this age (s) instead of letting it run. Null in normal runs. */
-  hold: null as { fireworks?: number; lanterns?: number } | null,
+  /** Screenshot aid: pin the last fireworks show / lantern cluster at this age (s), or a sky sight at this share (0..1) of its time, instead of letting it run. Null in normal runs. */
+  hold: null as { fireworks?: number; lanterns?: number; sight?: number } | null,
   /** Incremented by CameraRig every frame, so a script can wait for N rendered frames. */
   frames: 0,
   /** The three.js scene, set by SceneProbe in App (dev only), for footprint audits. */
@@ -94,8 +95,14 @@ if (import.meta.env.DEV) {
       beats: BEATS,
       /** Fire one beat now (e.g. 'fireworks', 'lantern-release', 'hall-bell', 'phase-chime'). */
       fireBeat: (id: BeatId) => fireBeat(id, debug.clockT, marketPhase(debug.clockT)),
-      /** Pin the fireworks show / lantern cluster at an age in seconds (headless frames are slow); null releases. */
-      holdEvents: (h: { fireworks?: number; lanterns?: number } | null) => {
+      /** The sights (core/sights.ts), and going to one by id as the settings panel does. */
+      sights: SIGHTS,
+      playSight: (id: string) => {
+        const s = SIGHTS.find((x) => x.id === id)
+        if (s) playSight(s, debug.clockT)
+      },
+      /** Pin the fireworks show / lantern cluster at an age in seconds, or a sky sight at 0..1 of its time (headless frames are slow); null releases. */
+      holdEvents: (h: { fireworks?: number; lanterns?: number; sight?: number } | null) => {
         debug.hold = h
       },
       /** Jump the market clock to `secs` into phase `phase` (0..2): schedules switch at once; beats in between do not fire. */

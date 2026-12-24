@@ -8,6 +8,7 @@ import { LAYOUT } from '../core/layout'
 import { motion } from '../core/motion'
 import { syncMarketClock } from '../core/phase'
 import { eventSignals, tickEvents } from '../core/events'
+import { tickSights } from '../core/sights'
 import { chime } from '../../audio/ambience'
 import { debug } from '../core/debug'
 import { tierShare } from '../core/quality'
@@ -84,6 +85,7 @@ export function EventFx() {
     debug.clockT = t
     syncMarketClock(t)
     tickEvents(t)
+    tickSights(t)
 
     const section = sectionDef(rabbit.section)
 
