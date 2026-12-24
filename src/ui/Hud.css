@@ -47,7 +47,7 @@
   box-shadow: 4px 6px 0 var(--p-shadow), 0 12px 28px var(--p-shadow-deep);
 }
 
-/* top-left region title + dismissible adaptive controls legend */
+/* top-left: where you are, and the way out of it or into the nearest building */
 .hud-top-left {
   position: absolute;
   top: 18px;
@@ -177,54 +177,51 @@
   }
 }
 
-/* dismissible adaptive legend */
+/* controls guide (a panel under the toolbar) */
 .hud-legend {
-  width: min(350px, calc(100vw - 36px));
-  padding: 9px 13px 10px;
-  background: var(--p-snow);
-  font-size: 15px;
+  position: absolute;
+  top: 70px;
+  right: 18px;
+  z-index: 5;
+  width: min(380px, calc(100vw - 36px));
+  max-height: calc(100dvh - 100px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  padding: 13px 16px 16px;
+  font-size: 16.5px;
   pointer-events: auto;
 }
 
-.hud-legend-head {
+/* title row of a desktop panel */
+.hud-panel-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 5px;
-  padding-bottom: 4px;
-  border-bottom: 1px dashed var(--p-stone-shade);
 }
 
-.hud-legend-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 14px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+.hud-panel-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 1.2;
   color: var(--p-clay-deep);
 }
 
-.hud-legend-mode {
-  font-size: 12px;
-  padding: 0 7px;
-  border-radius: 999px;
-  background: var(--p-sage-mist);
-  color: var(--p-ink);
-  text-transform: none;
-  letter-spacing: 0;
+.hud-legend .hud-panel-head {
+  margin-bottom: 8px;
 }
 
 .hud-close-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 22px;
-  height: 22px;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
   padding: 0;
   font: inherit;
-  font-size: 18px;
+  font-size: 22px;
   line-height: 1;
   color: var(--p-wood-dark);
   background: transparent;
@@ -247,7 +244,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
 }
 
 .hud-legend-list li {
@@ -412,10 +409,12 @@ kbd {
 .hud-action {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 13px;
+  gap: 7px;
+  min-height: 42px;
+  box-sizing: border-box;
+  padding: 5px 13px;
   font: inherit;
-  font-size: 17px;
+  font-size: 18px;
   color: var(--p-ink);
   cursor: pointer;
   pointer-events: auto;
@@ -432,9 +431,28 @@ kbd {
   border-color: var(--p-clay-deep);
 }
 
+/* the tour leads the toolbar */
+.hud-action-main:not([aria-pressed='true']) {
+  color: var(--p-snow);
+  background: var(--p-clay);
+}
+
+@media (hover: hover) {
+  .hud-action-main:not([aria-pressed='true']):hover {
+    background: var(--p-clay-deep);
+  }
+}
+
+/* back, and into the nearest building: under the title that says where you are */
+.hud-wayfind {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .hud-action-icon {
-  padding: 6px 11px;
-  min-width: 36px;
+  padding: 5px 10px;
+  min-width: 42px;
   justify-content: center;
   font-weight: 600;
 }
@@ -442,12 +460,12 @@ kbd {
 /* settings panel */
 .hud-settings {
   position: absolute;
-  top: 64px;
+  top: 70px;
   right: 18px;
   z-index: 5;
   width: min(344px, calc(100vw - 36px));
-  max-height: calc(100vh - 92px);
-  max-height: calc(100dvh - 92px);
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
   box-sizing: border-box;
   overflow-y: auto;
   padding: 14px 16px 13px;
@@ -660,12 +678,12 @@ kbd {
 /* museum pamphlet directory drawer */
 .hud-pamphlet {
   position: absolute;
-  top: 64px;
+  top: 70px;
   right: 18px;
   z-index: 5;
   width: min(366px, calc(100vw - 36px));
-  max-height: calc(100vh - 96px);
-  max-height: calc(100dvh - 96px);
+  max-height: calc(100vh - 100px);
+  max-height: calc(100dvh - 100px);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -821,21 +839,16 @@ kbd {
   line-height: 1.25;
 }
 
-/* collapsible curated postcards strip (bottom-left) */
+/* curated postcards (a panel under the toolbar) */
 .hud-postcards {
   position: absolute;
-  bottom: 18px;
-  left: 18px;
-  z-index: 2;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-  pointer-events: none;
+  top: 70px;
+  right: 18px;
+  z-index: 5;
 }
 
 .hud-postcard-tray {
-  width: min(304px, calc(100vw - 36px));
+  width: min(340px, calc(100vw - 36px));
   padding: 10px 11px;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -990,15 +1003,8 @@ kbd {
 }
 
 /* responsive adjustments: keep corner overlays clear of the centered caption and small viewports */
-@media (max-width: 1180px) {
-  .hud-whisper.is-above-caption,
-  .hud-postcards.is-open.is-above-caption {
-    bottom: 164px;
-  }
-}
-
-@media (max-width: 920px) {
-  .hud-postcards.is-above-caption {
+@media (max-width: 1360px) {
+  .hud-whisper.is-above-caption {
     bottom: 164px;
   }
 }
@@ -1036,15 +1042,17 @@ kbd {
     right: 12px;
   }
   .hud-settings,
-  .hud-pamphlet {
-    top: 56px;
+  .hud-pamphlet,
+  .hud-tour-panel,
+  .hud-legend {
+    top: 62px;
     right: 12px;
-    max-height: calc(100vh - 72px);
-  max-height: calc(100dvh - 72px);
+    max-height: calc(100vh - 78px);
+    max-height: calc(100dvh - 78px);
   }
   .hud-postcards {
-    bottom: 12px;
-    left: 12px;
+    top: 62px;
+    right: 12px;
   }
   .hud-whisper {
     bottom: 12px;
@@ -1052,10 +1060,30 @@ kbd {
   }
 }
 
-/* mid widths: the toolbar reaches across to the title card, so the card and legend sit below it */
-@media (max-width: 1100px) {
+/* mid widths: the toolbar buttons keep only their icons (and tooltips), so the title card fits beside them */
+@media (max-width: 1160px) {
+  .hud:not(.is-compact) .hud-actions .hud-action > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .hud:not(.is-compact) .hud-actions {
+    gap: 6px;
+  }
+}
+
+@media (max-width: 860px) {
   .hud:not(.is-compact) .hud-top-left {
     top: 70px;
+  }
+}
+
+/* very large screens are watched from further away */
+@media (min-width: 2300px) and (min-height: 1200px) {
+  .hud:not(.is-compact) > :is(.hud-top-left, .hud-actions, .hud-tour, .hud-welcome, .hud-caption, .hud-whisper, .hud-prompt, .hud-postcards) {
+    zoom: 1.3;
   }
 }
 
@@ -1092,10 +1120,6 @@ kbd {
   .hud-caption.is-large {
     font-size: 24px;
     padding: 24px 20px 15px;
-  }
-  .hud-postcard-tray {
-    grid-template-columns: 1fr;
-    width: min(240px, calc(100vw - 24px));
   }
 }
 
@@ -1177,37 +1201,6 @@ kbd {
 @media (max-height: 760px) {
   .hud.is-following .hud-title {
     display: none;
-  }
-}
-
-/* first-visit hint (desktop) */
-.hud-hint {
-  position: absolute;
-  left: 50%;
-  bottom: 24px;
-  z-index: 3;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  max-width: min(640px, calc(100vw - 32px));
-  padding: 8px 12px 8px 18px;
-  font-size: 17px;
-  color: var(--p-ink);
-  background: var(--p-snow);
-  pointer-events: auto;
-  animation: hud-hint-in 0.5s ease both;
-}
-/* opacity only: a transform here would undo the centring above */
-@keyframes hud-hint-in {
-  from {
-    opacity: 0;
-  }
-}
-/* not enough room beside the whisper toast in the corner: sit above it */
-@media (max-width: 1280px) {
-  .hud-hint {
-    bottom: 120px;
   }
 }
 

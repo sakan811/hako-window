@@ -15,12 +15,13 @@ import {
   overviewFit,
   ROOM_MIN_ZOOM,
   ROOM_PAN,
-  ROOM_ZOOM,
   rabbit,
+  roomZoom,
   showSpot,
   stepOut,
   tickRabbit,
   toggleInterior,
+  viewSize,
 } from '../core/rabbit'
 import { showsIn, sectionDef } from '../core/sections'
 import { rideSeatPose } from '../props/rideState'
@@ -53,6 +54,9 @@ const PAN_FAST = 2.5
 const DRAG_PX = 6
 /** Wheel / pinch zoom stays anchored on the cursor for this long after the last tick. */
 const WHEEL_ANCHOR_S = 0.6
+/** Easing rate (per second) of a slow glide, and the seconds it takes to get going. */
+const SLOW_GLIDE = 1.7
+const SLOW_START_S = 0.9
 const SNAP = Math.PI / 4
 /** Zoom speed (e-folds per second) of the + / - keys and the on-screen zoom buttons. */
 const ZOOM_KEY_RATE = 1.3
@@ -269,6 +273,7 @@ export function CameraRig() {
   const panVel = useRef({ x: 0, y: 0 })
   const rotVel = useRef({ yaw: 0, pitch: 0 })
   const prevGlide = useRef<GlideTarget | null>(null)
+  const glideAge = useRef(0)
   const prevWatching = useRef<string | null>(null)
   const cycleCache = useRef<{ list: string[]; lastId: string | null; builtAt: number }>({
     list: [],
@@ -287,6 +292,7 @@ export function CameraRig() {
 
   /** Home / the touch reset button: back to the default framing. Only touches refs and the store, so one copy serves both. */
   const resetView = () => {
+    camInput.moved = true
     const w = useWorld.getState()
     if (w.watching) w.setWatching(null)
     if (w.glideTarget) w.clearGlide()
@@ -303,7 +309,7 @@ export function CameraRig() {
       // inside a room, "home" means the room's own framing (nudged toward its annex)
       const def = interiorDef(rabbit.id)
       const at = roomFocus(rabbit.id) ?? def
-      if (def && at) camInput.jump = { x: at.x, z: at.z, zoom: def.roomZoom ?? ROOM_ZOOM, yaw: 0, pitch: PITCH_DEFAULT }
+      if (def && at) camInput.jump = { x: at.x, z: at.z, zoom: roomZoom(rabbit.id), yaw: 0, pitch: PITCH_DEFAULT }
       return
     }
     if (rabbit.section) {
@@ -386,6 +392,7 @@ export function CameraRig() {
       motionSample.kind = null
     }
     const cancelGlide = () => {
+      camInput.moved = true
       const w = useWorld.getState()
       if (w.glideTarget) w.clearGlide()
     }
@@ -865,6 +872,7 @@ export function CameraRig() {
   }, [camera, gl])
 
   const cancelSnap = (dir: -1 | 1) => {
+    camInput.moved = true
     const w = useWorld.getState()
     if (w.glideTarget) w.clearGlide()
     yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + dir * SNAP * 2
@@ -887,12 +895,14 @@ export function CameraRig() {
     if (width < 1 || height < 1) return // collapsed canvas: keep the last good limits (a zero size would drive minZoom to 0)
     if (width !== vp.w || height !== vp.h) {
       const first = vp.w === 0
+      // a room that filled the old window is fitted to the new one
+      const wasRoom = rabbit.id !== '' && Math.abs(zoomTarget.current - roomZoom(rabbit.id)) < 0.05
       const onHub = !rabbit.section && !rabbit.id
       // on the hub, whoever still sees the opening view keeps it when the window changes shape
       const wasOverview = onHub && Math.abs(zoomTarget.current - overviewFit.zoom) < 0.05
       const wasWhole = !first && zoomTarget.current <= vp.minZoom * 1.2
-      vp.w = width
-      vp.h = height
+      vp.w = viewSize.w = width
+      vp.h = viewSize.h = height
       vp.compact = window.matchMedia('(pointer: coarse)').matches
       vp.minZoom = Math.min(MIN_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H)
       overviewFit.zoom = Math.max(vp.minZoom, Math.min(OVERVIEW_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H))
@@ -902,7 +912,7 @@ export function CameraRig() {
         zoomTarget.current = cam.zoom = overviewFit.zoom
         cam.updateProjectionMatrix()
       }
-      zoomTarget.current = wasOverview || first ? overviewFit.zoom : wasWhole ? vp.minZoom : Math.max(vp.minZoom, zoomTarget.current)
+      zoomTarget.current = wasRoom ? roomZoom(rabbit.id) : wasOverview || first ? overviewFit.zoom : wasWhole ? vp.minZoom : Math.max(vp.minZoom, zoomTarget.current)
     }
 
     // reset indoor tracking when the watched person changes
@@ -942,6 +952,7 @@ export function CameraRig() {
     if (world.glideTarget !== prevGlide.current) {
       prevGlide.current = world.glideTarget
       if (world.glideTarget) {
+        glideAge.current = 0
         anchor.current.until = 0
         panVel.current.x = 0
         panVel.current.y = 0
@@ -995,6 +1006,7 @@ export function CameraRig() {
       camInput.zoomTo = 0
     }
     if (held2.size > 0) {
+      camInput.moved = true
       if (world.glideTarget) world.clearGlide()
       if (held2.has('rotL')) yawTarget.current -= ROTATE_KEY_SPEED * dt
       if (held2.has('rotR')) yawTarget.current += ROTATE_KEY_SPEED * dt
@@ -1044,8 +1056,13 @@ export function CameraRig() {
       }
     }
 
-    const angRate = inertia ? 11 : 42
-    const zoomRate = inertia ? 9 : 42
+    // a slow glide sets off gently and carries zoom, orbit and tilt along at its own pace
+    const slow = inertia && useWorld.getState().glideTarget?.slow === true
+    glideAge.current += dt
+    const slowRate = SLOW_GLIDE * Math.min(1, glideAge.current / SLOW_START_S)
+    const angRate = slow ? slowRate : inertia ? 11 : 42
+    const zoomRate = slow ? slowRate : inertia ? 9 : 42
+    if (camInput.drift !== 0 && !motion.reduced) yawTarget.current += camInput.drift * dt
 
     // rotation: Q / R held, then ease toward target
     if (k.has('KeyQ')) yawTarget.current -= ROTATE_KEY_SPEED * dt
@@ -1130,13 +1147,14 @@ export function CameraRig() {
     if (world.glideTarget && !world.watching) {
       const gx = MathUtils.clamp(world.glideTarget.x, minX, maxX)
       const gz = MathUtils.clamp(world.glideTarget.z, minZ, maxZ)
-      const glideRate = inertia ? 5.5 : 14
+      const glideRate = slow ? slowRate : inertia ? 5.5 : 14
       const kg = 1 - Math.exp(-glideRate * dt)
       tg.x += (gx - tg.x) * kg
       tg.z += (gz - tg.z) * kg
       const posDone = Math.hypot(gx - tg.x, gz - tg.z) < 0.05
       const zoomDone = world.glideTarget.zoom === undefined || Math.abs(zoomTarget.current - cam.zoom) < 0.15
-      const yawDone = world.glideTarget.yaw === undefined || Math.abs(yawTarget.current - yaw.current) < 0.005
+      // while the tour turns the view, the camera trails its target by about the turning rate
+      const yawDone = world.glideTarget.yaw === undefined || Math.abs(yawTarget.current - yaw.current) < 0.005 + Math.abs(camInput.drift)
       const pitchDone = world.glideTarget.pitch === undefined || Math.abs(pitchTarget.current - pitch.current) < 0.005
       if (posDone && zoomDone && yawDone && pitchDone) {
         tg.x = gx

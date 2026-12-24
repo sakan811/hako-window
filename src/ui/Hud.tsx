@@ -34,12 +34,17 @@ import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/
 import { findNpc, linesForPhase, NPCS, type NpcDef } from '../world/characters/npcData'
 import { moodOf, sim } from '../world/sim/core'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
-import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, leaveSection, rabbit, showSpot, useRabbit } from '../world/core/rabbit'
+import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, rabbit, showSpot, stepOut, useRabbit } from '../world/core/rabbit'
 import { SECTIONS, sectionDef, sectionForInterior, type SectionId } from '../world/core/sections'
 import { interiorDef } from '../world/core/interiors'
 import { listHappenings } from '../world/sim/happening'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
+import { tourMinutes, startTour, stepAway, useTour } from '../world/core/tour'
+import { HubLabels } from './HubLabels'
+import { BackIcon, DoorIcon, PamphletIcon, PhotoIcon, PostcardIcon, ResetIcon, SettingsIcon, SoundIcon, TourIcon } from './icons'
+import { TourAway, TourCard, TourPanel, WelcomeCard } from './TourUi'
 import { TOUR_IDLE_S, useIdleTour } from './useIdleTour'
+import { useTourInput } from './useTourInput'
 import { useDialogFocus } from './useDialogFocus'
 import { usePeek } from './usePeek'
 import './Hud.css'
@@ -60,12 +65,9 @@ const RESIDENT_POLL_MS = 1000
 const TITLE_DELAY_MS = 3000
 /** The title card collapses to its small form this long after the delay, or on the first key press. */
 const TITLE_IDLE_MS = 8000
-const LEGEND_STORAGE_KEY = 'hako-window.legend.dismissed'
-/** Picking something from the "Now" list zooms to this. */
-/** Touch and narrow screens get the dock-and-sheets layout (TouchHud.tsx); everything else the desktop cards. */
 /** On compact screens the title chip shrinks to one line this soon. */
 const COMPACT_TITLE_IDLE_MS = 2000
-const HINT_STORAGE_KEY = 'hako-window.hint.dismissed'
+const WELCOME_STORAGE_KEY = 'hako-window.welcome.dismissed'
 const COACH_STORAGE_KEY = 'hako-window.coach.dismissed'
 
 /** Bare modifier presses (e.g. Shift for a fast pan) do not count as interaction. */
@@ -83,6 +85,7 @@ const MODIFIER_CODES = new Set([
 type EveningPhase = 0 | 1 | 2
 type PamphletTab = 'strips' | 'interiors' | 'residents' | 'now'
 type StripKind = Region['strip']
+type Panel = 'tour' | 'pamphlet' | 'postcards' | 'settings' | 'help'
 
 const PARTICLE_DENSITY_OPTIONS: ReadonlyArray<{ value: ParticleDensity; label: string }> = [
   { value: 'low', label: 'Low' },
@@ -110,6 +113,7 @@ const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Click a building / I', desc: 'go inside · Esc steps back out' },
   { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
   { keys: 'Home · Esc', desc: 'reset view · stop following' },
+  { keys: 'T · Space', desc: 'start the tour · pause it' },
   { keys: 'M · H', desc: 'mute · hide title' },
 ]
 
@@ -449,148 +453,17 @@ function PhaseEmblem() {
   )
 }
 
-/** Toolbar and dock icons. */
-function SoundIcon({ muted, size = 14 }: { muted: boolean; size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2 6v4h3l4 3V3L5 6H2z" fill="currentColor" />
-      {muted ? (
-        <path d="M12 6l3 4M15 6l-3 4" />
-      ) : (
-        <>
-          <path d="M11.5 5.5a3.5 3.5 0 0 1 0 5" />
-          <path d="M13.5 3.5a6 6 0 0 1 0 9" />
-        </>
-      )}
-    </svg>
-  )
-}
-
-function PamphletIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2.5 3.5h4.5a1.5 1.5 0 0 1 1 1.4v8.2a1.5 1.5 0 0 0-1-.4H2.5V3.5Z" />
-      <path d="M13.5 3.5H9a1.5 1.5 0 0 0-1 1.4v8.2a1.5 1.5 0 0 1 1-.4h4.5V3.5Z" />
-    </svg>
-  )
-}
-
-function SettingsIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <path d="M2 4.5h12M2 8h12M2 11.5h12" />
-      <circle cx="5" cy="4.5" r="1.5" fill="currentColor" />
-      <circle cx="10.5" cy="8" r="1.5" fill="currentColor" />
-      <circle cx="6.5" cy="11.5" r="1.5" fill="currentColor" />
-    </svg>
-  )
-}
-
-function PostcardIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <rect x="2" y="3.2" width="12" height="9.6" rx="1.6" />
-      <path d="M4.2 10.6l2.6-2.8 2.2 2.2 1.6-1.6 1.6 2.2" />
-      <circle cx="11" cy="6.1" r="0.9" fill="currentColor" stroke="none" />
-    </svg>
-  )
-}
-
-function PhotoIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M2 5h2.6l1.2-1.8h4.4L11.4 5H14v8H2V5Z" />
-      <circle cx="8" cy="8.8" r="2.4" />
-    </svg>
-  )
-}
-
-function ResetIcon({ size = 14 }: { size?: number }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      strokeLinecap="round"
-      aria-hidden="true"
-    >
-      <circle cx="8" cy="8" r="4.5" />
-      <circle cx="8" cy="8" r="1.4" fill="currentColor" />
-      <path d="M8 1v2.5M8 12.5V15M1 8h2.5M12.5 8H15" />
-    </svg>
-  )
-}
-
-/** Quiet, dismissible control legend tailored to touch or desktop. */
-function ControlLegend({ isTouch, onHub, onDismiss }: { isTouch: boolean; onHub: boolean; onDismiss: () => void }) {
+/** Controls guide, worded for touch or desktop. */
+function ControlLegend({ isTouch, onHub, onClose }: { isTouch: boolean; onHub: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLElement>(null)
+  useDismissOnOutsideOrEsc(true, ref, '.hud-legend-toggle', onClose)
+  useDialogFocus(ref)
   const items = onHub ? (isTouch ? TOUCH_HUB_CONTROLS : DESKTOP_HUB_CONTROLS) : isTouch ? TOUCH_CONTROLS : DESKTOP_CONTROLS
   return (
-    <aside className="hud-card hud-legend" aria-label="Controls guide">
-      <div className="hud-legend-head">
-        <span className="hud-legend-title">
-          Controls <span className="hud-legend-mode">{isTouch ? 'Touch' : 'Desktop'}</span>
-        </span>
-        <button
-          type="button"
-          className="hud-close-btn"
-          aria-label="Dismiss controls guide"
-          onClick={(e) => {
-            blurOnPointer(e)
-            onDismiss()
-          }}
-        >
+    <aside className="hud-card hud-legend" ref={ref} tabIndex={-1} role="dialog" aria-label="Controls guide">
+      <div className="hud-panel-head">
+        <h2>Controls</h2>
+        <button type="button" className="hud-close-btn" aria-label="Close controls guide" onClick={onClose}>
           ×
         </button>
       </div>
@@ -604,6 +477,14 @@ function ControlLegend({ isTouch, onHub, onDismiss }: { isTouch: boolean; onHub:
       </ul>
     </aside>
   )
+}
+
+/** The tour panel as a desktop card (compact screens put it in a sheet). */
+function TourPanelCard({ onClose }: { onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useDismissOnOutsideOrEsc(true, ref, '.hud-tour-toggle', onClose)
+  useDialogFocus(ref)
+  return <TourPanel panelRef={ref} dialog onClose={onClose} />
 }
 
 const TOUCH_BUTTONS: ReadonlyArray<{ id: CamButton | 'reset'; label: string; glyph: string }> = [
@@ -709,33 +590,13 @@ function PostcardTray({ onPick }: { onPick?: () => void }) {
   )
 }
 
-/** Collapsible strip of curated postcard viewpoints (1–6). */
-function PostcardStrip({ raised }: { raised: boolean }) {
-  const [open, setOpen] = useState(false)
+/** The postcards as a desktop panel; it stays open so several can be tried. */
+function PostcardPanel({ onClose }: { onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const close = useCallback(() => setOpen(false), [])
-
-  useDismissOnOutsideOrEsc(open, ref, '.hud-postcard-toggle', close)
-
+  useDismissOnOutsideOrEsc(true, ref, '.hud-postcard-toggle', onClose)
   return (
-    <div
-      ref={ref}
-      className={`hud-postcards${open ? ' is-open' : ''}${raised ? ' is-above-caption' : ''}`}
-    >
-      {open && <PostcardTray />}
-      <button
-        type="button"
-        className="hud-card hud-action hud-postcard-toggle"
-        aria-expanded={open}
-        aria-pressed={open}
-        onClick={(e) => {
-          blurOnPointer(e)
-          setOpen((o) => !o)
-        }}
-      >
-        <PostcardIcon />
-        postcards
-      </button>
+    <div className="hud-postcards" ref={ref}>
+      <PostcardTray />
     </div>
   )
 }
@@ -898,7 +759,7 @@ function PamphletDrawer({ onClose, compact }: { onClose: () => void; compact: bo
       <div className="hud-seg" role="tablist" aria-label="Directory sections">
         {(
           [
-            { id: 'strips', label: 'Strips' },
+            { id: 'strips', label: 'Districts' },
             { id: 'interiors', label: 'Interiors' },
             { id: 'residents', label: 'Residents' },
             { id: 'now', label: 'Now' },
@@ -1484,14 +1345,14 @@ function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () =
 
         <div className="hud-toggle-row">
           <div className="hud-toggle-copy">
-            <span>idle tour</span>
-            <small>After {TOUR_IDLE_S} quiet seconds, follows people around. Any input ends it.</small>
+            <span>follow people when idle</span>
+            <small>After {TOUR_IDLE_S} quiet seconds the camera goes from person to person. Any input ends it.</small>
           </div>
           <button
             type="button"
             className="hud-toggle-btn"
             aria-pressed={idleTour}
-            aria-label="Idle tour"
+            aria-label="Follow people when idle"
             onClick={(e) => {
               setIdleTour(!idleTour)
               blurOnPointer(e)
@@ -1581,19 +1442,24 @@ export function Hud() {
   const hovered = useWorld((s) => s.hovered)
   const eventWhisper = useWorld((s) => s.eventWhisper)
 
-  // one panel at a time; 'postcards' is only used by the compact sheets (desktop has its own tray)
-  const [panel, setPanel] = useState<'pamphlet' | 'settings' | 'postcards' | null>(null)
-  const pamphletOpen = panel === 'pamphlet'
-  const settingsOpen = panel === 'settings'
+  // one panel at a time: cards under the toolbar on a desktop, sheets on compact screens
+  const [panel, setPanel] = useState<Panel | null>(null)
   const closePanel = useCallback(() => setPanel(null), [])
-  const togglePanel = (next: 'pamphlet' | 'settings') => setPanel((p) => (p === next ? null : next))
-  const [legendOpen, setLegendOpen] = useState(() => !readDismissed(LEGEND_STORAGE_KEY))
+  const togglePanel = (next: Panel) => (e: ReactMouseEvent<HTMLElement>) => {
+    blurOnPointer(e)
+    setPanel((p) => (p === next ? null : next))
+  }
   const [coachOpen, setCoachOpen] = useState(() => !readDismissed(COACH_STORAGE_KEY))
-  const [hintOpen, setHintOpen] = useState(() => !readDismissed(HINT_STORAGE_KEY))
+  const [welcomeOpen, setWelcomeOpen] = useState(() => !readDismissed(WELCOME_STORAGE_KEY))
+  const tourPanelRef = useRef<HTMLDivElement>(null)
   const isTouch = useIsTouch()
 
   // not while something is being read or framed
-  const touring = useIdleTour(useSettings((s) => s.idleTour) && !photo && !panel && !(compact && coachOpen))
+  const tourMode = useTour((s) => s.mode)
+  // on the guided tour the card at the bottom says it all: everything else that names the place or competes with it steps back
+  const onTour = tourMode === 'playing' || tourMode === 'paused'
+  useTourInput(panel !== null, closePanel)
+  const touring = useIdleTour(useSettings((s) => s.idleTour) && !photo && !panel && !(compact && coachOpen) && tourMode === 'off')
 
   const region = useRegion()
   // inside a building the title names the room you are in, not the street outside
@@ -1626,29 +1492,6 @@ export function Hud() {
     [],
   )
 
-  const dismissLegend = useCallback(() => {
-    setLegendOpen(false)
-    writeDismissed(LEGEND_STORAGE_KEY, true)
-  }, [])
-
-  // the legend is first-visit help, not furniture: once the visitor starts moving the camera (wheel, drag) or 15 s pass, it gets out of the scene's way
-  useEffect(() => {
-    if (!legendOpen) return
-    const t = window.setTimeout(dismissLegend, 15000)
-    const onWheel = () => dismissLegend()
-    window.addEventListener('wheel', onWheel, { passive: true, once: true })
-    // a click or the start of a drag on the scene counts too (not presses on the HUD itself, so the legend toggle still works)
-    const onPointerDown = (e: PointerEvent) => {
-      if ((e.target as HTMLElement | null)?.tagName === 'CANVAS') dismissLegend()
-    }
-    window.addEventListener('pointerdown', onPointerDown, { passive: true })
-    return () => {
-      window.clearTimeout(t)
-      window.removeEventListener('wheel', onWheel)
-      window.removeEventListener('pointerdown', onPointerDown)
-    }
-  }, [legendOpen, dismissLegend])
-
   // on a phone the first-visit coach sheet covers much of the model: it folds away on its own after 20 s (six gestures take a moment to read)
   useEffect(() => {
     if (!compact || !coachOpen) return
@@ -1659,31 +1502,49 @@ export function Hud() {
     return () => window.clearTimeout(t)
   }, [compact, coachOpen])
 
-  const toggleLegend = (e: ReactMouseEvent<HTMLButtonElement>) => {
-    blurOnPointer(e)
-    setLegendOpen((prev) => {
-      const next = !prev
-      writeDismissed(LEGEND_STORAGE_KEY, !next)
-      return next
-    })
+  const dismissWelcome = useCallback(() => {
+    setWelcomeOpen(false)
+    writeDismissed(WELCOME_STORAGE_KEY, true)
+  }, [])
+  const dismissCoach = () => {
+    setCoachOpen(false)
+    writeDismissed(COACH_STORAGE_KEY, true)
   }
-
-  const hintShown = !compact && hintOpen && !watched && !hoveredNpc && !panel && !insideRoom && !photo
-  const dismissHint = () => {
-    setHintOpen(false)
-    writeDismissed(HINT_STORAGE_KEY, true)
-  }
+  // whoever has found their way into a district needs no welcome any more
+  if (activeSection && welcomeOpen) setWelcomeOpen(false)
   useEffect(() => {
-    if (compact || !hintOpen) return
-    const t = window.setTimeout(dismissHint, 16000)
-    return () => window.clearTimeout(t)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [compact, hintOpen])
+    if (activeSection) writeDismissed(WELCOME_STORAGE_KEY, true)
+  }, [activeSection])
+
+  const place = roomName ?? (activeSection ? region.name : 'Choose a District')
+  const placeKey = roomName ?? (activeSection ? region.id : 'overview')
+  // one step back out, named after where it leads
+  const back = activeSection && (
+    <button
+      type="button"
+      className="hud-card hud-action hud-back"
+      onClick={(e) => {
+        blurOnPointer(e)
+        useWorld.getState().setWatching(null)
+        stepOut()
+      }}
+    >
+      <BackIcon />
+      {insideRoom ? `Back to ${activeSectionName}` : 'Back to map'}
+      {!compact && <kbd>Esc</kbd>}
+    </button>
+  )
+  const overlays = !photo && (
+    <>
+      {!activeSection && <HubLabels />}
+      {onTour && <TourCard onStops={() => setPanel('tour')} />}
+    </>
+  )
 
   if (compact) {
-    const coachShown = coachOpen && !watched && !panel && !insideRoom
+    const coachShown = coachOpen && !watched && !panel && !insideRoom && !onTour
     return (
-      <div className={`hud is-compact${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
+      <div className={`hud is-compact${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}${onTour ? ' is-touring' : ''}`}>
         {liveRegion}
         <div className="hud-topcol">
           <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
@@ -1691,22 +1552,13 @@ export function Hud() {
               {activeSectionName ? `Fuyu Market · ${activeSectionName}` : 'Fuyu Market · Overview'}
             </span>
             <div className="hud-title-row">
-              <h1 key={roomName ?? (activeSection ? region.id : 'overview')}>
-                {roomName ?? (activeSection ? region.name : 'Choose a District')}
-              </h1>
+              <h1 key={placeKey}>{place}</h1>
               <PhaseEmblem />
             </div>
           </div>
-          {!inside.on && activeSection && !photo && (
-            <button
-              type="button"
-              className="hud-card hud-action"
-              onClick={() => leaveSection()}
-            >
-              back to map
-            </button>
-          )}
-          {!photo && eventWhisper && <WhisperToast whisper={eventWhisper} raised={false} compact />}
+          {!onTour && back}
+          {tourMode === 'away' && !photo && <TourAway />}
+          {!photo && !onTour && eventWhisper && <WhisperToast whisper={eventWhisper} raised={false} compact />}
         </div>
 
         <button
@@ -1720,7 +1572,7 @@ export function Hud() {
         </button>
 
         <div className="hud-bottom">
-          {!photo && !coachShown && (
+          {!photo && !coachShown && !onTour && (
             <ViewControls>
               <TouchControls buttons={VIEW_PAD_BUTTONS} className="hud-viewpad" />
             </ViewControls>
@@ -1762,7 +1614,12 @@ export function Hud() {
           )}
         </div>
 
+        {overlays}
+
         <nav className="hud-card hud-dock" aria-label="Menu">
+          <DockButton label="Tour" className="hud-tour-toggle" onClick={() => setPanel('tour')}>
+            <TourIcon size={22} />
+          </DockButton>
           <DockButton label="Places" className="hud-pamphlet-toggle" onClick={() => setPanel('pamphlet')}>
             <PamphletIcon size={22} />
           </DockButton>
@@ -1786,14 +1643,21 @@ export function Hud() {
 
         {coachShown && (
           <CoachMark
-            onDismiss={() => {
-              setCoachOpen(false)
-              writeDismissed(COACH_STORAGE_KEY, true)
+            minutes={tourMinutes()}
+            onTour={() => {
+              dismissCoach()
+              startTour()
             }}
+            onDismiss={dismissCoach}
           />
         )}
 
-        {!photo && pamphletOpen && (
+        {!photo && panel === 'tour' && (
+          <Sheet title="Guided tour" onClose={closePanel}>
+            <TourPanel panelRef={tourPanelRef} dialog={false} onClose={closePanel} />
+          </Sheet>
+        )}
+        {!photo && panel === 'pamphlet' && (
           <Sheet label="Museum pamphlet" onClose={closePanel}>
             <PamphletDrawer onClose={closePanel} compact />
           </Sheet>
@@ -1803,7 +1667,7 @@ export function Hud() {
             <PostcardTray onPick={closePanel} />
           </Sheet>
         )}
-        {!photo && settingsOpen && (
+        {!photo && panel === 'settings' && (
           <Sheet title="Settings" onClose={closePanel}>
             <SettingsPanel
               onClose={closePanel}
@@ -1820,91 +1684,55 @@ export function Hud() {
   }
 
   return (
-    <div className={`hud${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}`}>
+    <div className={`hud${photo ? ' is-photo' : ''}${watched ? ' is-following' : ''}${onTour ? ' is-touring' : ''}`}>
       {liveRegion}
-      {hintShown && (
-        <aside className="hud-card hud-hint" aria-label="Getting started">
-          <span>
-            {activeSection
-              ? 'drag to look around · click a building to go inside · click a person to follow'
-              : 'drag to look around · click a district to explore it'}
-          </span>
-          <button type="button" className="hud-close-btn" aria-label="Dismiss hint" onClick={dismissHint}>
-            ×
-          </button>
-        </aside>
-      )}
-      <div className="hud-actions">
+      {overlays}
+      <div className="hud-actions" role="toolbar" aria-label="Menu">
+        <button
+          type="button"
+          className="hud-card hud-action hud-action-main hud-tour-toggle"
+          onClick={togglePanel('tour')}
+          aria-pressed={panel === 'tour'}
+          aria-expanded={panel === 'tour'}
+          title="Guided tour (T)"
+        >
+          <TourIcon />
+          <span>Tour</span>
+        </button>
+        <button
+          type="button"
+          className="hud-card hud-action hud-pamphlet-toggle"
+          onClick={togglePanel('pamphlet')}
+          aria-pressed={panel === 'pamphlet'}
+          aria-expanded={panel === 'pamphlet'}
+          title="Districts, rooms and people"
+        >
+          <PamphletIcon />
+          <span>Places</span>
+        </button>
+        <button
+          type="button"
+          className="hud-card hud-action hud-postcard-toggle"
+          onClick={togglePanel('postcards')}
+          aria-pressed={panel === 'postcards'}
+          aria-expanded={panel === 'postcards'}
+          title="Postcard views (1–6)"
+        >
+          <PostcardIcon />
+          <span>Postcards</span>
+        </button>
         <button
           type="button"
           className="hud-card hud-action"
           onClick={(e) => {
-            blurOnPointer(e)
-            setMuted(!muted)
+            // the toolbar is about to hide: drop focus even for the keyboard, so Space / Enter reach photo mode
+            e.currentTarget.blur()
+            useWorld.getState().setPhoto(true)
           }}
-          aria-pressed={muted}
-          aria-label={muted ? 'Sound off' : 'Sound on'}
-          title={muted ? 'Sound off (M)' : 'Sound on (M)'}
+          title="Photo mode (P)"
         >
-          <SoundIcon muted={muted} />
-          <kbd>M</kbd>
-        </button>
-
-        {(inside.near || inside.on) && activeSection && (
-          <button
-            type="button"
-            className="hud-card hud-action"
-            onClick={(e) => {
-              blurOnPointer(e)
-              inside.toggle()
-            }}
-            aria-pressed={inside.on}
-          >
-            {inside.on ? 'step outside' : 'go inside'} <kbd>I</kbd>
-          </button>
-        )}
-
-        {!inside.on && activeSection && (
-          <button
-            type="button"
-            className="hud-card hud-action"
-            onClick={(e) => {
-              blurOnPointer(e)
-              leaveSection()
-            }}
-          >
-            back to map <kbd>Esc</kbd>
-          </button>
-        )}
-
-        <button
-          type="button"
-          className="hud-card hud-action hud-action-icon hud-pamphlet-toggle"
-          onClick={(e) => {
-            blurOnPointer(e)
-            togglePanel('pamphlet')
-          }}
-          aria-pressed={pamphletOpen}
-          aria-expanded={pamphletOpen}
-          aria-label="Museum pamphlet"
-          title="Museum pamphlet"
-        >
-          <PamphletIcon />
-        </button>
-
-        <button
-          type="button"
-          className="hud-card hud-action hud-action-icon hud-settings-toggle"
-          onClick={(e) => {
-            blurOnPointer(e)
-            togglePanel('settings')
-          }}
-          aria-pressed={settingsOpen}
-          aria-expanded={settingsOpen}
-          aria-label="Settings"
-          title="Settings"
-        >
-          <SettingsIcon />
+          <PhotoIcon />
+          <span>Photo</span>
         </button>
 
         <button
@@ -1912,6 +1740,7 @@ export function Hud() {
           className="hud-card hud-action hud-action-icon"
           onClick={(e) => {
             blurOnPointer(e)
+            stepAway()
             camInput.reset = true
           }}
           aria-label="Reset view"
@@ -1919,69 +1748,99 @@ export function Hud() {
         >
           <ResetIcon />
         </button>
-
         <button
           type="button"
           className="hud-card hud-action hud-action-icon"
           onClick={(e) => {
-            // the toolbar is about to hide: drop focus even for the keyboard, so Space / Enter reach photo mode
-            e.currentTarget.blur()
-            useWorld.getState().setPhoto(true)
+            blurOnPointer(e)
+            setMuted(!muted)
           }}
-          aria-label="Photo mode"
-          title="Photo mode (P)"
+          aria-pressed={muted}
+          aria-label="Mute sound"
+          title={muted ? 'Sound off (M)' : 'Sound on (M)'}
         >
-          <PhotoIcon />
+          <SoundIcon muted={muted} />
         </button>
-
+        <button
+          type="button"
+          className="hud-card hud-action hud-action-icon hud-settings-toggle"
+          onClick={togglePanel('settings')}
+          aria-pressed={panel === 'settings'}
+          aria-expanded={panel === 'settings'}
+          aria-label="Settings"
+          title="Settings"
+        >
+          <SettingsIcon />
+        </button>
         <button
           type="button"
           className="hud-card hud-action hud-action-icon hud-legend-toggle"
-          onClick={toggleLegend}
-          aria-pressed={legendOpen}
-          aria-expanded={legendOpen}
-          aria-label="Toggle controls guide"
+          onClick={togglePanel('help')}
+          aria-pressed={panel === 'help'}
+          aria-expanded={panel === 'help'}
+          aria-label="Controls guide"
           title="Controls guide"
         >
           ?
         </button>
       </div>
 
-      {pamphletOpen && <PamphletDrawer onClose={closePanel} compact={false} />}
-      {settingsOpen && <SettingsPanel onClose={closePanel} />}
+      {panel === 'tour' && <TourPanelCard onClose={closePanel} />}
+      {panel === 'pamphlet' && <PamphletDrawer onClose={closePanel} compact={false} />}
+      {panel === 'postcards' && <PostcardPanel onClose={closePanel} />}
+      {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
+      {panel === 'help' && <ControlLegend isTouch={isTouch} onHub={!activeSection} onClose={closePanel} />}
 
-      <div className="hud-top-left">
-        <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
-          <div className="hud-title-head">
-            <img
-              className="hud-logo"
-              src={`${import.meta.env.BASE_URL}logo.png`}
-              alt=""
-              aria-hidden="true"
-            />
-            <div className="hud-title-copy">
-              <div className="hud-title-meta">
-                <span className="hud-region-sub">
-                  {activeSectionName ? `Fuyu Market · ${activeSectionName}` : 'Fuyu Market · Overview'}
-                </span>
-                <PhaseEmblem />
+      {!onTour && (
+        <div className="hud-top-left">
+          <div className={titleCollapsed ? 'hud-card hud-title is-collapsed' : 'hud-card hud-title'}>
+            <div className="hud-title-head">
+              <img className="hud-logo" src={`${import.meta.env.BASE_URL}logo.png`} alt="" aria-hidden="true" />
+              <div className="hud-title-copy">
+                <div className="hud-title-meta">
+                  <span className="hud-region-sub">
+                    {activeSectionName ? `Fuyu Market · ${activeSectionName}` : 'Fuyu Market · Overview'}
+                  </span>
+                  <PhaseEmblem />
+                </div>
+                <h1 key={placeKey}>{place}</h1>
               </div>
-              <h1 key={roomName ?? (activeSection ? region.id : 'overview')}>
-                {roomName ?? (activeSection ? region.name : 'Choose a District')}
-              </h1>
             </div>
+            <p className="hud-title-note">Miniature museum diorama under glass · H compacts</p>
           </div>
-          <p className="hud-title-note">Miniature museum diorama under glass · H compacts</p>
+          <div className="hud-wayfind">
+            {back}
+            {inside.near && activeSection && (
+              <button
+                type="button"
+                className="hud-card hud-action"
+                onClick={(e) => {
+                  blurOnPointer(e)
+                  inside.toggle()
+                }}
+              >
+                <DoorIcon />
+                Go inside {inside.name} <kbd>I</kbd>
+              </button>
+            )}
+          </div>
+          {tourMode === 'away' && <TourAway />}
         </div>
+      )}
 
-        {legendOpen && <ControlLegend isTouch={isTouch} onHub={!activeSection} onDismiss={dismissLegend} />}
-      </div>
+      {!activeSection && welcomeOpen && !onTour && !panel && (
+        <WelcomeCard
+          onTour={() => {
+            dismissWelcome()
+            startTour()
+          }}
+          onExplore={dismissWelcome}
+        />
+      )}
 
       {isTouch && !photo && <TouchControls />}
 
-      {!photo && <PostcardStrip raised={hasBottomCard} />}
-
-      {!photo && eventWhisper && <WhisperToast whisper={eventWhisper} raised={hasBottomCard} />}
+      {!photo && !onTour && !(welcomeOpen && !activeSection) && eventWhisper && <WhisperToast whisper={eventWhisper} raised={hasBottomCard} />}
 
       {hoveredNpc && !watched && (
         <div className="hud-card hud-prompt">
@@ -2036,7 +1895,7 @@ function Overheard({
   const ownLines = useMemo(() => captionLines(npc, phase), [npc, phase])
   // the name tag shows whoever is speaking, so say whose status this is when that is someone else
   const whose = now.line && now.line.speaker !== npc.name ? `${npc.name} · ` : ''
-  const note = `${touring ? 'on tour · ' : ''}${whose}${MOOD_WORD[now.mood] ?? ''}${now.status}`
+  const note = `${touring ? 'following along · ' : ''}${whose}${MOOD_WORD[now.mood] ?? ''}${now.status}`
 
   return now.line ? (
     <Caption key={now.line.seq} speaker={now.line.speaker} lines={[now.line.text]} note={note} onSpeak={onSpeak} compact={compact} once />

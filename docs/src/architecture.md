@@ -60,8 +60,10 @@ src/world/core/regions.ts regionAt(x, z): named areas from LAYOUT.regions (first
 src/world/core/nav.ts       grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
 src/world/core/camInput.ts  camera commands from the HUD (held zoom / orbit / tilt, reset, snap, cycle, zoomTo), read by CameraRig every frame
 src/world/core/view.ts      isCutaway(x, z): true for the building you have gone into (walk-in buildings open up only then); activeInteriorAt() feeds interior light and audio (only while you are inside a room)
-src/world/core/rabbit.ts    the rabbit hole: enterInterior / leaveInterior / toggleInterior, the veil timeline (tickRabbit, from CameraRig), isolate() / restore() of the scene, ROOM_ZOOM / ROOM_PAN; useRabbit store for the HUD (ui/RabbitUi.tsx: loading card, hover hint)
+src/world/core/rabbit.ts    the rabbit hole: enterInterior / leaveInterior / toggleInterior, the veil timeline (tickRabbit, from CameraRig), isolate() / restore() of the scene, ROOM_ZOOM / ROOM_PAN, roomZoom(id) (a room's zoom, stepped back on small screens), viewSize; useRabbit store for the HUD (ui/RabbitUi.tsx: loading card, hover hint)
 src/world/core/interiors.ts INTERIORS (ids, names, kinds; `InteriorId` is typed from it), ANNEX_RECTS (floor of each building's annex rooms, which count as indoors only while you are inside), the floor-plan registry (registerFootprint, interiorAt, insideFootprint, doorFront, nearestInterior)
+src/world/core/tour.ts      the guided tour: useTour store (off / playing / paused / away), framing of each stop, tickTour (called by fx/EventFx.tsx); dev: __hako.tour. See `docs/features/guided-tour.md`
+src/world/core/tourStops.ts TOUR_STOPS: the itinerary, one stop per named area and room plus district openers and the two looks at the whole case
 src/world/sim/ids.ts        ids of people the sim treats specially (skaters, the pigeon feeder); warns in dev if one is missing from NPCS
 src/world/sections/         one lazy-loaded chunk per district (HallSection, LondonSection, TokyoSection, StrasbourgSection, NurembergSection, PragueSection, ViennaSection); index.tsx (`ActiveSection`) mounts only the entered one
 src/world/scenery/OverviewHub.tsx, SectionStage.tsx  the overview table with a clickable tile per section, and the plinth a district stands on
@@ -76,7 +78,7 @@ src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor;
 src/world/core/tierHold.ts  settles the PerformanceMonitor on the lower tier when a machine keeps switching between two (per section)
 src/world/core/motion.ts    motion.reduced is prefers-reduced-motion or the "calm motion" setting (calms gusts, snow and rides, stops camera coasting; `calm-motion` class on <html> for CSS); App pauses the frameloop while the tab is hidden
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
-src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion, random events (`surprises`) and the idle tour, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
+src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion, random events (`surprises`) and follow people when idle, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
 src/world/core/christmas.ts isChristmas(): Christmas mode, on by itself on 24 and 25 December (visitor's calendar) or by the settings switch (dev date: ?xmas=1 / ?xmas=0). In it the market waits at dusk
@@ -132,9 +134,15 @@ src/world/interact/         activities.ts: ACTIVITIES, the one table of things p
                             BurstEffects.tsx draws the bursts. Add new things to do there.
 src/world/fx/               also PhotoMode (P, Enter saves PNG), Whispers (stall phrases)
                             Controls: the table in `README.md` is the single list (input handling lives in CameraRig and Hud). Recenter and the touch zoom / orbit / tilt pad are fed through core/camInput.ts
-src/ui/Hud.tsx              DOM overlay: region title card + controls hint, sound / settings buttons, hovered NPC name, typewriter caption
-                            of the followed NPC's overheard lines. Touch or narrow screens get a compact layout (bottom dock, bottom sheets,
-                            one-time gesture card; parts in ui/TouchHud.tsx); keep touch targets at 44 px or more. The pamphlet's "Interiors" tab lists every enterable building from `INTERIORS` and goes inside with `enterInterior`; it has a "Now" tab (sim/happening.ts)
-src/ui/useIdleTour.ts       optional (off by default) hands-free tour: after 45 s without input it follows one person after another (`followPerson` in `core/rabbit.ts` opens their district, or the room they are in, first); any input
-                            ends it (dev: __hako.debug.tourIdleS shortens the wait)
+src/ui/Hud.tsx              DOM overlay: title card, Back and Go inside buttons, toolbar (Tour, Places, Postcards, Photo, reset, mute, settings, `?` controls panel; one panel at a
+                            time), first-visit welcome card, hovered NPC name, typewriter caption of the followed NPC's overheard lines. Touch or narrow screens get a
+                            compact layout (bottom dock, bottom sheets, one-time welcome card with the gestures; parts in ui/TouchHud.tsx); keep touch targets at 44 px
+                            or more. The pamphlet (Places) has tabs Districts, Interiors (every enterable building from `INTERIORS`, goes inside with `enterInterior`),
+                            Residents and Now (sim/happening.ts)
+src/ui/TourUi.tsx           the tour's cards: TourCard (stop text, progress, controls), TourAway (the way back), TourPanel (start, carry on, join at a district), WelcomeCard
+src/ui/useTourInput.ts      tour keys (T, Space, [ ], Esc) and stepping off the tour on camera input; holds the tour while a panel is open
+src/ui/HubLabels.tsx        name tags over the districts on the overview; clicks pass through them
+src/ui/icons.tsx            the HUD's line icons (formerly inside Hud.tsx)
+src/ui/useIdleTour.ts       "follow people when idle" (a setting, off by default): after 45 s without input it follows one person after another (`followPerson` in `core/rabbit.ts`
+                            opens their district, or the room they are in, first); any input ends it (dev: __hako.debug.tourIdleS shortens the wait). Not the guided tour, and off while that runs
 ```
