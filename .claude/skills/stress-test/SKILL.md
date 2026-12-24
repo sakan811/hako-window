@@ -7,7 +7,7 @@ description: Full playtest stress test of the game for visuals AND logic, with r
 
 Orchestrate the two hunts, fix what is real, and prove it. Keep the dev server single-user: **only you run `playtest.mjs`**; subagents are read-only or typecheck-only.
 
-1. **Baseline.** `pnpm lint && pnpm build` (seconds; only the `parts.tsx` warnings are expected). Fix or note failures first. Then `node .claude/skills/playtest/playtest.mjs --audits --keep-dev --out <scratchpad>/au` (about 40 s): its `report.json` is the `world` snapshot the read-only agents get, and `--keep-dev` keeps the warm dev server for the runs that follow (kill it at the end with the pid it prints).
+1. **Baseline.** `pnpm lint && pnpm build` (seconds; only the `parts.tsx` and `*Room.tsx` warnings are expected). Fix or note failures first. Then `node .claude/skills/playtest/playtest.mjs --audits --keep-dev --out <scratchpad>/au` (about 40 s): its `report.json` is the `world` snapshot the read-only agents get, and `--keep-dev` keeps the warm dev server for the runs that follow (kill it at the end with the pid it prints).
 2. **Logic** (`/logic-hunt`): run `--logic --no-shots` in the background and, while it runs, spawn `bug-hunter` and `placement-auditor` on their pinned models (read-only; give the placement auditor the `report.json` path from step 1).
 3. **Visuals** (`/visual-hunt`): after the logic run ends (not before; port 5173 is shared), run the screenshot tour, then 4 Haiku reviewers in parallel over the shards.
 4. **Triage.** Merge both lists. Verify each med+ finding yourself (read the code, open the PNG). Rank: visible in the default view and behaviour-breaking first, then correctness, then cosmetic. State what you are *not* fixing and why.

@@ -575,6 +575,10 @@ function build(): Activity[] {
     add({ id: 'gv-letter', kind: 'post', x: lb.x, z: lb.z + 1.1, tx: lb.x, tz: lb.z, label: 'post a letter to Father Christmas', secs: 6, sound: chord([659.25, 783.99]), fx: { kind: 'heart', x: lb.x, y: 1.9, z: lb.z + 0.3 } })
     const sn = snowmen[0]
     if (sn) add({ id: 'gv-snowman', kind: 'play', x: sn.x - 1.5, z: sn.z, tx: sn.x, tz: sn.z, label: 'pat more snow onto the snowman', secs: 8, sound: tone([330]), fx: { kind: 'snow', x: sn.x - 0.4, y: 1.0, z: sn.z } })
+    const { table: mz, tree: tt, pharmacy: rx } = LAYOUT.tallinn
+    add({ id: 'tn-marzipan', kind: 'sip', x: mz.x + 1.0, z: mz.z - 0.9, tx: mz.x, tz: mz.z - 0.4, label: 'choose a marzipan figure', secs: 8, sound: tone([349.23, 440]), fx: { kind: 'sparkle', x: mz.x, y: 1.3, z: mz.z - 0.4 } })
+    add({ id: 'tn-tree', kind: 'admire', x: tt.x + 1.9, z: tt.z + 0.3, tx: tt.x, tz: tt.z, label: 'admire the little tree from Tallinn', secs: 12, sound: chord([392, 493.88, 587.33]), fx: { kind: 'sparkle', x: tt.x + 0.9, y: 1.8, z: tt.z } })
+    add({ id: 'tn-window', kind: 'watch', x: rx.x + 2.7, z: rx.z + 1.95, tx: rx.x + 1.6, tz: rx.z + 1.95, label: 'look in at the jars in the pharmacy window', secs: 10, sound: chord([329.63, 415.3]) })
   }
 
   return out

@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import * as THREE from 'three'
 import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
-import { pencil } from '../core/materials'
+import { glow, pencil } from '../core/materials'
 import { instanced, xf } from '../scenery/util'
 import { Box, Collide, Cyl, localToWorld } from './parts'
 
@@ -48,7 +48,7 @@ export function Kaiserburg() {
     for (const lx of [-1.6, -0.2]) slits.push(xf(lx, ROCK_H + 6, -0.8 + 1.53, { sx: 0.4, sy: 0.7, sz: 0.06 }))
     return {
       merlons: instanced(new THREE.BoxGeometry(1, 1, 1), pencil(P.stone), mer, undefined, true),
-      slits: instanced(new THREE.BoxGeometry(1, 1, 1), pencil(P.warmLight), slits),
+      slits: instanced(new THREE.BoxGeometry(1, 1, 1), glow(P.warmLight, 1.7), slits),
     }
   }, [])
   const colliders = useMemo(() => {

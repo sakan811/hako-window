@@ -131,6 +131,7 @@ export const TOUR_STOPS: readonly TourStop[] = [
 
   grove.look('grove', { x: 0, z: 93 }, 26, 'Christmas Grove', 'Under the pine arch and into the wood, where it is suddenly quiet.', { up: 2 }),
   grove.look('grove-tree', gv, 44, 'The Great Tree', 'Twenty metres of baubles, bells and candles, with a toy train running round its foot.', { up: 8 }),
+  grove.look('tallinn', { x: -17.6, z: 115.6 }, 20, 'Tallinn Corner', 'The old pharmacy from the Town Hall Square, with marzipan by the door and a small tree of its own.', { up: 2.5 }),
 
   whole('farewell', 'That was Fuyu Market', 'Every street and every room. The market carries on, so stay as long as you like: pick a district, or follow someone home.'),
 ]

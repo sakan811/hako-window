@@ -6,6 +6,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { motion } from '../core/motion'
+import { useWorld } from '../core/store'
 import { Box, Collide, Cyl, Dots, ringPoints } from './parts'
 
 // A small Viennese children's carousel: a round, open pavilion with eight gold posts, a scalloped red-and-cream cone roof with a
@@ -50,6 +51,7 @@ export function ViennaCarousel() {
   const trimGeo = useMemo(() => new THREE.TorusGeometry(R + 0.02, 0.05, 6, 40), [])
   const bulbs = useMemo(() => glow(P.warmLight, 2.4), [])
   useFrame((_, dt) => {
+    if (useWorld.getState().photoPaused) return
     if (spin.current) spin.current.rotation.y += Math.min(dt, 0.05) * (motion.reduced ? 0.06 : 0.3)
   })
   const ring = useMemo(() => Array.from({ length: POSTS }, (_, i) => (i / POSTS) * Math.PI * 2), [])

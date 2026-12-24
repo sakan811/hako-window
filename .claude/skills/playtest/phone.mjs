@@ -160,8 +160,8 @@ async function runDevice(name, [width, height]) {
       await openSheet(`.hud-dock-btn.hud-${key}-toggle`)
       await shot(`03-${key}`); await audit(key)
       if (key === 'pamphlet') {
-        for (const tab of ['Interiors', 'Residents', 'Now']) {
-          await page.getByRole('tab', { name: new RegExp(tab, 'i') }).tap()
+        for (const tab of ['Interiors', 'Residents', 'Events']) {
+          await page.locator('.hud-pamphlet > .hud-seg').getByRole('button', { name: new RegExp(tab, 'i') }).tap()
           await page.waitForTimeout(300)
           await shot(`03-${tab}`); await audit(tab)
         }
@@ -206,7 +206,7 @@ async function runDevice(name, [width, height]) {
 
   await step('follow a resident', async () => {
     await openSheet('.hud-dock-btn.hud-pamphlet-toggle')
-    await page.getByRole('tab', { name: /residents/i }).tap()
+    await page.locator('.hud-pamphlet > .hud-seg').getByRole('button', { name: /residents/i }).tap()
     await tap('.hud-sheet .hud-dir-item'); await closed(); await frames(20)
     check((await cam()).watching, 'not watching')
     await page.waitForTimeout(2500)
@@ -364,7 +364,7 @@ async function runDevice(name, [width, height]) {
   })
   await step('gestures from settings', async () => {
     await openSheet('.hud-dock-btn.hud-settings-toggle')
-    await tap('.hud-help-btn'); await page.waitForTimeout(400)
+    await tap('.hud-help-btn >> nth=0'); await page.waitForTimeout(400)
     await shot('08-help'); await audit('gesture card again')
     await tap('.hud-coach-ok')
   })

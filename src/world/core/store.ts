@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { useSettings } from './settings'
 import { LAYOUT } from './layout'
 import type { SectionId } from './sections'
 
@@ -51,7 +52,7 @@ export const POSTCARDS: readonly Postcard[] = [
   {
     id: 'london-chalets',
     label: 'London Chalets',
-    subtitle: 'West Strip',
+    subtitle: 'London',
     x: CHALET_CENTER.x,
     z: CHALET_CENTER.z,
     zoom: 44,
@@ -61,7 +62,7 @@ export const POSTCARDS: readonly Postcard[] = [
   {
     id: 'nakamise-lane',
     label: 'Nakamise Lane',
-    subtitle: 'Tokyo Strip',
+    subtitle: 'Tokyo',
     x: (LAYOUT.kaminarimon.x + YATAI_MAX_X) / 2,
     z: LAYOUT.kaminarimon.z,
     zoom: 44,
@@ -71,7 +72,7 @@ export const POSTCARDS: readonly Postcard[] = [
   {
     id: 'shrine-pond',
     label: 'Shrine & Koi Pond',
-    subtitle: 'Tokyo Strip',
+    subtitle: 'Tokyo',
     x: (LAYOUT.shrine.x + LAYOUT.pond.x) / 2,
     z: (LAYOUT.shrine.z + LAYOUT.pond.z) / 2,
     zoom: 38,
@@ -81,7 +82,7 @@ export const POSTCARDS: readonly Postcard[] = [
   {
     id: 'pub-interior',
     label: 'Pub Interior',
-    subtitle: 'West Strip',
+    subtitle: 'London',
     room: 'pub',
     x: LAYOUT.pub.x,
     z: LAYOUT.pub.z,
@@ -92,7 +93,7 @@ export const POSTCARDS: readonly Postcard[] = [
   {
     id: 'market-hall',
     label: 'Market Hall',
-    subtitle: 'Centre',
+    subtitle: 'Market Hall',
     x: LAYOUT.marketHall.x,
     z: LAYOUT.marketHall.z,
     zoom: 72,
@@ -145,7 +146,7 @@ type WorldState = {
   eventWhisper: EventWhisper | null
   setEventWhisper: (w: EventWhisper | null) => void
 
-  /** Sound is muted (toggled with M or the HUD button). */
+  /** Sound is muted (toggled with M or the HUD button); kept in the settings for the next visit. */
   muted: boolean
   setMuted: (m: boolean) => void
 }
@@ -200,8 +201,11 @@ export const useWorld = create<WorldState>((set) => ({
   eventWhisper: null,
   setEventWhisper: (w) => set({ eventWhisper: w }),
 
-  muted: false,
-  setMuted: (m) => set({ muted: m }),
+  muted: useSettings.getState().muted,
+  setMuted: (m) => {
+    set({ muted: m })
+    useSettings.getState().setMuted(m)
+  },
 }))
 
 // Coarse spatial hash grid (4 m cells) for O(1) static collider lookup in resolveMovement.

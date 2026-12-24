@@ -6,6 +6,7 @@ import { LAYOUT } from '../core/layout'
 import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { motion } from '../core/motion'
+import { useWorld } from '../core/store'
 import { Box, Collide, Cyl, Dots, localToWorld } from './parts'
 import type { V3 } from './parts'
 
@@ -52,6 +53,7 @@ export function Riesenrad() {
   const bulbs = useMemo(() => glow(P.warmLight, 2.6), [])
   const legLen = Math.hypot(LEG_X, HUB_Y)
   useFrame((_, dt) => {
+    if (useWorld.getState().photoPaused) return
     angle.current += Math.min(dt, 0.05) * SPEED * (motion.reduced ? 0.3 : 1)
     if (wheel.current) wheel.current.rotation.z = angle.current
     for (const c of cabins.current) if (c) c.rotation.z = -angle.current

@@ -8,13 +8,13 @@ import { LAYOUT } from './layout'
 import { marketPhase, marketTime, PHASE_SECONDS, skipMarketTo } from './phase'
 import { motion } from './motion'
 import { followPerson, OVERVIEW_CENTER_X, OVERVIEW_CENTER_Z, overviewFit, rabbit, ROOM_EDGE, showSpot } from './rabbit'
-import { sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
+import { SECTIONS, sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
 import { useSettings } from './settings'
 import { useWorld, type ViewSpot } from './store'
 
 /**
- * Sights: the events worth looking at, spread over the whole day. The visitor picks one in the settings panel or the
- * guide's Now tab (`playSight`: the clock, the camera and the event all go there), and the market starts one that suits the hour by
+ * Sights: the events worth looking at, spread over the whole day. The visitor picks one in the guide's Events
+ * tab (`playSight`: the clock, the camera and the event all go there), and the market starts one that suits the hour by
  * itself every minute or so (`tickSights`, unless switched off), with a whisper that says where to look.
  * fx/Sights.tsx draws the ones with a `sky` part; the townspeople play the ones with a `scene` (sim/director.ts).
  */
@@ -145,6 +145,11 @@ function kidsHere(section: SectionId | ''): boolean {
 /** Where to go to see it: its own place, or the layer on screen (from a room: the district round it). */
 function spotOf(s: Sight): ViewSpot {
   const here = sectionDef(rabbit.section)
+  // the children may all be elsewhere just now: then the snowballs fly here, or in the first district that has two of them
+  if (s.scene?.kind === 'snowballs' && s.place && !kidsHere(sectionAt(s.place.x, s.place.z))) {
+    const def = kidsHere(rabbit.section) ? here : SECTIONS.find((d) => kidsHere(d.id))
+    if (def) return { x: def.cx, z: def.cz, zoom: def.defaultZoom }
+  }
   if (here && !s.place) return { x: here.cx, z: here.cz, zoom: here.defaultZoom }
   return s.place ?? { overview: true, x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom }
 }
@@ -232,6 +237,12 @@ function remember(s: Sight): void {
   if (recent.length > RECENT) recent.shift()
 }
 
+let held = false
+/** An open panel covers the whispers: no random event starts until it closes (ui/Hud.tsx). */
+export const holdSights = (on: boolean) => {
+  held = on
+}
+
 /** Call once per frame, after tickEvents, with the render clock. */
 export function tickSights(t: number): void {
   // the clock was moved to another hour: no rainbow at midnight (one that began late in its hours may finish)
@@ -278,8 +289,8 @@ export function tickSights(t: number): void {
   if (t < nextAt) return
   const { surprises } = useSettings.getState()
   const w = useWorld.getState()
-  // not over another message, behind a loading card or in a photo
-  if (!surprises || w.eventWhisper || w.photo || rabbit.phase !== 'steady') {
+  // not over another message, behind an open panel (its whisper would go unseen) or a loading card, or in a photo
+  if (!surprises || held || w.eventWhisper || w.photo || rabbit.phase !== 'steady') {
     nextAt = t + 4
     return
   }

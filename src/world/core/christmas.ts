@@ -3,7 +3,7 @@ import { useSettings } from './settings'
 /**
  * Christmas mode: on by itself on 24 and 25 December (the visitor's own calendar), and any day the visitor switches it on
  * in the settings panel. The market is a Christmas market all winter; only what belongs to these two days asks here (the
- * opening hour, the daytime lights, the bells at midnight, the list of moments in core/moments.ts).
+ * opening hour, the daytime lights, the bells at midnight, the moments of core/moments.ts in the guide).
  * Dev builds can force the date with `?xmas=1` or `?xmas=0`.
  */
 const forced: string | null =

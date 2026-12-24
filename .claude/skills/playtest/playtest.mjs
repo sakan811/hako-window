@@ -25,7 +25,7 @@
 // debug.frames, debug.scene.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { boot, ensureDev, frames as framesOf, openPage, parseArgs, pauseRendering, timer, waitFrames as waitFramesOf } from './harness.mjs'
+import { boot, ensureDev, frames as framesOf, goTo, openPage, parseArgs, pauseRendering, timer, waitFrames as waitFramesOf } from './harness.mjs'
 
 /** Numbers for one stop: renderer load, pixel statistics of the frame (64x40 downsample) and the people near the focus. */
 async function stopMetrics(page, buf, type) {
@@ -78,6 +78,8 @@ const ROOMS = {
   'izakaya-inside': 'flagshipIzakaya', 'izakaya-inside-orbit': 'flagshipIzakaya', 'tea-pavilion-inside': 'teaPavilion', 'tea-pavilion-inside-orbit': 'teaPavilion',
   'double-decker-inside': 'doubleDecker', 'double-decker-inside-orbit': 'doubleDecker',
   'shrine-inside': 'shrine', 'shrine-inside-orbit': 'shrine',
+  'cocoa-hut-inside': 'cocoaHut', 'market-hall-inside': 'marketHall', 'strasbourg-cathedral-inside': 'strasbourgCathedral',
+  'nuremberg-frauenkirche-inside': 'nurembergFrauenkirche', 'prague-town-hall-inside': 'pragueTownHall', 'vienna-rathaus-inside': 'viennaRathaus',
 }
 const Q = Math.PI / 2
 // name: [x, z, zoom?, yaw?] -> __hako.look(x, z, zoom, yaw). The camera centres on (x, z).
@@ -101,7 +103,7 @@ const STOPS = {
   'vienna-carousel': [13.4, 76, 40], 'vienna-riesenrad': [37.5, 83.6, 24], 'vienna-crib': [7.8, 75.6, 55], 'vienna-houses': [30, 80, 30],
   // the Christmas Grove: the whole tree, its foot with the train and presents, the singers, the huts, the arch, the fires
   'grove-tree': [-5, 102, 20], 'grove-foot': [1, 109, 58], 'grove-carols': [-14, 107, 55], 'grove-huts': [-9, 96, 45], 'grove-arch': [0, 93, 45],
-  'grove-fire': [14, 117, 55], 'grove-letterbox': [17.5, 105, 55], 'grove-from-nw': [0, 103, 20, Math.PI],
+  'grove-fire': [14, 117, 55], 'grove-tallinn': [-17.5, 115.5, 48], 'grove-letterbox': [17.5, 105, 55], 'grove-from-nw': [0, 103, 20, Math.PI],
   'vienna-from-se': [23, 68, 14], 'vienna-from-nw': [23, 68, 24, Math.PI],
   start: [0, 10], 'big-tree': [0, -3], 'hall-statue': [0, 7], 'light-tree': [0, 18], 'market-hall': [0, 33],
   'hall-south-end': [0, 40], 'hall-bench-w': [-3.2, 13.8], 'joya-bell': [33, -11.3, 60], 'hagoita-stall': [31.4, 2.9, 60],
@@ -128,6 +130,8 @@ const STOPS = {
   'tea-pavilion-inside': [27.1, 38.0, INSIDE], 'tea-pavilion-inside-orbit': [27.1, 38.0, INSIDE, Q],
   'double-decker-inside': [-15, -7.2, INSIDE], 'double-decker-inside-orbit': [-15, -7.2, INSIDE, Math.PI],
   'shrine-inside': [36.2, -7.2, INSIDE], 'shrine-inside-orbit': [36.2, -7.2, INSIDE, -Q],
+  'cocoa-hut-inside': [14, 3, INSIDE], 'market-hall-inside': [0, 36.5, 50], 'strasbourg-cathedral-inside': [-27.5, -81.5, 54],
+  'nuremberg-frauenkirche-inside': [21, -82.2, 56], 'prague-town-hall-inside': [-13.5, 52.5, 56], 'vienna-rathaus-inside': [32, 52.5, 52],
   // hidden vignettes (props/Vignettes.tsx), zoomed in and orbited to face each scene's front (yaw = front angle - PI/4)
   'vignette-fox': [38.4, 17.55, 90, Math.PI * 0.75 + 0.35], 'vignette-snowman-kit': [-37.5, 9.5, 90, -Q],
   'vignette-tanuki': [37.4, -10.1, 90, Math.PI * 0.75], 'vignette-lost-letter': [-7.95, 12.55, 90, -Math.PI],
@@ -1014,7 +1018,7 @@ try {
       await goHub()
       const id = await someoneIn('prague')
       await page.click('.hud-pamphlet-toggle')
-      await page.getByRole('tab', { name: /residents/i }).click()
+      await page.getByRole('button', { name: /^residents$/i }).click()
       const name = await page.evaluate((id) => window.__hako.npcs.find((n) => n.id === id).name, id)
       await page.locator('.hud-dir-item', { has: page.getByText(name, { exact: true }) }).first().click()
       const r = await followed(id, 'prague')
@@ -1181,15 +1185,25 @@ try {
   if (args.logic) tick('logic suite done')
   if (shots) {
     const want = args.at ? { at: args.at.split(',').map(Number) } : args.only ? Object.fromEntries(String(args.only).split(',').map((n) => [n, STOPS[n]])) : STOPS
+    // a stop only shows its district while that district is open: note each one's layer, and take them layer by layer
+    const layerOf = (name, [x, z]) => name.startsWith('case-') ? ['', ''] : page.evaluate(async ([x, z, room]) => {
+      const { sectionAt, sectionForInterior } = await import('/src/world/core/sections.ts')
+      return [room ? sectionForInterior(room) : sectionAt(x, z), room]
+    }, [x, z, ROOMS[name] ?? ''])
+    const plan = []
     for (const [name, pos] of Object.entries(want)) {
       if (!pos) { console.error('unknown stop', name); continue }
+      plan.push({ name, pos, layer: await layerOf(name, pos) })
+    }
+    plan.sort((a, b) => a.layer.join('/').localeCompare(b.layer.join('/')))
+    if (args.hour !== undefined) await page.evaluate(async (h) => {
+      const { setDayHour, setDayLocked } = await import('/src/world/core/daycycle.ts')
+      setDayHour(h); setDayLocked(true)
+    }, Number(args.hour))
+    for (const { name, pos, layer } of plan) {
       current = name
       const [x, z, zoom = TOUR_ZOOM, yaw = 0] = pos
-      // a room stop goes into the building first (the loading card, then only that room); any other stop climbs back out
-      const room = ROOMS[name] ?? ''
-      const inNow = await page.evaluate(() => window.__hako.rabbit.id)
-      if (inNow && inNow !== room) { await page.evaluate(() => window.__hako.leave()); await waitUntilRoom('') }
-      if (room && inNow !== room) { await page.evaluate((id) => window.__hako.enter(id), room); await waitUntilRoom(room) }
+      await goTo(page, ...layer)
       await page.evaluate(([a, b, c, d]) => window.__hako.look(a, b, c, d), [x, z, zoom, yaw])
       const t0 = Date.now(); const f0 = await frames()
       // zoomed-in stops wait longer: the cut-away walls and roof ease down over ~15 frames

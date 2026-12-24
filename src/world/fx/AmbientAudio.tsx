@@ -39,6 +39,7 @@ const areaScratch: OutdoorAreaMix = { rink: 0, pond: 0, shrine: 0, sizzle: 0 }
 export function AmbientAudio() {
   useEffect(() => {
     const initial = useSettings.getState() as AudioSettings
+    setMuted(useWorld.getState().muted)
     setVolume(initial.volume)
     setAmbienceVolume(initial.ambienceVolume ?? 1)
     setMusicVolume(initial.musicVolume ?? 1)

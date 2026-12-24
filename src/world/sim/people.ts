@@ -224,6 +224,8 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   'gv-keeper': { role: 'staff', prop: 'broom', friends: ['gv-aksel', 'gv-kasper', 'gv-punch'], drain: { company: 1.1, warmth: 0.9 } },
   'gv-punch': { role: 'vendor', prop: 'ladle', sells: { item: 'cup', need: 'warmth', what: 'a mug of hot punch' }, friends: ['gv-ginger', 'gv-keeper', 'gv-tenor', 'gv-bastian'], drain: { company: 1.1, rest: 1.1 } },
   'gv-ginger': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'a gingerbread heart' }, friends: ['gv-punch', 'gv-amara', 'gv-emil'], drain: { company: 1.1, rest: 1.1 } },
+  'tn-piret': { role: 'vendor', sells: { item: 'bun', need: 'food', what: 'a marzipan hedgehog' }, friends: ['tn-jaak'], drain: { company: 1.1, rest: 1.1 } },
+  'tn-jaak': { role: 'visitor', roams: true, homebody: 26, friends: ['tn-piret'], drain: { rest: 1.3, warmth: 1.1, food: 1.2 } },
 
   ...STAFF_PEOPLE,
 }
@@ -770,6 +772,12 @@ export const TALKS: readonly Talk[] = [
     [1, 'Neither am I, Leopold. The windows are still being admired.'],
     [0, 'Take your time. The Festsaal has waited a century for a guest who looks up.'],
     [1, 'Then I will look up twice, and the torte can wait a quarter hour.'],
+  ] },
+  { who: ['tn-jaak', 'tn-piret'], kind: 'chat', lines: [
+    [0, 'Is the hedgehog cheerful this year, or thinking?'],
+    [1, 'Thinking. The cheerful ones went before noon.'],
+    [0, 'Then a thoughtful one, please. We will get along.'],
+    [1, 'I will wrap him with his nose out, so he can see the big tree.'],
   ] },
   { who: ['gv-margit', 'gv-aksel'], kind: 'chat', lines: [
     [0, 'Aksel, which one is your favourite this year?'],

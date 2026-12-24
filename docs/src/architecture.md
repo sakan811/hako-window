@@ -65,32 +65,36 @@ src/world/core/interiors.ts INTERIORS (ids, names, kinds; `InteriorId` is typed 
 src/world/core/tour.ts      the guided tour: useTour store (off / playing / paused / away), framing of each stop, tickTour (called by fx/EventFx.tsx); dev: __hako.tour. See `docs/features/guided-tour.md`
 src/world/core/tourStops.ts TOUR_STOPS: the itinerary, one stop per named area and room plus district openers and the two looks at the whole case
 src/world/sim/ids.ts        ids of people the sim treats specially (skaters, the pigeon feeder); warns in dev if one is missing from NPCS
-src/world/sections/         one lazy-loaded chunk per district (HallSection, LondonSection, TokyoSection, StrasbourgSection, NurembergSection, PragueSection, ViennaSection); index.tsx (`ActiveSection`) mounts only the entered one
+src/world/sections/         one lazy-loaded chunk per district (HallSection, LondonSection, TokyoSection, StrasbourgSection, NurembergSection, PragueSection, ViennaSection, RiverSection, GroveSection); index.tsx (`ActiveSection`) mounts only the entered one
 src/world/scenery/OverviewHub.tsx, SectionStage.tsx  the overview table with a clickable tile per section, and the plinth a district stands on
 src/world/scenery/RoomStage.tsx  the round table a room stands on while you are inside
 src/world/scenery/StaticBatch.tsx merges the props below it that never move into one mesh per material, shadow setting and 26 m square; the originals stay hidden in the tree.
                             A group that moves or drops as one (a ride's wheel, a lamp, a building's roof) is marked `userData={RIGID}` (core/batches.ts) and merged inside itself; a part that moves on its own is marked `LIVE` or `name="animated"`. Hide what goes away in a RIGID group, never unmount it. `?batch=off` (dev) draws every prop on its own, as the audits do.
                             One more merged mesh per square (`normalPassOnly`) stands in for them in the outline pass; core/batches.ts tells fx/PencilEffects.tsx to look again
 src/world/scenery/Swept.tsx frees every geometry below it when it unmounts; wraps each section and each room's inside-only parts
+src/world/core/mapConfig.ts the current map as data (id, name, bounds, strips, regions): the groundwork for a second map, see `docs/features/maps.md`
+src/world/core/footbridge.ts height of the footbridge deck under a point; Npcs.tsx lifts walkers by it (the nav grid is flat)
+src/world/sim/dog.ts, characters/DogModel.tsx  the visitor's dog on its lead: state in the sim, drawing in characters/
+src/world/sim/lamplight.ts  the lamplighter's hand-off between the sim and scenery/Lamps.tsx
 src/world/core/math.ts      clamp01, lerp, ease, smoothstep, easeTo: the one copy of these number helpers (import, never redefine)
 src/world/core/debug.ts     window.__hako (dev only): look(x, z, zoom?, yaw?, pitch?), selectNpc(id), camera(), store, layout, findPath, npcs, activities, debug.scene
 src/world/core/quality.ts   quality.level (0-2) set by App's PerformanceMonitor; Snow and Fireflies draw PARTICLE_SHARE[level] of their particles
 src/world/core/tierHold.ts  settles the PerformanceMonitor on the lower tier when a machine keeps switching between two (per section)
 src/world/core/motion.ts    motion.reduced is prefers-reduced-motion or the "calm motion" setting (calms gusts, snow and rides, stops camera coasting; `calm-motion` class on <html> for CSS); App pauses the frameloop while the tab is hidden
 src/world/core/wind.ts      gust(t): shared 0..1 wind swell driving snow drift, breath puffs and the wind audio bed
-src/world/core/settings.ts  useSettings: volumes, render scale (auto | 1..3x), particles, camera inertia, captions, calm motion, random events (`surprises`) and follow people when idle, persisted in localStorage; edited in the HUD's settings panel. App reads it for dpr,
+src/world/core/settings.ts  useSettings: volumes, mute (read and set it through useWorld), render scale (auto | 1..3x), particles, camera inertia, captions, calm motion, random events (`surprises`), Christmas mode (only 'on' is kept) and follow people when idle, persisted in localStorage; `reset()` puts them all back; edited in the HUD's settings panel. App reads it for dpr,
                             AmbientAudio feeds the volume to audio/ambience.ts setVolume()
 src/world/core/phase.ts     marketPhase(t): 3 phases of 90 s for NPC schedules and beats (not the light)
 src/world/core/christmas.ts isChristmas(): Christmas mode, on by itself on 24 and 25 December (visitor's calendar) or by the settings switch (dev date: ?xmas=1 / ?xmas=0). In it the market waits at dusk
                             (18:00) through the visitor's daylight hours, bulbs stay lit by day (daycycle.ts), and midnight rings the bells (events.ts 'midnight')
-src/world/core/moments.ts   CHRISTMAS_MOMENTS: the hours a visitor can jump to in Christmas mode (settings panel); playMoment sets the day clock and the market clock just before
+src/world/core/moments.ts   CHRISTMAS_MOMENTS: the hours a visitor can jump to in Christmas mode (the guide's Events tab); playMoment sets the day clock and the market clock just before
                             the beats of that hour
 src/world/core/daycycle.ts  the day / night clock: follows the visitor's local time at real speed; 6 phases (evening 17:30, night 19:30, pre-dawn 03:30,
                             sunrise 05:30, day 07:30, golden hour 15:30). The settings panel sets a time, jumps to a phase, holds it or
                             syncs back (setDayHour, selectDayPhase, setDayLocked, syncDayToReal); dev: __hako.pinDay(u)
 src/world/core/events.ts    evening beats keyed to the phase (phase chime + lamp glow, hall bell, lantern release, fireworks over the river);
                             tickEvents(t) per frame, fx/EventFx.tsx draws them. Dev: __hako.fireBeat(id), skipToPhase, pinPhase, holdEvents
-src/world/core/sights.ts    SIGHTS: the 29 events a visitor can pick (settings panel, the guide's Now tab), each with its hours, place and what it starts: something overhead (`sky`),
+src/world/core/sights.ts    SIGHTS: the 29 events a visitor can pick (the guide's Events tab), each with its hours, place and what it starts: something overhead (`sky`),
                             a scene for the townspeople (`scene`, via sim/cues.ts) or a clock beat (`beat`). playSight(s, t) sets the clock, goes there and starts it;
                             tickSights(t) starts one that suits the hour every 50-80 s (settings `surprises`). Dev: __hako.sights, playSight(id), holdEvents({ sight: 0..1 })
 src/world/core/lightSources.ts  LIGHT_SOURCES: the one list of warm lights (ground pool, light on surfaces, and the room it belongs to); scenery/LightPools.tsx draws the pools, fx/WarmLights.tsx feeds the wash. Add a lamp or lit room here
@@ -111,6 +115,7 @@ src/world/props/SchoenerBrunnen.tsx, Frauenkirche.tsx, Kaiserburg.tsx  the ~10 m
 src/world/scenery/SouthStreet.tsx  the way south (LAYOUT.south): the cobbled boulevard (z 45.2) behind the old south fence with its north and south hedges (openings at the two south gates, x +-18 beside the hall, the Prague / Vienna lanes), links through the pine row, the main street's kerbs along x +-5.3 (z 47.3..90.2, side openings, piers, lanterns), open to the Christmas Grove at its south end. Mounted in Prague and Vienna, clipped by `bounds`
 src/world/scenery/GroveClearing.tsx  ground of the Christmas Grove (LAYOUT.grove): the lane, the round plaza and the pine wood round it
 src/world/props/GreatTree.tsx, TreeTrain.tsx  the ~20 m great tree (instanced boughs, snow, ornaments, lights, star, planter, presents, railing and its collider) and the toy train that circles its foot
+src/world/props/TallinnCorner.tsx  the south-west corner of the grove (LAYOUT.tallinn): the Raeapteek pharmacy front, its marzipan table (keeper `tn-piret`) and a small PragueTree; ACTIVITIES `tn-*`
 src/world/props/GroveProps.tsx  the grove's pine arch, log benches, fire bowls, stalls, singers' podium, wish letterbox and snowmen
 src/world/scenery/Boundary.tsx  the post-and-rail fence round the walkable area and along the old south edge (z 41.5, with its own colliders), clipped by `bounds`
 src/world/scenery/PragueSquare.tsx  ground of Prague (LAYOUT.prague): the cobbled Old Town Square, the lane from the boulevard, inlay rings round the monument and the tree, setts and snow dusting
@@ -138,7 +143,7 @@ src/ui/Hud.tsx              DOM overlay: title card, Back and Go inside buttons,
                             time), first-visit welcome card, hovered NPC name, typewriter caption of the followed NPC's overheard lines. Touch or narrow screens get a
                             compact layout (bottom dock, bottom sheets, one-time welcome card with the gestures; parts in ui/TouchHud.tsx); keep touch targets at 44 px
                             or more. The pamphlet (Places) has tabs Districts, Interiors (every enterable building from `INTERIORS`, goes inside with `enterInterior`),
-                            Residents and Now (sim/happening.ts)
+                            Residents and Events (`SIGHTS`, Christmas by the hour, and who to follow now from sim/happening.ts). Settings holds settings only; anything to start or visit goes in the guide
 src/ui/TourUi.tsx           the tour's cards: TourCard (stop text, progress, controls), TourAway (the way back), TourPanel (start, carry on, join at a district), WelcomeCard
 src/ui/useTourInput.ts      tour keys (T, Space, [ ], Esc) and stepping off the tour on camera input; holds the tour while a panel is open
 src/ui/HubLabels.tsx        name tags over the districts on the overview; clicks pass through them
