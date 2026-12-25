@@ -45,16 +45,19 @@ A night-time winter market in nine sections under one glass case, joined by a he
 | `WASD` / Arrow keys | Pan the camera (hold `Shift` to pan faster) |
 | Left-drag | Pan |
 | Right-drag | Orbit (sideways) and tilt (up / down) |
-| `Q` / `R` | Orbit |
+| `Q` / `E` (or `R`) | Orbit |
 | Shift or Ctrl + left-drag | Orbit and tilt |
 | `+` / `-` | Zoom |
 | `Z` / `X` | Snap-orbit by 90° |
 | `I` / click a building | Go inside the nearest building (a loading card, then just that room); `I` or `Esc` steps back out. The **Go inside** button shows when a building is near |
 | `Esc` / **Back** button (top left) | One step out: room to district, district to the overview map |
-| `PageUp` / `PageDown` | Tilt |
-| Scroll wheel | Zoom toward the cursor: in to figure height, out to the whole display case |
+| `F` / `V` or `PageUp` / `PageDown` | Tilt |
+| Mouse wheel | Zoom toward the cursor: in to figure height, out to the whole display case |
+| Touchpad: two-finger scroll · pinch | Pan · zoom toward the cursor (in Safari on a Mac, a two-finger twist orbits) |
+| `Shift` + scroll | Orbit; on a touchpad also tilt |
+| `Ctrl` or `Cmd` + scroll | Zoom, whatever the scroll setting |
 | Double-click / double-tap | Zoom in, or back out |
-| `Home` | Reset the camera |
+| `0` / `Home` | Reset the camera |
 | Click a person | Follow them and overhear what they say; the camera goes along when they walk into a building or another district |
 | `Esc` / click the ground / pan | Stop following |
 | `1`–`6` / **Postcards** button | Go to a postcard vantage point, in whichever district, room or overview it is |
@@ -66,11 +69,12 @@ A night-time winter market in nine sections under one glass case, joined by a he
 | Move the camera, follow someone or go elsewhere (on tour) | Step off the tour; it waits until **Back to the tour** or `T` |
 | Toolbar (top right) | **Tour**, **Places** (districts, rooms, people, events), **Postcards**, **Photo**, reset view, mute, settings, `?` (controls) |
 | Dock (phones and narrow screens) | **Tour**, **Places**, **Postcards**, **Photo**, **Settings**; touch gestures can be shown again from Settings |
-| Settings | Sound, time of day, random events and Christmas mode, picture, camera and motion, captions, and **Reset all settings**. They are kept for the next visit, mute included; the time of day is not |
+| Settings | Sound, time of day, random events and Christmas mode, picture, camera and motion (with what the wheel or a two-finger scroll does: **Auto**, **Move** or **Zoom**), captions, and **Reset all settings**. They are kept for the next visit, mute included; the time of day is not |
 | `P` | Photo Mode (`Enter` saves a PNG, `Space` pauses / resumes, `Esc` leaves) |
 | `M` | Mute / unmute audio |
 | `H` | Hide / show the title card |
-| Touch: one-finger drag · pinch · two-finger twist | Pan · zoom · orbit |
+| Touch: one-finger drag · pinch · two-finger twist · two-finger swipe up / down | Pan · zoom · orbit · tilt |
+| Touch: tap, then drag up / down · two-finger tap | Zoom with one finger · zoom out |
 
 ## Development
 

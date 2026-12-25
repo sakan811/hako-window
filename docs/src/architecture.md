@@ -20,6 +20,7 @@ Read on demand. To find one thing, run `pnpm where <word>`: it prints the matchi
 - `src/world/core/useCollider.ts`: `useCollider(x, z, r)` registers a static circle collider on the ground plane
 - `src/world/core/regions.ts`: regionAt(x, z): named areas from LAYOUT.regions (first rect wins, strip fallback); the HUD title card shows the area at the camera focus
 - `src/world/core/nav.ts`: grid A* built from the colliders: findPath(), and steerTarget(follower, ...) used by NPC routes and hobby outings
+- `src/world/core/wheelInput.ts`: tells a mouse wheel from a touchpad scroll or pinch and names what it should do (pan, zoom, pinch, orbit; `scrollMode` in the settings overrules it), read by CameraRig
 - `src/world/core/camInput.ts`: camera commands from the HUD (held zoom / orbit / tilt, reset, snap, cycle, zoomTo), read by CameraRig every frame
 - `src/world/core/view.ts`: isCutaway(x, z): true for the building you have gone into (walk-in buildings open up only then); activeInteriorAt() feeds interior light and audio (only while you are inside a room)
 - `src/world/core/rabbit.ts`: the rabbit hole: enterInterior / leaveInterior / toggleInterior, the veil timeline (tickRabbit, from CameraRig), isolate() / restore() of the scene, ROOM_ZOOM / ROOM_PAN, roomZoom(id) (a room's zoom, stepped back on small screens), viewSize; useRabbit store for the HUD (ui/RabbitUi.tsx: loading card, hover hint)

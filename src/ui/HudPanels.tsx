@@ -14,12 +14,14 @@ import { useDialogFocus } from './useDialogFocus'
 const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Click a person', desc: 'follow & overhear' },
   { keys: 'Drag / WASD', desc: 'pan view' },
-  { keys: 'Right- or Shift-drag / Q·R', desc: 'orbit & tilt' },
-  { keys: 'Z·X / PgUp·PgDn', desc: 'quarter turn / tilt' },
   { keys: 'Wheel / + − / double-click', desc: 'zoom' },
+  { keys: 'Touchpad', desc: 'two fingers pan · pinch zooms' },
+  { keys: 'Right- or Shift-drag / Q·E', desc: 'orbit & tilt' },
+  { keys: 'Shift + scroll', desc: 'orbit & tilt' },
+  { keys: 'Z·X / F·V', desc: 'quarter turn / tilt' },
   { keys: 'Click a building / I', desc: 'go inside · Esc steps back out' },
   { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
-  { keys: 'Home · Esc', desc: 'reset view · stop following' },
+  { keys: '0 or Home · Esc', desc: 'reset view · stop following' },
   { keys: 'T · Space', desc: 'start the tour · pause it' },
   { keys: 'M · H', desc: 'mute · hide title' },
 ]

@@ -172,6 +172,7 @@ const GESTURES: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Drag', desc: 'move around' },
   { keys: 'Pinch · twist', desc: 'zoom and turn' },
   { keys: 'Two fingers up', desc: 'tilt' },
+  { keys: 'Tap, then drag', desc: 'zoom with one finger' },
 ]
 
 /** The welcome of a first visit: the touch gestures, and the tour for whoever would rather be shown. Re-opened from the settings sheet. */

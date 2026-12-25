@@ -277,11 +277,11 @@ async function runDevice(name, [width, height]) {
 
   const cx = width / 2
   const cy = height * 0.45
-  const gestureStep = (label, from, to, ok) => step(label, async () => {
+  const gestureStep = (label, from, to, ok, n) => step(label, async () => {
     await reset()
     await clearWhisper()
     const a = await cam()
-    await gesture(from, to)
+    await gesture(from, to, n)
     const b = await cam()
     check(ok(a, b), `no effect: ${JSON.stringify(a)} -> ${JSON.stringify(b)}`)
   })
@@ -289,6 +289,24 @@ async function runDevice(name, [width, height]) {
   await gestureStep('pinch zooms', [[cx - 40, cy], [cx + 40, cy]], [[cx - 120, cy], [cx + 120, cy]], (a, b) => b.zoom > a.zoom * 1.3)
   await gestureStep('twist orbits', [[cx - 80, cy], [cx + 80, cy]], [[cx - 40, cy - 70], [cx + 40, cy + 70]], (a, b) => Math.abs(b.yaw - a.yaw) > 0.15)
   await gestureStep('two fingers tilt', [[cx - 50, cy], [cx + 50, cy]], [[cx - 50, cy - 130], [cx + 50, cy - 130]], (a, b) => Math.abs(b.pitch - a.pitch) > 0.03)
+  await gestureStep('two-finger tap zooms out', [[cx - 50, cy], [cx + 50, cy]], [[cx - 50, cy], [cx + 50, cy]], (a, b) => b.zoom < a.zoom * 0.8, 1)
+  await step('tap then drag zooms with one finger', async () => {
+    for (const [dy, ok] of [[110, (k) => k > 1.5], [-110, (k) => k < 0.7]]) {
+      await reset(); await clearWhisper()
+      const a = await cam()
+      // in the page, so that the second press comes in time at a few frames a second
+      await page.evaluate(([x, y, dy]) => {
+        const el = document.querySelector('canvas')
+        const fire = (type, y) => el.dispatchEvent(new PointerEvent(type, { pointerId: 78, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true }))
+        fire('pointerdown', y); fire('pointerup', y); fire('pointerdown', y)
+        for (let i = 1; i <= 10; i++) fire('pointermove', y + (dy * i) / 10)
+        fire('pointerup', y + dy)
+      }, [cx, cy, dy])
+      await frames(8)
+      const k = (await cam()).zoom / a.zoom
+      check(ok(k), `drag ${dy}: zoom x${k.toFixed(2)}`)
+    }
+  })
   await step('double tap zooms', async () => {
     // aim at open ground: a tap on a person selects them, and a second tap on someone else is a new selection, not a zoom
     const spot = await page.evaluate(() => {

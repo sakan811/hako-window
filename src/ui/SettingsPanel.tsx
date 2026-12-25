@@ -4,6 +4,7 @@ import { DAY_PHASES, dayHours, formatHours, setDayHour, syncDayToReal, selectDay
 import { debug } from '../world/core/debug'
 import { motion } from '../world/core/motion'
 import { autoMaxDpr, RESOLUTION_STEPS, useSettings, type CaptionSize, type ParticleDensity } from '../world/core/settings'
+import type { ScrollMode } from '../world/core/wheelInput'
 import { useWorld } from '../world/core/store'
 import { PanelHead } from './HudPanels'
 import { blurOnPointer, useDismissOnOutsideOrEsc, useMediaQuery, useDayPhaseIndex } from './hudHooks'
@@ -21,6 +22,12 @@ const PARTICLE_DENSITY_OPTIONS: ReadonlyArray<{ value: ParticleDensity; label: s
 const CAPTION_SIZE_OPTIONS: ReadonlyArray<{ value: CaptionSize; label: string }> = [
   { value: 'normal', label: 'Normal' },
   { value: 'large', label: 'Large' },
+]
+
+const SCROLL_OPTIONS: ReadonlyArray<{ value: ScrollMode; label: string; note: string }> = [
+  { value: 'auto', label: 'Auto', note: 'A mouse wheel zooms; two fingers on a touchpad move the view, and a pinch zooms.' },
+  { value: 'pan', label: 'Move', note: 'Scrolling always moves the view. Pinch, or hold Ctrl or Cmd, to zoom.' },
+  { value: 'zoom', label: 'Zoom', note: 'Scrolling always zooms. Drag to move the view.' },
 ]
 
 /** A setting that is on or off. */
@@ -134,6 +141,7 @@ export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp
   const clock = formatHours(dayMinutes / 60)
   const dayPhase = useDayPhaseIndex()
   const coarse = useMediaQuery('(pointer: coarse)')
+  const finePointer = useMediaQuery('(any-pointer: fine)')
   const calm = s.calmMotion || motion.system
 
   useDismissOnOutsideOrEsc(true, ref, '.hud-settings-toggle', onClose)
@@ -334,6 +342,31 @@ export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp
           disabled={calm}
           onChange={s.setCameraInertia}
         />
+        {/* a phone has nothing to scroll with; a tablet may have a mouse or touchpad attached */}
+        {(!coarse || finePointer) && (
+          <div className="hud-setting">
+            <span>
+              Wheel and touchpad scroll <b>{SCROLL_OPTIONS.find((o) => o.value === s.scrollMode)?.label.toLowerCase()}</b>
+            </span>
+            <div className="hud-seg" role="group" aria-label="Wheel and touchpad scroll">
+              {SCROLL_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="hud-seg-btn"
+                  aria-pressed={s.scrollMode === opt.value}
+                  onClick={(e) => {
+                    s.setScrollMode(opt.value)
+                    blurOnPointer(e)
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+            <small>{SCROLL_OPTIONS.find((o) => o.value === s.scrollMode)?.note}</small>
+          </div>
+        )}
         <SettingToggle
           label="Follow people when idle"
           note={`After ${TOUR_IDLE_S} quiet seconds the camera goes from person to person. Any input ends it.`}

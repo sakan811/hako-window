@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { clamp01 } from './math'
+import type { ScrollMode } from './wheelInput'
 
 /** Render scale: 'auto' lets App's PerformanceMonitor pick, a number fixes device pixels per CSS pixel. */
 export type Resolution = 'auto' | number
@@ -24,6 +25,8 @@ interface Persisted {
   ambienceVolume: number
   musicVolume: number
   cameraInertia: boolean
+  /** What a mouse wheel or a two-finger scroll does; 'auto' tells them apart (core/wheelInput.ts). */
+  scrollMode: ScrollMode
   particleDensity: ParticleDensity
   captionSize: CaptionSize
   highContrastCaptions: boolean
@@ -41,6 +44,7 @@ const DEFAULTS: Persisted = {
   ambienceVolume: 1,
   musicVolume: 1,
   cameraInertia: true,
+  scrollMode: 'auto',
   particleDensity: 'high',
   captionSize: 'normal',
   highContrastCaptions: false,
@@ -70,6 +74,7 @@ function load(): Persisted {
       ambienceVolume: validUnit(p.ambienceVolume, DEFAULTS.ambienceVolume),
       musicVolume: validUnit(p.musicVolume, DEFAULTS.musicVolume),
       cameraInertia: typeof p.cameraInertia === 'boolean' ? p.cameraInertia : DEFAULTS.cameraInertia,
+      scrollMode: p.scrollMode === 'pan' || p.scrollMode === 'zoom' ? p.scrollMode : DEFAULTS.scrollMode,
       particleDensity:
         p.particleDensity === 'low' || p.particleDensity === 'medium' || p.particleDensity === 'high'
           ? p.particleDensity
@@ -94,6 +99,7 @@ export interface SettingsState extends Persisted {
   setAmbienceVolume: (v: number) => void
   setMusicVolume: (v: number) => void
   setCameraInertia: (v: boolean) => void
+  setScrollMode: (m: ScrollMode) => void
   setParticleDensity: (d: ParticleDensity) => void
   setCaptionSize: (s: CaptionSize) => void
   setHighContrastCaptions: (v: boolean) => void
@@ -140,6 +146,10 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setCameraInertia: (v) => {
       set({ cameraInertia: v })
+      save()
+    },
+    setScrollMode: (m) => {
+      set({ scrollMode: m })
       save()
     },
     setParticleDensity: (d) => {
