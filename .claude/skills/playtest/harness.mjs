@@ -1,7 +1,7 @@
 // Shared headless harness for playtest.mjs and screenshot/shot.mjs: dev server, cached chromium, fast-render page setup,
 // frame-counted waits and a render pause. Everything here is about wall-clock speed on a GPU-less box (~1 fps).
 import { spawn } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -16,6 +16,12 @@ export function parseArgs(argv = process.argv.slice(2)) {
     if (!a.startsWith('--')) continue
     const v = argv[i + 1]
     out[a.slice(2)] = v === undefined || v.startsWith('--') ? true : v
+  }
+  if (out.help) {
+    // every script here explains its flags in the comment at its top
+    const head = /^(?:#!.*\n)?((?:\/\/.*\n)+)/.exec(readFileSync(process.argv[1], 'utf8'))?.[1] ?? ''
+    console.log(head.replace(/^\/\/ ?/gm, '').trim())
+    process.exit(0)
   }
   return out
 }

@@ -10,7 +10,7 @@ You audit where things sit on the Fuyu Market map. You never edit repo files (sc
 
 **Fast path (use it when you have it):** `node .claude/skills/playtest/playtest.mjs --audits --out <dir>` writes `<dir>/report.json`, whose `world` field holds every collider in world coordinates (`{id, x, z, r}`), every activity spot and every NPC route (schedules included). If the task gives you such a file, compute clearances from it with one `node -e` script instead of reconstructing colliders from source (rotated props make that error-prone). Never start the dev server or playtest yourself.
 
-Sources: `src/world/core/layout.ts` (LAYOUT), `src/world/core/store.ts` (WORLD, resolveMovement: NPCs walk with radius 0.4), `src/world/characters/npcData.ts`, `src/world/interact/activities.ts`, and collider calls (`<Collide`, `<Collider`, `useCollider(`).
+Sources: `src/world/core/layout.ts` (LAYOUT), `src/world/core/store.ts` (WORLD, resolveMovement: NPCs walk with radius 0.4), `src/world/characters/npcs/*.ts`, `src/world/interact/activities.ts`, and collider calls (`<Collide`, `<Collider`, `useCollider(`).
 
 Check:
 1. Every LAYOUT item is walkable things are inside WORLD (x ±40, z -86..122); backdrops may sit outside WORLD but everything drawn must stay inside `LAYOUT.diorama` (the glass case). Nothing may poke through the glass or hang off the plinth.

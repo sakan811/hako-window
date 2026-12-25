@@ -6,9 +6,9 @@ import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
 import { glow, pencil } from '../core/materials'
 import { useWorld } from '../core/store'
-import { insideFootprint, interiorAt } from '../core/interiors'
-import { inRoom, rabbit, ROOM_EDGE } from '../core/rabbit'
-import { inSection, showsIn } from '../core/sections'
+import { interiorAt } from '../core/interiors'
+import { inLayer, inRoom, rabbit } from '../core/rabbit'
+import { inSection } from '../core/sections'
 import { useCollider } from '../core/useCollider'
 import { CrateCart } from '../props/CrateCart'
 import { rideSeatPose } from '../props/rideState'
@@ -50,12 +50,6 @@ const _billboardQ = new Quaternion()
 const MOUNT_PAD = 3
 const UNMOUNT_PAD = 5
 const MOUNT_SECS = 0.5
-
-/** Is (x, z) in the layer on screen (grown by `pad` metres): the room you are in, or else the active district? Nobody shows on the hub. */
-const inLayer = (x: number, z: number, pad = 0): boolean =>
-  rabbit.id
-    ? insideFootprint(rabbit.id, x, z, ROOM_EDGE + pad, true)
-    : rabbit.section !== '' && showsIn(rabbit.section, x, z, pad)
 
 /** Inside a room only its own people can be picked; inside a district only people in it (outside walled buildings). */
 function pickable(id: string): boolean {
@@ -166,6 +160,11 @@ const Person = memo(function Person({ agent }: { agent: Agent }) {
         g.rotation.y = agent.yaw
       }
     }
+    const watched = w.watching === def.id
+    if (ring.current) {
+      ring.current.visible = watched || (!w.photo && w.hovered === def.id)
+      ring.current.material = watched ? RING_MAT : RING_HOVER_MAT
+    }
     if (w.photoPaused) return
     if (agent.cart) {
       cart.current.load = agent.cart.load
@@ -177,11 +176,6 @@ const Person = memo(function Person({ agent }: { agent: Agent }) {
     if (s.walking !== agent.moving || s.emote !== emote || s.held !== agent.held || s.mood !== mood) {
       shown.current = { walking: agent.moving, emote, held: agent.held, mood }
       setLook(shown.current)
-    }
-    const watched = w.watching === def.id
-    if (ring.current) {
-      ring.current.visible = watched || (!w.photo && w.hovered === def.id)
-      ring.current.material = watched ? RING_MAT : RING_HOVER_MAT
     }
     if (bark.current) {
       const near = (w.focus.x - agent.x) ** 2 + (w.focus.z - agent.z) ** 2 < BARK_DIST * BARK_DIST
@@ -278,13 +272,14 @@ function Cat() {
   const root = useRef<Group>(null)
   const anim = useRef<{ pose: CatPose; speed: number }>({ pose: 'sit', speed: 0 })
   useFrame(() => {
-    if (useWorld.getState().photoPaused) return
+    // place and visibility also hold while photo mode is paused: you can still change districts then
     const g = root.current
     if (g) {
       g.visible = !rabbit.id && inLayer(cat.x, cat.z)
       g.position.set(cat.x, 0, cat.z)
       g.rotation.y = cat.yaw
     }
+    if (useWorld.getState().photoPaused) return
     anim.current.pose = cat.pose
     anim.current.speed = cat.moving ? cat.speed : 0
   })

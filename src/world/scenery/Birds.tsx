@@ -8,6 +8,7 @@ import { inBounds, type Bounds } from '../core/sections'
 import { pencil } from '../core/materials'
 import { rng } from './util'
 import { quality } from '../core/quality'
+import { useWorld } from '../core/store'
 import { marketPhase } from '../core/phase'
 import { NPCS } from '../characters/npcData'
 import { npcPoses } from '../characters/npcPoses'
@@ -230,6 +231,7 @@ export function Birds({ bounds }: { bounds?: Bounds }) {
   const sparrowWingRRefs = useRef<Array<THREE.Mesh | null>>([])
   const sparrowStatesRef = useRef(sparrowStates)
   const crumbRef = useRef<THREE.Group>(null)
+  const birdTime = useRef(0)
   const feed = useRef({ active: false, scatterUntil: 0, nextCheck: 0 })
   // each bird's offset round the crumbs, so they do not stand in one spot
   const spotX = (i: number) => Math.cos(i * 2.4) * (0.22 + (i % 3) * 0.1)
@@ -237,7 +239,10 @@ export function Birds({ bounds }: { bounds?: Bounds }) {
 
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.05)
-    const now = clock.elapsedTime
+    if (useWorld.getState().photoPaused) return
+    // their own clock: it starts with the district (so they do not all take off at once) and stands still in a paused photo
+    birdTime.current += dt
+    const now = birdTime.current
     const calm = motion.reduced ? 0.35 : 1
     const list = statesRef.current
 
@@ -246,7 +251,7 @@ export function Birds({ bounds }: { bounds?: Bounds }) {
     const fd = feed.current
     const pose = npcPoses.get(FEEDER_ID)
     const standing =
-      hasFeeder && !!pose && !!FEED_SPOT && marketPhase(now) === FEED_PHASE && !pose.moving && Math.hypot(pose.x - FEED_SPOT.x, pose.z - FEED_SPOT.z) < 0.8
+      hasFeeder && !!pose && !!FEED_SPOT && marketPhase(clock.elapsedTime) === FEED_PHASE && !pose.moving && Math.hypot(pose.x - FEED_SPOT.x, pose.z - FEED_SPOT.z) < 0.8
     if (pose && standing) {
       fp.x = pose.x + Math.sin(pose.yaw) * CRUMB_AHEAD
       fp.z = pose.z + Math.cos(pose.yaw) * CRUMB_AHEAD

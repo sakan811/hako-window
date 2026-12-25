@@ -477,3 +477,7 @@ function goAlong(dt: number) {
 
 /** Is this world point on the floor of the room you are in? */
 export const inRoom = (x: number, z: number) => rabbit.id !== '' && insideFootprint(rabbit.id, x, z, ROOM_EDGE, true)
+
+/** Is (x, z) in the layer on screen (grown by `pad` metres): the room you are in, or else the active district? Nobody shows on the hub. */
+export const inLayer = (x: number, z: number, pad = 0): boolean =>
+  rabbit.id ? insideFootprint(rabbit.id, x, z, ROOM_EDGE + pad, true) : rabbit.section !== '' && showsIn(rabbit.section, x, z, pad)

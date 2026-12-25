@@ -1593,7 +1593,7 @@ export function Hud() {
                   ×
                 </button>
               </div>
-              <Overheard key={watched.id} npc={watched} phase={phase} onSpeak={announce} touring={touring} compact />
+              {!photo && <Overheard key={watched.id} npc={watched} phase={phase} onSpeak={announce} touring={touring} compact />}
             </div>
           )}
         </div>
@@ -1836,7 +1836,7 @@ export function Hud() {
         </div>
       )}
 
-      {watched && <Overheard key={watched.id} npc={watched} phase={phase} onSpeak={announce} touring={touring} />}
+      {watched && !photo && <Overheard key={watched.id} npc={watched} phase={phase} onSpeak={announce} touring={touring} />}
     </div>
   )
 }

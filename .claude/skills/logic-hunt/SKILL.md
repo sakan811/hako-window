@@ -27,7 +27,7 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
    activity spot and NPC route, so they compute clearances instead of reconstructing colliders from source:
    - `bug-hunter`: "Hunt bugs in src/, focused on the latest commit then the rest. Report path:line with a concrete failure scenario."
    - `placement-auditor`: "Audit placement; resolve anonymous collider overlaps to props; report real defects only."
-   - `npc-auditor` when `npcData.ts` changed.
+   - `npc-auditor` when `characters/npcs/` changed.
 3. **Verify every finding** against the code before acting: read the cited lines, reproduce with `--logic` or a one-off `--at`. Findings can be arithmetic guesses; mark them PLAUSIBLE until you have seen the failure.
 4. **Add a test when you find a bug** that the suite missed: put a `test('name', ...)` in the `--logic` block of `playtest.mjs` (use `look(x, z, zoom, yaw)`, `cam()`, `st()`, `key()`, `until()`, `waitFrames()`, `expect()`), so it cannot regress.
 

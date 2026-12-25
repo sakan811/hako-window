@@ -13,7 +13,7 @@ Read on demand. Applies to Claude Code and any agent that reads `AGENTS.md`. Ver
   - Agents have narrow tool allowlists and **no `Agent` tool**, so they cannot spawn workers. The main thread verifies every finding before acting on it, whichever model reported it.
 - **Agents:** use them to keep logs and lookups out of the main context.
   - Haiku: `checker` (runs the checks, returns failures as `path:line`), `scout` ("where is X", "is (x, z) free?"), `screenshotter`, `palette-auditor` (finds colours that are not in `P` or clash with the Pastel Comfort doc).
-  - Sonnet, writing: `npc-writer` (adds or edits NPCs in `npcData.ts`), `map-builder` (adds props and layout entries), `bug-fixer` (fixes reported bugs), `docs-writer` (updates README and docs/ to match the code), `map-researcher` (web research and proposals).
+  - Sonnet, writing: `npc-writer` (adds or edits NPCs in `characters/npcs/`), `map-builder` (adds props and layout entries), `bug-fixer` (fixes reported bugs), `docs-writer` (updates README and docs/ to match the code), `map-researcher` (web research and proposals).
   - Sonnet, read-only audits: `auditor` (pre-publish: secrets, personal info; run before pushing), `docs-auditor` (docs against the code), `npc-auditor`, `placement-auditor`, `layout-auditor`.
   - Opus: `bug-hunter` (logic errors, React/R3F misuse, leaks), `perf-auditor` (draw calls, instancing, per-frame work), `visual-polisher` (palette, lighting, shader and prop looks).
 - When you change a convention above, update the matching skill too.

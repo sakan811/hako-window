@@ -21,3 +21,9 @@ export const camInput = {
   /** snap the camera here at once, no easing (rabbit-hole moves: core/rabbit.ts); CameraRig applies and clears it */
   jump: null as { x: number; z: number; zoom?: number; yaw?: number; pitch?: number } | null,
 }
+
+/** The last touch tap: when, and the person it picked (null: none). CameraRig sets it on pointer up; the `click` that follows must not also open the building behind them. */
+export const tapPick = { at: 0, id: null as string | null }
+/** How long after a tap its `click` can still arrive (ms). */
+export const TAP_CLICK_MS = 800
+export const tapTookPerson = (): boolean => tapPick.id !== null && tapPick.at > 0 && performance.now() - tapPick.at < TAP_CLICK_MS

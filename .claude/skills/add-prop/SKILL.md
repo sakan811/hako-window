@@ -35,10 +35,10 @@ NPCs must not walk through anything solid. Inside the component, add a `<Collide
 There is no player and no E prompt. If people should *use* the prop (sit, sip, warm hands, pray, watch, play), add an
 entry to `ACTIVITIES` in `src/world/interact/activities.ts` (stand spot `x, z` on open ground >= 0.4 m clear of every
 collider, target `tx, tz` they face, `label`, `secs`, optional `sound` and `fx` burst). NPCs with a matching `hobbies`
-kind will walk there and do it. Check that at least one wanderer in `npcData.ts` has that hobby kind.
+kind will walk there and do it. Check that at least one wanderer in `characters/npcs/` has that hobby kind.
 
 ## 4. Register and verify
 - Mount the component in the section it belongs to (`src/world/sections/<Name>Section.tsx`: London, Hall, Tokyo, Strasbourg, Nuremberg, Prague, Vienna, River or Grove; only the entered section is mounted). Put it inside the section's `<StaticBatch>`, which merges it with the other static props. Mark everything that moves, or it will look frozen: `userData={RIGID}` (`core/batches.ts`) on a group that moves as a whole (`Sway` does it already; its contents are merged inside it, and a moving group within it needs its own mark), `userData={LIVE}` on a single part that moves by itself. Inside a batch hide things (`visible` on a RIGID group), never unmount them. What is already instanced (lamps, festoons, groves) or made of particles or flocks stays outside.
 - If the prop sells something (stall, cart, booth, shopfront), give it a keeper: add it to `characters/staffData.ts` (see `docs/features/enterable-buildings.md`, "Staff"). Use `boothRing` from `parts.tsx` for walk-behind booths.
-- Make sure no NPC idle spot or wander point in `characters/npcData.ts` is now inside the new collider.
+- Make sure no NPC idle spot or wander point in `characters/npcs/` is now inside the new collider.
 - Run the `check` skill, the audits (`node .claude/skills/playtest/playtest.mjs --audits`: geometry, collision, zfight and invariants in one run, about a minute, or 20 s with `--section <id>`), then the `screenshot` skill pointed at it, both views in one call: `--batch "front.png=__hako.look(x, z, 60) ;; back.png=__hako.look(x, z, 60, Math.PI)"`. It should have pencil outlines, toon bands and sparse hatching, and it shouldn't hide the people behind it. Add a `STOPS` entry in `playtest.mjs` for a landmark.

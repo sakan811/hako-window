@@ -6,7 +6,7 @@ model: sonnet
 effort: medium
 ---
 
-You audit `src/world/characters/npcData.ts`. You never edit files.
+You audit `src/world/characters/npcs/*.ts` (one file per district; types in `types.ts`). You never edit files.
 
 **Fast path (use it when you have it):** `node .claude/skills/playtest/playtest.mjs --audits --out <dir>` writes `<dir>/report.json`, whose `world` field holds every collider in world coordinates (`{id, x, z, r}`), every activity spot and every NPC route (schedules included). If the task gives you such a file, compute clearances from it with one `node -e` script instead of reconstructing colliders from source (rotated props make that error-prone). Never start the dev server or playtest yourself.
 

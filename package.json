@@ -9,6 +9,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "check:rules": "node scripts/check-conventions.mjs",
+    "where": "node scripts/where.mjs",
     "verify": "pnpm check:rules && tsc -b --noEmit && oxlint",
     "verify:full": "pnpm verify && node .claude/skills/playtest/playtest.mjs --audits --no-shots && node .claude/skills/playtest/sim.mjs"
   },
