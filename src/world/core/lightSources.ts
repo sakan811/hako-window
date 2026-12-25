@@ -128,6 +128,8 @@ function build(): LightSource[] {
     lawn(K.jizo, 2.0, 0.5),
     lawn(K.jizo, -1.9, 1.7, P.ember),
     lawn(K.teaCorner, -2.6, 0.6),
+    // the dim lantern on the stargazers' crate
+    at(L.starCorner.x - 0.7, L.starCorner.z + 0.8, P.warmLight, { r: 1.8, strength: 0.14 }, { y: 0.8, r: 2.4, strength: 0.5 }),
 
     // ---- Strasbourg: the stalls round the giant tree, the tree itself, the oven cart, the cathedral forecourt and the crib ----
     ...lamps(SB.lamps),

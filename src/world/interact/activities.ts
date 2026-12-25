@@ -538,6 +538,9 @@ function build(): Activity[] {
     add({ id: 'river-barge-w', kind: 'watch', x: -1.6, z: -16.6, tx: -8, tz: barge.northZ, label: 'watch the lantern barge go by', secs: 10, sound: chord([392, 523.25]) })
     add({ id: 'river-barge-e', kind: 'wave', x: 1.6, z: -13.4, tx: 9, tz: barge.southZ, label: 'wave to the lantern barge', secs: 6, sound: chord([523.25, 659.25]) })
     add({ id: 'river-pagoda', kind: 'admire', x: 4.2, z: -25.4, tx: LAYOUT.pagoda.x, tz: LAYOUT.pagoda.z, label: 'admire the pagoda across the hedge', secs: 8, sound: tone([293.66, 440]) })
+    const sc = LAYOUT.starCorner
+    add({ id: 'star-telescope', kind: 'admire', x: sc.x - 1.27, z: sc.z - 0.28, tx: sc.x, tz: sc.z, label: 'look at the stars through the telescope', secs: 12, sound: chord([659.25, 987.77]), fx: { kind: 'sparkle', x: sc.x + 0.85, y: 2.3, z: sc.z + 0.2 } })
+    add({ id: 'star-cocoa', kind: 'sip', x: sc.x - 1.6, z: sc.z + 1.35, tx: sc.x - 0.9, tz: sc.z + 0.85, label: 'sip cocoa from the thermos', secs: 8, sound: tone([261.63, 392]), fx: { kind: 'steam', x: sc.x - 1.6, y: 1.5, z: sc.z + 1.35 } })
     LAYOUT.north.benches.forEach((b, i) => {
       const [sx, sz] = localToWorld(b.x, b.z, b.rotY, 0, 0.08)
       const [ex, ez] = localToWorld(b.x, b.z, b.rotY, 0, 1.0)
