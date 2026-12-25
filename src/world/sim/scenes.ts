@@ -9,7 +9,7 @@ import { TALKS } from './talks'
 import type { Emote, Need, Story, StoryStep, Talk } from './types'
 import { lampCue, lampGoal } from './lamplight'
 import { dog } from './dog'
-import type { GatherPlan } from './cues'
+import { overhead, type GatherPlan, type ProcessionPlan } from './cues'
 
 /** What doing an activity looks like, and which needs it fills. */
 const DOING: Partial<Record<ActivityKind, Emote>> = {
@@ -152,6 +152,34 @@ export function* gaze(a: Agent): Gen {
   fill(a, 'fun', 0.5)
   a.emote = null
   feel(a, 'happy', 8)
+}
+
+/** Stop for whatever is passing overhead, look and point, and tell the others. `first`: nobody has said so yet. */
+export function* gazeUp(a: Agent, until: number, first: boolean): Gen {
+  const { seq, status, line, emotes } = overhead
+  a.status = status
+  yield* wait(first ? 0.2 : rnd(0.2, 1.4))
+  if (first) say(a, line)
+  feel(a, 'surprised', 3)
+  const end = Math.min(until, sim.t + rnd(6, 14))
+  let change = 0
+  a.emote = 'point'
+  try {
+    while (sim.t < end && overhead.seq === seq) {
+      if (overhead.x !== null) a.faceYaw = yawTo(a, { x: overhead.x, z: overhead.z })
+      if (sim.t >= change) {
+        if (change > 0) a.emote = a.person.role === 'kid' && Math.random() < 0.4 ? 'cheer' : (emotes[Math.floor(Math.random() * emotes.length)] ?? 'lookup')
+        change = sim.t + rnd(1.5, 3.5)
+      }
+      yield
+    }
+    fill(a, 'fun', 0.2)
+    feel(a, 'happy', 6)
+    sim.counts.gazeUp = (sim.counts.gazeUp ?? 0) + 1
+  } finally {
+    a.emote = null
+    if (first) a.convo = null
+  }
 }
 
 // ---------------- talking ----------------
@@ -1676,68 +1704,75 @@ export function* gather(cast: Agent[], plan: GatherPlan, spots: readonly Point[]
   }
 }
 
-/** Metres between two people in the lantern parade. */
-const PARADE_GAP = 1.5
+/** Metres between two people in a procession. */
+const LINE_GAP = 1.5
 
-/** A line of neighbours with lanterns, up one side of the promenade and back down the other, singing as they go. */
-export function* lanternParade(cast: Agent[]): Gen {
+/** Neighbours in a line behind their lead: down the promenade with lanterns, round the alley with the fire watch. */
+export function* procession(cast: Agent[], plan: ProcessionPlan): Gen {
   const lead = cast[0]
-  if (!lead) return
-  const { minZ, maxZ } = LAYOUT.hallway
-  const from: Point = { x: 2.2, z: maxZ - 8 }
-  const stops: Point[] = [{ x: 2.6, z: 6 }, { x: 2.6, z: minZ + 3.5 }, { x: -2.6, z: minZ + 3.5 }, { x: -2.6, z: 6 }, { x: -2.2, z: from.z }]
+  const first = plan.stops[0]
+  if (!lead || !first) return
+  const { from } = plan
   for (const c of cast) {
     c.free = false
     clearCarry(c)
-    giveCarry(c, 'lantern', 150)
-    c.status = 'gathering for the lantern parade'
+    if (plan.item) giveCarry(c, plan.item, 150)
+    c.status = plan.gathering
   }
   try {
-    yield* goAll(cast.map((a, i) => ({ a, x: from.x, z: from.z + i * PARADE_GAP * 0.7, speed: 1.6 })), 14)
-    say(lead, 'Lanterns up, everyone. Off we go!', cast.slice(1))
+    // they line up behind the start, away from the way they will go
+    const d0 = Math.max(0.1, dist(from, first))
+    const back = { x: (from.x - first.x) / d0, z: (from.z - first.z) / d0 }
+    yield* goAll(cast.map((a, i) => ({ a, x: from.x + back.x * i * LINE_GAP * 0.7, z: from.z + back.z * i * LINE_GAP * 0.7, speed: 1.6 })), 14)
+    say(lead, plan.line, cast.slice(1))
     notice(lead)
     yield* wait(1.2)
     for (const c of cast) {
-      c.status = 'walking in the lantern parade'
+      c.status = plan.status
       c.follower.version = -1
       c.stall = 0
       c.convo = null
     }
-    // everyone walks in the steps of the one in front, so the line bends round the tree as one
+    // everyone walks in the steps of the one in front, so the line bends round things as one
     const trail: Point[] = [{ x: lead.x, z: lead.z }]
     const STEP = 0.25
-    let nextSong = sim.t + 3
-    for (const p of stops) {
+    let nextCall = sim.t + 3
+    let calls = 0
+    for (const p of plan.stops) {
       const walk = goTo(lead, p.x, p.z, 0.95, 0.9, 40)
       while (!walk.next().done) {
         const last = trail[trail.length - 1]!
         if (dist(lead, last) >= STEP) trail.push({ x: lead.x, z: lead.z })
         for (let i = 1; i < cast.length; i++) {
           const c = cast[i]!
-          const goal = trail[Math.max(0, trail.length - 1 - Math.round((i * PARADE_GAP) / STEP))]!
+          const goal = trail[Math.max(0, trail.length - 1 - Math.round((i * LINE_GAP) / STEP))]!
           const d = dist(c, goal)
           if (d > 0.3) walkStep(c, goal.x, goal.z, d > 1.5 ? 1.6 : 1.05)
         }
-        if (sim.t > nextSong) {
-          nextSong = sim.t + 5
+        if (sim.t > nextCall) {
+          nextCall = sim.t + 5
           const c = cast[Math.floor(Math.random() * cast.length)]!
           puff(c, 'note', 2, 1.9)
-          c.flash = { emote: 'sing', until: sim.t + 2.5 }
+          c.flash = { emote: plan.emote, until: sim.t + 2.5 }
+          const call = plan.calls?.[calls++ % plan.calls.length]
+          if (call) say(c, call, cast.filter((o) => o !== c))
         }
         yield
       }
     }
     for (const c of cast) {
+      c.convo = null
       c.emote = 'cheer'
       fill(c, 'fun', 0.6)
       fill(c, 'company', 0.4)
       feel(c, 'happy', 8)
     }
-    sim.counts.lanternParade = (sim.counts.lanternParade ?? 0) + 1
+    sim.counts[plan.id] = (sim.counts[plan.id] ?? 0) + 1
     yield* wait(2)
   } finally {
     for (const c of cast) {
       c.emote = null
+      c.convo = null
       clearCarry(c)
     }
   }

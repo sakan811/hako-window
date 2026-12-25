@@ -407,6 +407,8 @@ export function tickRabbit(dt: number, scene: Scene) {
   if (rabbit.phase === 'closing') {
     rabbit.t += dt
     if (rabbit.t >= CLOSE_S * k && !stillGoing()) {
+      // staying after all: `next` must say so, or the room's light and sound fade out (rabbit.amount)
+      rabbit.next = { section: rabbit.section, id: rabbit.id }
       useRabbit.setState({ veil: false })
       rabbit.phase = 'opening'
       rabbit.t = 0

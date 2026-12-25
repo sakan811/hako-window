@@ -192,9 +192,10 @@ export function EventFx() {
       }
     }
     fm.instanceMatrix.needsUpdate = true
-    const started = t - sh.t0 < 0.1 + RISE
-    fm.visible = alive || started
-    if (!alive && !started) sh.active = false
+    // between two shells nothing may be alight (calm motion spaces them out): only the last one ends the show
+    const over = t - sh.t0 > Math.max(...SHELL_TIMES.slice(0, shells)) * (reduced ? 1.6 : 1) + RISE + BURST_LIFE
+    fm.visible = alive
+    if (over) sh.active = false
   })
 
   return (

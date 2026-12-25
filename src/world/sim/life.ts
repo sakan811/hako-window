@@ -35,6 +35,13 @@ export const isClosing = () => sim.phase === 2 && sim.t - sim.phaseStart >= 50
  */
 export const shelters = (a: Agent) => a.person.homebody === undefined && a.z > LAYOUT.hallway.minZ - 2 && a.z < 45
 
+/**
+ * Whether closing time sends them to the glass market hall now. Staff shut inside their booth (def.serveDist) stay put once
+ * the stall is tidied: the counter ring has no way out.
+ */
+const goesToHall = (a: Agent) =>
+  isClosing() && shelters(a) && !sim.reserved.has(a.id) && !a.def.serveDist && !hallKeeper(a) && (a.closed || (canRoam(a) && outdoors(a)))
+
 /** The best thing to do right now, or null when nothing is worth it. */
 function choose(a: Agent): Idea | null {
   if (isClosing()) return null
@@ -197,7 +204,7 @@ function* linger(a: Agent, secs: number): Generator<void, boolean> {
   const phase = sim.phase
   while (sim.t < end) {
     if (phase !== sim.phase) return true
-    if (isClosing() && shelters(a) && (a.closed || (canRoam(a) && outdoors(a))) && dist(a, LAYOUT.marketHall) > 6.5) return false
+    if (goesToHall(a) && dist(a, LAYOUT.marketHall) > 6.5) return false
     if (react(a)) return false
     yield
   }
@@ -250,8 +257,7 @@ export function* life(a: Agent): Gen {
       yield* tidyStall(a)
       continue
     }
-    // staff shut inside their booth (def.serveDist) stay put once the stall is tidied: the counter ring has no way out
-    if (isClosing() && shelters(a) && !sim.reserved.has(a.id) && !a.def.serveDist && !hallKeeper(a) && (a.closed || (canRoam(a) && outdoors(a)))) {
+    if (goesToHall(a)) {
       const spot = hallSpotFor(a)
       if (dist(a, LAYOUT.marketHall) > 9 && !a.closed) {
         a.free = true
@@ -295,7 +301,7 @@ export function* life(a: Agent): Gen {
         a.emote = skating ? 'glide' : null
         if (walk.next().done) break
         if (phase !== sim.phase) return
-        if (isClosing() && shelters(a) && !sim.reserved.has(a.id) && canRoam(a) && outdoors(a)) return
+        if (goesToHall(a)) return
         if (react(a)) return
         yield
       }
