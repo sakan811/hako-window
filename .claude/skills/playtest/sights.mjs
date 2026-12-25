@@ -1,4 +1,4 @@
-// Every sight (src/world/core/sights.ts), picked as the settings panel does: does the camera get there, and does it begin?
+// Every sight (src/world/core/sights.ts), picked as the settings panel does: does the camera get there, does it begin, does a procession get all the way round, and do people look up at the ones overhead?
 //   node .claude/skills/playtest/sights.mjs [--only clock,pub] [--shots DIR] [--section prague] [--url http://localhost:5173]
 // Without --shots nothing is drawn and four pages share the list (about a minute). With it one page draws each sight.
 // --section starts there instead of on the overview (for the ones overhead). Exits 1 on any failure.
@@ -26,7 +26,7 @@ async function worker() {
     todo ??= all.filter((id) => !args.only || args.only.split(',').includes(id))
     for (let id = todo.shift(); id; id = todo.shift()) {
       const t0 = Date.now()
-      const r = await page.evaluate(async ([id, limit]) => {
+      const r = await page.evaluate(async ([id, limit, pictures]) => {
         const h = window.__hako
         const { cue } = await import('/src/world/sim/cues.ts')
         const { skySignals, suits } = await import('/src/world/core/sights.ts')
@@ -40,10 +40,22 @@ async function worker() {
         const begun = () => (s.scene ? cue.lead !== '' && mark() !== before : s.id === 'bells' ? h.store.getState().eventWhisper?.id === 'hall-bell' : mark() !== before)
         while (performance.now() < until && !(h.rabbit.phase === 'steady' && begun())) await new Promise((r) => setTimeout(r, 50))
         const cast = () => (s.scene ? (h.sim.agents.get(cue.lead)?.script?.cast.length ?? 0) : null)
-        return { begun: begun(), cast: cast(), room: h.rabbit.id === (s.place?.room ?? ''), section: h.rabbit.section, hour: suits(s), whisper: !!h.store.getState().eventWhisper }
-      }, [id, shots ? 120000 : 40000])
+        // a procession must get all the way round, and people must notice what passes overhead
+        let done = true
+        const n = cast()
+        if (!pictures && s.scene?.kind === 'procession') {
+          const was = h.sim.counts[s.scene.id] ?? 0
+          for (let i = 0; i < 12 && (h.sim.counts[s.scene.id] ?? 0) === was; i++) h.ff(10)
+          done = (h.sim.counts[s.scene.id] ?? 0) > was
+        } else if (!pictures && s.look) {
+          const was = h.sim.counts.gazeUp ?? 0
+          h.ff(Math.min(s.secs, 26))
+          done = (h.sim.counts.gazeUp ?? 0) > was
+        }
+        return { done, begun: begun(), cast: n, room: h.rabbit.id === (s.place?.room ?? ''), section: h.rabbit.section, hour: suits(s), whisper: !!h.store.getState().eventWhisper }
+      }, [id, shots ? 120000 : 40000, !!shots])
       const need = r.cast === null ? true : r.cast >= 1
-      const ok = r.begun && need && r.room && r.hour && r.whisper && errors.length === 0
+      const ok = r.begun && r.done && need && r.room && r.hour && r.whisper && errors.length === 0
       if (!ok) failed++
       console.log(`${ok ? 'ok  ' : 'FAIL'} ${id}: ${r.section || 'overview'}${r.cast === null ? '' : `, ${r.cast} people`}, ${((Date.now() - t0) / 1000).toFixed(0)} s${ok ? '' : ` ${JSON.stringify(r)} ${errors.splice(0).join(' | ')}`}`)
       if (shots) {

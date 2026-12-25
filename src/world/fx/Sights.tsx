@@ -175,6 +175,7 @@ const FLAG_COLORS = [P.tangerine, P.beige, P.teaGreen, P.clay] as const
 /** How far along the loop one pennant hangs behind the other. */
 const FLAG_LAG = 0.0085
 const SHIP_TURNS = 0.85
+const SHIP_SCALE = 1.5
 
 function Airship() {
   const root = useRef<THREE.Group>(null)
@@ -187,7 +188,7 @@ function Airship() {
   useShowing('airship', root, (age, u) => {
     const s = ship.current!
     const fm = flags.current!
-    const size = layerScale()
+    const size = layerScale() * SHIP_SCALE
     const k = inOut(u, 0.1)
     const from = 0.12 + u * 0.88
     skyPath(from, SHIP_TURNS, rabbit.section, at)

@@ -53,4 +53,43 @@ export const RIVER_NPCS: readonly NpcDef[] = [
     route: { kind: 'wander', speed: 0.9, points: [{ x: 0.4, z: -24.6 }, { x: 0.2, z: -30.4 }, { x: 0.6, z: -36.0 }, { x: 0.2, z: -31.0 }] },
     hobbies: ['sit', 'admire', 'watch'],
   },
+  // the stargazers' corner (LAYOUT.starCorner -2.2, -32.7): both stand about 2.5 m from its middle, clear of the two activity spots
+  {
+    id: 'star-henrik',
+    name: 'Henrik',
+    idle: 'look',
+    lines: [
+      'Clear as a bell tonight. Even the smoke from the market is going straight up.',
+      'My father ground this lens at the kitchen table. We ate standing up for a year.',
+      'Orion is over the pagoda again. He always was a tourist.',
+    ],
+    repeat: [['People ask what I am looking for. Nothing. I am looking at.', 'Mind the tripod, Lumi. It took me an hour to find Saturn.']],
+    outfit: { coat: P.indigo, hat: P.clay, scarf: P.beige, skin: P.skin, hair: P.snow, hatStyle: 'beanie', build: 'elder', wear: ['glasses', 'beard', 'long-coat'] },
+    route: { kind: 'idle', x: -1.0, z: -34.9, rotY: Math.PI / 4 },
+    hobbies: ['admire', 'sip'],
+  },
+  {
+    id: 'star-lumi',
+    name: 'Lumi',
+    lines: [
+      'Four moons in a row, and I can cover all of them with one mitten.',
+      'I drew that chart on the easel. The one in the corner is a snowflake, do not tell Henrik.',
+      'The best stars come out after the cocoa is finished. That is just how it goes.',
+    ],
+    outfit: { coat: P.teaGreen, hat: P.tangerine, scarf: P.clay, skin: P.skinTan, hair: P.woodDark, hatStyle: 'bobble', build: 'adult', wear: ['long-hair', 'satchel'] },
+    route: { kind: 'idle', x: -0.6, z: -30.7, rotY: Math.PI / 4 },
+    hobbies: ['admire', 'sip', 'sit', 'watch'],
+  },
+  {
+    id: 'promenade-otis',
+    name: 'Otis',
+    lines: [
+      'If I run the whole promenade without stopping, I get to look through the telescope.',
+      'I saw a star move! Henrik says it was a lantern. It was still moving.',
+      'One bench, two benches, bridge. One bench, two benches, bridge.',
+    ],
+    outfit: { coat: P.red, hat: P.cream, scarf: P.teal, skin: P.skinTan, hair: P.iron, hatStyle: 'bobble', build: 'kid', wear: ['backpack'] },
+    route: { kind: 'wander', speed: 1.3, points: [{ x: 1.8, z: -25.6 }, { x: 2.2, z: -32.0 }, { x: 1.8, z: -38.6 }, { x: 2.4, z: -30.0 }] },
+    hobbies: ['admire', 'play', 'wave', 'watch'],
+  },
 ]

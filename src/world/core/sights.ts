@@ -43,7 +43,7 @@ export interface Sight {
   place?: ViewSpot
 }
 
-const { marketHall, hallway, river, grove, strasbourg, prague, vienna, mochitsuki, tallinn } = LAYOUT
+const { marketHall, hallway, river, grove, strasbourg, nuremberg, prague, vienna, mochitsuki, tallinn, starCorner } = LAYOUT
 const CHOIR = vienna.choir
 /** Inside a building (core/interiors.ts). */
 function room(id: InteriorId): ViewSpot {
@@ -72,11 +72,13 @@ export const SIGHTS: readonly Sight[] = [
     scene: { kind: 'gather', status: "at the Christkind's greeting", line: 'You men and women who were children once yourselves, welcome!', emotes: ['wave', 'clap', 'lookup', 'cheer'], secs: 30, burst: 'sparkle', lead: 'christkind', ring: { x: 21, z: -74.6, r: 3.2 } } },
   { id: 'candles', name: 'Evening song', blurb: 'Two voices in the Frauenkirche', hint: 'Someone is singing in the Frauenkirche.', hours: [17, 24], hour: 20, secs: 30, tune: [392, 493.9, 587.3], place: room('nurembergFrauenkirche'),
     scene: { kind: 'gather', status: 'singing by candlelight', line: '♪ Lo, how a rose e\'er blooming ♪', emotes: ['sing', 'sing', 'pray'], secs: 28, burst: 'note' } },
-  { id: 'lantern-walk', name: "Children's lantern walk", blurb: 'Little lights along the stalls and up to the church', hint: 'The children are setting off with their lanterns in Nuremberg.', hours: [16, 21], hour: 17.5, secs: 85, tune: [523.3, 659.3, 784], place: { x: 16, z: -46.8, zoom: 48 },
+  { id: 'lantern-walk', name: "Children's lantern walk", blurb: 'Little lights round and round the golden fountain', hint: 'The children are setting off with their lanterns in Nuremberg.', hours: [16, 21], hour: 17.5, secs: 85, tune: [523.3, 659.3, 784], place: { x: nuremberg.fountain.x, z: nuremberg.fountain.z, zoom: 44 },
     scene: { kind: 'procession', id: 'lanternWalk', gathering: 'lighting a lantern for the walk', status: 'on the lantern walk', line: 'Has everyone got a light? Then follow me!', calls: ['♪ I go with my little lantern ♪', '♪ and my lantern goes with me ♪', '♪ up above the stars are shining ♪', '♪ and down here so are we ♪'], emote: 'sing', item: 'lantern', max: 8, kids: true,
-      from: { x: 11, z: -46.8 }, stops: [{ x: 32.5, z: -46.8 }, { x: 34.4, z: -58 }, { x: 34.2, z: -72.5 }, { x: 22, z: -73.5 }] } },
+      from: { x: 14, z: -60 }, stops: [[17, -56], [21, -54.5], [25, -56], [26.5, -60], [25, -64], [21, -65.5], [17, -64], [15.5, -60], [17, -56], [21, -54.5]].map(([x, z]) => ({ x: x!, z: z! })) } },
   // ---- Riverside ----
   { id: 'river-lights', name: 'River lanterns', blurb: 'Candles in paper boxes float downstream', hint: 'Paper lanterns are floating down the river.', hours: [17.5, 29.5], hour: 20, secs: 60, sky: 'riverLights', look: { status: 'watching the river lanterns', line: "Look how they keep together all the way down.", emotes: ['lookup', 'listen'] }, place: { x: 6, z: river.z, zoom: 24 } },
+  { id: 'stargazing', name: 'Stargazing', blurb: 'Taking turns at the telescope', hint: 'They are taking turns at the telescope on the North Promenade.', hours: [20, 29.5], hour: 22.5, secs: 45, tune: [659.3, 987.8, 1318.5], place: { x: starCorner.x, z: starCorner.z, zoom: 52 },
+    scene: { kind: 'gather', status: 'stargazing on the promenade', line: 'There, just over the tower. Let your eyes get used to the dark.', emotes: ['lookup', 'point', 'lookup', 'listen'], secs: 34, burst: 'sparkle', ring: { x: starCorner.x, z: starCorner.z, r: 2.4 } } },
   { id: 'fireworks', name: 'Fireworks', blurb: 'Soft bursts above the river', hint: '', hours: [18, 28], hour: 21, secs: 12, beat: 'fireworks', place: { x: 0, z: river.z, zoom: 16 } },
   // ---- London ----
   { id: 'baking', name: 'Gingerbread morning', blurb: 'First tray out in the cottage', hint: 'The first gingerbread is coming out of the oven in the Christmas Cottage.', hours: [6, 12], hour: 8, secs: 30, place: room('christmasHouse'),
@@ -101,7 +103,7 @@ export const SIGHTS: readonly Sight[] = [
     scene: { kind: 'gather', status: 'sharing a bowl of tea', line: 'Please, turn the bowl twice, then drink.', emotes: ['sip', 'bow', 'sip', 'listen'], secs: 28, item: 'cup', burst: 'steam' } },
   { id: 'kanpai', name: 'Kanpai!', blurb: 'A toast in the izakaya', hint: 'Glasses are going up in the izakaya. Kanpai!', hours: [17, 26], hour: 19.5, secs: 30, tune: [784, 1046.5], place: room('flagshipIzakaya'),
     scene: { kind: 'gather', status: 'raising a glass in the izakaya', line: 'To the snow, and to whoever has to shovel it. Kanpai!', emotes: ['cheer', 'sip', 'laugh', 'sip'], secs: 28, item: 'cup', burst: 'heart' } },
-  { id: 'fire-watch', name: 'Night watch', blurb: 'Clappers and a call down the alley', hint: 'The night watch is going round the izakaya alley with its clappers.', hours: [21, 29], hour: 23, secs: 70, tune: [1318.5, 1318.5], place: { x: 21, z: 22.4, zoom: 50 },
+  { id: 'fire-watch', name: 'Night watch', blurb: 'Clappers and a call down the alley', hint: 'The night watch is going round the izakaya alley with its clappers.', hours: [21, 29], hour: 23, secs: 70, tune: [1318.5, 1318.5], place: { x: 21, z: 21.5, zoom: 50, yaw: Math.PI / 4 },
     scene: { kind: 'procession', id: 'fireWatch', gathering: 'turning out for the night watch', status: 'on the night watch', line: 'Clack, clack. Night watch, coming through!', calls: ['Hi no yojin! Mind your fires!', 'One match can start a blaze!', 'Hi no yojin! Lamps out, stoves low!'], emote: 'clap', item: 'lantern', max: 4,
       from: { x: 13.6, z: 22.4 }, stops: [{ x: 29.4, z: 22.4 }, { x: 13.6, z: 22.4 }] } },
   // ---- Prague ----

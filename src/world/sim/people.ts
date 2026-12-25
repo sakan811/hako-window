@@ -202,9 +202,12 @@ export const PEOPLE: Readonly<Record<string, Person>> = {
   // shopkeepers of every stall, generated with their NPCs (characters/staffData.ts)
   // ---- Riverside ----
   'bridge-fergus': { role: 'visitor', friends: ['bridge-nell', 'promenade-kofi'], drain: { rest: 0.7, company: 1.2 } },
-  'bridge-nell': { role: 'kid', roams: true, homebody: 14, friends: ['bridge-fergus', 'promenade-bess'], drain: { fun: 1.6 } },
+  'bridge-nell': { role: 'kid', roams: true, homebody: 14, friends: ['bridge-fergus', 'promenade-bess', 'promenade-otis'], drain: { fun: 1.6 } },
   'promenade-isolde': { role: 'visitor', friends: ['promenade-bess', 'promenade-kofi'], drain: { warmth: 1.2, fun: 0.6 } },
-  'promenade-bess': { role: 'visitor', roams: true, homebody: 16, friends: ['promenade-isolde', 'bridge-nell'], drain: { rest: 1.4, company: 1.1 } },
+  'star-henrik': { role: 'visitor', roams: true, homebody: 9, friends: ['star-lumi', 'promenade-otis'], drain: { warmth: 1.3, company: 0.8 } },
+  'star-lumi': { role: 'visitor', roams: true, homebody: 14, friends: ['star-henrik', 'promenade-bess'], drain: { food: 1.2, fun: 0.9 } },
+  'promenade-otis': { role: 'kid', roams: true, homebody: 16, friends: ['star-henrik', 'bridge-nell'], drain: { fun: 1.6, rest: 0.8 } },
+  'promenade-bess': { role: 'visitor', roams: true, homebody: 16, friends: ['promenade-isolde', 'bridge-nell', 'star-lumi'], drain: { rest: 1.4, company: 1.1 } },
   'promenade-kofi': { role: 'visitor', roams: true, friends: ['bridge-fergus', 'promenade-isolde'], drain: { food: 1.4, rest: 0.6 } },
 
   // ---- far south: the Christmas Grove ----

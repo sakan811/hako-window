@@ -2,6 +2,24 @@ import type { Talk } from './types'
 
 // Every conversation two people can have. Speaker 0 starts; see `Talk` in types.ts. Find one with: grep -n "<npc id>" src/world/sim/talks.ts
 export const TALKS: readonly Talk[] = [
+  { who: ['star-henrik', 'star-lumi'], kind: 'chat', lines: [
+    [0, 'Tell me what you see, and do not say a star.'],
+    [1, 'A very small, very cold lantern that somebody forgot to put out.'],
+    [0, 'Better. Write that on the chart.'],
+  ] },
+  { who: ['promenade-otis', 'star-henrik'], kind: 'chat', lines: [
+    [0, 'I ran the whole way. Is it my turn now?'],
+    [1, 'It is. Breathe out first, or you will only see fog.'],
+    [0, 'I see it! It is upside down!'],
+  ] },
+  { who: ['promenade-otis', 'bridge-nell'], kind: 'chat', lines: [
+    [1, 'How many floes did you count?'],
+    [0, 'Eleven. And one star that fell in, I think.'],
+  ] },
+  { who: ['star-lumi', 'promenade-bess'], kind: 'chat', lines: [
+    [1, 'Does it warm you up at all, looking at stars?'],
+    [0, 'Not one bit. That is what the thermos is for. Sit down.'],
+  ] },
   { who: ['bridge-fergus', 'bridge-nell'], kind: 'chat', lines: [
     [1, 'Grandad, does the barge ever stop?'],
     [0, 'Only in the hour nobody is watching. So keep watching, Nell.'],
