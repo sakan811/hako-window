@@ -150,7 +150,7 @@ function sceneGoingOn(scene: Scene): Agent | undefined {
   if (scene.kind !== 'gather' && scene.kind !== 'procession') return undefined
   for (const s of sim.scripts) {
     const lead = s.cast[0]
-    if (s.name === scene.kind && lead && lead.status === scene.status && cue.here(lead.x, lead.z)) return lead
+    if (s.name === scene.kind && lead && (lead.status === scene.status || (scene.kind === 'procession' && lead.status === scene.gathering)) && cue.here(lead.x, lead.z)) return lead
   }
   return undefined
 }

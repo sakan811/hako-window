@@ -52,8 +52,11 @@ export async function ensureDev(url, { keep = false } = {}) {
   const port = new URL(url).port || '5173'
   // Vite itself, run by this node: a pnpm launcher without a #! line cannot be spawned (ENOEXEC)
   const dev = spawn(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), '--port', port, '--strictPort'], { cwd: root, detached: true, stdio: 'ignore' })
+  let died = ''
+  dev.on('exit', (code, signal) => { died = `Vite stopped at once (${signal ?? `exit ${code}`}); run it by hand to see why: node node_modules/vite/bin/vite.js --port ${port} --strictPort` })
   if (keep) dev.unref()
-  for (let i = 0; i < 160 && !(await up(url)); i++) await new Promise((r) => setTimeout(r, 250))
+  for (let i = 0; i < 160 && !died && !(await up(url)); i++) await new Promise((r) => setTimeout(r, 250))
+  if (!(await up(url))) throw new Error(`no dev server at ${url}: ${died || 'nothing answered in 40 s'}`)
   if (keep) console.error(`dev server left running (pid ${dev.pid}); stop it with: kill -- -${dev.pid}`)
   return { stop: () => { if (!keep) try { process.kill(-dev.pid, 'SIGTERM') } catch { /* already gone */ } }, started: true }
 }

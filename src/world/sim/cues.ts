@@ -60,6 +60,8 @@ export const cue = {
  * people every second or so (`stepLookUp`), and whatever draws it moves `x`, `z` along (null: no one place to look at).
  */
 export const overhead = {
+  /** What it is: only its own drawing may move `x`, `z` (the sleigh can fly while an airship is up). */
+  by: '',
   seq: 0,
   secs: 0,
   status: '',
@@ -77,8 +79,24 @@ export interface LookUp {
   emotes: readonly Emote[]
 }
 
-export function lookUp(what: LookUp, secs: number, here: (x: number, z: number) => boolean): void {
-  Object.assign(overhead, what, { secs, here, x: null, seq: overhead.seq + 1 })
+export function lookUp(by: string, what: LookUp, secs: number, here: (x: number, z: number) => boolean): void {
+  Object.assign(overhead, what, { by, secs, here, x: null, seq: overhead.seq + 1 })
+}
+
+/** Where it is now. */
+export function overheadAt(by: string, x: number, z: number): void {
+  if (overhead.by !== by) return
+  overhead.x = x
+  overhead.z = z
+}
+
+/** It is gone before its time: nobody goes on looking at an empty sky. */
+export function stopLooking(by: string): void {
+  if (overhead.by !== by) return
+  overhead.by = ''
+  overhead.secs = 0
+  overhead.x = null
+  overhead.seq++
 }
 
 /** Let it go: nobody else is called up for it. */

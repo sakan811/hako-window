@@ -141,7 +141,7 @@ export function fireBeat(id: BeatId, t: number, phase = 0): void {
       break
     case 'sleigh':
       eventSignals.sleigh++
-      lookUp({ status: 'waving at the sleigh', line: 'Listen, bells! Up there, look, look!', emotes: ['wave', 'lookup', 'cheer'] }, 18, () => true)
+      lookUp('sleigh', { status: 'waving at the sleigh', line: 'Listen, bells! Up there, look, look!', emotes: ['wave', 'lookup', 'cheer'] }, 18, () => true)
       break
     case 'midnight':
       ringHallBells()

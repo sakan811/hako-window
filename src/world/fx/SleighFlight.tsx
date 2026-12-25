@@ -6,7 +6,7 @@ import { P } from '../core/palette'
 import { glow, pencil } from '../core/materials'
 import { eventSignals } from '../core/events'
 import { clamp01 } from '../core/math'
-import { overhead } from '../sim/cues'
+import { overheadAt } from '../sim/cues'
 import { motion } from '../core/motion'
 import { phaseClock } from '../core/phase'
 import { rabbit } from '../core/rabbit'
@@ -75,8 +75,7 @@ export function SleighFlight() {
     skyPath(u, TURNS, rabbit.section, at)
     skyPath(u + 0.004, TURNS, rabbit.section, ahead)
     tm.position.copy(at)
-    overhead.x = at.x
-    overhead.z = at.z
+    overheadAt('sleigh', at.x, at.z)
     tm.rotation.set(Math.sin(r.age * 2.1) * 0.06, Math.atan2(ahead.x - at.x, ahead.z - at.z), 0)
     tm.scale.setScalar(size * grow)
     for (let i = 0; i < TRAIL; i++) {

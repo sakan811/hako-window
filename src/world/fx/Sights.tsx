@@ -13,7 +13,7 @@ import { rabbit } from '../core/rabbit'
 import { sectionDef, type Bounds } from '../core/sections'
 import { SIGHTS, skyNow, skySignals, type SkyId } from '../core/sights'
 import { useWorld } from '../core/store'
-import { overhead } from '../sim/cues'
+import { overheadAt } from '../sim/cues'
 import { Box, Cyl } from '../props/parts'
 import { rng } from '../scenery/util'
 import { HUB_SCALE, skyPath } from './skyPath'
@@ -68,12 +68,6 @@ function useShowing(id: SkyId, root: RefObject<THREE.Object3D | null>, draw: (ag
 
 const show = (o: THREE.Object3D, on: boolean) => {
   o.visible = on
-}
-
-/** The people below look here (sim/cues.ts). */
-const seenAt = (x: number, z: number) => {
-  overhead.x = x
-  overhead.z = z
 }
 
 /** 0..1: grows in at the start of a sight and shrinks away at its end. */
@@ -139,7 +133,7 @@ function Balloons() {
       b.position.set(at.x, at.y + def.y - (1 - smoothstep(0, 0.2, u)) * 5 + Math.sin(age * 0.6 + i * 2) * 0.3, at.z)
       b.rotation.set(Math.sin(age * 0.5 + i) * 0.03, age * 0.06 + i, Math.cos(age * 0.45 + i) * 0.03)
       b.scale.setScalar(def.size * size * k)
-      if (i === 0) seenAt(at.x, at.z)
+      if (i === 0) overheadAt('balloons', at.x, at.z)
     })
   }, () => softTone(523, 1.2))
   return (
@@ -193,7 +187,7 @@ function Airship() {
     const from = 0.12 + u * 0.88
     skyPath(from, SHIP_TURNS, rabbit.section, at)
     skyPath(from + 0.004, SHIP_TURNS, rabbit.section, ahead)
-    seenAt(at.x, at.z)
+    overheadAt('airship', at.x, at.z)
     s.position.set(at.x, at.y + Math.sin(age * 0.7) * 0.25, at.z)
     s.rotation.set(Math.sin(age * 0.5) * 0.04, Math.atan2(ahead.x - at.x, ahead.z - at.z), Math.sin(age * 0.8) * 0.03)
     s.scale.setScalar(size * k)
@@ -345,7 +339,7 @@ function Cranes() {
       skyPath(p + 0.004, 0.9, rabbit.section, ahead)
       const yaw = Math.atan2(ahead.x - at.x, ahead.z - at.z)
       const off = side * row * 0.62 * spread
-      if (i === 0) seenAt(at.x, at.z)
+      if (i === 0) overheadAt('cranes', at.x, at.z)
       dummy.position.set(at.x + Math.cos(yaw) * off, at.y + Math.sin(age * 0.9 + i * 1.3) * 0.35, at.z - Math.sin(yaw) * off)
       const beat = Math.sin(age * 4.2 + i * 0.8)
       dummy.rotation.set(0, yaw, 0)

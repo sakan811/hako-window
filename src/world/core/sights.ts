@@ -1,5 +1,5 @@
 import { chime } from '../../audio/ambience'
-import { cue, dropScene, lookUp, requestScene, type LookUp, type Scene } from '../sim/cues'
+import { cue, dropScene, lookUp, requestScene, stopLooking, type LookUp, type Scene } from '../sim/cues'
 import { sim } from '../sim/core'
 import { dayHours, dayPhaseAt, dayPosOfHours, DAY_PHASES, setDayHour } from './daycycle'
 import { fireBeat, type BeatId } from './events'
@@ -131,6 +131,12 @@ export const skySignals: Record<SkyId, number> = { airship: 0, balloons: 0, rain
 /** The one in the sky now: another one ends it. */
 export const skyNow = { id: '' as SkyId | '' }
 
+/** Take down what is up there, and let the people below get on. */
+function clearSky(): void {
+  if (skyNow.id) stopLooking(skyNow.id)
+  skyNow.id = ''
+}
+
 export function suits(s: Sight, hour = dayHours()): boolean {
   const [from, to] = s.hours
   return (hour >= from && hour < to) || (hour + 24 >= from && hour + 24 < to)
@@ -185,8 +191,8 @@ function start(s: Sight, t: number): void {
   if (s.sky) {
     skySignals[s.sky]++
     skyNow.id = s.sky
-    const { section } = rabbit
-    if (s.look) lookUp(s.look, motion.reduced ? s.secs / 0.6 : s.secs, (x, z) => !section || showsIn(section, x, z))
+    // it goes along when the visitor moves on to another district
+    if (s.look) lookUp(s.sky, s.look, motion.reduced ? s.secs / 0.6 : s.secs, (x, z) => !rabbit.section || showsIn(rabbit.section, x, z))
   }
   if (s.beat) fireBeat(s.beat, t)
   if (s.scene) {
@@ -228,7 +234,7 @@ export function playSight(s: Sight, t: number): void {
   useWorld.getState().setEventWhisper(null)
   useWorld.getState().setWatching(null)
   // what is up there now belongs to the last pick, perhaps to another hour
-  skyNow.id = ''
+  clearSky()
   picked = { sight: s, moved: false, at: t }
   casting = null
 }
@@ -269,7 +275,7 @@ export function tickSights(t: number): void {
   if (skyNow.id) {
     const up = SIGHTS.find((s) => s.sky === skyNow.id)
     const hour = dayHours()
-    if (up && !suits(up, hour) && !suits(up, hour - 1)) skyNow.id = ''
+    if (up && !suits(up, hour) && !suits(up, hour - 1)) clearSky()
   }
   if (picked) {
     if (rabbit.phase !== 'steady') return
