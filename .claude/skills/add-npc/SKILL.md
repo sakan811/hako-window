@@ -5,7 +5,7 @@ description: Add or edit an NPC (name, outfit, overheard lines, idle spot or wan
 
 # Add an NPC
 
-NPCs are pure data. Add an entry to `NPCS` in `src/world/characters/npcData.ts`. You don't need to change any rendering code.
+NPCs are pure data. Add an entry to the file of the district they stand in, `src/world/characters/npcs/<district>.ts` (`visitors.ts` for people who come and go through a gate). You don't need to change any rendering code.
 
 Hako Window is an observation sim: there is no player. The visitor watches from the free camera and clicks a person to
 follow them; the HUD then shows that person's `lines` (then each `repeat` conversation) as an **overheard caption**,

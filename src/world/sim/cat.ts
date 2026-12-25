@@ -63,6 +63,14 @@ function* prowl(): Gen {
   let nextHauntAt = sim.t + rnd(26, 38)
   for (;;) {
     const phase = sim.phase
+    // not away from under someone's hand
+    if (friend) {
+      const pal = sim.agents.get(friend)
+      cat.pose = 'petted'
+      if (pal) cat.yaw = yawTo(cat, pal)
+      yield
+      continue
+    }
     if (sim.t >= nextHauntAt) {
       hauntIdx = (hauntIdx + 1) % HAUNTS.length
       nextHauntAt = sim.t + rnd(28, 42)

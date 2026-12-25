@@ -1,7 +1,7 @@
 // Shared headless harness for playtest.mjs and screenshot/shot.mjs: dev server, cached chromium, fast-render page setup,
 // frame-counted waits and a render pause. Everything here is about wall-clock speed on a GPU-less box (~1 fps).
 import { spawn } from 'node:child_process'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { chromium } from 'playwright-core'
@@ -16,6 +16,12 @@ export function parseArgs(argv = process.argv.slice(2)) {
     if (!a.startsWith('--')) continue
     const v = argv[i + 1]
     out[a.slice(2)] = v === undefined || v.startsWith('--') ? true : v
+  }
+  if (out.help) {
+    // every script here explains its flags in the comment at its top
+    const head = /^(?:#!.*\n)?((?:\/\/.*\n)+)/.exec(readFileSync(process.argv[1], 'utf8'))?.[1] ?? ''
+    console.log(head.replace(/^\/\/ ?/gm, '').trim())
+    process.exit(0)
   }
   return out
 }
@@ -46,8 +52,11 @@ export async function ensureDev(url, { keep = false } = {}) {
   const port = new URL(url).port || '5173'
   // Vite itself, run by this node: a pnpm launcher without a #! line cannot be spawned (ENOEXEC)
   const dev = spawn(process.execPath, [join(root, 'node_modules/vite/bin/vite.js'), '--port', port, '--strictPort'], { cwd: root, detached: true, stdio: 'ignore' })
+  let died = ''
+  dev.on('exit', (code, signal) => { died = `Vite stopped at once (${signal ?? `exit ${code}`}); run it by hand to see why: node node_modules/vite/bin/vite.js --port ${port} --strictPort` })
   if (keep) dev.unref()
-  for (let i = 0; i < 160 && !(await up(url)); i++) await new Promise((r) => setTimeout(r, 250))
+  for (let i = 0; i < 160 && !died && !(await up(url)); i++) await new Promise((r) => setTimeout(r, 250))
+  if (!(await up(url))) throw new Error(`no dev server at ${url}: ${died || 'nothing answered in 40 s'}`)
   if (keep) console.error(`dev server left running (pid ${dev.pid}); stop it with: kill -- -${dev.pid}`)
   return { stop: () => { if (!keep) try { process.kill(-dev.pid, 'SIGTERM') } catch { /* already gone */ } }, started: true }
 }

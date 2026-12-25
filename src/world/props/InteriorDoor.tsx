@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { ThreeEvent } from '@react-three/fiber'
 import { BoxGeometry, MeshBasicMaterial } from 'three'
 import type { InteriorId } from '../core/interiors'
+import { tapTookPerson } from '../core/camInput'
 import { enterInterior, rabbit, setHoverInterior } from '../core/rabbit'
 
 /** A press that moved more than this (px) was a camera drag, not a click. */
@@ -24,7 +25,7 @@ export function InteriorDoor({ id, W, D, H, yieldToPeople = false }: { id: Inter
       material={PICK_MAT}
       position={[0, H / 2, 0]}
       onClick={(e: ThreeEvent<MouseEvent>) => {
-        if (rabbit.id || rabbit.phase !== 'steady' || e.delta > CLICK_PX || onPerson(e)) return
+        if (rabbit.id || rabbit.phase !== 'steady' || e.delta > CLICK_PX || tapTookPerson() || onPerson(e)) return
         e.stopPropagation()
         setHoverInterior('')
         document.body.style.cursor = ''

@@ -5,6 +5,8 @@ import type { Group, Mesh } from 'three'
 import { P } from '../core/palette'
 import { pencil } from '../core/materials'
 import { motion } from '../core/motion'
+import { inLayer } from '../core/rabbit'
+import { useWorld } from '../core/store'
 import { dog } from '../sim/dog'
 
 const GEO = {
@@ -39,15 +41,16 @@ export function Dog() {
   useFrame((_, delta) => {
     const g = root.current
     if (!g) return
-    g.visible = dog.active
+    g.visible = dog.active && inLayer(dog.x, dog.z)
     if (lead.current) lead.current.visible = dog.active && !dog.waiting
-    if (!dog.active) return
+    if (!g.visible) return
+    g.position.set(dog.x, 0, dog.z)
+    g.rotation.y = dog.yaw
+    if (useWorld.getState().photoPaused) return
     const dt = Math.min(delta, 0.05)
     clock.current += dt
     const t = clock.current
     const calm = motion.reduced ? 0.3 : 1
-    g.position.set(dog.x, 0, dog.z)
-    g.rotation.y = dog.yaw
     const walking = dog.pose === 'walk' && dog.moving
     const sitting = dog.pose === 'sit'
     phase.current += dt * (walking ? 12 : 0) * calm

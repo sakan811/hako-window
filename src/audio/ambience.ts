@@ -40,6 +40,9 @@ let musicVolume = 1
 let musicDucked = false
 let windFilterRef: BiquadFilterNode | null = null
 let windGainRef: GainNode | null = null
+/** The slow swell on top of the wind's gain, and how deep it is outdoors. */
+let windSwellRef: GainNode | null = null
+const WIND_SWELL = 0.1
 let stepSide = 1
 let interiorKind: InteriorAudioKind | null = null
 let interiorWeight = 0
@@ -108,10 +111,12 @@ function scheduleBoxNote(
  */
 /** Notes of the random walk between two carols. */
 const CAROL_GAP = [5, 10] as const
-let requestedCarol: string | null = null
+let requestedCarol: { name: string; at: number } | null = null
+/** A request nobody could hear (no key or click yet, a hidden tab) is dropped after this long (ms). */
+const CAROL_REQUEST_MS = 30_000
 /** Play this carol next, whatever the music box is doing (the bells at midnight ask for Silent Night). */
 export function requestCarol(name: string): void {
-  requestedCarol = name
+  requestedCarol = { name, at: performance.now() }
 }
 
 function startMusic(ctx: AudioContext, musicDuckGain: GainNode): void {
@@ -132,9 +137,13 @@ function startMusic(ctx: AudioContext, musicDuckGain: GainNode): void {
     at = Math.max(at, ctx.currentTime)
     while (at < ctx.currentTime + 1.5) {
       if (requestedCarol) {
-        tune = CAROLS.find((c) => c.name === requestedCarol) ?? tune
-        note = 0
+        const { name, at: asked } = requestedCarol
         requestedCarol = null
+        const carol = performance.now() - asked < CAROL_REQUEST_MS ? CAROLS.find((c) => c.name === name) : undefined
+        if (carol) {
+          tune = carol
+          note = 0
+        }
       }
       const singing = buskerKind === 'carol' && buskerWeight >= 0.08
       if (!tune && (singing || (!buskerKind && untilCarol <= 0))) {
@@ -445,7 +454,8 @@ export function startAmbience(): void {
   const lfo = ctx.createOscillator()
   lfo.frequency.value = 0.07
   const lfoDepth = ctx.createGain()
-  lfoDepth.gain.value = 0.1
+  lfoDepth.gain.value = WIND_SWELL
+  windSwellRef = lfoDepth
   lfo.connect(lfoDepth).connect(windGain.gain)
   wind.connect(windFilter).connect(windGain).connect(ambienceGain)
 
@@ -688,6 +698,7 @@ export function updateAmbience(focusX: number, crowd: number, gust = 0): void {
   const filterMuffle = 1 - interiorWeight * 0.58
   // gusts brighten and strengthen the wind bed (the slow LFO still rides on top), muffled while indoors
   windFilterRef?.frequency.setTargetAtTime((420 + 480 * gust) * filterMuffle, t, 0.4)
+  windSwellRef?.gain.setTargetAtTime(WIND_SWELL * windMuffle, t, 0.4)
   windGainRef?.gain.setTargetAtTime((0.22 + 0.16 * gust) * windMuffle, t, 0.4)
   const east = Math.max(-1, Math.min(1, focusX / 30))
   engine.murmurFilter.frequency.setTargetAtTime(520 + east * 160, t, 0.3)

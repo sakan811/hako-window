@@ -28,8 +28,8 @@ const fits = (a: Agent) => !a.gone && !a.ride && a.def.visitor !== undefined && 
 export function stepDog(): void {
   dog.moving = false
   let o = dog.owner ? sim.agents.get(dog.owner) : undefined
-  if (o && (o.gone || o.script?.name === 'leave')) {
-    // the owner is off home: the dog goes with them
+  if (o?.gone) {
+    // the owner has gone home through the gate, and the dog with them
     dog.owner = null
     dog.active = false
     o = undefined

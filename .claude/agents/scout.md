@@ -8,12 +8,12 @@ effort: low
 
 You answer questions about the Hako Window codebase (a 3D miniature: a museum diorama in a glass display case). You never edit files.
 
-Where to look first:
+Start with `pnpm where <word>` (`--all` for more than 40 hits): it prints matching NPCs, layout entries, activities, events, rooms, exports and files as `path:line`. Then:
 - `CLAUDE.md`: the project overview, map and conventions.
 - `src/world/core/layout.ts`: `LAYOUT`, the single source of truth for positions, with an ASCII map at the top.
 - `src/world/core/store.ts`: `WORLD` walkable bounds (where NPCs walk) and `resolveMovement`; the camera `focus` and `watching`.
 - Colliders: grep for `<Collide`, `<Collider` and `useCollider(` under `src/world`. Collider x/z are **world** coordinates, except when they are computed via `localToWorld`.
-- `src/world/characters/npcData.ts`: NPC spots, wander routes and schedules; `src/world/interact/activities.ts`: activity stand spots.
+- `src/world/characters/npcs/<district>.ts`: NPC spots, wander routes and schedules; `src/world/interact/activities.ts`: activity stand spots.
 - `src/world/core/palette.ts`: `P`, the only source of colours.
 
 When the task asks whether a position (x, z) is free:
@@ -23,4 +23,4 @@ When the task asks whether a position (x, z) is free:
 3. List every NPC spot, wander point or activity stand spot within 2 m.
 4. Give a verdict: **free** if every clearance is at least 0.6 m, otherwise **blocked** with the reason.
 
-Search with Grep first and read only the lines around a hit (Read with offset/limit); never read `npcData.ts` or `layout.ts` whole for a single lookup. Answer concisely and include `file:line` references. Quote only the lines that matter, never whole files.
+Search with Grep first and read only the lines around a hit (Read with offset/limit); never read an `npcs/` file or `layout.ts` whole for a single lookup. Answer concisely and include `file:line` references. Quote only the lines that matter, never whole files.

@@ -13,6 +13,7 @@ import { rabbit } from '../core/rabbit'
 import { sectionDef, type Bounds } from '../core/sections'
 import { SIGHTS, skyNow, skySignals, type SkyId } from '../core/sights'
 import { useWorld } from '../core/store'
+import { overheadAt } from '../sim/cues'
 import { Box, Cyl } from '../props/parts'
 import { rng } from '../scenery/util'
 import { HUB_SCALE, skyPath } from './skyPath'
@@ -26,6 +27,7 @@ export function Sights() {
     // the group is the one a visit indoors hides (core/rabbit.ts); the parts only switch the inner ones
     <group>
       <Balloons />
+      <Airship />
       <Rainbow />
       <Cranes />
       <Starlings />
@@ -131,6 +133,7 @@ function Balloons() {
       b.position.set(at.x, at.y + def.y - (1 - smoothstep(0, 0.2, u)) * 5 + Math.sin(age * 0.6 + i * 2) * 0.3, at.z)
       b.rotation.set(Math.sin(age * 0.5 + i) * 0.03, age * 0.06 + i, Math.cos(age * 0.45 + i) * 0.03)
       b.scale.setScalar(def.size * size * k)
+      if (i === 0) overheadAt('balloons', at.x, at.z)
     })
   }, () => softTone(523, 1.2))
   return (
@@ -155,6 +158,87 @@ function Balloons() {
           <Box size={[0.58, 0.08, 0.58]} pos={[0, -0.95, 0]} color={P.woodDark} />
         </group>
       ))}
+    </group>
+  )
+}
+
+// ---------------- afternoon: a paper airship towing pennants ----------------
+
+const FLAGS = 14
+const FLAG_COLORS = [P.tangerine, P.beige, P.teaGreen, P.clay] as const
+/** How far along the loop one pennant hangs behind the other. */
+const FLAG_LAG = 0.0085
+const SHIP_TURNS = 0.85
+const SHIP_SCALE = 1.5
+
+function Airship() {
+  const root = useRef<THREE.Group>(null)
+  const ship = useRef<THREE.Group>(null)
+  const prop = useRef<THREE.Mesh>(null)
+  const flags = useRef<THREE.InstancedMesh>(null)
+  // a pennant hanging from its line, seen from both sides
+  const flag = useGeometry(() => paper([[0, 0, 0.42], [0, 0, -0.42], [0, -0.85, 0]]))
+  useInstanceColors(flags, FLAG_COLORS)
+  useShowing('airship', root, (age, u) => {
+    const s = ship.current!
+    const fm = flags.current!
+    const size = layerScale() * SHIP_SCALE
+    const k = inOut(u, 0.1)
+    const from = 0.12 + u * 0.88
+    skyPath(from, SHIP_TURNS, rabbit.section, at)
+    skyPath(from + 0.004, SHIP_TURNS, rabbit.section, ahead)
+    overheadAt('airship', at.x, at.z)
+    s.position.set(at.x, at.y + Math.sin(age * 0.7) * 0.25, at.z)
+    s.rotation.set(Math.sin(age * 0.5) * 0.04, Math.atan2(ahead.x - at.x, ahead.z - at.z), Math.sin(age * 0.8) * 0.03)
+    s.scale.setScalar(size * k)
+    if (prop.current) prop.current.rotation.z = age * 9
+    for (let i = 0; i < FLAGS; i++) {
+      // the first hangs clear of the tail fins
+      const p = from - (0.03 + i * FLAG_LAG) * size
+      skyPath(p, SHIP_TURNS, rabbit.section, at)
+      skyPath(p + 0.004, SHIP_TURNS, rabbit.section, ahead)
+      dummy.position.set(at.x, at.y + 0.1 + Math.sin(age * 1.6 - i * 0.6) * 0.18 * size, at.z)
+      dummy.rotation.set(0, Math.atan2(ahead.x - at.x, ahead.z - at.z), Math.sin(age * 2.2 - i * 0.7) * 0.3)
+      dummy.scale.setScalar(size * (p > 0 ? k : 0.0001))
+      dummy.updateMatrix()
+      fm.setMatrixAt(i, dummy.matrix)
+    }
+    fm.instanceMatrix.needsUpdate = true
+  }, () => softTone(392, 1.6))
+  return (
+    <group ref={root} visible={false}>
+      <group ref={ship}>
+        {/* the envelope, with two bands and a nose cap */}
+        <mesh scale={[1, 1, 2.5]} material={pencil(P.beige, { kind: 'paper' })}>
+          <sphereGeometry args={[1.05, 18, 14]} />
+        </mesh>
+        {[-0.95, 0.95].map((z) => (
+          <mesh key={z} position={[0, 0, z]} rotation={[Math.PI / 2, 0, 0]} material={pencil(P.tangerine)}>
+            <cylinderGeometry args={[1.0, 1.0, 0.3, 18]} />
+          </mesh>
+        ))}
+        <mesh position={[0, 0, 2.5]} material={pencil(P.clay)}>
+          <sphereGeometry args={[0.28, 10, 8]} />
+        </mesh>
+        {/* tail fins */}
+        {[0, 1, 2, 3].map((i) => (
+          <group key={i} rotation={[0, 0, (i * Math.PI) / 2]}>
+            <Box size={[0.07, 0.8, 0.8]} pos={[0, 0.85, -2.1]} color={P.clay} />
+          </group>
+        ))}
+        {/* the gondola with its lit windows, and the propeller behind it */}
+        <Box size={[0.5, 0.42, 1.5]} pos={[0, -1.25, 0.1]} color={P.wood} />
+        <Box size={[0.58, 0.08, 1.6]} pos={[0, -1.02, 0.1]} color={P.woodDark} />
+        {[-0.35, 0.1, 0.55].map((z) => (
+          <mesh key={z} position={[0, -1.22, z]} material={glow(P.warmLight, 1.6)}>
+            <boxGeometry args={[0.54, 0.18, 0.22]} />
+          </mesh>
+        ))}
+        <mesh ref={prop} position={[0, -1.25, -0.72]} material={pencil(P.woodDark)}>
+          <boxGeometry args={[0.9, 0.09, 0.05]} />
+        </mesh>
+      </group>
+      <instancedMesh ref={flags} args={[flag, pencil(P.white, { kind: 'paper' }), FLAGS]} frustumCulled={false} />
     </group>
   )
 }
@@ -255,6 +339,7 @@ function Cranes() {
       skyPath(p + 0.004, 0.9, rabbit.section, ahead)
       const yaw = Math.atan2(ahead.x - at.x, ahead.z - at.z)
       const off = side * row * 0.62 * spread
+      if (i === 0) overheadAt('cranes', at.x, at.z)
       dummy.position.set(at.x + Math.cos(yaw) * off, at.y + Math.sin(age * 0.9 + i * 1.3) * 0.35, at.z - Math.sin(yaw) * off)
       const beat = Math.sin(age * 4.2 + i * 0.8)
       dummy.rotation.set(0, yaw, 0)

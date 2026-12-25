@@ -7,13 +7,13 @@ import { clearStallsClosed, setStallClosed, stallKey } from '../props/shutterSta
 import { npcPoses } from '../characters/npcPoses'
 import { beginTick, buskerPerformanceAt, clearCarry, dist, end, drop, goTo, join, rnd, run, sim, stepBodies, stepElbows, stepScripts, wait, walkStraight, type Agent, type Gen, type Stage } from './core'
 import { stepCat } from './cat'
-import { isRinkRegular, isSkater, SKATER_ELSIE, SKATER_KASPER } from './ids'
+import { isRinkRegular, isSkater, SKATER_ELSIE, SKATER_KASPER, SKATER_LIESL } from './ids'
 import { dog, stepDog } from './dog'
 import { canRoam, isClosing, life, outdoors, shelters } from './life'
 import { MEETINGS, STORIES } from './people'
 import { lampCue, lampGoal } from './lamplight'
-import { cue } from './cues'
-import { carolChoir, choirIds, dogWalk, lamplighter, lanternParade, rideQueues, santaWalk } from './scenes'
+import { cue, overhead, type Scene } from './cues'
+import { carolChoir, choirIds, dogWalk, gazeUp, lamplighter, procession, rideQueues, santaWalk } from './scenes'
 import { areFriends, brazierWarm, canTalk, closingStroll, doActivity, gather, groupPhoto, meeting, ringSpots, shrineBow, skateFall, skatePair, snowballFight, storyStep, walledIn, watchShow } from './scenes'
 
 export { buskerPerformanceAt }
@@ -127,7 +127,6 @@ function stepSantaWalk(): void {
 
 let cueSeen = 0
 let cueUntil = 0
-const PARADE_MAX = 7
 const RING_MAX = 9
 /** Seconds the longest of these scenes takes. */
 const SCENE_MAX = 110
@@ -146,6 +145,16 @@ function callUp(cast: Agent[]): void {
   }
 }
 
+/** The lead of a gathering or procession that is this very scene, already under way where the visitor is. */
+function sceneGoingOn(scene: Scene): Agent | undefined {
+  if (scene.kind !== 'gather' && scene.kind !== 'procession') return undefined
+  for (const s of sim.scripts) {
+    const lead = s.cast[0]
+    if (s.name === scene.kind && lead && (lead.status === scene.status || (scene.kind === 'procession' && lead.status === scene.gathering)) && cue.here(lead.x, lead.z)) return lead
+  }
+  return undefined
+}
+
 /** A scene the visitor picked, or the market came up with (core/sights.ts): cast it as soon as there are people for it. */
 function stepCue(): void {
   if (cue.seq !== cueSeen) {
@@ -156,7 +165,10 @@ function stepCue(): void {
   const { scene } = cue
   const inRoom = scene.kind === 'gather' && !scene.ring
   const all = [...sim.agents.values()].filter((a) => callable(a) && (inRoom || outdoors(a)))
-  if (scene.kind === 'santa') {
+  // picked again while it is still going on: that is the one to watch
+  const going = sceneGoingOn(scene)
+  if (going) cue.lead = going.id
+  else if (scene.kind === 'santa') {
     const a = sim.agents.get('santa')
     // already on his round: that is the one to watch
     if (a?.script?.name === 'santaWalk') cue.lead = a.id
@@ -204,17 +216,46 @@ function stepCue(): void {
     callUp(cast)
     run('gather', cast, () => gather(cast, scene, spots))
     cue.lead = cast[0]!.id
-  } else {
-    const start = { x: 2.2, z: LAYOUT.hallway.maxZ - 8 }
+  } else if (scene.kind === 'procession') {
     const cast = all
-      .filter((a) => canRoam(a) && a.person.homebody === undefined && !isRinkRegular(a.id) && !a.person.prop)
-      .sort((p, q) => dist(p, start) - dist(q, start))
-      .slice(0, PARADE_MAX)
-    if (cast.length < 3) return
+      .filter((a) => canRoam(a) && a.person.homebody === undefined && !isRinkRegular(a.id) && !a.person.prop && !walledIn(a))
+      .sort((p, q) => (scene.kids ? Number(q.person.role === 'kid') - Number(p.person.role === 'kid') : 0) || dist(p, scene.from) - dist(q, scene.from))
+      .slice(0, scene.max)
+    // after a few seconds a short line will do
+    if (cast.length < (sim.t < cueUntil - 6 ? Math.min(4, scene.max) : 3)) return
     callUp(cast)
-    run('lanternParade', cast, () => lanternParade(cast))
+    run('procession', cast, () => procession(cast, scene))
     cue.lead = cast[0]!.id
   }
+}
+
+let overheadSeen = 0
+let overheadUntil = 0
+let nextLook = 0
+const looked = new Set<string>()
+/** At most this many stop for one thing overhead: the rest of the market goes on. */
+const LOOKERS = 12
+/** Something passes overhead (`lookUp` in cues.ts): the people near it notice, one after another. */
+function stepLookUp(): void {
+  if (overhead.seq !== overheadSeen) {
+    overheadSeen = overhead.seq
+    overheadUntil = sim.t + overhead.secs
+    nextLook = sim.t + 1.5
+    looked.clear()
+  }
+  if (sim.t < nextLook || sim.t > overheadUntil - 4 || looked.size >= LOOKERS || isClosing()) return
+  nextLook = sim.t + rnd(0.6, 1.6)
+  let who: Agent | null = null
+  let n = 0
+  for (const a of sim.agents.values()) {
+    if (a.gone || !a.free || a.ride || a.def.companion || a.script?.name !== 'life' || looked.has(a.id) || sim.reserved.has(a.id) || isRinkRegular(a.id) || a.id === SKATER_LIESL) continue
+    if (overhead.here(a.x, a.z) && outdoors(a) && Math.random() * ++n < 1) who = a
+  }
+  if (!who) return
+  const a = who
+  const first = looked.size === 0
+  looked.add(a.id)
+  run('gaze', [a], () => gazeUp(a, overheadUntil, first))
 }
 
 let nextChoir = 10
@@ -598,6 +639,7 @@ function step(dt: number, renderT: number): void {
   stepSantaWalk()
   stepChoir()
   stepCue()
+  stepLookUp()
   stepElbows()
   stepBodies()
   if (sim.balls.length) sim.balls = sim.balls.filter((b) => sim.t < b.at + b.secs)

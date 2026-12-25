@@ -407,6 +407,8 @@ export function tickRabbit(dt: number, scene: Scene) {
   if (rabbit.phase === 'closing') {
     rabbit.t += dt
     if (rabbit.t >= CLOSE_S * k && !stillGoing()) {
+      // staying after all: `next` must say so, or the room's light and sound fade out (rabbit.amount)
+      rabbit.next = { section: rabbit.section, id: rabbit.id }
       useRabbit.setState({ veil: false })
       rabbit.phase = 'opening'
       rabbit.t = 0
@@ -477,3 +479,7 @@ function goAlong(dt: number) {
 
 /** Is this world point on the floor of the room you are in? */
 export const inRoom = (x: number, z: number) => rabbit.id !== '' && insideFootprint(rabbit.id, x, z, ROOM_EDGE, true)
+
+/** Is (x, z) in the layer on screen (grown by `pad` metres): the room you are in, or else the active district? Nobody shows on the hub. */
+export const inLayer = (x: number, z: number, pad = 0): boolean =>
+  rabbit.id ? insideFootprint(rabbit.id, x, z, ROOM_EDGE + pad, true) : rabbit.section !== '' && showsIn(rabbit.section, x, z, pad)

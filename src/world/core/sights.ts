@@ -1,5 +1,5 @@
 import { chime } from '../../audio/ambience'
-import { cue, dropScene, requestScene, type Scene } from '../sim/cues'
+import { cue, dropScene, lookUp, requestScene, stopLooking, type LookUp, type Scene } from '../sim/cues'
 import { sim } from '../sim/core'
 import { dayHours, dayPhaseAt, dayPosOfHours, DAY_PHASES, setDayHour } from './daycycle'
 import { fireBeat, type BeatId } from './events'
@@ -18,7 +18,7 @@ import { useWorld, type ViewSpot } from './store'
  * itself every minute or so (`tickSights`, unless switched off), with a whisper that says where to look.
  * fx/Sights.tsx draws the ones with a `sky` part; the townspeople play the ones with a `scene` (sim/director.ts).
  */
-export type SkyId = 'balloons' | 'rainbow' | 'cranes' | 'starlings' | 'stars' | 'riverLights'
+export type SkyId = 'airship' | 'balloons' | 'rainbow' | 'cranes' | 'starlings' | 'stars' | 'riverLights'
 
 export interface Sight {
   id: string
@@ -33,6 +33,8 @@ export interface Sight {
   secs: number
   /** Exactly one of these. */
   sky?: SkyId
+  /** What the people below make of it, for one overhead. */
+  look?: LookUp
   scene?: Scene
   beat?: BeatId
   /** A chord as it starts, for a scene. */
@@ -41,7 +43,8 @@ export interface Sight {
   place?: ViewSpot
 }
 
-const { marketHall, hallway, river, grove, strasbourg, prague, vienna, mochitsuki } = LAYOUT
+const { marketHall, hallway, river, grove, strasbourg, nuremberg, prague, vienna, mochitsuki, tallinn, starCorner } = LAYOUT
+const CHOIR = vienna.choir
 /** Inside a building (core/interiors.ts). */
 function room(id: InteriorId): ViewSpot {
   const { x, z } = interiorDef(id)!
@@ -51,12 +54,13 @@ function room(id: InteriorId): ViewSpot {
 /** The ones over every layer, then the districts north to south, each with something for the day, the evening and indoors. The beats have their own timetable (core/events.ts), so only the others come up at random. */
 export const SIGHTS: readonly Sight[] = [
   // ---- overhead, on whatever layer is on screen ----
-  { id: 'balloons', name: 'Hot-air balloons', blurb: 'Five little balloons drift over the roofs', hint: 'Look up: hot-air balloons are drifting over the roofs.', hours: [5.5, 10], hour: 7, secs: 45, sky: 'balloons' },
-  { id: 'rainbow', name: 'Winter rainbow', blurb: 'Ice crystals glitter under a pale arc', hint: 'Ice crystals in the sun, and a rainbow over the roofs.', hours: [9, 15], hour: 12, secs: 34, sky: 'rainbow' },
-  { id: 'cranes', name: 'Paper cranes', blurb: 'A flock of folded cranes comes by', hint: 'Look up: a flock of paper cranes is passing.', hours: [10, 16.5], hour: 13, secs: 32, sky: 'cranes' },
-  { id: 'starlings', name: 'Starlings', blurb: 'A great swirl of birds before dusk', hint: 'The starlings are dancing over the roofs before dusk.', hours: [15, 18], hour: 16.5, secs: 36, sky: 'starlings' },
+  { id: 'balloons', name: 'Hot-air balloons', blurb: 'Five little balloons drift over the roofs', hint: 'Look up: hot-air balloons are drifting over the roofs.', hours: [5.5, 10], hour: 7, secs: 45, sky: 'balloons', look: { status: 'watching the balloons', line: "Five of them! Wave, they might wave back.", emotes: ['lookup', 'wave', 'lookup'] } },
+  { id: 'rainbow', name: 'Winter rainbow', blurb: 'Ice crystals glitter under a pale arc', hint: 'Ice crystals in the sun, and a rainbow over the roofs.', hours: [9, 15], hour: 12, secs: 34, sky: 'rainbow', look: { status: 'looking at the rainbow', line: "A rainbow, in this cold. Would you believe it.", emotes: ['lookup', 'lookup', 'clap'] } },
+  { id: 'cranes', name: 'Paper cranes', blurb: 'A flock of folded cranes comes by', hint: 'Look up: a flock of paper cranes is passing.', hours: [10, 16.5], hour: 13, secs: 32, sky: 'cranes', look: { status: 'watching the paper cranes', line: "Paper cranes. Somebody folded every single one.", emotes: ['lookup', 'lookup', 'clap'] } },
+  { id: 'airship', name: 'Paper airship', blurb: 'It tows a long string of pennants', hint: 'Look up: a paper airship is passing with its pennants.', hours: [10, 17], hour: 14, secs: 40, sky: 'airship', look: { status: 'watching the airship go by', line: "An airship! Look at the length of those flags.", emotes: ['lookup', 'wave', 'lookup'] } },
+  { id: 'starlings', name: 'Starlings', blurb: 'A great swirl of birds before dusk', hint: 'The starlings are dancing over the roofs before dusk.', hours: [15, 18], hour: 16.5, secs: 36, sky: 'starlings', look: { status: 'watching the starlings', line: "There they go. Never once bumped into each other.", emotes: ['lookup'] } },
   { id: 'sleigh', name: "Santa's sleigh", blurb: 'Reindeer, bells and gold sparks', hint: '', hours: [17.5, 31.5], hour: 22, secs: 18, beat: 'sleigh' },
-  { id: 'stars', name: 'Shooting stars', blurb: 'Make a wish, there are several', hint: 'Shooting stars! Make a wish.', hours: [19.5, 29.5], hour: 23, secs: 26, sky: 'stars' },
+  { id: 'stars', name: 'Shooting stars', blurb: 'Make a wish, there are several', hint: 'Shooting stars! Make a wish.', hours: [19.5, 29.5], hour: 23, secs: 26, sky: 'stars', look: { status: 'making a wish', line: "There, a shooting star! Quick, a wish.", emotes: ['lookup', 'pray', 'lookup'] } },
 
   // ---- Strasbourg ----
   { id: 'organ', name: 'Morning organ', blurb: 'The cathedral fills with sound', hint: 'The great organ is playing in Strasbourg Cathedral.', hours: [7.5, 13], hour: 9, secs: 30, tune: [261.6, 329.6, 392, 523.3], place: room('strasbourgCathedral'),
@@ -68,8 +72,13 @@ export const SIGHTS: readonly Sight[] = [
     scene: { kind: 'gather', status: "at the Christkind's greeting", line: 'You men and women who were children once yourselves, welcome!', emotes: ['wave', 'clap', 'lookup', 'cheer'], secs: 30, burst: 'sparkle', lead: 'christkind', ring: { x: 21, z: -74.6, r: 3.2 } } },
   { id: 'candles', name: 'Evening song', blurb: 'Two voices in the Frauenkirche', hint: 'Someone is singing in the Frauenkirche.', hours: [17, 24], hour: 20, secs: 30, tune: [392, 493.9, 587.3], place: room('nurembergFrauenkirche'),
     scene: { kind: 'gather', status: 'singing by candlelight', line: '♪ Lo, how a rose e\'er blooming ♪', emotes: ['sing', 'sing', 'pray'], secs: 28, burst: 'note' } },
+  { id: 'lantern-walk', name: "Children's lantern walk", blurb: 'Little lights round and round the golden fountain', hint: 'The children are setting off with their lanterns in Nuremberg.', hours: [16, 21], hour: 17.5, secs: 85, tune: [523.3, 659.3, 784], place: { x: nuremberg.fountain.x, z: nuremberg.fountain.z, zoom: 44 },
+    scene: { kind: 'procession', id: 'lanternWalk', gathering: 'lighting a lantern for the walk', status: 'on the lantern walk', line: 'Has everyone got a light? Then follow me!', calls: ['♪ I go with my little lantern ♪', '♪ and my lantern goes with me ♪', '♪ up above the stars are shining ♪', '♪ and down here so are we ♪'], emote: 'sing', item: 'lantern', max: 8, kids: true,
+      from: { x: 14, z: -60 }, stops: [[17, -56], [21, -54.5], [25, -56], [26.5, -60], [25, -64], [21, -65.5], [17, -64], [15.5, -60], [17, -56], [21, -54.5]].map(([x, z]) => ({ x: x!, z: z! })) } },
   // ---- Riverside ----
-  { id: 'river-lights', name: 'River lanterns', blurb: 'Candles in paper boxes float downstream', hint: 'Paper lanterns are floating down the river.', hours: [17.5, 29.5], hour: 20, secs: 60, sky: 'riverLights', place: { x: 6, z: river.z, zoom: 24 } },
+  { id: 'river-lights', name: 'River lanterns', blurb: 'Candles in paper boxes float downstream', hint: 'Paper lanterns are floating down the river.', hours: [17.5, 29.5], hour: 20, secs: 60, sky: 'riverLights', look: { status: 'watching the river lanterns', line: "Look how they keep together all the way down.", emotes: ['lookup', 'listen'] }, place: { x: 6, z: river.z, zoom: 24 } },
+  { id: 'stargazing', name: 'Stargazing', blurb: 'Taking turns at the telescope', hint: 'They are taking turns at the telescope on the North Promenade.', hours: [20, 29.5], hour: 22.5, secs: 45, tune: [659.3, 987.8, 1318.5], place: { x: starCorner.x, z: starCorner.z, zoom: 52 },
+    scene: { kind: 'gather', status: 'stargazing on the promenade', line: 'There, just over the tower. Let your eyes get used to the dark.', emotes: ['lookup', 'point', 'lookup', 'listen'], secs: 34, burst: 'sparkle', ring: { x: starCorner.x, z: starCorner.z, r: 2.4 } } },
   { id: 'fireworks', name: 'Fireworks', blurb: 'Soft bursts above the river', hint: '', hours: [18, 28], hour: 21, secs: 12, beat: 'fireworks', place: { x: 0, z: river.z, zoom: 16 } },
   // ---- London ----
   { id: 'baking', name: 'Gingerbread morning', blurb: 'First tray out in the cottage', hint: 'The first gingerbread is coming out of the oven in the Christmas Cottage.', hours: [6, 12], hour: 8, secs: 30, place: room('christmasHouse'),
@@ -81,7 +90,9 @@ export const SIGHTS: readonly Sight[] = [
     scene: { kind: 'gather', status: 'trading stories by the stove', line: 'So there I was, up to my knees in snow, and the bell rang by itself.', emotes: ['talk', 'listen', 'warm', 'laugh'], secs: 28, burst: 'steam' } },
   // ---- the hallway ----
   { id: 'bells', name: 'Hall bells', blurb: 'The market hall rings out', hint: '', hours: [7, 22], hour: 9, secs: 8, beat: 'hall-bell', place: { x: 4, z: 35.5, zoom: 64 } },
-  { id: 'parade', name: 'Lantern parade', blurb: 'Neighbours carry lanterns down the promenade', hint: 'A lantern parade is gathering on the promenade.', hours: [17, 24], hour: 19, secs: 90, scene: { kind: 'parade' }, place: { x: 1.5, z: hallway.maxZ - 7, zoom: 44 } },
+  { id: 'parade', name: 'Lantern parade', blurb: 'Neighbours carry lanterns down the promenade', hint: 'A lantern parade is gathering on the promenade.', hours: [17, 24], hour: 19, secs: 90, 
+    scene: { kind: 'procession', id: 'lanternParade', gathering: 'gathering for the lantern parade', status: 'walking in the lantern parade', line: 'Lanterns up, everyone. Off we go!', emote: 'sing', item: 'lantern', max: 7,
+      from: { x: 2.2, z: hallway.maxZ - 8 }, stops: [{ x: 2.6, z: 6 }, { x: 2.6, z: hallway.minZ + 3.5 }, { x: -2.6, z: hallway.minZ + 3.5 }, { x: -2.6, z: 6 }, { x: -2.2, z: hallway.maxZ - 8 }] }, place: { x: 1.5, z: hallway.maxZ - 7, zoom: 44 } },
   { id: 'sky-lanterns', name: 'Sky lanterns', blurb: 'Let go together from the hall plaza', hint: '', hours: [18, 28], hour: 21.5, secs: 40, beat: 'lantern-release', place: { x: marketHall.x, z: marketHall.z - marketHall.depth / 2 - 4, zoom: 32 } },
   // ---- Tokyo ----
   { id: 'prayer', name: 'First prayer', blurb: 'Dawn at the shrine', hint: 'The first prayer of the day is said at the shrine.', hours: [4, 9], hour: 6, secs: 28, tune: [220, 329.6], place: room('shrine'),
@@ -92,12 +103,17 @@ export const SIGHTS: readonly Sight[] = [
     scene: { kind: 'gather', status: 'sharing a bowl of tea', line: 'Please, turn the bowl twice, then drink.', emotes: ['sip', 'bow', 'sip', 'listen'], secs: 28, item: 'cup', burst: 'steam' } },
   { id: 'kanpai', name: 'Kanpai!', blurb: 'A toast in the izakaya', hint: 'Glasses are going up in the izakaya. Kanpai!', hours: [17, 26], hour: 19.5, secs: 30, tune: [784, 1046.5], place: room('flagshipIzakaya'),
     scene: { kind: 'gather', status: 'raising a glass in the izakaya', line: 'To the snow, and to whoever has to shovel it. Kanpai!', emotes: ['cheer', 'sip', 'laugh', 'sip'], secs: 28, item: 'cup', burst: 'heart' } },
+  { id: 'fire-watch', name: 'Night watch', blurb: 'Clappers and a call down the alley', hint: 'The night watch is going round the izakaya alley with its clappers.', hours: [21, 29], hour: 23, secs: 70, tune: [1318.5, 1318.5], place: { x: 21, z: 21.5, zoom: 50, yaw: Math.PI / 4 },
+    scene: { kind: 'procession', id: 'fireWatch', gathering: 'turning out for the night watch', status: 'on the night watch', line: 'Clack, clack. Night watch, coming through!', calls: ['Hi no yojin! Mind your fires!', 'One match can start a blaze!', 'Hi no yojin! Lamps out, stoves low!'], emote: 'clap', item: 'lantern', max: 4,
+      from: { x: 13.6, z: 22.4 }, stops: [{ x: 29.4, z: 22.4 }, { x: 13.6, z: 22.4 }] } },
   // ---- Prague ----
   { id: 'clock', name: 'The clock strikes', blurb: 'A crowd looks up at the Orloj', hint: 'The Astronomical Clock is about to strike in Prague.', hours: [8, 23], hour: 12, secs: 40, tune: [329.6, 415.3, 493.9], place: { x: prague.lane.x + 2, z: prague.lane.maxZ - 2.5, zoom: 38, yaw: -Math.PI / 4 },
     scene: { kind: 'gather', status: 'watching the Astronomical Clock strike', line: 'Look, look, the little doors are opening!', emotes: ['lookup', 'point', 'clap', 'lookup'], secs: 28, burst: 'sparkle', ring: { x: prague.lane.x + 1, z: prague.lane.maxZ, r: 1.8, look: { x: prague.townHall.x - 2.5, z: prague.townHall.z + 3 } } } },
   { id: 'clockwork', name: 'Behind the clock', blurb: 'A tour of the Old Town Hall', hint: 'The clerk is showing someone round the Old Town Hall.', hours: [9, 18], hour: 10, secs: 28, place: room('pragueTownHall'),
     scene: { kind: 'gather', status: 'on a tour of the Old Town Hall', line: 'Six hundred years, and it is still only a little late.', emotes: ['point', 'lookup', 'talk', 'listen'], secs: 26 } },
   // ---- Vienna ----
+  { id: 'choir', name: 'Choir practice', blurb: 'The children try out a new carol', hint: "The Children's Choir is practising in Vienna.", hours: [9, 14], hour: 11, secs: 40, tune: [523.3, 587.3, 659.3], place: { x: CHOIR.x + 3, z: CHOIR.z, zoom: 48 },
+    scene: { kind: 'gather', status: 'listening to the choir practise', line: 'From the top, please, and this time all together.', emotes: ['listen', 'listen', 'clap', 'sing'], secs: 30, burst: 'note', ring: { x: CHOIR.x + 4, z: CHOIR.z, r: 1.6, look: CHOIR } } },
   { id: 'ball', name: 'Waltz lesson', blurb: 'One, two, three in the Rathaus', hint: 'There is a waltz lesson in the Rathaus.', hours: [13, 19], hour: 16, secs: 30, tune: [523.3, 659.3, 784], place: room('viennaRathaus'),
     scene: { kind: 'gather', status: 'learning to waltz', line: 'One, two, three, and mind the feet!', emotes: ['dance', 'dance', 'laugh', 'bow'], secs: 28, burst: 'note' } },
   { id: 'waltz', name: 'Open-air waltz', blurb: 'Dancing on the Rathausplatz', hint: 'They are waltzing in the snow in Vienna.', hours: [18, 25], hour: 21, secs: 40, tune: [587.3, 740, 880], place: { x: vienna.tree.x, z: vienna.rathaus.z + 8, zoom: 40 },
@@ -106,12 +122,20 @@ export const SIGHTS: readonly Sight[] = [
   { id: 'snowballs', name: 'Snowball fight', blurb: 'The children have found the good snow', hint: 'Snowballs are flying: the children have started something.', hours: [8, 17], hour: 11, secs: 40, scene: { kind: 'snowballs' }, place: { x: grove.x, z: grove.z - 6, zoom: 40 } },
   { id: 'grove-carols', name: 'Round the Great Tree', blurb: 'Everybody sings up at the star', hint: 'Everyone is singing round the Great Tree in the grove.', hours: [16, 24], hour: 19, secs: 45, tune: [392, 523.3, 659.3], place: { x: grove.x, z: grove.z, zoom: 28 },
     scene: { kind: 'gather', status: 'singing round the Great Tree', line: '♪ O Christmas tree, O Christmas tree, how lovely are thy branches ♪', emotes: ['sing', 'lookup', 'sing', 'clap'], secs: 32, burst: 'note', ring: { x: grove.x, z: grove.z, r: grove.tree.railR + 1 } } },
+  { id: 'marzipan', name: 'Marzipan tasting', blurb: 'The old pharmacy puts out a tray', hint: 'There is marzipan to taste at the old Tallinn pharmacy, in the grove.', hours: [9, 17], hour: 14, secs: 38, tune: [659.3, 784, 880], place: { x: tallinn.table.x + 1.4, z: tallinn.table.z, zoom: 52 },
+    scene: { kind: 'gather', status: 'tasting marzipan at the old pharmacy', line: 'They used to sell this as medicine, you know. I feel better already.', emotes: ['eat', 'eat', 'laugh', 'clap'], secs: 28, item: 'snack', burst: 'heart', ring: { x: tallinn.table.x + 1.6, z: tallinn.table.z, r: 1.4, look: tallinn.table } } },
 ]
 
 /** Bumped once per showing; fx/Sights.tsx compares them with its own refs. */
-export const skySignals: Record<SkyId, number> = { balloons: 0, rainbow: 0, cranes: 0, starlings: 0, stars: 0, riverLights: 0 }
+export const skySignals: Record<SkyId, number> = { airship: 0, balloons: 0, rainbow: 0, cranes: 0, starlings: 0, stars: 0, riverLights: 0 }
 /** The one in the sky now: another one ends it. */
 export const skyNow = { id: '' as SkyId | '' }
+
+/** Take down what is up there, and let the people below get on. */
+function clearSky(): void {
+  if (skyNow.id) stopLooking(skyNow.id)
+  skyNow.id = ''
+}
 
 export function suits(s: Sight, hour = dayHours()): boolean {
   const [from, to] = s.hours
@@ -167,11 +191,13 @@ function start(s: Sight, t: number): void {
   if (s.sky) {
     skySignals[s.sky]++
     skyNow.id = s.sky
+    // it goes along when the visitor moves on to another district
+    if (s.look) lookUp(s.sky, s.look, motion.reduced ? s.secs / 0.6 : s.secs, (x, z) => !rabbit.section || showsIn(rabbit.section, x, z))
   }
   if (s.beat) fireBeat(s.beat, t)
   if (s.scene) {
     const { section, id } = rabbit
-    requestScene(s.scene, id ? (x, z) => insideFootprint(id, x, z, ROOM_EDGE) : (x, z) => showsIn(section, x, z, s.scene?.kind === 'parade' ? PARADE_PAD : 0))
+    requestScene(s.scene, id ? (x, z) => insideFootprint(id, x, z, ROOM_EDGE) : (x, z) => showsIn(section, x, z, s.scene?.kind === 'procession' ? PARADE_PAD : 0))
     if (s.tune) chime([...s.tune])
   }
 }
@@ -208,7 +234,7 @@ export function playSight(s: Sight, t: number): void {
   useWorld.getState().setEventWhisper(null)
   useWorld.getState().setWatching(null)
   // what is up there now belongs to the last pick, perhaps to another hour
-  skyNow.id = ''
+  clearSky()
   picked = { sight: s, moved: false, at: t }
   casting = null
 }
@@ -249,7 +275,7 @@ export function tickSights(t: number): void {
   if (skyNow.id) {
     const up = SIGHTS.find((s) => s.sky === skyNow.id)
     const hour = dayHours()
-    if (up && !suits(up, hour) && !suits(up, hour - 1)) skyNow.id = ''
+    if (up && !suits(up, hour) && !suits(up, hour - 1)) clearSky()
   }
   if (picked) {
     if (rabbit.phase !== 'steady') return

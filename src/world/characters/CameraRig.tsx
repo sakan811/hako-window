@@ -4,7 +4,7 @@ import { MathUtils, OrthographicCamera, Vector3 } from 'three'
 import { useWorld, POSTCARDS, type GlideTarget } from '../core/store'
 import { useSettings } from '../core/settings'
 import { LAYOUT } from '../core/layout'
-import { camInput } from '../core/camInput'
+import { camInput, TAP_CLICK_MS, tapPick } from '../core/camInput'
 import { debug } from '../core/debug'
 import { motion } from '../core/motion'
 import { roomFocus, interiorAt, interiorDef } from '../core/interiors'
@@ -380,7 +380,6 @@ export function CameraRig() {
     // recent one-finger positions, for the fling speed
     const trail = { n: 0, t: new Float64Array(8), x: new Float64Array(8), y: new Float64Array(8) }
     // what the last touch tap selected: re-applied on the click that follows, after R3F's own click handling
-    const tapPick = { at: 0, id: null as string | null }
 
     const clearVel = () => {
       panVel.current.x = 0
@@ -627,7 +626,7 @@ export function CameraRig() {
     // bubbles after R3F's click handling on the canvas wrapper, which would otherwise read a near miss as "empty ground"
     const onClick = (e: MouseEvent) => {
       if (tapPick.at === 0 || e.target !== el) return
-      if (performance.now() - tapPick.at < 800) useWorld.getState().setWatching(tapPick.id)
+      if (performance.now() - tapPick.at < TAP_CLICK_MS) useWorld.getState().setWatching(tapPick.id)
       tapPick.at = 0
     }
 
