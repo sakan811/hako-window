@@ -456,6 +456,9 @@ export const LAYOUT = {
     /** slow lantern barge stadium loop inside the display case (south channel -> under bridge -> north channel) */
     barge: { southZ: -14.0, northZ: -19.0, turnX: 44, speed: 0.75 },
   },
+  /** stargazers' corner on the west side of the north promenade, between the two benches (telescope, star chart, cocoa crate); the lane east of it stays open */
+  starCorner: { x: -2.2, z: -32.7 },
+
   embankmentZ: -12,
   bridge: { z: -16.5, towerXs: [-8, 8] as const },
 

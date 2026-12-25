@@ -18,6 +18,7 @@ import { StaticBatch } from '../scenery/StaticBatch'
 import { FarBankSetPieces, RiversideFurniture } from '../props/Streetscape'
 import { ChestnutCart } from '../props/ChestnutCart'
 import { JoyaBell } from '../props/JoyaBell'
+import { StarCorner } from '../props/StarCorner'
 import { EntranceGates } from '../props/EntranceGate'
 import { Vignettes } from '../props/Vignettes'
 import { BurstEffects } from '../interact/BurstEffects'
@@ -45,6 +46,7 @@ export default function RiverSection() {
         <RiversideFurniture bounds={BOUNDS} />
         <ChestnutCart />
         <JoyaBell />
+        <StarCorner />
         <EntranceGates bounds={BOUNDS} />
         <Boundary bounds={SOUTH_BANK} />
         <Vignettes bounds={PIERS} />
