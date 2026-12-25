@@ -1,0 +1,406 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { NPCS } from '../world/characters/npcData'
+import { isChristmas } from '../world/core/christmas'
+import { debug } from '../world/core/debug'
+import { INTERIORS, type InteriorKind } from '../world/core/interiors'
+import { CHRISTMAS_MOMENTS, playMoment } from '../world/core/moments'
+import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, useRabbit } from '../world/core/rabbit'
+import { regionAt } from '../world/core/regions'
+import { SECTIONS, sectionDef, sectionForInterior, type SectionId } from '../world/core/sections'
+import { useSettings } from '../world/core/settings'
+import { playSight, randomSight, sightSection, sightTime, sightWhere, SIGHTS, suits, type Sight } from '../world/core/sights'
+import { useWorld } from '../world/core/store'
+import { sim } from '../world/sim/core'
+import { listHappenings } from '../world/sim/happening'
+import { type StripKind, blurOnPointer, useDismissOnOutsideOrEsc } from './hudHooks'
+import { useDialogFocus } from './useDialogFocus'
+
+// The guide (Places): tabs Districts, Interiors, Residents and Events.
+
+/** How often the Residents tab refreshes agent status while open. */
+const RESIDENT_POLL_MS = 1000
+
+type PamphletTab = 'strips' | 'interiors' | 'residents' | 'events'
+
+interface InteriorEntry {
+  id: string
+  kind: InteriorKind
+  name: string
+  /** The district it stands in, as the overview names it. */
+  strip: string
+  x: number
+  z: number
+}
+
+interface ResidentEntry {
+  id: string
+  name: string
+  strip: StripKind
+  regionName: string
+  activity: string
+}
+
+/** Every building you can go into (core/interiors.ts), listed west to east; the strip comes from where it stands. */
+const INTERIOR_BLURB: Record<InteriorKind, string> = {
+  hearth: 'A warm hearth room',
+  tavern: 'Counter, stools and lamplight',
+  shop: 'Shelves and a till',
+  hall: 'A big room of its own',
+}
+
+const INTERIOR_ENTRIES: readonly InteriorEntry[] = INTERIORS.filter((d) => d.enterable)
+  .map((d) => {
+    const name = d.name.replace(/^the /i, '')
+    const strip = sectionDef(sectionForInterior(d.id))?.name ?? 'Market Hall'
+    return { id: d.id, kind: d.kind, name: name.charAt(0).toUpperCase() + name.slice(1), strip, x: d.x, z: d.z }
+  })
+  .sort((a, b) => a.x - b.x)
+
+/** The strips whose district goes by a longer name everywhere else (core/sections.ts). */
+const STRIP_LABEL: Partial<Record<StripKind, string>> = { Hallway: 'Market Hall', Grove: 'Christmas Grove' }
+
+function readResidentsSnapshot(): ResidentEntry[] {
+  return NPCS.filter((npc) => !sim.agents.get(npc.id)?.gone).map((npc) => {
+    const agent = sim.agents.get(npc.id)
+    const fallbackPt = npc.route.kind === 'idle' ? npc.route : (npc.route.points[0] ?? { x: 0, z: 0 })
+    const region = regionAt(agent ? agent.x : fallbackPt.x, agent ? agent.z : fallbackPt.z)
+    const activity = agent?.status || (npc.route.kind === 'idle' ? 'at their spot' : 'strolling')
+    return {
+      id: npc.id,
+      name: npc.name,
+      strip: region.strip,
+      regionName: region.name,
+      activity,
+    }
+  })
+}
+
+/** Optional museum pamphlet drawer: districts, rooms you can go inside, residents, and the events to watch or start. */
+export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => void; /** An event was picked: the panel would cover it. */ onPlay: () => void; compact: boolean }) {
+  const [tab, setTab] = useState<PamphletTab>('strips')
+  const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
+  const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
+  const [happenings, setHappenings] = useState(listHappenings)
+  useSettings((s) => s.christmasMode) // re-renders when it is switched
+  const watching = useWorld((s) => s.watching)
+  const insideId = useRabbit((s) => s.inside)
+  const ref = useRef<HTMLDivElement>(null)
+
+  useDismissOnOutsideOrEsc(true, ref, '.hud-pamphlet-toggle', onClose)
+  useDialogFocus(ref, !compact)
+
+  useEffect(() => {
+    if (tab !== 'events') return
+    const timer = window.setInterval(() => setHappenings(listHappenings()), RESIDENT_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [tab])
+
+  useEffect(() => {
+    if (tab !== 'residents') return
+    const timer = window.setInterval(() => {
+      setResidents(readResidentsSnapshot())
+    }, RESIDENT_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [tab])
+
+  const filteredResidents = useMemo(
+    () => (stripFilter === 'all' ? residents : residents.filter((r) => r.strip === stripFilter)),
+    [residents, stripFilter],
+  )
+
+  const closeOnCompactScreen = () => {
+    if (compact) onClose()
+  }
+
+  return (
+    <div
+      className="hud-card hud-pamphlet"
+      ref={ref}
+      role={compact ? undefined : 'dialog'}
+      tabIndex={compact ? undefined : -1}
+      aria-label={compact ? undefined : 'Museum pamphlet directory'}
+    >
+      <div className="hud-pamphlet-head">
+        <img
+          className="hud-pamphlet-logo"
+          src={`${import.meta.env.BASE_URL}logo.png`}
+          alt=""
+          aria-hidden="true"
+        />
+        <div className="hud-pamphlet-titles">
+          <span>Fuyu Market</span>
+          <h2>Museum Pamphlet</h2>
+        </div>
+        <button
+          type="button"
+          className="hud-close-btn"
+          aria-label="Close pamphlet"
+          onClick={(e) => {
+            blurOnPointer(e)
+            onClose()
+          }}
+        >
+          ×
+        </button>
+      </div>
+
+      <div className="hud-seg" role="group" aria-label="Directory sections">
+        {(
+          [
+            { id: 'strips', label: 'Districts' },
+            { id: 'interiors', label: 'Interiors' },
+            { id: 'residents', label: 'Residents' },
+            { id: 'events', label: 'Events' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className="hud-seg-btn"
+            aria-pressed={tab === t.id}
+            onClick={(e) => {
+              blurOnPointer(e)
+              if (t.id === 'residents') setResidents(readResidentsSnapshot())
+              if (t.id === 'events') setHappenings(listHappenings())
+              setTab(t.id)
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="hud-pamphlet-body">
+        {tab === 'strips' && (
+          <>
+            <p className="hud-pamphlet-note">Each district is its own rabbit hole, loaded only when you step inside.</p>
+            {SECTIONS.map((s) => (
+              <button
+                key={s.id}
+                type="button"
+                className="hud-dir-item"
+                onClick={(e) => {
+                  blurOnPointer(e)
+                  enterSection(s.id)
+                  closeOnCompactScreen()
+                }}
+              >
+                <div className="hud-dir-row">
+                  <span className="hud-dir-name">{s.name}</span>
+                  <span className="hud-dir-tag">district</span>
+                </div>
+                <span className="hud-dir-sub">{s.subtitle}</span>
+              </button>
+            ))}
+          </>
+        )}
+
+        {tab === 'interiors' && (
+          <>
+            <p className="hud-pamphlet-note">
+              {insideId
+                ? 'Pick another room to go straight there, or step back out to the street.'
+                : 'Every building is a closed box from outside. Click one, or choose it here, to step into its room.'}
+            </p>
+            {INTERIOR_ENTRIES.map((b) => (
+              <button
+                key={b.id}
+                type="button"
+                className="hud-dir-item"
+                disabled={insideId === b.id}
+                onClick={(e) => {
+                  blurOnPointer(e)
+                  enterInterior(b.id)
+                  closeOnCompactScreen()
+                }}
+              >
+                <div className="hud-dir-row">
+                  <span className="hud-dir-name">{b.name}</span>
+                  <span className="hud-dir-tag">{b.strip}</span>
+                </div>
+                <span className="hud-dir-sub">{INTERIOR_BLURB[b.kind]} · with an annex room</span>
+              </button>
+            ))}
+          </>
+        )}
+
+        {tab === 'events' && (
+          <>
+            <p className="hud-pamphlet-note">Pick one to go there and see it start. If it belongs to another hour, the clock moves too.</p>
+            <button
+              type="button"
+              className="hud-help-btn"
+              onClick={() => {
+                const s = randomSight(true)
+                if (s) playSight(s, debug.clockT)
+                onPlay()
+              }}
+            >
+              Surprise me
+            </button>
+            {isChristmas() && <ChristmasMoments onPlay={onPlay} />}
+            <SightPicker onPlay={onPlay} />
+            <p className="hud-pamphlet-note">
+              {happenings.length > 0
+                ? 'People to follow right now:'
+                : 'No chats or performances just now.'}
+            </p>
+            {happenings.map((h) => {
+              const isWatched = watching === h.leadId
+              return (
+                <button
+                  key={`${h.kind}:${h.leadId}`}
+                  type="button"
+                  className={`hud-dir-item${isWatched ? ' is-active' : ''}`}
+                  onClick={(e) => {
+                    blurOnPointer(e)
+                    followPerson(h.leadId, FOLLOW_ZOOM)
+                    closeOnCompactScreen()
+                  }}
+                >
+                  <div className="hud-dir-row">
+                    <span className="hud-dir-name">{h.title}</span>
+                    <span className="hud-dir-tag">
+                      {isWatched ? 'following' : h.kind === 'chat' ? 'chat' : 'performance'}
+                    </span>
+                  </div>
+                  <span className="hud-dir-sub">{h.detail}</span>
+                </button>
+              )
+            })}
+          </>
+        )}
+
+        {tab === 'residents' && (
+          <>
+            <div className="hud-pamphlet-filters" role="group" aria-label="Filter residents by strip">
+              {(['all', 'Hallway', 'London', 'Tokyo', 'Riverside', 'Strasbourg', 'Nuremberg', 'Prague', 'Vienna', 'Grove'] as const).map((f) => (
+                <button
+                  key={f}
+                  type="button"
+                  className="hud-filter-pill"
+                  aria-pressed={stripFilter === f}
+                  onClick={(e) => {
+                    blurOnPointer(e)
+                    setStripFilter(f)
+                  }}
+                >
+                  {f === 'all' ? `All (${residents.length})` : (STRIP_LABEL[f] ?? f)}
+                </button>
+              ))}
+            </div>
+            {filteredResidents.map((r) => {
+              const isWatched = watching === r.id
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  className={`hud-dir-item${isWatched ? ' is-active' : ''}`}
+                  onClick={(e) => {
+                    blurOnPointer(e)
+                    followPerson(r.id)
+                    closeOnCompactScreen()
+                  }}
+                >
+                  <div className="hud-dir-row">
+                    <span className="hud-dir-name">{r.name}</span>
+                    <span className="hud-dir-tag">{isWatched ? 'following' : r.strip}</span>
+                  </div>
+                  <span className="hud-dir-sub">
+                    {r.regionName} · {r.activity}
+                  </span>
+                </button>
+              )
+            })}
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** The hours of Christmas to jump to, in Christmas mode (core/moments.ts). */
+function ChristmasMoments({ onPlay }: { onPlay: () => void }) {
+  return (
+    <>
+      <h3 className="hud-events-title">Christmas by the hour</h3>
+      <div className="hud-sights" role="group" aria-label="Christmas by the hour">
+        {CHRISTMAS_MOMENTS.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            className="hud-dir-item"
+            onClick={(e) => {
+              blurOnPointer(e)
+              playMoment(m, debug.clockT)
+              onPlay()
+            }}
+          >
+            <span className="hud-dir-row">
+              <span className="hud-dir-name">{m.name}</span>
+              <span className="hud-dir-tag">{m.time}</span>
+            </span>
+            <span className="hud-dir-sub">{m.blurb}</span>
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/** Buttons that each take the camera to a sight and start it there (core/sights.ts). */
+function SightButtons({ list, onPlay }: { list: readonly Sight[]; onPlay: () => void }) {
+  return (
+    <div className="hud-sights" role="group" aria-label="Things to see">
+      {list.map((s) => (
+        <button
+          key={s.id}
+          type="button"
+          className="hud-dir-item"
+          onClick={(e) => {
+            blurOnPointer(e)
+            playSight(s, debug.clockT)
+            // the panel would cover what happens next
+            onPlay()
+          }}
+        >
+          <span className="hud-dir-row">
+            <span className="hud-dir-name">{s.name}</span>
+            <span className="hud-dir-tag">{suits(s) ? 'now' : sightTime(s).toLowerCase()}</span>
+          </span>
+          <span className="hud-dir-sub">
+            {sightWhere(s)} · {s.blurb}
+          </span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The whole list of sights behind one pill per district; it opens on those that suit the hour. */
+function SightPicker({ onPlay }: { onPlay: () => void }) {
+  const [filter, setFilter] = useState<'now' | SectionId | ''>('now')
+  const pills = [{ id: 'now' as const, label: 'Now' }, { id: '' as const, label: 'Overhead' }, ...SECTIONS.map((s) => ({ id: s.id, label: s.name }))]
+  return (
+    <>
+      <h3 className="hud-events-title">Things to see</h3>
+      <div className="hud-pamphlet-filters" role="group" aria-label="Filter things to see by district">
+        {pills.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            className="hud-filter-pill"
+            aria-pressed={filter === p.id}
+            onClick={(e) => {
+              blurOnPointer(e)
+              setFilter(p.id)
+            }}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <SightButtons list={SIGHTS.filter((s) => (filter === 'now' ? suits(s) : sightSection(s) === filter))} onPlay={onPlay} />
+    </>
+  )
+}
