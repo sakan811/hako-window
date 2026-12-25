@@ -908,6 +908,74 @@ try {
     await goSection('london')
     await test('camera: Home inside a section resets to its framing', homeTest(() => page.evaluate(() => { const d = window.__hako.sections.find((d) => d.id === 'london'); return { x: d.cx, z: d.cz, zoom: d.defaultZoom } })))
 
+    // ---- wheel and touchpad ----
+    // the browser sends one kind of event for all of them; `burst` plays one swipe, `wheelDeltaY` set apart as Chrome does
+    const burst = async (events) => {
+      await page.waitForTimeout(250) // a new swipe
+      await page.evaluate((events) => {
+        const el = document.querySelector('canvas')
+        const r = el.getBoundingClientRect()
+        for (const { old, ...init } of events) {
+          const e = new WheelEvent('wheel', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, ...init })
+          Object.defineProperty(e, 'wheelDeltaY', { value: old ?? -3 * (init.deltaY ?? 0) })
+          Object.defineProperty(e, 'wheelDeltaX', { value: old ?? -3 * (init.deltaX ?? 0) })
+          el.dispatchEvent(e)
+        }
+      }, events)
+      await waitFrames(12)
+    }
+    const swipe = (n, init) => Array.from({ length: n }, () => init)
+    const scrollMode = (m) => page.evaluate(async (m) => (await import('/src/world/core/settings.ts')).useSettings.getState().setScrollMode(m), m)
+    const wheelTest = (name, events, ok, mode = 'auto') => test(`wheel: ${name}`, async () => {
+      const mid = await page.evaluate(() => { const d = window.__hako.sections.find((d) => d.id === 'london'); return [d.cx, d.cz] })
+      await look(...mid, 38, 0, 3)
+      const a = await cam()
+      await scrollMode(mode)
+      try { await burst(events) } finally { await scrollMode('auto') }
+      const b = await cam()
+      const d = { moved: Math.hypot(b.x - a.x, b.z - a.z), zoom: b.zoom / a.zoom, yaw: b.yaw - a.yaw, pitch: b.pitch - a.pitch }
+      const at = JSON.stringify(d, (_, v) => typeof v === 'number' ? +v.toFixed(3) : v)
+      expect(ok(d), at)
+      return at
+    })
+    const still = (d) => Math.abs(d.yaw) < 0.01 && Math.abs(d.pitch) < 0.01
+    const onlyZoom = (d) => d.moved < 0.3 && still(d)
+    const onlyPan = (d) => d.moved > 1 && Math.abs(d.zoom - 1) < 0.01 && still(d)
+    await wheelTest('a mouse notch zooms in (Windows, Linux)', swipe(3, { deltaY: -100, old: 120 }), (d) => d.zoom > 1.3 && onlyZoom(d))
+    await wheelTest('a mouse notch zooms on a scaled display', swipe(3, { deltaY: 33.33, old: -120 }), (d) => d.zoom < 0.95 && onlyZoom(d))
+    await wheelTest('a mouse notch zooms in line mode (Firefox)', swipe(3, { deltaY: 3, deltaMode: 1 }), (d) => d.zoom < 0.9 && onlyZoom(d))
+    await wheelTest('a slow mouse notch zooms on macOS', swipe(12, { deltaY: 4.000244140625, old: -12 }), (d) => d.zoom < 0.97 && onlyZoom(d))
+    await wheelTest('a two-finger touchpad scroll pans', swipe(10, { deltaX: 6, deltaY: 9 }), onlyPan)
+    await wheelTest('a straight touchpad scroll pans, fast part included', [2, 8, 30, 90, 140, 80, 20].map((deltaY) => ({ deltaY })), onlyPan)
+    await wheelTest('a touchpad pinch zooms, and strongly enough', swipe(20, { deltaY: -4, ctrlKey: true }), (d) => d.zoom > 1.8 && onlyZoom(d))
+    await wheelTest('Shift + touchpad scroll orbits and tilts', swipe(10, { deltaX: -8, deltaY: -8, shiftKey: true }), (d) => d.yaw > 0.2 && d.pitch > 0.1 && d.moved < 0.3)
+    await wheelTest('Shift + mouse wheel only orbits', swipe(3, { deltaY: 100, old: -120, shiftKey: true }), (d) => Math.abs(d.yaw) > 0.5 && Math.abs(d.pitch) < 0.01 && d.moved < 0.3 && Math.abs(d.zoom - 1) < 0.01)
+    await wheelTest('the Zoom setting zooms on a touchpad', swipe(10, { deltaX: 1, deltaY: 20 }), (d) => d.zoom < 0.8 && onlyZoom(d), 'zoom')
+    await wheelTest('the Move setting pans with a mouse wheel', swipe(3, { deltaY: 100, old: -120 }), onlyPan, 'pan')
+    await test('wheel: a Safari pinch and twist zooms and orbits', async () => {
+      await look(-20, 12, 38, 0, 3)
+      const a = await cam()
+      await page.evaluate(() => {
+        const el = document.querySelector('canvas')
+        const fire = (type, scale, rotation) => el.dispatchEvent(Object.assign(new Event(type, { bubbles: true, cancelable: true }), { scale, rotation, clientX: innerWidth / 2, clientY: innerHeight / 2 }))
+        fire('gesturestart', 1, 0)
+        for (let i = 1; i <= 10; i++) fire('gesturechange', 1 + i * 0.05, i * 5)
+        fire('gestureend', 1.5, 50)
+      })
+      await waitFrames(3)
+      const b = await cam()
+      expect(Math.abs(b.zoom / a.zoom - 1.5) < 0.02 && b.yaw < a.yaw - 0.2, `zoom x${(b.zoom / a.zoom).toFixed(2)}, yaw ${(b.yaw - a.yaw).toFixed(2)}`)
+    })
+    await test('keys: E orbits, F and V tilt, 0 resets', async () => {
+      await look(-20, 12, 60, 0, 3)
+      const hold = async (k) => { const a = await cam(); await page.keyboard.down(k); await waitFrames(5); await page.keyboard.up(k); await waitFrames(5); const b = await cam(); return { yaw: b.yaw - a.yaw, pitch: b.pitch - a.pitch } }
+      const e = await hold('KeyE'), f = await hold('KeyF'), v = await hold('KeyV')
+      expect(e.yaw > 0.1 && f.pitch > 0.1 && v.pitch < -0.1, JSON.stringify({ e, f, v }))
+      await key('0')
+      const r = await until(async () => { const c = await cam(); return { ...c, ok: Math.abs(c.yaw) < 0.03 } }, 40)
+      expect(r.ok, `yaw ${r.yaw} after 0`)
+    })
+
     // ---- watching a person ----
     // pick the wanderer nearest the middle of the district: the camera stops at its edge, so someone outside is never reached
     const subject = await page.evaluate(() => {
@@ -958,6 +1026,25 @@ try {
       expect((await st()).watching === null, 'still watching after Escape')
       await page.waitForFunction(() => !document.querySelector('.hud-caption'), null, { timeout: 10000 }).catch(() => {})
       expect(!(await page.$('.hud-caption')), 'caption still shown')
+    })
+    await test('watch: a nudge of the touchpad keeps following, a scroll lets go, its momentum cannot undo a pick', async () => {
+      const pick = () => page.evaluate((id) => window.__hako.selectNpc(id), subject.id)
+      await pick()
+      await burst(swipe(3, { deltaX: 1, deltaY: 2 }))
+      expect((await st()).watching === subject.id, 'a nudge stopped following')
+      await burst(swipe(10, { deltaX: 6, deltaY: 9 }))
+      expect((await st()).watching === null, 'still watching after a scroll')
+      await page.waitForTimeout(250)
+      const kept = await page.evaluate((id) => {
+        const el = document.querySelector('canvas')
+        const scroll = () => { for (let i = 0; i < 10; i++) el.dispatchEvent(new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaX: 6, deltaY: 9 })) }
+        scroll()
+        window.__hako.selectNpc(id)
+        scroll()
+        return window.__hako.store.getState().watching === id
+      }, subject.id)
+      expect(kept, 'the momentum of a scroll dropped the person picked during it')
+      await key('Escape')
     })
     await test('watch: a pan key releases the follow', async () => {
       await page.evaluate((id) => window.__hako.selectNpc(id), subject.id)

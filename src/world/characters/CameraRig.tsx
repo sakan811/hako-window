@@ -6,6 +6,7 @@ import { useSettings } from '../core/settings'
 import { LAYOUT } from '../core/layout'
 import { camInput, TAP_CLICK_MS, tapPick } from '../core/camInput'
 import { debug } from '../core/debug'
+import { createWheelReader } from '../core/wheelInput'
 import { motion } from '../core/motion'
 import { roomFocus, interiorAt, interiorDef } from '../core/interiors'
 import {
@@ -54,6 +55,16 @@ const PAN_FAST = 2.5
 const DRAG_PX = 6
 /** Wheel / pinch zoom stays anchored on the cursor for this long after the last tick. */
 const WHEEL_ANCHOR_S = 0.6
+/** Zoom per px of wheel travel (one notch, about 100 px, is 15%) and of a touchpad pinch. */
+const WHEEL_ZOOM = 0.0014
+const PINCH_ZOOM = 0.01
+/** The most one wheel event may zoom (px): a fast spin arrives as one big event. */
+const WHEEL_MAX_PX = 480
+/** Shift + scroll: rad per px. */
+const SCROLL_ROTATE = 0.004
+/** A two-finger scroll this long (px) pans, and lets go of the person being followed. */
+const SCROLL_SLOP_PX = 4
+const SCROLL_RELEASE_PX = 30
 /** Easing rate (per second) of a slow glide, and the seconds it takes to get going. */
 const SLOW_GLIDE = 1.7
 const SLOW_START_S = 0.9
@@ -68,6 +79,10 @@ const DOUBLE_TAP_ZOOM = 1.9
 const TOUCH_SLOP_PX = 16
 const TOUCH_TAP_MS = 600
 const TOUCH_DOUBLE_TAP_PX = 48
+/** Tap, then hold and drag: zoom per px, down for closer (the one-handed zoom of map apps). */
+const TAP_DRAG_ZOOM = 0.008
+/** Two fingers down and up again within this long, without moving: zoom out. */
+const TWO_TAP_MS = 350
 /** A tap picks the nearest person within this many px on screen. */
 const TAP_PICK_PX = 24
 /** Below this zoom people are specks: a tap on the model should not follow someone at random. */
@@ -95,6 +110,12 @@ const projected = new Vector3()
 const PINCH_PAN_RELEASE_PX = 24
 const ZOOM_IN_KEYS = ['Equal', 'NumpadAdd'] as const
 const ZOOM_OUT_KEYS = ['Minus', 'NumpadSubtract'] as const
+/** Letters next to WASD double for the keys a small laptop keyboard hides behind Fn. */
+const TILT_UP_KEYS = ['PageUp', 'KeyF'] as const
+const TILT_DOWN_KEYS = ['PageDown', 'KeyV'] as const
+const ORBIT_RIGHT_KEYS = ['KeyR', 'KeyE'] as const
+const VIEW_KEYS = new Set<string>(['KeyQ', ...ORBIT_RIGHT_KEYS, ...TILT_UP_KEYS, ...TILT_DOWN_KEYS])
+const HOME_KEYS = new Set(['Home', 'Digit0', 'Numpad0'])
 const PAN_KEYS = new Set(['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'])
 /** Keys a focused HUD control (range, select) handles itself. */
 const CONTROL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Home', 'End', 'PageUp', 'PageDown'])
@@ -182,8 +203,11 @@ function buildCycleList(watchingId: string | null, fx: number, fz: number): stri
 /** x0 / y0: where this finger was when the current two-finger gesture began. */
 type Ptr = { x: number; y: number; x0: number; y0: number; button: number; touch: boolean; orbit: boolean }
 
-/** idle; press: maybe a tap; pan: one finger; wait: a finger left over from two; two: undecided; move: pinch / pan / twist; tilt. */
-type TouchMode = 'idle' | 'press' | 'pan' | 'wait' | 'two' | 'move' | 'tilt'
+/** Safari's own pinch events (macOS touchpads): no other browser has them, and TypeScript does not know them. */
+type SafariGesture = UIEvent & { scale: number; rotation: number; clientX: number; clientY: number }
+
+/** idle; press: maybe a tap; pan: one finger; zoom: tap, then drag; wait: a finger left over from two; two: undecided; move: pinch / pan / twist; tilt. */
+type TouchMode = 'idle' | 'press' | 'pan' | 'zoom' | 'wait' | 'two' | 'move' | 'tilt'
 
 const wrapAngle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a))
 
@@ -233,10 +257,11 @@ function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number
 /**
  * The free camera, the only point of view: an orthographic orbit around a focus point on the ground.
  * Mouse: left-drag pans, right-drag orbits (sideways) and tilts (up/down), wheel zooms toward the cursor.
+ * Touchpad: two-finger scroll pans, pinch zooms toward the cursor, Shift + scroll orbits and tilts (core/wheelInput.ts tells it from a wheel).
  * Touch (map-app style): one finger pans (the ground stays under it) and flings; two fingers pinch to zoom about their
  * midpoint, twist to orbit (after a dead zone) and pan; a parallel vertical two-finger swipe tilts; a tap follows the
- * nearest person, a double-tap zooms.
- * Keys: WASD / arrows pan (Shift faster), Q / R orbit, Z / X snap-orbit, PageUp / PageDown tilt, Home resets, Esc stops following,
+ * nearest person, a double-tap zooms, tap-then-drag zooms with one finger, a two-finger tap zooms out.
+ * Keys: WASD / arrows pan (Shift faster), Q / R (or E) orbit, Z / X snap-orbit, F / V or PageUp / PageDown tilt, Home or 0 resets, Esc stops following,
  * 1-6 glide to curated postcards, [ / ] cycle followed NPC across active scenes and friends.
  * Clicking a person (Npcs) sets `watching`: the focus then eases after them (or their active scene midpoint) until a pan, Esc or a click on empty ground.
  * Writes the focus to `useWorld.getState().focus` every frame (mutated in place, no re-renders).
@@ -358,6 +383,10 @@ export function CameraRig() {
     const touchState = {
       mode: 'idle' as TouchMode,
       multi: false,
+      // this press follows a tap: dragging it zooms
+      again: false,
+      // both fingers of a pair lifted without moving
+      twoTap: false,
       downT: 0,
       // where the single finger landed, and where it was last read
       sx: 0,
@@ -479,6 +508,8 @@ export function CameraRig() {
       if (ptrs.size === 1) {
         t.mode = 'press'
         t.multi = false
+        t.twoTap = false
+        t.again = time - lastTap.t < DOUBLE_TAP_MS && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < TOUCH_DOUBLE_TAP_PX
         t.downT = time
         t.sx = p.x
         t.sy = p.y
@@ -494,6 +525,12 @@ export function CameraRig() {
       if (ptrs.size === 1) {
         if (t.mode === 'press') {
           if (Math.hypot(p.x - t.sx, p.y - t.sy) <= TOUCH_SLOP_PX) return
+          if (t.again) {
+            t.mode = 'zoom'
+            t.ly = p.y
+            cancelGlide()
+            return
+          }
           t.mode = 'pan'
           // include the slop, so the grabbed spot of ground sits under the finger
           t.lx = t.sx
@@ -507,6 +544,13 @@ export function CameraRig() {
           t.ly = p.y
           releaseFollow()
           cancelGlide()
+        }
+        if (t.mode === 'zoom') {
+          const dy = p.y - t.ly
+          if (dy !== 0) framing.current = dy < 0
+          moveGesture(t.sx, t.sy, t.sx, t.sy, Math.exp(dy * TAP_DRAG_ZOOM), 0, 0)
+          t.ly = p.y
+          return
         }
         if (t.mode !== 'pan') return
         framing.current = false
@@ -579,9 +623,11 @@ export function CameraRig() {
       const cancelled = e.type !== 'pointerup'
       if (ptrs.size >= 2) {
         startTwo()
+        t.downT = 0
         return
       }
       if (ptrs.size === 1) {
+        t.twoTap = !cancelled && t.mode === 'two'
         // one finger stays down: it may carry on panning, from where it is now (no jump)
         waitAt(ptrs.values().next().value as Ptr)
         trail.n = 0
@@ -594,7 +640,13 @@ export function CameraRig() {
         e.timeStamp - t.downT < TOUCH_TAP_MS &&
         Math.hypot(e.clientX - t.sx, e.clientY - t.sy) <= TOUCH_SLOP_PX
       if (tap) onTap(e)
-      else {
+      else if (!cancelled && t.twoTap && t.mode === 'wait' && e.timeStamp - t.downT < TWO_TAP_MS) {
+        lastTap.t = 0
+        cancelGlide()
+        framing.current = true
+        zoomTarget.current = Math.max(zoomTarget.current / DOUBLE_TAP_ZOOM, view.current.minZoom)
+        anchorAt(t.mx0, t.my0)
+      } else {
         lastTap.t = 0
         if (!cancelled && t.mode === 'pan') fling(e.timeStamp)
       }
@@ -630,18 +682,85 @@ export function CameraRig() {
       tapPick.at = 0
     }
 
+    // keep the point under the cursor in place while the zoom eases
+    const anchorAt = (clientX: number, clientY: number) => {
+      const r = el.getBoundingClientRect()
+      anchor.current.sx = clientX - r.left - r.width / 2
+      anchor.current.sy = clientY - r.top - r.height / 2
+      anchor.current.until = performance.now() + WHEEL_ANCHOR_S * 1000
+    }
+    const readWheel = createWheelReader()
+    // where the camera was already heading when the current swipe began
+    let swipeGoal: unknown = null
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
+      const w = readWheel(e, useSettings.getState().scrollMode)
+      if (safari.active) return
+      const { watching, glideTarget } = useWorld.getState()
+      const goal = watching ?? glideTarget
+      if (w.first) swipeGoal = goal
+      if (w.action === 'pinch') {
+        if (w.dy === 0) return
+        cancelGlide()
+        framing.current = w.dy < 0
+        moveGesture(e.clientX, e.clientY, e.clientX, e.clientY, Math.exp(w.dy * PINCH_ZOOM), 0, 0)
+        return
+      }
+      if (w.action === 'zoom') {
+        if (w.dy === 0) return
+        cancelGlide()
+        framing.current = w.dy < 0
+        const dy = MathUtils.clamp(w.dy, -WHEEL_MAX_PX, WHEEL_MAX_PX)
+        zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(dy * WHEEL_ZOOM), view.current.minZoom, MAX_ZOOM)
+        anchorAt(e.clientX, e.clientY)
+        return
+      }
+      // a touchpad keeps sending momentum after the fingers lift: it must not undo a person or a postcard picked meanwhile
+      if ((goal !== null && goal !== swipeGoal) || ptrs.size > 0) return
+      if (w.travel < (watching ? SCROLL_RELEASE_PX : SCROLL_SLOP_PX)) return
       cancelGlide()
-      const modeScale = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 240 : 1
-      const dy = e.deltaY * modeScale
-      const sens = e.ctrlKey ? 0.004 : 0.0008
-      if (dy !== 0) framing.current = dy > 0
-      zoomTarget.current = MathUtils.clamp(zoomTarget.current * Math.exp(-dy * sens), view.current.minZoom, MAX_ZOOM)
-      const r = el.getBoundingClientRect()
-      anchor.current.sx = e.clientX - r.left - r.width / 2
-      anchor.current.sy = e.clientY - r.top - r.height / 2
-      anchor.current.until = performance.now() + WHEEL_ANCHOR_S * 1000
+      clearVel()
+      if (w.action === 'orbit') {
+        yawTarget.current += w.dx * SCROLL_ROTATE
+        pitchTarget.current = MathUtils.clamp(pitchTarget.current + w.dy * SCROLL_ROTATE * 0.6, PITCH_MIN, PITCH_MAX)
+        return
+      }
+      releaseFollow()
+      dragPan.current.x += w.dx
+      dragPan.current.y += w.dy
+    }
+    // a pinch that starts on a HUD card would zoom the whole page
+    const onPageWheel = (e: WheelEvent) => {
+      if (e.ctrlKey && e.target !== el) e.preventDefault()
+    }
+    // Safari on a Mac reports a touchpad pinch and twist here; on iOS the same events only repeat the touches
+    const safari = { active: false, scale: 1, rotation: 0, twisting: false }
+    const onGestureStart = (ev: Event) => {
+      ev.preventDefault()
+      if (ev.target !== el || ptrs.size > 0) return
+      safari.active = true
+      safari.scale = 1
+      safari.rotation = 0
+      safari.twisting = false
+      clearVel()
+      cancelGlide()
+    }
+    const onGestureChange = (ev: Event) => {
+      ev.preventDefault()
+      const e = ev as SafariGesture
+      if (!safari.active || ptrs.size > 0 || !(e.scale > 0)) return
+      const k = e.scale / safari.scale
+      safari.scale = e.scale
+      if (k !== 1) framing.current = k < 1
+      const slop = Math.abs(Math.log(e.scale)) > 0.25 ? TWIST_SLOP_PINCHING : TWIST_SLOP
+      const turned = safari.twisting ? MathUtils.degToRad(e.rotation - safari.rotation) : 0
+      if (Math.abs(MathUtils.degToRad(e.rotation)) > slop) safari.twisting = true
+      safari.rotation = e.rotation
+      moveGesture(e.clientX, e.clientY, e.clientX, e.clientY, k, -turned, 0)
+    }
+    const onGestureEnd = (ev: Event) => {
+      ev.preventDefault()
+      safari.active = false
     }
     // double-tap / double-click: zoom in toward the point, or back out to the default zoom when already close
     const doubleTapZoom = (clientX: number, clientY: number) => {
@@ -650,16 +769,15 @@ export function CameraRig() {
         zoomTarget.current < view.current.homeZoom * 1.5
           ? MathUtils.clamp(zoomTarget.current * DOUBLE_TAP_ZOOM, view.current.minZoom, MAX_ZOOM)
           : view.current.homeZoom
-      const r = el.getBoundingClientRect()
-      anchor.current.sx = clientX - r.left - r.width / 2
-      anchor.current.sy = clientY - r.top - r.height / 2
-      anchor.current.until = performance.now() + WHEEL_ANCHOR_S * 1000
+      anchorAt(clientX, clientY)
     }
     const onDown = (e: PointerEvent) => {
       // middle button would start the browser's autoscroll
       if (e.button === 1) e.preventDefault()
-      clearVel()
       const touch = e.pointerType === 'touch'
+      // a palm resting on the screen while a pen or mouse draws is not a second finger
+      if (touch) for (const p of ptrs.values()) if (!p.touch) return
+      clearVel()
       // Shift + left-drag orbits too, for trackpads and one-button mice
       const orbit = !touch && (e.button === 2 || (e.button === 0 && (e.shiftKey || e.ctrlKey)))
       const p: Ptr = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, button: e.button, touch, orbit }
@@ -784,7 +902,7 @@ export function CameraRig() {
         cancelGlide()
         clearVel()
       }
-      if (e.code === 'KeyQ' || e.code === 'KeyR' || e.code === 'PageUp' || e.code === 'PageDown') {
+      if (VIEW_KEYS.has(e.code)) {
         cancelGlide()
       }
       if (!inInput && (ZOOM_IN_KEYS.includes(e.code as never) || ZOOM_OUT_KEYS.includes(e.code as never))) {
@@ -804,7 +922,7 @@ export function CameraRig() {
         releaseFollow()
         toggleInterior()
       }
-      if (e.code === 'Home') {
+      if (HOME_KEYS.has(e.code) && (e.code === 'Home' || !inInput)) {
         clearVel()
         resetView()
       }
@@ -838,12 +956,17 @@ export function CameraRig() {
       // a pointerup lost to alt-tab must not leave a ghost finger that turns the next press into a pinch
       ptrs.clear()
       touchState.mode = 'idle'
+      safari.active = false
       gesture.current.pending = false
       el.style.cursor = ''
       clearVel()
     }
 
     el.addEventListener('wheel', onWheel, { passive: false })
+    window.addEventListener('wheel', onPageWheel, { passive: false })
+    window.addEventListener('gesturestart', onGestureStart, { passive: false })
+    window.addEventListener('gesturechange', onGestureChange, { passive: false })
+    window.addEventListener('gestureend', onGestureEnd, { passive: false })
     el.addEventListener('pointerdown', onDown)
     el.addEventListener('pointermove', onMove)
     el.addEventListener('pointerup', onUp)
@@ -857,6 +980,10 @@ export function CameraRig() {
     return () => {
       el.style.cursor = ''
       el.removeEventListener('wheel', onWheel)
+      window.removeEventListener('wheel', onPageWheel)
+      window.removeEventListener('gesturestart', onGestureStart)
+      window.removeEventListener('gesturechange', onGestureChange)
+      window.removeEventListener('gestureend', onGestureEnd)
       el.removeEventListener('pointerdown', onDown)
       el.removeEventListener('pointermove', onMove)
       el.removeEventListener('pointerup', onUp)
@@ -1063,13 +1190,13 @@ export function CameraRig() {
     const zoomRate = slow ? slowRate : inertia ? 9 : 42
     if (camInput.drift !== 0 && !motion.reduced) yawTarget.current += camInput.drift * dt
 
-    // rotation: Q / R held, then ease toward target
+    // rotation: Q / R (E) held, then ease toward target
     if (k.has('KeyQ')) yawTarget.current -= ROTATE_KEY_SPEED * dt
-    if (k.has('KeyR')) yawTarget.current += ROTATE_KEY_SPEED * dt
+    if (ORBIT_RIGHT_KEYS.some((c) => k.has(c))) yawTarget.current += ROTATE_KEY_SPEED * dt
     yaw.current += (yawTarget.current - yaw.current) * (1 - Math.exp(-angRate * dt))
-    // tilt: PageUp / PageDown held, then ease toward target
-    if (k.has('PageUp')) pitchTarget.current = Math.min(PITCH_MAX, pitchTarget.current + PITCH_KEY_SPEED * dt)
-    if (k.has('PageDown')) pitchTarget.current = Math.max(PITCH_MIN, pitchTarget.current - PITCH_KEY_SPEED * dt)
+    // tilt: F / V or PageUp / PageDown held, then ease toward target
+    if (TILT_UP_KEYS.some((c) => k.has(c))) pitchTarget.current = Math.min(PITCH_MAX, pitchTarget.current + PITCH_KEY_SPEED * dt)
+    if (TILT_DOWN_KEYS.some((c) => k.has(c))) pitchTarget.current = Math.max(PITCH_MIN, pitchTarget.current - PITCH_KEY_SPEED * dt)
     pitch.current += (pitchTarget.current - pitch.current) * (1 - Math.exp(-angRate * dt))
     if (Math.abs(world.camYaw - yaw.current) > 1e-4) world.setCamYaw(yaw.current)
 
