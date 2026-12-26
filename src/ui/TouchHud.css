@@ -628,3 +628,7 @@
 .calm-motion .hud :is(.hud-touch-btn, button):active {
   transform: none;
 }
+
+.hud.is-compact .hud-search {
+  min-height: 44px;
+}
