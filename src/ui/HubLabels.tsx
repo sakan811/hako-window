@@ -5,8 +5,10 @@ import { SECTIONS } from '../world/core/sections'
 
 /** The tag hangs this far (px) below the ring that marks the way in (scenery/OverviewHub.tsx, 4 m from the tile's near edge). */
 const BELOW_RING = 17
+/** A finger that moved further than this (px) was dragging. */
+const TAP_PX = 10
 
-/** Paper name tags on the overview's districts. They follow the camera. On touch screens a tap on one opens its district; elsewhere clicks go through to the tile below (TourUi.css). The Places guide lists the same names for keyboards. */
+/** Paper name tags on the overview's districts. They follow the camera and let every pointer through, so that a drag or pinch may start on them; a tap on one opens its district. The Places guide lists the same names for keyboards. */
 export function HubLabels() {
   const hover = useRabbit((s) => (s.hoverKind === 'section' ? s.hover : ''))
   const box = useRef<HTMLDivElement>(null)
@@ -41,12 +43,43 @@ export function HubLabels() {
     return () => cancelAnimationFrame(raf)
   }, [])
 
+  // the tag hangs over the next tile, so a finger on it would open the neighbour: here it counts for its own district
+  useEffect(() => {
+    let down = { x: 0, y: 0, touch: false }
+    const onDown = (e: PointerEvent) => {
+      down = { x: e.clientX, y: e.clientY, touch: e.isPrimary && e.pointerType === 'touch' }
+    }
+    const onClick = (e: MouseEvent) => {
+      const el = box.current
+      if (!el || !down.touch || !(e.target instanceof HTMLCanvasElement) || Math.hypot(e.clientX - down.x, e.clientY - down.y) > TAP_PX) return
+      let best = Infinity
+      let hit = -1
+      for (let i = 0; i < SECTIONS.length; i++) {
+        const r = el.children[i]?.getBoundingClientRect()
+        if (!r || e.clientX < r.left - 6 || e.clientX > r.right + 6 || e.clientY < r.top - 12 || e.clientY > r.bottom + 12) continue
+        const d = Math.hypot(e.clientX - (r.left + r.right) / 2, e.clientY - (r.top + r.bottom) / 2)
+        if (d < best) [best, hit] = [d, i]
+      }
+      const s = SECTIONS[hit]
+      if (!s) return
+      // before the tile below hears of it
+      e.stopPropagation()
+      enterSection(s.id)
+    }
+    window.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('click', onClick, true)
+    return () => {
+      window.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('click', onClick, true)
+    }
+  }, [])
+
   return (
-    <div className="hud-hub-labels" ref={box}>
+    <div className="hud-hub-labels" ref={box} aria-hidden="true">
       {SECTIONS.map((s) => (
-        <button key={s.id} type="button" tabIndex={-1} className={hover === s.id ? 'is-hover' : undefined} onClick={() => enterSection(s.id)}>
+        <span key={s.id} className={hover === s.id ? 'is-hover' : undefined}>
           {s.name}
-        </button>
+        </span>
       ))}
     </div>
   )

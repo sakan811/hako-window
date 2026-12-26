@@ -325,8 +325,8 @@ export function DisplayCase() {
       opacity: 0.08,
       depthWrite: false,
       side: THREE.DoubleSide,
-          // flat panes: drawing back and front apart gains nothing
-          forceSinglePass: true,
+      // flat panes: drawing back and front apart gains nothing
+      forceSinglePass: true,
       fog: false,
     })
     // inside of the case: a painted night gradient that is drawn first and marks stencil 1 for the sky

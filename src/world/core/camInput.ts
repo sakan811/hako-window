@@ -14,6 +14,8 @@ export const camInput = {
   cycle: 0 as -1 | 0 | 1,
   /** ease to this zoom (desktop scale; phones scale it like their home zoom), 0 for none */
   zoomTo: 0,
+  /** with zoomTo: only ever closer, never back out */
+  zoomInOnly: false,
   /** turn to this yaw by the shortest way, null for none */
   yawTo: null as number | null,
   /** rad/s the camera orbits by itself (the guided tour while it stays at a stop); 0 for none */

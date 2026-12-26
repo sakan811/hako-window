@@ -214,9 +214,9 @@ function frontYaw(a: Agent): number | undefined {
 
 /**
  * Follow someone picked by name (the Places guide, the idle tour), wherever they are: opens their district and goes into
- * their room first when that is not the layer on screen. `zoom` 0 keeps the current zoom where no district has to open. False when they cannot be shown.
+ * their room first when that is not the layer on screen. `zoom` 0 keeps the current zoom where no district has to open, `inOnly` never zooms out for it. False when they cannot be shown.
  */
-export function followPerson(id: string, zoom = 0): boolean {
+export function followPerson(id: string, zoom = 0, inOnly = false): boolean {
   const a = sim.agents.get(id)
   if (busy() || !a || a.gone) return false
   const to = layerOf(a)
@@ -226,7 +226,10 @@ export function followPerson(id: string, zoom = 0): boolean {
     return true
   }
   useWorld.getState().setWatching(id)
-  if (zoom) camInput.zoomTo = zoom
+  if (zoom) {
+    camInput.zoomTo = zoom
+    camInput.zoomInOnly = inOnly
+  }
   if (!rabbit.id) camInput.yawTo = frontYaw(a) ?? null
   return true
 }
@@ -244,7 +247,7 @@ export function showSpot(spot: ViewSpot): boolean {
       rabbit.next.pitch = spot.pitch
       return true
     }
-    w.glideTo({ ...view, zoom: overviewFit.zoom, yaw: spot.yaw ?? overviewFit.yaw })
+    w.glideTo({ ...view, zoom: overviewFit.zoom, yaw: spot.yaw || overviewFit.yaw })
     return true
   }
   if (spot.room) {
@@ -375,14 +378,16 @@ function swap(scene: Scene): boolean {
   }
 
   const { follow, zoom, view, pitch } = rabbit.next
-  if (view) camInput.jump = { ...view }
+  // another district opens from the usual side, whichever way the last view was turned
+  const homeYaw = nextSection !== prevSection ? 0 : undefined
+  if (view) camInput.jump = { ...view, yaw: view.yaw ?? homeYaw }
   if (pitch !== undefined && camInput.jump) camInput.jump.pitch = pitch
   const at = follow ? sim.agents.get(follow) : undefined
   // not if they went home meanwhile
   if (at && !at.gone) {
     // a room keeps its own framing, and the street outside opens at the usual zoom
     if (!nextId) {
-      camInput.jump = { x: at.x, z: at.z, zoom: prevId ? EXIT_ZOOM : undefined, yaw: frontYaw(at) }
+      camInput.jump = { x: at.x, z: at.z, zoom: prevId ? EXIT_ZOOM : undefined, yaw: frontYaw(at) ?? homeYaw }
       if (zoom) camInput.zoomTo = zoom
     }
     w.setWatching(at.id)

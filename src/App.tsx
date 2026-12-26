@@ -144,7 +144,7 @@ export default function App() {
         dpr={dpr}
         orthographic
         // near < 0: the ortho camera also draws what lies behind it, so the zoomed-out display case and table never clip
-        camera={{ zoom: 5, position: [20, 20, 20], near: -150, far: 300 }}
+        camera={{ zoom: 5, position: [20, 20, 20], near: -600, far: 900 }}
         gl={{ antialias: false, stencil: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
           gl.domElement.tabIndex = 0

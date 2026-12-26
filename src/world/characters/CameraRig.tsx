@@ -118,9 +118,6 @@ const TALL_CASE = (() => {
     h: ((w * Math.sin(a) + d * Math.cos(a)) * Math.sin(PITCH_DEFAULT) + 2 * LAYOUT.diorama.glassTop * Math.cos(PITCH_DEFAULT)) * 1.03,
   }
 })()
-/** Clip planes (App.tsx sets the usual ones): a tall overview sees much further up and down the gallery. */
-const CLIP = [-150, 300] as const
-const CLIP_TALL = [-600, 900] as const
 const projected = new Vector3()
 /** Two fingers must slide this far (px) together before they let go of the person being followed. */
 const PINCH_PAN_RELEASE_PX = 24
@@ -1067,13 +1064,6 @@ export function CameraRig() {
       prevWatching.current = world.watching
     }
 
-    const [near, far] = overviewFit.yaw !== 0 && !rabbit.section ? CLIP_TALL : CLIP
-    if (cam.near !== near) {
-      cam.near = near
-      cam.far = far
-      cam.updateProjectionMatrix()
-    }
-
     // a scripted look (dev hook) snaps the camera without easing
     const look = debug.look ?? camInput.jump
     if (look) {
@@ -1160,7 +1150,9 @@ export function CameraRig() {
     }
     if (camInput.zoomTo !== 0) {
       anchor.current.until = 0
-      zoomTarget.current = MathUtils.clamp((camInput.zoomTo * vp.homeZoom) / ZOOM_DEFAULT, vp.minZoom, MAX_ZOOM)
+      const to = MathUtils.clamp((camInput.zoomTo * vp.homeZoom) / ZOOM_DEFAULT, vp.minZoom, MAX_ZOOM)
+      zoomTarget.current = camInput.zoomInOnly ? Math.max(to, zoomTarget.current) : to
+      camInput.zoomInOnly = false
       camInput.zoomTo = 0
     }
     if (held2.size > 0) {

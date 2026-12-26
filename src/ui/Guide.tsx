@@ -178,8 +178,8 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
         ))}
       </div>
 
-      {/* a list of its own per tab (and district): it opens at the top */}
-      <div className="hud-pamphlet-body" key={tab === 'residents' ? stripFilter : tab}>
+      {/* a list of its own per tab: it opens at the top */}
+      <div className="hud-pamphlet-body" key={tab}>
         {tab === 'strips' && (
           <>
             <p className="hud-pamphlet-note">{compact ? 'Tap' : 'Click'} a district to step inside.</p>
@@ -317,6 +317,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                   onClick={(e) => {
                     blurOnPointer(e)
                     setStripFilter(f)
+                    e.currentTarget.closest('.hud-pamphlet-body')?.scrollTo(0, 0)
                   }}
                 >
                   {f === 'all' ? `All (${residents.length})` : (STRIP_LABEL[f] ?? f)}
@@ -334,7 +335,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                   onClick={(e) => {
                     blurOnPointer(e)
                     // close enough to know them by; whoever has zoomed in further stays there
-                    followPerson(r.id, debug.camera.zoom < FOLLOW_ZOOM ? FOLLOW_ZOOM : 0)
+                    followPerson(r.id, FOLLOW_ZOOM, true)
                     closeOnCompactScreen()
                   }}
                 >

@@ -265,9 +265,7 @@
   overflow: hidden;
 }
 
-.hud-hub-labels button {
-  font-family: inherit;
-  pointer-events: none;
+.hud-hub-labels span {
   position: absolute;
   left: 0;
   top: 0;
@@ -287,26 +285,6 @@
   z-index: 1;
   color: var(--p-snow);
   background: var(--p-clay);
-}
-
-/* a finger needs more than the paper of the tag */
-.hud.is-compact .hud-hub-labels button {
-  pointer-events: auto;
-  touch-action: none;
-}
-
-.hud.is-compact .hud-hub-labels button::after {
-  content: '';
-  position: absolute;
-  inset: -12px -6px;
-}
-
-/* the narrowest phones: nine names have to fit side by side */
-@media (max-width: 359px) {
-  .hud.is-compact .hud-hub-labels button {
-    padding: 0 6px 1px;
-    font-size: 14px;
-  }
 }
 
 /* ---- compact screens ---- */
