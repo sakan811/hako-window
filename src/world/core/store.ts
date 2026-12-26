@@ -144,6 +144,8 @@ type WorldState = {
 
   /** Quiet timed-beat whisper shown briefly in the HUD with a camera jump link. */
   eventWhisper: EventWhisper | null
+  /** Seconds left of the old year while its last minute is counted down, 0 while the new one is greeted, else null (core/events.ts). */
+  countdown: number | null
   setEventWhisper: (w: EventWhisper | null) => void
 
   /** Sound is muted (toggled with M or the HUD button); kept in the settings for the next visit. */
@@ -199,6 +201,7 @@ export const useWorld = create<WorldState>((set) => ({
   setPhotoPostcardFrame: (framed) => set({ photoPostcardFrame: framed }),
 
   eventWhisper: null,
+  countdown: null,
   setEventWhisper: (w) => set({ eventWhisper: w }),
 
   muted: useSettings.getState().muted,

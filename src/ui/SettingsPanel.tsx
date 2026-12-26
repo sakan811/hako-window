@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isChristmas } from '../world/core/christmas'
-import { DAY_PHASES, dayHours, formatHours, setDayHour, syncDayToReal, selectDayPhase, setDayLocked, switchChristmas, useDayControl } from '../world/core/daycycle'
+import { isNewYear } from '../world/core/newYear'
+import { DAY_PHASES, dayHours, formatHours, setDayHour, syncDayToReal, selectDayPhase, setDayLocked, switchChristmas, switchNewYear, useDayControl } from '../world/core/daycycle'
 import { debug } from '../world/core/debug'
 import { motion } from '../world/core/motion'
 import { autoMaxDpr, RESOLUTION_STEPS, useSettings, type CaptionSize, type ParticleDensity } from '../world/core/settings'
@@ -126,6 +127,7 @@ function ResetSettings() {
 export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp?: () => void }) {
   const s = useSettings()
   const christmas = isChristmas()
+  const newYear = isNewYear()
   const muted = useWorld((w) => w.muted)
   const setMuted = useWorld((w) => w.setMuted)
   const ref = useRef<HTMLDivElement>(null)
@@ -225,7 +227,7 @@ export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp
             {locked !== null
               ? 'The clock stands still. Drag to pick another hour, or jump to a phase.'
               : dusk
-                ? 'The market waits at dusk for Christmas until evening comes to your clock. Drag to pick another hour, or jump to a phase.'
+                ? 'The market waits at dusk, lights on, until evening comes to your clock. Drag to pick another hour, or jump to a phase.'
                 : 'Keeps passing in real time. Drag to pick another hour, or jump to a phase.'}
           </small>
           {synced ? (
@@ -273,8 +275,18 @@ export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp
           on={christmas}
           onChange={switchChristmas}
         />
+        <SettingToggle
+          label="New Year mode"
+          note={
+            s.newYearMode === 'off'
+              ? 'Off until you reload. Comes on by itself on 31 December and 1 January.'
+              : 'Counts down the last minute to midnight, then fireworks. Comes on by itself on 31 December and 1 January.'
+          }
+          on={newYear}
+          onChange={switchNewYear}
+        />
         <div className="hud-setting">
-          <small>To start an event or jump to an hour of Christmas, open Places and pick Events.</small>
+          <small>To start an event or jump to an hour of Christmas or New Year, open Places and pick Events.</small>
         </div>
       </div>
 

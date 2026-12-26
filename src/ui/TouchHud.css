@@ -90,6 +90,12 @@
   min-height: 44px;
 }
 
+/* the New Year countdown stands in the column, under whatever else is there */
+.hud.is-compact .hud-countdown {
+  position: static;
+  transform: none;
+}
+
 /* back to map */
 .hud.is-compact .hud-action {
   min-height: 44px;

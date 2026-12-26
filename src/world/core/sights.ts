@@ -316,7 +316,7 @@ export function tickSights(t: number): void {
   const { surprises } = useSettings.getState()
   const w = useWorld.getState()
   // not over another message, behind an open panel (its whisper would go unseen) or a loading card, or in a photo
-  if (!surprises || held || w.eventWhisper || w.photo || rabbit.phase !== 'steady') {
+  if (!surprises || held || w.eventWhisper || w.countdown !== null || w.photo || rabbit.phase !== 'steady') {
     nextAt = t + 4
     return
   }

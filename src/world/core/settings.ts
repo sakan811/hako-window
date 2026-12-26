@@ -7,8 +7,8 @@ export type Resolution = 'auto' | number
 
 export type ParticleDensity = 'low' | 'medium' | 'high'
 export type CaptionSize = 'normal' | 'large'
-/** 'auto' follows the calendar (core/christmas.ts). 'off' lasts for the visit only, so the mode comes back next Christmas. */
-export type ChristmasMode = 'auto' | 'on' | 'off'
+/** 'auto' follows the calendar (core/season.ts). 'off' lasts for the visit only, so the mode comes back next year. */
+export type SeasonMode = 'auto' | 'on' | 'off'
 
 export const RESOLUTION_STEPS: readonly number[] = [1, 1.5, 2, 2.5, 3]
 
@@ -34,7 +34,8 @@ interface Persisted {
   idleTour: boolean
   /** Sights start by themselves now and then (core/sights.ts). */
   surprises: boolean
-  christmasMode: ChristmasMode
+  christmasMode: SeasonMode
+  newYearMode: SeasonMode
 }
 
 const DEFAULTS: Persisted = {
@@ -52,6 +53,7 @@ const DEFAULTS: Persisted = {
   idleTour: false,
   surprises: true,
   christmasMode: 'auto',
+  newYearMode: 'auto',
 }
 
 const validUnit = (v: unknown, fallback: number): number =>
@@ -86,6 +88,7 @@ function load(): Persisted {
       idleTour: typeof p.idleTour === 'boolean' ? p.idleTour : DEFAULTS.idleTour,
       surprises: typeof p.surprises === 'boolean' ? p.surprises : DEFAULTS.surprises,
       christmasMode: p.christmasMode === 'on' ? 'on' : DEFAULTS.christmasMode,
+      newYearMode: p.newYearMode === 'on' ? 'on' : DEFAULTS.newYearMode,
     }
   } catch {
     return { ...DEFAULTS }
@@ -106,7 +109,8 @@ export interface SettingsState extends Persisted {
   setCalmMotion: (v: boolean) => void
   setIdleTour: (v: boolean) => void
   setSurprises: (v: boolean) => void
-  setChristmasMode: (m: ChristmasMode) => void
+  setChristmasMode: (m: SeasonMode) => void
+  setNewYearMode: (m: SeasonMode) => void
   /** Everything back to how a first visit finds it. */
   reset: () => void
 }
@@ -178,6 +182,10 @@ export const useSettings = create<SettingsState>((set, get) => {
     },
     setChristmasMode: (m) => {
       set({ christmasMode: m })
+      save()
+    },
+    setNewYearMode: (m) => {
+      set({ newYearMode: m })
       save()
     },
     reset: () => {

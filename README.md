@@ -35,6 +35,7 @@ A night-time winter market in nine sections under one glass case, joined by a he
 - **Freestyle camera** — Orbit, tilt, pan and zoom from figure height out to the whole display case on its gallery table. **Buildings are rabbit holes**: click the pub, konbini or cottage (or press `I` near one) and you drop into that room alone, with the camera-facing walls and roof cut away to show the people inside; `Esc` steps back out. **Photo Mode** (`P`) saves PNG snapshots.
 - **35 events, day and night** — Hot-air balloons at sunrise, mochi pounding at eleven, a toast in the izakaya, the night watch in the alley, shooting stars after midnight: something in every district, some of it indoors. One starts by itself about once a minute, with a note that takes you there. Pick any of them under Events in Places.
 - **Christmas mode** — Comes on by itself on 24 and 25 December, or any day from the settings panel. While it is on, Events in Places can jump to Christmas morning, Christmas Day, lights-on, the late market or midnight.
+- **New Year mode** — Comes on by itself on 31 December and 1 January, or any day from the settings panel. The last minute of the year is counted down on your own clock, and midnight brings every bell, sky lanterns, a minute of fireworks and Auld Lang Syne. Events in Places can jump to the last evening, the countdown, midnight or the first sunrise.
 - **Procedural Web Audio** — Wind, crowd murmur, voice blips for overheard captions, activity chimes, and a sparse generative music box, mixed by where the camera looks.
 - **Atmospheric details** — GPU snowfall, breath puffs, fireflies, and rippling toon river water.
 
@@ -69,7 +70,7 @@ A night-time winter market in nine sections under one glass case, joined by a he
 | Move the camera, follow someone or go elsewhere (on tour) | Step off the tour; it waits until **Back to the tour** or `T` |
 | Toolbar (top right) | **Tour**, **Places** (districts, rooms, people, events), **Postcards**, **Photo**, reset view, mute, settings, `?` (controls) |
 | Dock (phones and narrow screens) | **Tour**, **Places**, **Postcards**, **Photo**, **Settings**; touch gestures can be shown again from Settings |
-| Settings | Sound, time of day, random events and Christmas mode, picture, camera and motion (with what the wheel or a two-finger scroll does: **Auto**, **Move** or **Zoom**), captions, and **Reset all settings**. They are kept for the next visit, mute included; the time of day is not |
+| Settings | Sound, time of day, random events, Christmas and New Year mode, picture, camera and motion (with what the wheel or a two-finger scroll does: **Auto**, **Move** or **Zoom**), captions, and **Reset all settings**. They are kept for the next visit, mute included; the time of day is not |
 | `P` | Photo Mode (`Enter` saves a PNG, `Space` pauses / resumes, `Esc` leaves) |
 | `M` | Mute / unmute audio |
 | `H` | Hide / show the title card |
