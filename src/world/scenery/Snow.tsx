@@ -12,6 +12,9 @@ import { rng } from './util'
 
 /** Flakes over the whole case; a section gets its share by area, so the snowfall looks equally dense everywhere. */
 const COUNT = 3000
+/** On the overview the houses are no bigger than a flake: fewer and smaller there, or they bury the models. */
+const HUB_SHARE = 0.35
+const HUB_SIZE = 3.5
 /** The whole case, stopping 1 m short of its near and far edge so no flake (swaying up to ~0.5 m) leaves the glass. */
 const CASE: Bounds = { minX: -46, maxX: 46, minZ: LAYOUT.diorama.minZ + 1, maxZ: LAYOUT.diorama.maxZ - 1 }
 const area = (b: Bounds) => (b.maxX - b.minX) * (b.maxZ - b.minZ)
@@ -45,7 +48,8 @@ export function Snow() {
   const section = useRabbit((s) => s.section)
   const b: Bounds = sectionDef(section) ?? CASE
   const top = section === 'grove' ? GROVE_TOP : TOP
-  const count = Math.round((COUNT * area(b) * top) / (area(CASE) * TOP))
+  const hub = section === ''
+  const count = Math.round(((COUNT * area(b) * top) / (area(CASE) * TOP)) * (hub ? HUB_SHARE : 1))
   const { geometry, material, uniforms } = useMemo(() => {
     const spanX = (b.maxX - b.minX).toFixed(1)
     const r = rng(99)
@@ -73,7 +77,7 @@ export function Snow() {
     const material = new THREE.PointsMaterial({
       map: makeFlakeTexture(),
       color: P.snow,
-      size: 6,
+      size: hub ? HUB_SIZE : 6,
       sizeAttenuation: false,
       transparent: true,
       depthWrite: false,
@@ -99,7 +103,7 @@ transformed.x = mod(position.x + sway + uWind - (${b.minX.toFixed(1)}), ${spanX}
     // the bounds are baked into the shader text, so each area needs its own program
     material.customProgramCacheKey = () => `snow-${b.minX}-${spanX}-${top}`
     return { geometry, material, uniforms }
-  }, [b, count, top])
+  }, [b, count, top, hub])
 
   const u = useRef(uniforms)
   useEffect(() => {

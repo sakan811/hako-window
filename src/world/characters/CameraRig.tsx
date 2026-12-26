@@ -14,7 +14,7 @@ import {
   OVERVIEW_CENTER_Z,
   OVERVIEW_ZOOM,
   overviewFit,
-  ROOM_MIN_ZOOM,
+  roomMinZoom,
   ROOM_PAN,
   rabbit,
   roomZoom,
@@ -105,6 +105,19 @@ const CASE_SPAN = (LAYOUT.diorama.maxX - LAYOUT.diorama.minX + LAYOUT.diorama.ma
 const CASE_FIT_W = CASE_SPAN * 1.06
 // the view centres on the ground, so the glass above it counts on both sides
 const CASE_FIT_H = (CASE_SPAN * Math.sin(PITCH_DEFAULT) + 2 * LAYOUT.diorama.glassTop * Math.cos(PITCH_DEFAULT)) * 1.03
+/** On a tall screen the overview is turned by this much: the long case then stands upright in it, half as large again. */
+const TALL_YAW = -Math.PI / 6
+const TALL_ASPECT = 0.75
+/** The same two sizes seen from there. */
+const TALL_CASE = (() => {
+  const w = LAYOUT.diorama.maxX - LAYOUT.diorama.minX
+  const d = LAYOUT.diorama.maxZ - LAYOUT.diorama.minZ
+  const a = Math.PI / 4 + TALL_YAW
+  return {
+    w: (w * Math.cos(a) + d * Math.sin(a)) * 1.06,
+    h: ((w * Math.sin(a) + d * Math.cos(a)) * Math.sin(PITCH_DEFAULT) + 2 * LAYOUT.diorama.glassTop * Math.cos(PITCH_DEFAULT)) * 1.03,
+  }
+})()
 const projected = new Vector3()
 /** Two fingers must slide this far (px) together before they let go of the person being followed. */
 const PINCH_PAN_RELEASE_PX = 24
@@ -344,7 +357,7 @@ export function CameraRig() {
       return
     }
     zoomTarget.current = overviewFit.zoom
-    w.glideTo({ x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: 0, pitch: PITCH_DEFAULT })
+    w.glideTo({ x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: overviewFit.yaw, pitch: PITCH_DEFAULT })
   }
 
   /** [ / ] and the HUD's previous / next buttons: follow another person. */
@@ -1031,7 +1044,12 @@ export function CameraRig() {
       vp.h = viewSize.h = height
       vp.compact = window.matchMedia('(pointer: coarse)').matches
       vp.minZoom = Math.min(MIN_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H)
-      overviewFit.zoom = Math.max(vp.minZoom, Math.min(OVERVIEW_ZOOM, width / CASE_FIT_W, height / CASE_FIT_H))
+      const tall = width / height < TALL_ASPECT
+      const wasYaw = overviewFit.yaw
+      overviewFit.yaw = tall ? TALL_YAW : 0
+      overviewFit.zoom = Math.max(vp.minZoom, Math.min(OVERVIEW_ZOOM, width / (tall ? TALL_CASE.w : CASE_FIT_W), height / (tall ? TALL_CASE.h : CASE_FIT_H)))
+      if (first && onHub) yaw.current = yawTarget.current = overviewFit.yaw
+      else if (wasOverview && Math.abs(yawTarget.current - wasYaw) < 0.05) yawTarget.current = overviewFit.yaw
       vp.homeZoom = vp.compact ? ZOOM_DEFAULT * MathUtils.clamp(width / 560, 0.7, 1) : ZOOM_DEFAULT
       setCaseZoomScale(vp.minZoom / MIN_ZOOM)
       if (first) {
@@ -1126,9 +1144,15 @@ export function CameraRig() {
       cycleWatch(camInput.cycle)
       camInput.cycle = 0
     }
+    if (camInput.yawTo !== null) {
+      yawTarget.current = yaw.current + Math.atan2(Math.sin(camInput.yawTo - yaw.current), Math.cos(camInput.yawTo - yaw.current))
+      camInput.yawTo = null
+    }
     if (camInput.zoomTo !== 0) {
       anchor.current.until = 0
-      zoomTarget.current = MathUtils.clamp((camInput.zoomTo * vp.homeZoom) / ZOOM_DEFAULT, vp.minZoom, MAX_ZOOM)
+      const to = MathUtils.clamp((camInput.zoomTo * vp.homeZoom) / ZOOM_DEFAULT, vp.minZoom, MAX_ZOOM)
+      zoomTarget.current = camInput.zoomInOnly ? Math.max(to, zoomTarget.current) : to
+      camInput.zoomInOnly = false
       camInput.zoomTo = 0
     }
     if (held2.size > 0) {
@@ -1337,7 +1361,7 @@ export function CameraRig() {
           tg.z = def.z + (dz / d) * ROOM_PAN
         }
       }
-      if (zoomTarget.current < ROOM_MIN_ZOOM) zoomTarget.current = ROOM_MIN_ZOOM
+      zoomTarget.current = Math.max(zoomTarget.current, roomMinZoom())
     } else if (rabbit.section) {
       const sdef = sectionDef(rabbit.section)
       if (sdef) {

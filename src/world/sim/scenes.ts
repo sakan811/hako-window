@@ -1650,6 +1650,8 @@ export function* gather(cast: Agent[], plan: GatherPlan, spots: readonly Point[]
   const { ring } = plan
   // whoever the scene is about stays where they are
   const spotFor = new Map(cast.filter((c) => c.id !== plan.lead).flatMap((c, i) => (spots[i] ? [[c, spots[i]!] as const] : [])))
+  // whoever is far away hurries, so that the scene is not half over before they are there
+  const pace = new Map([...spotFor].map(([c, p]) => [c, Math.min(2.8, Math.max(1.6, dist(c, p) / 10))] as const))
   const middle = ring?.look ?? ring ?? { x: cast.reduce((s, c) => s + c.x, 0) / cast.length, z: cast.reduce((s, c) => s + c.z, 0) / cast.length }
   for (const c of cast) {
     c.free = false
@@ -1661,7 +1663,7 @@ export function* gather(cast: Agent[], plan: GatherPlan, spots: readonly Point[]
   }
   try {
     if (ring) {
-      yield* goAll([...spotFor].map(([a, p]) => ({ a, x: p.x, z: p.z, speed: 1.5 })), 10)
+      yield* goAll([...spotFor].map(([a, p]) => ({ a, x: p.x, z: p.z, speed: pace.get(a) ?? 1.5 })), 10)
     }
     say(lead, plan.line, cast.slice(1))
     notice(lead)
@@ -1674,7 +1676,7 @@ export function* gather(cast: Agent[], plan: GatherPlan, spots: readonly Point[]
       cast.forEach((c, i) => {
         const spot = spotFor.get(c)
         if (spot && sim.t < lateUntil && dist(c, spot) > 1) {
-          walkStep(c, spot.x, spot.z, 1.6)
+          walkStep(c, spot.x, spot.z, pace.get(c) ?? 1.6)
           return
         }
         if (sim.t < change[i]!) return

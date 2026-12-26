@@ -463,7 +463,17 @@
   min-height: 44px;
 }
 
+.hud.is-compact .hud-pamphlet-filters {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  /* swiped sideways, up to the edge of the sheet */
+  margin-right: -14px;
+  padding-right: 14px;
+  scrollbar-width: none;
+}
+
 .hud.is-compact .hud-filter-pill {
+  flex-shrink: 0;
   padding: 2px 14px;
 }
 
@@ -617,4 +627,8 @@
 
 .calm-motion .hud :is(.hud-touch-btn, button):active {
   transform: none;
+}
+
+.hud.is-compact .hud-search {
+  min-height: 44px;
 }

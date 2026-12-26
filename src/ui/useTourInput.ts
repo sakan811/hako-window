@@ -25,7 +25,8 @@ export function useTourInput(covered: boolean, uncover: () => void) {
         e.stopPropagation()
         f()
       }
-      if (e.code === 'KeyT') {
+      // a letter in a text field is no shortcut
+      if (e.code === 'KeyT' && !(e.target instanceof Element && e.target.closest('input[type=search]'))) {
         const s = useTour.getState()
         if (covered) uncover()
         act(() => (s.mode === 'off' ? startTour(s.index) : toggleTour()))

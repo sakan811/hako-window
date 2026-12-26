@@ -1,15 +1,21 @@
-import { useMemo, useRef } from 'react'
+import { useLayoutEffect, useMemo, useRef } from 'react'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { CylinderGeometry, MeshBasicMaterial, type Intersection, type Mesh, type Raycaster } from 'three'
+import { CylinderGeometry, Matrix4, MeshBasicMaterial, PlaneGeometry, type InstancedMesh, type Intersection, type Mesh, type Raycaster } from 'three'
 import { P } from '../core/palette'
 import { LAYOUT } from '../core/layout'
-import { glow, pencil } from '../core/materials'
+import { glow, lightPoolMaterial, pencil } from '../core/materials'
+import { LIVE } from '../core/batches'
+import { day } from '../core/daycycle'
 import { motion } from '../core/motion'
 import { enterSection, rabbit, setHoverSection, useRabbit } from '../core/rabbit'
 import { SECTIONS, type SectionDef, type SectionId } from '../core/sections'
 import { Box, Cyl } from '../props/parts'
+import { StaticBatch } from './StaticBatch'
+import { makePoolTexture } from './util'
 
 const CLICK_PX = 6
+/** Strength of the light on each district at night. */
+const TILE_LIGHT = 0.4
 const PICK_MAT = new MeshBasicMaterial({ visible: false })
 
 /**
@@ -253,21 +259,51 @@ function DistrictTile({ def }: { def: SectionDef }) {
 
   return (
     <group position={[def.tile.x, 0, def.tile.z]}>
+      <group userData={LIVE}>
       {/* Raised wooden rim + pastel district board (top at 0.34) */}
       <Box size={[def.tile.w + 0.8, 0.24, def.tile.d + 0.8]} pos={[0, 0.12, 0]} color={hovered ? P.goldLight : P.woodDark} />
       <Box size={[def.tile.w, 0.34, def.tile.d]} pos={[0, 0.17, 0]} color={hovered ? P.goldLight : TILE_COLOR[def.tile.colorKey]} lit={hovered ? 1.3 : undefined} receive />
       {/* Subtle snow dusting slab sitting cleanly above the board (0.36..0.40, no z-fight) */}
       <Box size={[def.tile.w * 0.92, 0.04, def.tile.d * 0.92]} pos={[0, 0.38, 0]} color={P.snow} kind="snow" receive />
-      {/* District miniature silhouette */}
-      <DistrictSilhouette id={def.id} />
       {/* Glowing portal disc */}
       <mesh ref={ringRef} position={[0, 0.43, def.tile.d / 2 - 4]} rotation={[-Math.PI / 2, 0, 0]} material={hovered ? PORTAL_HOVER_GLOW : PORTAL_GLOW}>
         <ringGeometry args={[1.6, 2.15, 32]} />
       </mesh>
+      </group>
+      {/* District miniature silhouette */}
+      <DistrictSilhouette id={def.id} />
       {/* Invisible target for the whole tile */}
       <mesh material={PICK_MAT} raycast={pickTile} onClick={onClick} onPointerOver={onOver} onPointerOut={onOut} />
     </group>
   )
+}
+
+/** After dark every district lies in its own soft pool of lamplight, so that the nine can be told apart at a glance. */
+function TileLights() {
+  const mesh = useRef<InstancedMesh<PlaneGeometry, MeshBasicMaterial>>(null)
+  const { geometry, material } = useMemo(() => {
+    const geometry = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2)
+    return { geometry, material: lightPoolMaterial(makePoolTexture(), P.warmLight, TILE_LIGHT) }
+  }, [])
+  useLayoutEffect(() => {
+    // 10 cm over the snow of the tiles
+    const m = new Matrix4()
+    SECTIONS.forEach(({ tile }, i) => mesh.current?.setMatrixAt(i, m.makeScale(tile.w * 1.15, 1, tile.d * 1.15).setPosition(tile.x, 0.5, tile.z)))
+    if (mesh.current) mesh.current.instanceMatrix.needsUpdate = true
+    return () => {
+      material.map?.dispose()
+      material.dispose()
+      geometry.dispose()
+    }
+  }, [geometry, material])
+  useFrame(() => {
+    const m = mesh.current
+    if (!m) return
+    m.material.opacity = TILE_LIGHT * day.lamp
+    m.visible = day.lamp > 0.01
+  })
+  // clicks go to the tiles below
+  return <instancedMesh ref={mesh} args={[geometry, material, SECTIONS.length]} frustumCulled={false} raycast={() => null} renderOrder={1} userData={{ noNormalPass: true }} />
 }
 
 /**
@@ -291,9 +327,12 @@ export function OverviewHub() {
       <Box size={[w - 2, 0.06, LAYOUT.river.width]} pos={[cx, 0.03, LAYOUT.river.z]} color={P.water} />
       <Box size={[6, 0.08, 180]} pos={[0, 0.04, 8]} color={P.path} receive />
       {/* Clickable district tiles */}
-      {SECTIONS.map((def) => (
-        <DistrictTile key={def.id} def={def} />
-      ))}
+      <StaticBatch whole>
+        {SECTIONS.map((def) => (
+          <DistrictTile key={def.id} def={def} />
+        ))}
+      </StaticBatch>
+      <TileLights />
     </group>
   )
 }

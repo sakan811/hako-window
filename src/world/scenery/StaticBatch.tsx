@@ -60,11 +60,11 @@ function merge(parts: Bucket['parts']): THREE.BufferGeometry {
 }
 
 /** Merges what stands still under `root` into `out`, and each rigid group below it on its own; returns an undo function. */
-function build(root: THREE.Group, out: THREE.Group): () => void {
+function build(root: THREE.Group, out: THREE.Group, split: boolean): () => void {
   root.updateWorldMatrix(true, true)
   const undos: (() => void)[] = []
   const rigid: THREE.Object3D[] = []
-  undos.push(mergeInto(root, out, rigid, true))
+  undos.push(mergeInto(root, out, rigid, split))
   // (a rigid group may hold more of them: a wheel and its cabins)
   for (const group of rigid) {
     const own = new THREE.Group()
@@ -150,20 +150,20 @@ function mergeInto(root: THREE.Object3D, out: THREE.Group, rigid: THREE.Object3D
  * a shutter) are marked `userData={LIVE}` or `name="animated"` and left alone, or `userData={RIGID}` (core/batches.ts) when a
  * whole group moves as one: its contents are then merged inside it. Nothing below may unmount later: hide it in a RIGID group.
  */
-export function StaticBatch({ children }: { children: ReactNode }) {
+export function StaticBatch({ children, whole = false }: { children: ReactNode; /** Not cut into squares: for what is always in view as a whole. */ whole?: boolean }) {
   const root = useRef<THREE.Group>(null)
   const out = useRef<THREE.Group>(null)
   useLayoutEffect(() => {
     if (BATCH_OFF || !root.current || !out.current) return
     const [from, to] = [root.current, out.current]
-    let undo = build(from, to)
+    let undo = build(from, to, !whole)
     // dev: an edited prop only shows once it is merged again, after React has applied the edit
     let timer = 0
     const redo = () => {
       window.clearTimeout(timer)
       timer = window.setTimeout(() => {
         undo()
-        undo = build(from, to)
+        undo = build(from, to, !whole)
       }, 150)
     }
     import.meta.hot?.on('vite:afterUpdate', redo)
@@ -172,7 +172,7 @@ export function StaticBatch({ children }: { children: ReactNode }) {
       window.clearTimeout(timer)
       undo()
     }
-  }, [])
+  }, [whole])
   return (
     <>
       <group ref={root}>{children}</group>

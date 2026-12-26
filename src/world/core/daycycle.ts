@@ -43,7 +43,8 @@ const c = (hex: string) => new THREE.Color(hex)
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
 const MOON = v(-24, 36, -16)
 const SUN_LOW_E = v(34, 14, 18)
-const SUN_HIGH = v(18, 44, 10)
+// off to the side of the default view, so that buildings show a lit and a shaded wall and throw a shadow one can see
+const SUN_HIGH = v(30, 36, -4)
 const SUN_LOW_W = v(-30, 13, 22)
 
 /**
@@ -74,7 +75,7 @@ const LOOKS: readonly Key[] = [
     fog: c(P.nightDeep),
     skyLow: c(P.nightDeep),
     skyHigh: c(P.nightDeep),
-    hemiSky: c(P.night),
+    hemiSky: c(P.dusk),
     hemiGround: c(P.clayDeep),
     hemiI: 0.6,
     ambient: c(P.nightDeep),
@@ -82,8 +83,9 @@ const LOOKS: readonly Key[] = [
     key: c(P.coolLight),
     keyI: 0.58,
     keyPos: MOON,
-    fill: c(P.tangerine),
-    fillI: 0.44,
+    // pale, not orange: the lamps are the warm light, and the snow stays snow
+    fill: c(P.warmLight),
+    fillI: 0.34,
     lamp: 1,
     stars: 1,
   },
@@ -132,12 +134,12 @@ const LOOKS: readonly Key[] = [
     skyLow: c(P.daySky),
     skyHigh: c(P.dayHigh),
     hemiSky: c(P.daySky),
-    hemiGround: c(P.beige),
-    hemiI: 1.35,
-    ambient: c(P.beige),
+    hemiGround: c(P.stone),
+    hemiI: 1.15,
+    ambient: c(P.daySky),
     ambientI: 0.4,
-    key: c(P.beige),
-    keyI: 1.6,
+    key: c(P.coolLight),
+    keyI: 1.75,
     keyPos: SUN_HIGH,
     fill: c(P.warmLight),
     fillI: 0.2,

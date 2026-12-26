@@ -92,7 +92,7 @@ let held = false
 
 /** The camera view of a stop on this screen. */
 function viewOf(s: TourStop): GlideTarget {
-  if (!s.section) return { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: 0, pitch: PITCH, slow: true }
+  if (!s.section) return { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: overviewFit.yaw, pitch: PITCH, slow: true }
   const at = s.room ? (roomFocus(s.room) ?? s) : s
   const def = sectionDef(s.section)!
   const zoom = s.room ? roomZoom(s.room) : Math.max(def.minZoom, Math.min((viewSize.w * 0.94) / s.fit, (viewSize.h * 1.25) / s.fit))

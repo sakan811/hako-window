@@ -88,7 +88,9 @@ export function Hud() {
   useEffect(() => {
     if (!watching && liveRef.current) liveRef.current.textContent = ''
   }, [watching])
-  const whisperShown = !photo && !onTour && !panel && !(!compact && welcomeOpen && !activeSection) ? eventWhisper : null
+  // on a small screen the countdown's own greeting says it
+  const greeting = useWorld((s) => s.countdown === 0)
+  const whisperShown = !(compact && greeting && eventWhisper?.id === 'new-year') && !photo && !onTour && !panel && !(!compact && welcomeOpen && !activeSection) ? eventWhisper : null
   const liveRegion = (
     <>
       <p ref={liveRef} className="hud-sr" role="status" />
@@ -168,7 +170,8 @@ export function Hud() {
     >
       <BackIcon />
       {insideRoom ? `Back to ${activeSectionName}` : 'Back to map'}
-      {!compact && <kbd>Esc</kbd>}
+      {/* while following, Esc lets go of the person first (the caption says so) */}
+      {!compact && !watched && <kbd>Esc</kbd>}
     </button>
   )
   const overlays = !photo && (
