@@ -7,11 +7,11 @@ const LAST_SECONDS = 10
 /** The last minute of the year (core/events.ts `stepCountdown`), then the greeting. Its own component, so only it re-renders each second. */
 export function Countdown() {
   const left = useWorld((s) => s.countdown)
-  // announced once as it begins; the greeting reaches screen readers through the whisper (ui/Hud.tsx)
+  // announced as it begins and at midnight, not every second
   return (
     <>
       <p className="hud-sr" role="status">
-        {left ? 'The last minute of the year is being counted down.' : ''}
+        {left ? 'The last minute of the year is being counted down.' : left === 0 ? `Happy New Year ${yearBeginning()}` : ''}
       </p>
       {left !== null && (
         <div className={`hud-card hud-countdown${left <= LAST_SECONDS ? ' is-last' : ''}`} aria-hidden="true">

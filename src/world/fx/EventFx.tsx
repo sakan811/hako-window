@@ -14,7 +14,7 @@ import { chime } from '../../audio/ambience'
 import { debug } from '../core/debug'
 import { tierShare } from '../core/quality'
 import { rabbit } from '../core/rabbit'
-import { inBounds, sectionDef } from '../core/sections'
+import { inBounds, sectionDef, type Bounds } from '../core/sections'
 
 /** Lamp lantern height (scenery/Lamps.tsx LANTERN_Y). */
 const LAMP_Y = 2.95
@@ -37,6 +37,32 @@ const BURST_LIFE = 2.6
 /** Room a shell needs to every side (m): the burst radius plus the scatter of its launch point. */
 const BURST_REACH = 5.5
 const SHELL_COLORS = [P.goldLight, P.tangerine, P.beige, P.sageMist, P.goldLight] as const
+
+/** Seconds into a show at which shell s first goes up; a grand one is spread by a step of 3, so neighbours in time are apart in the sky. */
+const startOf = (s: number, grand: boolean) => (grand ? ((s * 3) % GRAND_SHELLS) * GRAND_STAGGER : (SHELL_TIMES[s] ?? 0))
+
+interface Shells {
+  x: Float32Array
+  y: Float32Array
+  z: Float32Array
+  grand: boolean
+}
+/** Pick where shell s of `pool` bursts: over the river on the hub, or over the edge of a section's slab nearest the river; all over the case when `big` (> 1). */
+function placeShell(sh: Shells, s: number, pool: number, { minX, maxX, minZ, maxZ }: Bounds, big: number): void {
+  if (big > 1) {
+    const reach = BURST_REACH * big
+    sh.x[s] = THREE.MathUtils.lerp(minX + reach, maxX - reach, Math.random())
+    // each in its own stretch of the case, so two are never on top of each other
+    sh.z[s] = THREE.MathUtils.lerp(minZ + reach, maxZ - reach, (s + Math.random()) / pool)
+    sh.y[s] = 14 + Math.random() * 6
+    return
+  }
+  const spread = Math.min(sh.grand ? 34 : 16, (maxX - minX) / 2 - BURST_REACH)
+  const z = THREE.MathUtils.clamp(LAYOUT.river.z, minZ + BURST_REACH, maxZ - BURST_REACH)
+  sh.x[s] = (minX + maxX) / 2 + (s / (pool - 1) - 0.5) * 2 * spread * 0.8 + (Math.random() - 0.5) * 3
+  sh.z[s] = z + (Math.random() - 0.5) * 2
+  sh.y[s] = 13 + Math.random() * (sh.grand ? 8 : 4)
+}
 
 /**
  * Draws the evening event clock (core/events.ts): runs `tickEvents` each frame, a warm light wave that runs down the lamp
@@ -139,7 +165,11 @@ export function EventFx() {
     if (!sh.active) return
     // the show waits behind a loading card, and goes along to the layer that opens (the whisper about it leads to the river)
     // and for a visitor indoors, like the sleigh: they see it when they step out
-    if (rabbit.id !== '' || rabbit.phase === 'closing' || rabbit.phase === 'loading') sh.t0 += delta
+    if (rabbit.id !== '' || rabbit.phase === 'closing' || rabbit.phase === 'loading') {
+      sh.t0 += delta
+      // the market's ordinary show keeps out of its way until it is really over (core/events.ts)
+      if (sh.grand) eventSignals.fireworksAt = sh.t0
+    }
     if (rabbit.id !== '') {
       fm.visible = false
       // fireworks are for the dark (core/events.ts): a show that has waited until daylight is over
@@ -148,35 +178,16 @@ export function EventFx() {
     }
     const { grand } = sh
     const pool = grand ? GRAND_SHELLS : SHELLS
-    // over the river on the hub; inside a section, over the edge of its slab nearest the river
-    const { minX, maxX, minZ, maxZ } = section ?? LAYOUT.diorama
     const big = grand && !section ? GRAND_HUB_SCALE : 1
-    const place = (s: number) => {
-      if (big > 1) {
-        const reach = BURST_REACH * big
-        sh.x[s] = THREE.MathUtils.lerp(minX + reach, maxX - reach, Math.random())
-        // each in its own stretch of the case, so two are never on top of each other
-        sh.z[s] = THREE.MathUtils.lerp(minZ + reach, maxZ - reach, (s + Math.random()) / pool)
-        sh.y[s] = 14 + Math.random() * 6
-        return
-      }
-      const spread = Math.min(grand ? 34 : 16, (maxX - minX) / 2 - BURST_REACH)
-      const z = THREE.MathUtils.clamp(LAYOUT.river.z, minZ + BURST_REACH, maxZ - BURST_REACH)
-      sh.x[s] = (minX + maxX) / 2 + (s / (pool - 1) - 0.5) * 2 * spread * 0.8 + (Math.random() - 0.5) * 3
-      sh.z[s] = z + (Math.random() - 0.5) * 2
-      sh.y[s] = 13 + Math.random() * (grand ? 8 : 4)
-    }
     if (sh.placed !== eventSignals.fireworks || sh.section !== rabbit.section) {
       sh.placed = eventSignals.fireworks
       sh.section = rabbit.section
-      for (let s = 0; s < pool; s++) place(s)
+      for (let s = 0; s < pool; s++) placeShell(sh, s, pool, section ?? LAYOUT.diorama, big)
     }
     if (debug.hold?.fireworks !== undefined) sh.t0 = t - debug.hold.fireworks
     const reduced = motion.reduced
     const shells = reduced ? (grand ? 4 : 3) : pool
     const slow = reduced ? 1.6 : 1
-    // when shell s first goes up; spread by a step of 3, so neighbours in time are apart in the sky
-    const startOf = (s: number) => (grand ? ((s * 3) % GRAND_SHELLS) * GRAND_STAGGER : (SHELL_TIMES[s] ?? 0)) * slow
     const every = GRAND_EVERY * slow
     const rounds = reduced ? 7 : GRAND_ROUNDS
     // fewer sparks per shell at low tiers, picked evenly from the sphere spiral (tier 2 uses all)
@@ -184,14 +195,14 @@ export function EventFx() {
     let alive = false
     for (let s = 0; s < pool; s++) {
       const base = s * (SPARKS + 1)
-      let a = s < shells ? t - sh.t0 - startOf(s) : -1
+      let a = s < shells ? t - sh.t0 - startOf(s, grand) * slow : -1
       if (grand && a >= 0) {
         const round = Math.min(rounds - 1, Math.floor(a / every))
         a -= round * every
         if (sh.round[s] !== round) {
           sh.round[s] = round
           sh.popped[s] = 0
-          place(s)
+          placeShell(sh, s, pool, section ?? LAYOUT.diorama, big)
         }
       }
       const x = sh.x[s] as number

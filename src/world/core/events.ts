@@ -1,5 +1,5 @@
 import { chime, requestCarol, softTone } from '../../audio/ambience'
-import { lookUp } from '../sim/cues'
+import { lookUp, stopLooking } from '../sim/cues'
 import { spawn } from '../interact/bursts'
 import { LAYOUT } from './layout'
 import { isChristmasMidnight } from './christmas'
@@ -228,12 +228,16 @@ function stepCountdown(hour: number, t: number): void {
     dayClock.pin === null && left <= COUNTDOWN_S && isNewYearMidnight(dayClock.offset !== 0, new Date(Date.now() + left * 1000))
   if (!counting) {
     // the greeting stays its time, unless the clock is moved away
-    if (shown !== null && (shown > 0 || Date.now() >= greetUntil || hour > 1)) useWorld.setState({ countdown: null })
+    if (shown !== null && (shown > 0 || Date.now() >= greetUntil || hour > 1)) {
+      // called off: nobody goes on counting
+      if (shown > 0) stopLooking('countdown')
+      useWorld.setState({ countdown: null })
+    }
     return
   }
   if (shown === left) return
   if (!shown) {
-    // the market must not be closing for the night: midnight comes 65 s into the middle phase, and its bells and lanterns soon after
+    // the market must not be closing for the night: midnight comes 65 s into the middle phase, and its bells soon after
     skipMarketTo(1, 5 + COUNTDOWN_S - left, t)
     lookUp('countdown', { status: 'counting down to midnight', line: 'Nearly midnight! Is everybody ready?', emotes: ['lookup', 'cheer', 'clap', 'lookup'] }, left, () => true)
   }
@@ -272,8 +276,8 @@ export function tickEvents(t: number): void {
   if (useWorld.getState().countdown !== null) return
   for (const b of BEATS) {
     if (!dark && (b.id === 'fireworks' || b.id === 'lantern-release')) continue
-    // the ordinary show would cut the New Year one short
-    if (grandShow && b.id === 'fireworks') continue
+    // the ordinary show and lanterns would cut the ones of New Year short
+    if (grandShow && (b.id === 'fireworks' || b.id === 'lantern-release')) continue
     if (b.phase === 'every') {
       if (crossed(prev, now, PHASE_SECONDS, b.at)) fireBeat(b.id, t, Math.floor(now / PHASE_SECONDS) % PHASE_COUNT)
     } else if (crossed(prev, now, CYCLE, b.phase * PHASE_SECONDS + b.at)) {

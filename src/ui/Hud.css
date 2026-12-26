@@ -976,10 +976,10 @@ kbd {
   }
 }
 
-/* New Year countdown (top centre, under the toolbar); never in the way of the pointer */
+/* New Year countdown (top centre, under the toolbar and the hover hint of RabbitUi.css); never in the way of the pointer */
 .hud-countdown {
   position: absolute;
-  top: 84px;
+  top: 136px;
   left: 50%;
   z-index: 2;
   transform: translateX(-50%);
@@ -1145,7 +1145,7 @@ kbd {
 
 /* very large screens are watched from further away */
 @media (min-width: 2300px) and (min-height: 1200px) {
-  .hud:not(.is-compact) > :is(.hud-top-left, .hud-actions, .hud-tour, .hud-welcome, .hud-caption, .hud-whisper, .hud-prompt, .hud-postcards) {
+  .hud:not(.is-compact) > :is(.hud-top-left, .hud-actions, .hud-tour, .hud-welcome, .hud-caption, .hud-whisper, .hud-countdown, .hud-prompt, .hud-postcards) {
     zoom: 1.3;
   }
 }

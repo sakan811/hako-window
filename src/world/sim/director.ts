@@ -625,7 +625,7 @@ function step(dt: number, renderT: number): void {
   }
   if (eventSignals.fireworks !== showSeen) {
     showSeen = eventSignals.fireworks
-    sim.showUntil = sim.t + 18
+    sim.showUntil = sim.t + (eventSignals.fireworksGrand ? 60 : 18)
   }
   stepVisitors()
   stepPlans()
