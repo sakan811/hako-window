@@ -1,8 +1,9 @@
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import { advance, Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerformanceMonitor } from '@react-three/drei'
 import { Component, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { P } from './world/core/palette'
 import { ACTIVE_MAP } from './world/core/mapConfig'
+import { rateBounds, startPacer } from './world/core/pace'
 import { quality } from './world/core/quality'
 import { createTierHold } from './world/core/tierHold'
 import { autoMaxDpr, useSettings } from './world/core/settings'
@@ -136,11 +137,14 @@ export default function App() {
     document.addEventListener('visibilitychange', on)
     return () => document.removeEventListener('visibilitychange', on)
   }, [])
+  // phones: core/pace.ts asks for the frames, fewer while nobody touches the screen. The mode itself stays the same, since
+  // every change of frameloop sets the clock back to 0
+  useEffect(() => (PHONE && !hidden ? startPacer((now) => advance(now)) : undefined), [PHONE, hidden])
   return (
     <SceneBoundary>
       <Canvas
         shadows="percentage"
-        frameloop={hidden ? 'never' : 'always'}
+        frameloop={hidden ? 'never' : PHONE ? 'demand' : 'always'}
         dpr={dpr}
         orthographic
         // near < 0: the ortho camera also draws what lies behind it, so the zoomed-out display case and table never clip
@@ -181,6 +185,7 @@ export default function App() {
             // `tierHold` settles a machine that sits between two tiers instead
             key={PHONE ? 'phone' : 'desktop'}
             factor={PHONE ? PHONE_FACTOR : 1}
+            bounds={rateBounds}
             onDecline={(api) => tierHold.drop(api, rabbit.section)}
             onIncline={(api) => tierHold.climb(api, rabbit.section, performance.now())}
             onChange={({ factor }) => {

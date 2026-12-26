@@ -257,6 +257,31 @@ async function runDevice(name, [width, height]) {
     await page.evaluate(() => window.__hako.selectNpc(null))
   })
 
+  // core/pace.ts: half the frames while nobody touches the screen, all of them again at a touch, and never a slower clock.
+  // Only where nothing is painted: painting without a GPU is far below either rate
+  if (args['no-shots']) await step('idle frame rate', async () => {
+    await reset()
+    const rate = (ms) => page.evaluate(async (ms) => {
+      const d = window.__hako.debug
+      const [at, frames, clock] = [performance.now(), d.frames, d.clockT]
+      let screen = 0
+      let on = true
+      const count = () => { screen++; if (on) requestAnimationFrame(count) }
+      requestAnimationFrame(count)
+      await new Promise((r) => setTimeout(r, ms))
+      on = false
+      return { share: (d.frames - frames) / screen, fps: ((d.frames - frames) * 1000) / (performance.now() - at), clock: ((d.clockT - clock) * 1000) / (performance.now() - at) }
+    }, ms)
+    await page.waitForTimeout(6500)
+    const idle = await rate(3000)
+    await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointermove')))
+    const awake = await rate(1500)
+    const seen = JSON.stringify({ idle, awake })
+    check(idle.fps < 45, `idle at the full rate: ${seen}`)
+    check(awake.share > 0.9, `a touch did not bring every frame back: ${seen}`)
+    check(Math.abs(idle.clock - 1) < 0.1, `the clock does not keep time when idle: ${seen}`)
+  })
+
   await step('view pad hold', async () => {
     await reset(); await tap('[aria-label="View controls"]'); await page.waitForTimeout(300)
     await shot('06-view-pad'); await audit('view pad')
