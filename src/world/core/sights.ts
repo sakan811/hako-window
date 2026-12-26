@@ -7,7 +7,7 @@ import { insideFootprint, interiorDef, type InteriorId } from './interiors'
 import { LAYOUT } from './layout'
 import { marketPhase, marketTime, PHASE_SECONDS, skipMarketTo } from './phase'
 import { motion } from './motion'
-import { beginNewYearNight, hoursIntoNewYear, isNewYear } from './newYear'
+import { beginNewYearNight, hoursIntoNewYear, isNewYear, isNewYearNight } from './newYear'
 import { strikeBonsho } from '../props/bonshoState'
 import { followPerson, OVERVIEW_CENTER_X, OVERVIEW_CENTER_Z, overviewFit, rabbit, ROOM_EDGE, showSpot } from './rabbit'
 import { SECTIONS, sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
@@ -288,14 +288,20 @@ const layer = () => `${rabbit.section}/${rabbit.id}`
 let nextAt = -1
 /** When the temple bell is struck next, for a sight with `strike`. */
 let nextStroke = 0
-/** The countdown has just run: the next one is New Year's own on this very layer, if it has one. */
-let afterMidnight = false
+/** When the last one started is over. */
+let overAt = 0
+/** When New Year was greeted: the next one, if it comes soon, is New Year's own on this very layer. */
+let greetedAt = -Infinity
+const GREETED_S = 90
+/** The midnight song (core/events.ts) is over this long after midnight; another tune waits for it. */
+const MIDNIGHT_SONG = 'Auld Lang Syne'
+const MIDNIGHT_SONG_S = 38
 const recent: string[] = []
 
 /** Go and see one: sets the clock when it cannot be seen at this hour, takes the camera there and starts it on arrival. */
 export function playSight(s: Sight, t: number): void {
   // another of New Year's keeps the New Year's night going that was begun from the guide
-  const keep = s.newYear && isNewYear()
+  const keep = s.newYear && isNewYearNight()
   if (!suits(s)) setDayHour(s.hour)
   if (keep) beginNewYearNight()
   // not into closing time, when everyone leaves for the hall
@@ -357,9 +363,10 @@ export function tickSights(t: number): void {
       softTone(196, 1.6)
     }
   }
-  if (useWorld.getState().countdown !== null) {
-    afterMidnight = true
-    nextAt = t + 1
+  // the greeting, not a countdown that is called off
+  if (useWorld.getState().countdown === 0) {
+    if (t - greetedAt > GREETED_S) greetedAt = t
+    nextAt = Math.max(t + 1, overAt)
   }
   if (picked) {
     if (rabbit.phase !== 'steady') return
@@ -379,7 +386,8 @@ export function tickSights(t: number): void {
     start(sight, t)
     if (sight.scene) casting = { sight, at: t, follow: sight.scene.kind !== 'gather', on: layer() }
     else if (sight.hint) whisper(sight)
-    nextAt = t + sight.secs + GAP[0]
+    overAt = t + sight.secs
+    nextAt = overAt + GAP[0]
     return
   }
   if (casting) {
@@ -406,8 +414,12 @@ export function tickSights(t: number): void {
   }
   nextAt = t + GAP[0] + Math.random() * (GAP[1] - GAP[0])
   // indoors only what happens in that very room; outside mostly what can be seen without leaving
-  const own = afterMidnight ? randomSight(false, (o) => !!o.newYear && isHere(o)) : undefined
-  afterMidnight = false
+  const own = t - greetedAt < GREETED_S ? randomSight(false, (o) => !!o.newYear && isHere(o)) : undefined
+  if (own?.carol && own.carol !== MIDNIGHT_SONG && t < greetedAt + MIDNIGHT_SONG_S) {
+    nextAt = greetedAt + MIDNIGHT_SONG_S
+    return
+  }
+  greetedAt = -Infinity
   const s = own ?? randomSight(false, rabbit.id || Math.random() < HERE_FIRST ? isHere : undefined)
   if (!s || (s.scene && closing(t))) return
   if (!isHere(s)) {
@@ -416,7 +428,8 @@ export function tickSights(t: number): void {
     return
   }
   // not before this one is over (slower with calm motion)
-  nextAt = Math.max(nextAt, t + s.secs / (motion.reduced ? 0.6 : 1) + 8)
+  overAt = t + s.secs / (motion.reduced ? 0.6 : 1)
+  nextAt = Math.max(nextAt, overAt + 8)
   start(s, t)
   if (s.scene) casting = { sight: s, at: t, follow: false, on: layer() }
   else whisper(s)

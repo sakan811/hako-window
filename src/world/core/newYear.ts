@@ -18,6 +18,9 @@ export const leaveNewYearNight = (): void => {
   night = false
 }
 
+/** Whether such a night is on (not the mode, nor the date). */
+export const isNewYearNight = (): boolean => night
+
 export const isNewYear = (now?: Date): boolean => night || newYear.on(now)
 export const isNewYearMidnight = (chosenHour: boolean, now?: Date): boolean => (night && chosenHour) || newYear.midnight(chosenHour, now)
 

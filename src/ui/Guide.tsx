@@ -323,7 +323,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
   )
 }
 
-/** The hours of a feast to jump to, in its mode (core/moments.ts). */
+/** The hours of a feast to jump to, Christmas's in its mode, New Year's on any day (core/moments.ts). */
 function Moments({ title, moments, onPlay }: { title: string; moments: readonly FestiveMoment[]; onPlay: () => void }) {
   return (
     <>
