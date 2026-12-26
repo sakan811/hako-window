@@ -146,10 +146,13 @@ try {
         }
         const wall = h.sim.agents.get(p.id).ride || h.sim.agents.get(p.id).y > 0 || interiorAt(p.x, p.z) ? null : solids.find((c) => Math.hypot(p.x - c.x, p.z - c.z) < c.r - 0.05)
         if (wall) { const b = (buried[p.id] ??= { n: 0 }); b.n++; b.at = `${p.x.toFixed(1)},${p.z.toFixed(1)} ${p.script}/${p.status}` }
-        const s = (seen[p.id] ??= { scripts: new Set(), dist: 0, same: 0, worst: 0, last: p })
+        const s = (seen[p.id] ??= { scripts: new Set(), aims: new Set(), dist: 0, same: 0, worst: 0, last: p })
         out.n++
         if (p.script === 'life') out.free++
         else s.scripts.add(p.script)
+        // where they set off for: whatever two friends do together runs as one script, 'invite'
+        const aim = /^off to (.+?)(?: with .+)?$/.exec(p.status ?? '')?.[1]
+        if (aim) s.aims.add(aim)
         if (p.emote) out.emotes.add(p.emote)
         if (p.held) out.items.add(p.held)
         const d = Math.hypot(p.x - s.last.x, p.z - s.last.z)
@@ -181,7 +184,7 @@ try {
       buskerHit: out.buskerHit, farHit: out.farHit,
       overlap: Object.entries(out.overlap).filter(([, n]) => n > 4).map(([k, n]) => [k, n, out.overlapAt[k]]),
       ghosts: out.ghosts,
-      people: Object.entries(seen).map(([id, s]) => ({ id, scripts: [...s.scripts], dist: Math.round(s.dist), worst: s.worst, worstIn: s.worstIn, worstDoing: s.worstDoing, script: s.last.script, status: s.last.status, needs: s.last.needs })),
+      people: Object.entries(seen).map(([id, s]) => ({ id, scripts: [...s.scripts], aims: [...s.aims], dist: Math.round(s.dist), worst: s.worst, worstIn: s.worstIn, worstDoing: s.worstDoing, script: s.last.script, status: s.last.status, needs: s.last.needs })),
       occupied: [...h.occupied], roles: Object.fromEntries([...h.sim.agents.values()].map((a) => [a.id, { role: a.person.role, roams: !!a.person.roams, queue: a.queue.length }])),
     }
   }, secs)
@@ -212,8 +215,8 @@ try {
   check('every story finishes', Object.keys(r.stories).length >= 3 && Object.values(r.stories).every((v) => v >= 3), JSON.stringify(r.stories))
   check('no spot is claimed by two people at once', r.doubles.length === 0, r.doubles.slice(0, 5).join(', '))
   check('no NaN positions or needs', r.bad.length === 0, r.bad.slice(0, 5).join())
-  const idle = r.people.filter((p) => r.roles[p.id].roams && p.scripts.length < 2)
-  check('everyone who can leave their spot does at least two kinds of thing', idle.length === 0, idle.map((p) => `${p.id}:${p.scripts}`).join(' '))
+  const idle = r.people.filter((p) => r.roles[p.id].roams && p.scripts.length < 2 && p.aims.length < 2)
+  check('everyone who can leave their spot does at least two kinds of thing', idle.length === 0, idle.map((p) => `${p.id}:${p.scripts}:${p.aims}`).join(' '))
   const frozen = r.people.filter((p) => p.worst > 75 && !['audience', 'life'].includes(p.worstIn))
   check('nobody freezes mid-scene for more than 75 s', frozen.length === 0, frozen.map((p) => `${p.id} ${p.worstIn} ${p.worst}s ${p.worstDoing}`).join(' '))
   check('nobody is left behind in a ride queue', !r.ghosts, Object.entries(r.ghosts ?? {}).map(([k, t]) => `${k} t=${t}`).join(', '))

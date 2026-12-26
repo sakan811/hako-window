@@ -67,7 +67,7 @@ function auditHud() {
   for (const e of document.querySelectorAll('.hud-sheet .hud-pamphlet-body, .hud-sheet .hud-settings, .hud-sheet .hud-postcard-tray')) {
     if (vis(e) && getComputedStyle(e).overflowY === 'auto' && e.clientHeight < 140) found.push(`cramped scroll area ${e.clientHeight}px: ${e.className}`)
   }
-  const cards = [...document.querySelectorAll('.hud-title, .hud-whisper, .hud-sound, .hud-dock, .hud-fabs, .hud-viewpad, .hud-caption, .hud-coach')].filter(vis)
+  const cards = [...document.querySelectorAll('.hud-title, .hud-whisper, .hud-sound, .hud-dock, .hud-fabs, .hud-viewpad, .hud-ways > *, .hud-caption, .hud-coach')].filter(vis)
   if (!sheet) {
     for (let i = 0; i < cards.length; i++) {
       const a = cards[i].getBoundingClientRect()
@@ -105,7 +105,11 @@ async function runDevice(name, [width, height]) {
   }
   const cam = () => page.evaluate(() => ({ ...window.__hako.debug.camera, watching: window.__hako.store.getState().watching }))
   const shot = async (s) => args['no-shots'] || page.screenshot({ path: join(out, `${name}-${s}.png`), timeout: 120000 })
-  const audit = async (at) => r.issues.push(...(await page.evaluate(auditHud)).map((f) => `${at}: ${f}`))
+  const audit = async (at) => {
+    // whoever is followed may walk into a building just then: the loading card covers the HUD until the room is there
+    await page.waitForFunction(() => window.__hako.rabbit.phase === 'steady' && !document.querySelector('.rabbit-veil.is-closed'), null, { timeout: 30000 })
+    r.issues.push(...(await page.evaluate(auditHud)).map((f) => `${at}: ${f}`))
+  }
   const check = (ok, message) => { if (!ok) throw new Error(message) }
   const step = async (label, fn) => {
     try {
@@ -189,6 +193,20 @@ async function runDevice(name, [width, height]) {
     const side = width > height && height <= 500 // SIDE_QUERY in TouchHud.tsx: the sheet swipes away sideways
     await gesture([[x, y]], [[x + (side ? 160 : 0), y + (side ? 0 : 160)]], 8)
     await closed()
+  })
+  await step('system Back closes one thing at a time', async () => {
+    const at = () => page.evaluate(() => { const h = window.__hako; return { sheet: !!document.querySelector('.hud-sheet'), who: h.store.getState().watching, section: h.rabbit.section, phase: h.rabbit.phase } })
+    const back = async () => { await page.evaluate(() => history.back()); await page.waitForTimeout(500); return at() }
+    const { section } = await at()
+    await page.evaluate(() => window.__hako.selectNpc([...window.__hako.sim.agents.values()].find((a) => !a.gone).id)); await frames(2)
+    await openSheet('.hud-dock-btn.hud-pamphlet-toggle')
+    let s = await back()
+    check(!s.sheet && s.who && s.section === section, `after the sheet: ${JSON.stringify(s)}`)
+    s = await back()
+    check(!s.who && s.section === section, `after following: ${JSON.stringify(s)}`)
+    await back()
+    await page.waitForFunction(() => !window.__hako.rabbit.section && window.__hako.rabbit.phase === 'steady', null, { timeout: 60000 })
+    await goTo(page, section)
   })
   await step('postcard moves camera', async () => {
     await openSheet('.hud-dock-btn.hud-postcard-toggle')

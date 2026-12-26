@@ -96,10 +96,6 @@
   transform: none;
 }
 
-/* back to map */
-.hud.is-compact .hud-action {
-  min-height: 44px;
-}
 
 /* ---- dock ---- */
 .hud.is-compact .hud-dock {
@@ -152,8 +148,37 @@
   gap: 10px;
 }
 
+/* the ways in and out on the left, the view controls on the right; with the view pad open on a narrow phone the ways go above */
+.hud.is-compact .hud-bottom-row {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hud.is-compact .hud-ways {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hud.is-compact .hud-action {
+  min-height: 48px;
+  max-width: 100%;
+  font-size: 16px;
+}
+
+.hud.is-compact .hud-inside > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .hud.is-compact .hud-tools {
-  align-self: flex-end;
+  margin-left: auto;
   display: flex;
   align-items: flex-end;
   gap: 10px;
@@ -318,13 +343,6 @@
   background: var(--p-snow);
 }
 
-/* the smallest phones have no room for a whisper above or beside the gesture card */
-@media (max-height: 600px) and (orientation: portrait), (max-width: 600px) and (orientation: landscape) {
-  .hud.is-compact:has(> .hud-coach) .hud-whisper {
-    display: none;
-  }
-}
-
 /* ---- sheets ---- */
 .hud.is-compact .hud-scrim {
   position: absolute;
@@ -421,6 +439,12 @@
   padding: 0 14px 10px;
 }
 
+/* the sheet is over the market already: only the title, not the logo and the name of the map */
+.hud.is-compact .hud-pamphlet-logo,
+.hud.is-compact .hud-pamphlet-titles span {
+  display: none;
+}
+
 .hud.is-compact .hud-pamphlet-body {
   max-height: none;
   overscroll-behavior: contain;
@@ -479,7 +503,8 @@
 
 .hud.is-compact .hud-setting input[type='range'] {
   height: 44px;
-  margin: 0;
+  /* a full touch target that takes no more room than the line it draws needs */
+  margin: -12px 0 -8px;
 }
 
 .hud.is-compact .hud-sheet .hud-settings .hud-seg:has(> :nth-child(6)) {
@@ -510,12 +535,6 @@
     max-height: calc(100% - 24px);
   }
 
-  /* the gesture card (360 px wide) starts at 50vw - 148px: a whisper under the title stays left of it */
-  .hud.is-compact:has(> .hud-coach) .hud-whisper {
-    box-sizing: border-box;
-    max-width: calc(50vw - 156px - var(--safe-l));
-  }
-
   .hud.is-compact .hud-dock {
     left: auto;
     right: var(--safe-r);
@@ -539,8 +558,12 @@
     justify-content: space-between;
   }
 
-  .hud.is-compact .hud-tools {
-    margin-left: auto;
+  .hud.is-compact .hud-bottom-row {
+    flex-wrap: nowrap;
+  }
+
+  .hud.is-compact.is-following .hud-bottom-row {
+    width: auto;
     flex-shrink: 0;
   }
 
