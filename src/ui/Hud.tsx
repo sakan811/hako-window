@@ -197,8 +197,7 @@ export function Hud() {
     else if (panel) closePanel()
     else if (onTour) endTour()
     else if (watched) useWorld.getState().setWatching(null)
-    else return stepOut()
-    return true
+    else stepOut()
   })
 
   const overlays = !photo && (
@@ -223,6 +222,8 @@ export function Hud() {
               <PhaseEmblem />
             </div>
           </div>
+          {/* the gesture card takes the place at the bottom */}
+          {coachShown && back}
           {tourMode === 'away' && !photo && <TourAway />}
           {whisperShown && <WhisperToast whisper={whisperShown} raised={false} compact />}
           {!photo && <Countdown />}

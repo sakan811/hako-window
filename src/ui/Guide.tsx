@@ -83,9 +83,11 @@ const STRIPS = ['Hallway', 'London', 'Tokyo', 'Riverside', 'Strasbourg', 'Nuremb
 export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => void; /** An event was picked: the panel would cover it. */ onPlay: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
   const here = useRabbit((s) => s.section)
-  // the people around you come first
-  const [stripFilter, setStripFilter] = useState<'all' | StripKind>(() => STRIPS.find((f) => (STRIP_LABEL[f] ?? f) === sectionDef(here)?.name) ?? 'all')
+  const [picked, setPicked] = useState<'all' | StripKind | null>(null)
   const [query, setQuery] = useState('')
+  // until one is picked: the people around you, or everyone while you search
+  const stripFilter = picked ?? (query ? undefined : STRIPS.find((f) => (STRIP_LABEL[f] ?? f) === sectionDef(here)?.name)) ?? 'all'
+  const filtersRef = useRef<HTMLDivElement>(null)
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
   const [happenings, setHappenings] = useState(listHappenings)
   // re-render when one is switched
@@ -119,6 +121,16 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
       (r) => (stripFilter === 'all' || r.strip === stripFilter) && (!q || `${r.name} ${r.regionName} ${r.activity}`.toLowerCase().includes(q)),
     )
   }, [residents, stripFilter, query])
+
+  // on a phone the filters are one row to swipe: the pressed one must be in view
+  useEffect(() => {
+    const row = filtersRef.current
+    const pill = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!row || !pill) return
+    const r = row.getBoundingClientRect()
+    const p = pill.getBoundingClientRect()
+    if (p.left < r.left || p.right > r.right) row.scrollLeft += p.left - r.left - (r.width - p.width) / 2
+  }, [tab, stripFilter])
 
   const closeOnCompactScreen = () => {
     if (compact) onClose()
@@ -307,17 +319,13 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
               placeholder="Find by name, place or what they do"
               aria-label="Find a resident"
               value={query}
-              onChange={(e) => {
-                setQuery(e.target.value)
-                // looked for everywhere, not only round here
-                setStripFilter('all')
-              }}
+              onChange={(e) => setQuery(e.target.value)}
               // letters typed here are not shortcuts (mute, tour, title card)
               onKeyDown={(e) => {
                 if (e.key !== 'Escape') e.stopPropagation()
               }}
             />
-            <div className="hud-pamphlet-filters" role="group" aria-label="Filter residents by district">
+            <div className="hud-pamphlet-filters" ref={filtersRef} role="group" aria-label="Filter residents by district">
               {(['all', ...STRIPS] as const).map((f) => (
                 <button
                   key={f}
@@ -326,7 +334,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                   aria-pressed={stripFilter === f}
                   onClick={(e) => {
                     blurOnPointer(e)
-                    setStripFilter(f)
+                    setPicked(f)
                     e.currentTarget.closest('.hud-pamphlet-body')?.scrollTo(0, 0)
                   }}
                 >

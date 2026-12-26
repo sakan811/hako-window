@@ -67,7 +67,7 @@ function auditHud() {
   for (const e of document.querySelectorAll('.hud-sheet .hud-pamphlet-body, .hud-sheet .hud-settings, .hud-sheet .hud-postcard-tray')) {
     if (vis(e) && getComputedStyle(e).overflowY === 'auto' && e.clientHeight < 140) found.push(`cramped scroll area ${e.clientHeight}px: ${e.className}`)
   }
-  const cards = [...document.querySelectorAll('.hud-title, .hud-whisper, .hud-sound, .hud-dock, .hud-fabs, .hud-viewpad, .hud-ways > *, .hud-caption, .hud-coach')].filter(vis)
+  const cards = [...document.querySelectorAll('.hud-title, .hud-whisper, .hud-sound, .hud-dock, .hud-fabs, .hud-viewpad, .hud-back, .hud-inside, .hud-caption, .hud-coach')].filter(vis)
   if (!sheet) {
     for (let i = 0; i < cards.length; i++) {
       const a = cards[i].getBoundingClientRect()
@@ -206,6 +206,15 @@ async function runDevice(name, [width, height]) {
     check(!s.who && s.section === section, `after following: ${JSON.stringify(s)}`)
     await back()
     await page.waitForFunction(() => !window.__hako.rabbit.section && window.__hako.rabbit.phase === 'steady', null, { timeout: 60000 })
+    // the tour goes from place to place by itself and is one layer: Back ends it, the next one leaves the place it was at
+    await openSheet('.hud-dock-btn.hud-tour-toggle')
+    await tap('.hud-sheet .hud-primary-btn')
+    await page.waitForFunction(() => window.__hako.rabbit.section && !window.__hako.rabbit.id && window.__hako.rabbit.phase === 'steady', null, { timeout: 60000 })
+    await back()
+    check(!(await page.locator('.hud.is-touring').count()) && (await at()).section, 'Back did not end the tour where it was')
+    // twice at once: the second press comes while the district folds away and must not leave the site
+    await page.evaluate(() => history.back()); await page.waitForTimeout(80); await page.evaluate(() => history.back())
+    await page.waitForFunction(() => window.__hako && !window.__hako.rabbit.section && window.__hako.rabbit.phase === 'steady', null, { timeout: 60000 })
     await goTo(page, section)
   })
   await step('postcard moves camera', async () => {

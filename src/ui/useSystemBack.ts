@@ -7,9 +7,9 @@ const depthOf = (state: unknown): number => {
 
 /**
  * Makes the phone's own Back (button or edge swipe) go one step out of what is open instead of off the site. The browser
- * history holds one entry per open layer: `depth` is how many are open, `stepBack` closes the top one (false: not just now).
+ * history holds one entry per open layer: `depth` is how many are open, `stepBack` closes the top one.
  */
-export function useSystemBack(depth: number, stepBack: () => boolean) {
+export function useSystemBack(depth: number, stepBack: () => void) {
   const want = useRef(depth)
   const step = useRef(stepBack)
   const sync = useRef(() => {})
@@ -40,8 +40,10 @@ export function useSystemBack(depth: number, stepBack: () => boolean) {
         going.current = false
         sync.current()
       } else if (at < want.current) {
-        // the layer closes a moment later (a district folds away under its card); then the depth fits the entry again
-        if (!step.current()) push()
+        // The entry comes straight back and goes again once the layer has closed. A district takes a moment to fold away, and
+        // the end of the tour uncovers the district under it: a second Back must find an entry here, not leave the site
+        push()
+        step.current()
       } else sync.current()
     }
     window.addEventListener('popstate', onPop)
