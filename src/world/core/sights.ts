@@ -239,6 +239,9 @@ function spotOf(s: Sight): ViewSpot {
 /** Whether it can be seen on the layer on screen now, without going anywhere. */
 const isHere = (s: Sight) => (s.place?.room ?? '') === rabbit.id && (!!s.place?.room || !s.place || (rabbit.section !== '' && (showsIn(rabbit.section, s.place.x, s.place.z) || (s.scene?.kind === 'snowballs' && kidsHere(rabbit.section)))))
 
+/** Whether the visitor is where this sight happens. */
+export const sightIsHere = (id: string): boolean => SIGHTS.some((s) => s.id === id && isHere(s))
+
 function whisper(s: Sight): void {
   const { x, z, zoom } = spotOf(s)
   useWorld.getState().setEventWhisper({ id: s.id, text: s.hint, x, z, zoom: zoom ?? 14, sight: s.id, here: running.id === s.id && isHere(s), expiresAt: Date.now() + WHISPER_MS })

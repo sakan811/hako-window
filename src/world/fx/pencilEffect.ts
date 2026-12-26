@@ -238,7 +238,10 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
 
   // Slightly desaturated, mildly posterised pastel grade with a warm lift on lit areas.
   col = mix(vec3(pcLum(col)), col, 0.84);
-  col = mix(col, floor(col * 12.0 + 0.5) / 12.0, 0.2);
+  // by brightness, in even steps to the eye: stepping each channel on its own turned the darks red, olive or black
+  float pcGrey = max(pcLum(col), 1e-4);
+  float pcStep = floor(sqrt(pcGrey) * 12.0 + 0.5) / 12.0;
+  col *= mix(1.0, pcStep * pcStep / pcGrey, 0.2);
   col += col * vec3(0.08, 0.04, 0.0) * smoothstep(0.45, 0.9, L);
 
   // Pigment pools along edges (darker rim) and blacks are lifted to about P.gallery instead of pure dark.

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NPCS } from '../world/characters/npcData'
 import { isChristmas } from '../world/core/christmas'
+import { syncDayToReal, useDayControl } from '../world/core/daycycle'
 import { isNewYear } from '../world/core/newYear'
 import { debug } from '../world/core/debug'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
@@ -80,12 +81,14 @@ function readResidentsSnapshot(): ResidentEntry[] {
 export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => void; /** An event was picked: the panel would cover it. */ onPlay: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
   const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
+  const [query, setQuery] = useState('')
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
   const [happenings, setHappenings] = useState(listHappenings)
   // re-render when one is switched
   useSettings((s) => s.christmasMode)
   useSettings((s) => s.newYearMode)
   const watching = useWorld((s) => s.watching)
+  const synced = useDayControl((d) => d.synced)
   const insideId = useRabbit((s) => s.inside)
   const ref = useRef<HTMLDivElement>(null)
 
@@ -106,10 +109,12 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
     return () => window.clearInterval(timer)
   }, [tab])
 
-  const filteredResidents = useMemo(
-    () => (stripFilter === 'all' ? residents : residents.filter((r) => r.strip === stripFilter)),
-    [residents, stripFilter],
-  )
+  const filteredResidents = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return residents.filter(
+      (r) => (stripFilter === 'all' || r.strip === stripFilter) && (!q || `${r.name} ${r.regionName} ${r.activity}`.toLowerCase().includes(q)),
+    )
+  }, [residents, stripFilter, query])
 
   const closeOnCompactScreen = () => {
     if (compact) onClose()
@@ -173,10 +178,11 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
         ))}
       </div>
 
-      <div className="hud-pamphlet-body">
+      {/* a list of its own per tab (and district): it opens at the top */}
+      <div className="hud-pamphlet-body" key={tab === 'residents' ? stripFilter : tab}>
         {tab === 'strips' && (
           <>
-            <p className="hud-pamphlet-note">Each district is its own rabbit hole, loaded only when you step inside.</p>
+            <p className="hud-pamphlet-note">{compact ? 'Tap' : 'Click'} a district to step inside.</p>
             {SECTIONS.map((s) => (
               <button
                 key={s.id}
@@ -190,7 +196,6 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
               >
                 <div className="hud-dir-row">
                   <span className="hud-dir-name">{s.name}</span>
-                  <span className="hud-dir-tag">district</span>
                 </div>
                 <span className="hud-dir-sub">{s.subtitle}</span>
               </button>
@@ -203,7 +208,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
             <p className="hud-pamphlet-note">
               {insideId
                 ? 'Pick another room to go straight there, or step back out to the street.'
-                : 'Every building is a closed box from outside. Click one, or choose it here, to step into its room.'}
+                : `Every building is a closed box from outside. ${compact ? 'Tap' : 'Click'} one, or choose it here, to step into its room.`}
             </p>
             {INTERIOR_ENTRIES.map((b) => (
               <button
@@ -221,7 +226,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                   <span className="hud-dir-name">{b.name}</span>
                   <span className="hud-dir-tag">{b.strip}</span>
                 </div>
-                <span className="hud-dir-sub">{INTERIOR_BLURB[b.kind]} · with an annex room</span>
+                <span className="hud-dir-sub">{INTERIOR_BLURB[b.kind]}</span>
               </button>
             ))}
           </>
@@ -230,6 +235,19 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
         {tab === 'events' && (
           <>
             <p className="hud-pamphlet-note">Pick one to go there and see it start. If it belongs to another hour, the clock moves too.</p>
+            {!synced && (
+              <button
+                type="button"
+                className="hud-seg-btn hud-sync-btn"
+                onClick={(e) => {
+                  syncDayToReal()
+                  // this button goes away: a keyboard stays in the panel
+                  if (e.detail === 0) ref.current?.focus({ preventScroll: true })
+                }}
+              >
+                Back to my local time
+              </button>
+            )}
             <button
               type="button"
               className="hud-help-btn"
@@ -277,7 +295,19 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
 
         {tab === 'residents' && (
           <>
-            <div className="hud-pamphlet-filters" role="group" aria-label="Filter residents by strip">
+            <input
+              type="search"
+              className="hud-search"
+              placeholder="Find by name, place or what they do"
+              aria-label="Find a resident"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              // letters typed here are not shortcuts (mute, tour, title card)
+              onKeyDown={(e) => {
+                if (e.key !== 'Escape') e.stopPropagation()
+              }}
+            />
+            <div className="hud-pamphlet-filters" role="group" aria-label="Filter residents by district">
               {(['all', 'Hallway', 'London', 'Tokyo', 'Riverside', 'Strasbourg', 'Nuremberg', 'Prague', 'Vienna', 'Grove'] as const).map((f) => (
                 <button
                   key={f}
@@ -293,6 +323,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                 </button>
               ))}
             </div>
+            {filteredResidents.length === 0 && <p className="hud-pamphlet-note">Nobody like that just now.</p>}
             {filteredResidents.map((r) => {
               const isWatched = watching === r.id
               return (
@@ -302,13 +333,14 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                   className={`hud-dir-item${isWatched ? ' is-active' : ''}`}
                   onClick={(e) => {
                     blurOnPointer(e)
-                    followPerson(r.id)
+                    // close enough to know them by; whoever has zoomed in further stays there
+                    followPerson(r.id, debug.camera.zoom < FOLLOW_ZOOM ? FOLLOW_ZOOM : 0)
                     closeOnCompactScreen()
                   }}
                 >
                   <div className="hud-dir-row">
                     <span className="hud-dir-name">{r.name}</span>
-                    <span className="hud-dir-tag">{isWatched ? 'following' : r.strip}</span>
+                    <span className="hud-dir-tag">{isWatched ? 'following' : (STRIP_LABEL[r.strip] ?? r.strip)}</span>
                   </div>
                   <span className="hud-dir-sub">
                     {r.regionName} · {r.activity}

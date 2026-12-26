@@ -6,7 +6,7 @@ import { motion } from '../core/motion'
 import { quality } from '../core/quality'
 import { LIGHT_SOURCES } from '../core/lightSources'
 import { inBounds, type Bounds } from '../core/sections'
-import { bermY } from './util'
+import { bermY, makePoolTexture } from './util'
 
 interface PoolDef {
   x: number
@@ -15,23 +15,6 @@ interface PoolDef {
   color: string
   strength: number
   phase: number
-}
-
-function makePoolTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas')
-  canvas.width = 64
-  canvas.height = 64
-  const ctx = canvas.getContext('2d')
-  if (ctx) {
-    const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32)
-    g.addColorStop(0, 'rgba(255,255,255,1)')
-    g.addColorStop(0.4, 'rgba(255,255,255,0.45)')
-    g.addColorStop(0.75, 'rgba(255,255,255,0.1)')
-    g.addColorStop(1, 'rgba(255,255,255,0)')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, 64, 64)
-  }
-  return new THREE.CanvasTexture(canvas)
 }
 
 /**

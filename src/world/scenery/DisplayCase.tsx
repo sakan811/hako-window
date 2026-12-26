@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { StaticBatch } from './StaticBatch'
 import { P } from '../core/palette'
 import { day } from '../core/daycycle'
 import { LAYOUT } from '../core/layout'
@@ -289,6 +290,8 @@ export function DisplayCase() {
           opacity: face === 'top' ? 0.05 : 0.08,
           depthWrite: false,
           side: THREE.DoubleSide,
+          // flat panes: drawing back and front apart gains nothing
+          forceSinglePass: true,
           fog: false,
         }),
       ]),
@@ -303,6 +306,8 @@ export function DisplayCase() {
           blending: THREE.AdditiveBlending,
           depthWrite: false,
           side: THREE.DoubleSide,
+          // flat panes: drawing back and front apart gains nothing
+          forceSinglePass: true,
           fog: false,
         }),
       ]),
@@ -320,6 +325,8 @@ export function DisplayCase() {
       opacity: 0.08,
       depthWrite: false,
       side: THREE.DoubleSide,
+          // flat panes: drawing back and front apart gains nothing
+          forceSinglePass: true,
       fog: false,
     })
     // inside of the case: a painted night gradient that is drawn first and marks stencil 1 for the sky
@@ -455,6 +462,7 @@ export function DisplayCase() {
         />
       </group>
 
+      <StaticBatch whole>
       {/* plinth: solid core under the river bed, north/south rim boards, and east/west rim boards framed around the river cutaway */}
       <mesh position={[CX, (D.tableY + -1) / 2, CZ]} material={pencil(P.woodDark)} receiveShadow>
         <boxGeometry args={[W, -1 - D.tableY, DEP]} />
@@ -627,6 +635,8 @@ export function DisplayCase() {
         </group>
       ))}
 
+      </StaticBatch>
+
       {/* glass panes, subtle edge bevel reflection strips, frame bars and brass corner brackets */}
       {FACES.map((f, i) => (
         <mesh
@@ -753,7 +763,7 @@ export function DisplayCase() {
         </mesh>
       ))}
       <mesh position={[CX, FLOOR_Y, CZ]} rotation={[-Math.PI / 2, 0, 0]} material={pencil(P.galleryFloor)} receiveShadow>
-        <planeGeometry args={[700, 700]} />
+        <planeGeometry args={[1100, 1100]} />
       </mesh>
     </group>
   )

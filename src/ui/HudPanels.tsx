@@ -2,8 +2,8 @@ import { useCallback, useEffect, useRef, type MouseEvent as ReactMouseEvent } fr
 import { camInput, type CamButton } from '../world/core/camInput'
 import { DAY_PHASES } from '../world/core/daycycle'
 import { debug } from '../world/core/debug'
-import { showSpot } from '../world/core/rabbit'
-import { visitSight } from '../world/core/sights'
+import { showSpot, useRabbit } from '../world/core/rabbit'
+import { sightIsHere, visitSight } from '../world/core/sights'
 import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/core/store'
 import { TourPanel } from './TourUi'
 import { blurOnPointer, useDismissOnOutsideOrEsc, useDayPhaseIndex, DAY_PHASE_TITLES, useDayClockText, TOUCH_BUTTONS } from './hudHooks'
@@ -265,6 +265,10 @@ export function WhisperToast({ whisper, raised, compact = false }: { whisper: Ev
     return () => window.clearTimeout(timer)
   }, [whisper])
 
+  // they may have left since it began
+  useRabbit((s) => `${s.section}/${s.inside}`)
+  const here = whisper.here && (!whisper.sight || sightIsHere(whisper.sight))
+
   const handleInspect = (e: ReactMouseEvent<HTMLButtonElement>) => {
     blurOnPointer(e)
     if (whisper.sight) {
@@ -296,7 +300,7 @@ export function WhisperToast({ whisper, raised, compact = false }: { whisper: Ev
         <span className="hud-whisper-text">{whisper.text}</span>
         <span className="hud-whisper-cue">
           <span className="hud-whisper-dot" aria-hidden="true" />
-          {whisper.here ? 'happening here now' : `${compact ? 'Tap' : 'Click'} to ${whisper.sight ? 'go and see' : 'glide closer'}`}
+          {here ? 'happening here now' : `${compact ? 'Tap' : 'Click'} to ${whisper.sight ? 'go and see' : 'glide closer'}`}
         </span>
       </button>
       <button type="button" className="hud-close-btn" aria-label="Dismiss whisper" onClick={handleDismiss}>

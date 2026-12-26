@@ -19,9 +19,21 @@
     <meta property="og:image:alt" content="The great Christmas tree of Fuyu Market, lit at night, with a toy train round its foot" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" rel="stylesheet" />
+    <link rel="preload" href="/fonts/patrick-hand-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      /* Patrick Hand (public/fonts, SIL Open Font License), from here: another host would hold up the first paint */
+      @font-face {
+        font-family: 'Patrick Hand';
+        font-display: swap;
+        src: url(/fonts/patrick-hand-latin-ext-400-normal.woff2) format('woff2');
+        unicode-range: U+0, U+D, U+20, U+A0, U+100-130, U+132-151, U+154-17F, U+192, U+1A0-1A1, U+1AF-1B0, U+1CD-1D4, U+1F0, U+1FA-1FF, U+218-21B, U+237, U+2BC, U+2C7, U+2DD, U+2F3, U+300-301, U+303, U+309, U+323, U+1E00-1E01, U+1E3E-1E3F, U+1E80-1E85, U+1EF2-1EF9, U+2020, U+20A3-20A4, U+20A7, U+20AB;
+      }
+      @font-face {
+        font-family: 'Patrick Hand';
+        font-display: swap;
+        src: url(/fonts/patrick-hand-latin-400-normal.woff2) format('woff2');
+        unicode-range: U+0, U+D, U+20-7E, U+A0-B4, U+B6-FF, U+131, U+152-153, U+2BC, U+2C6, U+2DA, U+2DC, U+300-301, U+303, U+309, U+323, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212;
+      }
       /* dark from the first paint, before index.css arrives (or without JavaScript at all) */
       html {
         background: #2c3b36;

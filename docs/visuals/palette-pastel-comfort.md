@@ -16,6 +16,7 @@ Soft sage, pale cream, dusty green, peachy orange and clay: warm, nostalgic cozi
 - **Accent rule:** tangerine is the only bright warm colour. Do not put it next to the existing `red` / `vermilion` on the same object; prefer replacing the old red on props that are not festive.
 - **Contrast:** text and gameplay-critical shapes need a readable contrast against ground. Do not put `teaGreen` props on `teaGreen` ground. Use `clay` or a darker shade to separate.
 - **Glow:** `glow()` colours may be pushed above 1 to bloom, but start from `tangerine` or `beige`, not pure white. Glows dim with the lamps by day; `P.flame` and `P.ember` burn all day, and `glow(color, k, { always: true })` does the same for anything else that must.
+- **Light by the hour** (`core/daycycle.ts` `LOOKS`): at night the sky light is `dusk` and the fill `warmLight`, so snow stays pale and the lamps are the only orange; by day the key is `coolLight` from the side (`SUN_HIGH`) over a `stone` ground light, so walls show a lit and a shaded side. The posterise step in `fx/pencilEffect.ts` works on brightness, not per channel, or dark colours turn red and olive.
 - **Derived shades:** if a darker or lighter variant is needed, add a named token to `P` (e.g. `clayDeep`) instead of inlining a hex.
 
 ## Status

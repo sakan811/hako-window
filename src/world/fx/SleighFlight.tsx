@@ -34,6 +34,8 @@ export function SleighFlight() {
   const dummy = useMemo(() => new THREE.Object3D(), [])
   const sparkGeo = useMemo(() => new THREE.SphereGeometry(0.13, 6, 5), [])
   useEffect(() => () => sparkGeo.dispose(), [sparkGeo])
+  // it flies out of the picture most of the time: its shadow alone on the ground looked like dirt
+  useEffect(() => team.current?.traverse((o) => void (o.castShadow = false)), [])
   const run = useRef({ seen: eventSignals.sleigh, skips: phaseClock.skips, age: -1, rung: 0 })
 
   useFrame((_, delta) => {

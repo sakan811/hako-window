@@ -1,7 +1,7 @@
 /**
  * Camera commands from outside the canvas (the on-screen touch buttons in ui/Hud.tsx). CameraRig reads this every frame
  * and mutates nothing else here, so pressing a button never re-renders anything. `held` buttons act while pressed
- * (like the matching keys), `reset`, `snap`, `cycle` and `zoomTo` are one-shots that CameraRig clears.
+ * (like the matching keys), `reset`, `snap`, `cycle`, `zoomTo` and `yawTo` are one-shots that CameraRig clears.
  */
 export type CamButton = 'zoomIn' | 'zoomOut' | 'rotL' | 'rotR' | 'tiltUp' | 'tiltDown'
 
@@ -14,6 +14,8 @@ export const camInput = {
   cycle: 0 as -1 | 0 | 1,
   /** ease to this zoom (desktop scale; phones scale it like their home zoom), 0 for none */
   zoomTo: 0,
+  /** turn to this yaw by the shortest way, null for none */
+  yawTo: null as number | null,
   /** rad/s the camera orbits by itself (the guided tour while it stays at a stop); 0 for none */
   drift: 0,
   /** the visitor has moved the camera by hand (any key, button or gesture); the tour reads and clears it (core/tour.ts) */

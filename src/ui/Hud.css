@@ -528,7 +528,6 @@ kbd {
 .hud-setting small {
   font-size: 13.5px;
   color: var(--p-wood-dark);
-  opacity: 0.85;
   line-height: 1.25;
 }
 
@@ -590,7 +589,6 @@ kbd {
 .hud-toggle-copy small {
   font-size: 13px;
   color: var(--p-wood-dark);
-  opacity: 0.85;
   line-height: 1.2;
 }
 
@@ -750,6 +748,24 @@ kbd {
   flex-wrap: wrap;
   gap: 5px;
   margin-bottom: 2px;
+}
+
+.hud-search {
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 12px;
+  font: inherit;
+  /* 16px or more: iOS zooms the page in on smaller fields */
+  font-size: 16px;
+  color: var(--p-wood-dark);
+  background: var(--p-cream);
+  border: 1.5px solid var(--p-stone-shade);
+  border-radius: 10px;
+}
+
+.hud-search::placeholder {
+  color: var(--p-wood-dark);
+  opacity: 0.8;
 }
 
 .hud-filter-pill {
@@ -1123,9 +1139,17 @@ kbd {
   }
 }
 
-/* mid widths: the toolbar buttons keep only their icons (and tooltips), so the title card fits beside them */
+/* an open panel would cover the end of the caption: it is centred in what is left */
+@media (max-width: 1510px) {
+  .hud:not(.is-compact):has(> :is(.hud-pamphlet, .hud-settings, .hud-tour-panel)) > .hud-caption {
+    left: calc((100vw - 384px) / 2);
+    width: min(660px, calc(100vw - 416px));
+  }
+}
+
+/* mid widths: the toolbar buttons keep only their icons (and tooltips), the main three their names, so the title card fits beside them */
 @media (max-width: 1160px) {
-  .hud:not(.is-compact) .hud-actions .hud-action > span {
+  .hud:not(.is-compact) .hud-actions .hud-action:not(.hud-tour-toggle, .hud-pamphlet-toggle, .hud-postcard-toggle) > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1134,6 +1158,16 @@ kbd {
   }
   .hud:not(.is-compact) .hud-actions {
     gap: 6px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .hud:not(.is-compact) .hud-actions .hud-action > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -1245,8 +1279,10 @@ kbd {
 .hud input:focus-visible,
 .hud select:focus-visible,
 .hud-sheet button:focus-visible {
-  outline: 3px solid var(--p-clay);
+  outline: 3px solid var(--p-gold-light);
   outline-offset: 2px;
+  /* a dark band on either side: it reads on paper, on the red buttons and over the night alike */
+  box-shadow: 0 0 0 2px var(--p-ink), 0 0 0 7px var(--p-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1273,7 +1309,3 @@ kbd {
   cursor: default;
 }
 
-.hud-seg-btn:focus-visible {
-  outline: 2px solid var(--p-clay);
-  outline-offset: 2px;
-}

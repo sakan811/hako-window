@@ -24,8 +24,6 @@ import { useWorld, type GlideTarget, type ViewSpot } from './store'
 
 /** Zoom the camera drops into a room at. */
 export const ROOM_ZOOM = 78
-/** Inside, the camera cannot zoom out past this: the room is the whole picture. */
-export const ROOM_MIN_ZOOM = 36
 /** Zoom when you step back out, in front of the door. */
 export const EXIT_ZOOM = 56
 /** Inside, the camera focus stays within this many metres of the room's centre. */
@@ -40,16 +38,22 @@ export const OVERVIEW_CENTER_X = (LAYOUT.diorama.minX + LAYOUT.diorama.maxX) / 2
 export const OVERVIEW_CENTER_Z = (LAYOUT.diorama.minZ + LAYOUT.diorama.maxZ) / 2
 export const OVERVIEW_ZOOM = 5.0
 /** Zoom the hub opens at on this screen: OVERVIEW_ZOOM, or less where the whole case would not fit (CameraRig keeps it current). */
-export const overviewFit = { zoom: OVERVIEW_ZOOM }
+export const overviewFit = { zoom: OVERVIEW_ZOOM, /** Turned on tall screens, so that the long case stands upright in them. */ yaw: 0 }
 /** Size of the canvas in CSS px (CameraRig keeps it current). */
 export const viewSize = { w: 1280, h: 800 }
 /** Metres of a room that should fit across and up the screen: small screens step back from its own zoom until they do. */
 const ROOM_FIT_W = 13
+/** On a phone held upright the height is free anyway: step back until the annex fits as well. */
+const ROOM_FIT_W_PHONE = 15.5
+const roomAcross = (): number => viewSize.w / (viewSize.w < 600 && viewSize.h > viewSize.w ? ROOM_FIT_W_PHONE : ROOM_FIT_W)
 const ROOM_FIT_H = 8.5
+
+/** Inside, the camera cannot zoom out past this: the room is the whole picture. Lower on a phone, where it would not fit across otherwise. */
+export const roomMinZoom = (): number => Math.min(36, Math.max(20, roomAcross()))
 
 /** The zoom a room opens at on this screen. */
 export const roomZoom = (id: string): number =>
-  Math.max(ROOM_MIN_ZOOM, Math.min(interiorDef(id)?.roomZoom ?? ROOM_ZOOM, viewSize.w / ROOM_FIT_W, viewSize.h / ROOM_FIT_H))
+  Math.max(roomMinZoom(), Math.min(interiorDef(id)?.roomZoom ?? ROOM_ZOOM, roomAcross(), viewSize.h / ROOM_FIT_H))
 
 /** Zoom a district opens at when it opens to follow someone: close enough to see who is saying what. */
 export const FOLLOW_ZOOM = 48
@@ -199,6 +203,15 @@ function beginFollow(to: TargetLayer, a: Agent, zoom: number) {
   begin({ ...to, follow: a.id, zoom }, `Finding ${a.def.name}`, to.id ? 'loading the room…' : 'loading the district…')
 }
 
+/** The camera turn that looks straight at the counter of someone who sells: from any other side a wall of the stall is in the way. */
+function frontYaw(a: Agent): number | undefined {
+  const { route } = a.def
+  if (!a.person.sells || route.kind !== 'idle') return undefined
+  // how far they are turned from the usual view, which looks on from the south-east
+  const from = (route.rotY ?? 0) - Math.PI / 4
+  return Math.atan2(Math.sin(from), Math.cos(from))
+}
+
 /**
  * Follow someone picked by name (the Places guide, the idle tour), wherever they are: opens their district and goes into
  * their room first when that is not the layer on screen. `zoom` 0 keeps the current zoom where no district has to open. False when they cannot be shown.
@@ -214,6 +227,7 @@ export function followPerson(id: string, zoom = 0): boolean {
   }
   useWorld.getState().setWatching(id)
   if (zoom) camInput.zoomTo = zoom
+  if (!rabbit.id) camInput.yawTo = frontYaw(a) ?? null
   return true
 }
 
@@ -230,7 +244,7 @@ export function showSpot(spot: ViewSpot): boolean {
       rabbit.next.pitch = spot.pitch
       return true
     }
-    w.glideTo({ ...view, zoom: overviewFit.zoom })
+    w.glideTo({ ...view, zoom: overviewFit.zoom, yaw: spot.yaw ?? overviewFit.yaw })
     return true
   }
   if (spot.room) {
@@ -357,7 +371,7 @@ function swap(scene: Scene): boolean {
     rabbit.section = ''
     rabbit.id = ''
     useRabbit.setState({ section: '', inside: '' })
-    camInput.jump = { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: 0 }
+    camInput.jump = { x: OVERVIEW_CENTER_X, z: OVERVIEW_CENTER_Z, zoom: overviewFit.zoom, yaw: overviewFit.yaw }
   }
 
   const { follow, zoom, view, pitch } = rabbit.next
@@ -368,7 +382,7 @@ function swap(scene: Scene): boolean {
   if (at && !at.gone) {
     // a room keeps its own framing, and the street outside opens at the usual zoom
     if (!nextId) {
-      camInput.jump = { x: at.x, z: at.z, zoom: prevId ? EXIT_ZOOM : undefined }
+      camInput.jump = { x: at.x, z: at.z, zoom: prevId ? EXIT_ZOOM : undefined, yaw: frontYaw(at) }
       if (zoom) camInput.zoomTo = zoom
     }
     w.setWatching(at.id)

@@ -1,12 +1,12 @@
 import { useEffect, useRef } from 'react'
 import { debug } from '../world/core/debug'
-import { useRabbit } from '../world/core/rabbit'
+import { enterSection, useRabbit } from '../world/core/rabbit'
 import { SECTIONS } from '../world/core/sections'
 
 /** The tag hangs this far (px) below the ring that marks the way in (scenery/OverviewHub.tsx, 4 m from the tile's near edge). */
 const BELOW_RING = 17
 
-/** Paper name tags on the overview's districts. They follow the camera and let every click through to the tile below (the Places guide lists the same names for keyboards). */
+/** Paper name tags on the overview's districts. They follow the camera. On touch screens a tap on one opens its district; elsewhere clicks go through to the tile below (TourUi.css). The Places guide lists the same names for keyboards. */
 export function HubLabels() {
   const hover = useRabbit((s) => (s.hoverKind === 'section' ? s.hover : ''))
   const box = useRef<HTMLDivElement>(null)
@@ -42,11 +42,11 @@ export function HubLabels() {
   }, [])
 
   return (
-    <div className="hud-hub-labels" ref={box} aria-hidden="true">
+    <div className="hud-hub-labels" ref={box}>
       {SECTIONS.map((s) => (
-        <span key={s.id} className={hover === s.id ? 'is-hover' : undefined}>
+        <button key={s.id} type="button" tabIndex={-1} className={hover === s.id ? 'is-hover' : undefined} onClick={() => enterSection(s.id)}>
           {s.name}
-        </span>
+        </button>
       ))}
     </div>
   )
