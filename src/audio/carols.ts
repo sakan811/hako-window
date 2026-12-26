@@ -76,4 +76,18 @@ export const AULD_LANG_SYNE: Carol = {
   ],
 }
 
+/** The opening of On the Beautiful Blue Danube (Johann Strauss II, 1866), for the first waltz of the year: played when asked for. */
+export const BLUE_DANUBE: Carol = {
+  name: 'Blue Danube',
+  beat: 0.36,
+  notes: [
+    [60, 1], [60, 1], [64, 1], [67, 1], [67, 1], [79, 1], [79, 2], [76, 1], [76, 3],
+    [60, 1], [60, 1], [64, 1], [67, 1], [67, 1], [79, 1], [79, 2], [77, 1], [77, 3],
+    [59, 1], [59, 1], [62, 1], [69, 1], [69, 1], [81, 1], [81, 2], [77, 1], [77, 3],
+    [59, 1], [59, 1], [62, 1], [69, 1], [69, 1], [81, 1], [81, 2], [76, 1], [76, 3],
+    [60, 1], [60, 1], [64, 1], [67, 1], [72, 1], [84, 1], [84, 2], [79, 1], [79, 3],
+    [60, 1], [60, 1], [64, 1], [67, 1], [72, 1], [84, 1], [84, 2], [81, 1], [81, 4],
+  ],
+}
+
 export const midiHz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12)

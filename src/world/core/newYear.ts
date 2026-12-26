@@ -9,8 +9,20 @@ import { useSettings } from './settings'
  */
 const newYear = season('newYearMode', 'newyear', [11, 31], [0, 1])
 
-export const isNewYear = newYear.on
-export const isNewYearMidnight = newYear.midnight
+/** A New Year's night the visitor started from the guide: it is New Year until they move the clock again, whatever the date and the mode. */
+let night = false
+export const beginNewYearNight = (): void => {
+  night = true
+}
+export const leaveNewYearNight = (): void => {
+  night = false
+}
+
+/** Whether such a night is on (not the mode, nor the date). */
+export const isNewYearNight = (): boolean => night
+
+export const isNewYear = (now?: Date): boolean => night || newYear.on(now)
+export const isNewYearMidnight = (chosenHour: boolean, now?: Date): boolean => (night && chosenHour) || newYear.midnight(chosenHour, now)
 
 // a switch left on from another day gives way to the feast the calendar has now
 if (newYear.onCalendar() && useSettings.getState().christmasMode === 'on') setChristmas(false)
@@ -19,12 +31,18 @@ if (isChristmasDate() && useSettings.getState().newYearMode === 'on') newYear.se
 /** Only one of the two at a time: switching one on puts the other away. */
 export function setNewYear(on: boolean): void {
   newYear.set(on)
+  night = false
   if (on) setChristmas(false)
 }
 export function chooseChristmas(on: boolean): void {
   setChristmas(on)
-  if (on) newYear.set(false)
+  if (!on) return
+  newYear.set(false)
+  night = false
 }
 
 /** The year the countdown leads to: the next one, or in January the one that has just begun (a chosen hour can put the countdown on any day). */
 export const yearBeginning = (now: Date = new Date()): number => now.getFullYear() + (now.getMonth() === 0 ? 0 : 1)
+
+/** Hours since New Year's midnight on the visitor's calendar; below 0 in the old year. */
+export const hoursIntoNewYear = (now: Date = new Date()): number => (now.getTime() - new Date(yearBeginning(now), 0, 1).getTime()) / 3.6e6

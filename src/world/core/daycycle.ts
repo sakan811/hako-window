@@ -3,7 +3,7 @@ import { P } from './palette'
 import { create } from 'zustand'
 import { ease, lerp } from './math'
 import { isChristmas } from './christmas'
-import { chooseChristmas, isNewYear, setNewYear } from './newYear'
+import { isNewYear, leaveNewYearNight } from './newYear'
 
 /**
  * The one clock of light for the whole map. It follows the visitor's real local time (their timezone, via the
@@ -173,9 +173,6 @@ export const DAY_PHASE_COUNT = DAY_PHASES.length
  * piecewise map between clock hours and the 0..1 day position `u` (phase i covers u in [i/6, (i+1)/6)).
  */
 export const DAY_PHASE_START_HOURS = [17.5, 19.5, 3.5, 5.5, 7.5, 15.5] as const
-/** Real hours in which Christmas and New Year visitors are shown the evening instead, and the hour they find: it ends at that hour, so the clock runs on without a step. */
-const FESTIVE_OPENING = 18
-const FESTIVE_DAYLIGHT = [6.5, FESTIVE_OPENING] as const
 /** Hours since the evening started at which each phase begins, plus the closing 24. */
 const BREAKS: readonly number[] = [...DAY_PHASE_START_HOURS.map((h) => (h - DAY_PHASE_START_HOURS[0] + 24) % 24), 24]
 /** Share of a phase spent holding its look; the rest is the slow ease into the next phase. */
@@ -281,47 +278,19 @@ export const dayClock = { offset: 0, pin: null as number | null }
 /** Christmas or New Year mode. */
 const isFestive = () => isChristmas() || isNewYear()
 
-/**
- * In Christmas and New Year mode (on their days, or switched on) the market waits at dusk, lights on, through the visitor's daylight hours, instead of looking
- * switched off. After dark it runs on their own clock, so midnight on the eve is their own midnight. Any choice in
- * the settings panel, "my local time" included, ends it for the visit.
- */
-let festiveDusk = true
-/** Last look at the clock with the page in view: when (ms), whether it was daylight, and whether this visit watched the sun come up. */
-const duskCheck = { at: 0, daylight: false, sunrise: false }
-/** Looks closer together than this (ms) are one visit running on, not a tab opened again. */
-const DUSK_LIVE_MS = 60_000
-function atFestiveDusk(): boolean {
-  if (!festiveDusk || !isFestive()) return false
-  const now = Date.now()
-  const h = realHours(now)
-  const daylight = h >= FESTIVE_DAYLIGHT[0] && h < FESTIVE_DAYLIGHT[1]
-  // the HUD's timers go on in a hidden tab, where nobody is watching
-  if (!document.hidden) {
-    // whoever is watching the real sunrise keeps it: the light does not cut back to dusk in front of them
-    if (now - duskCheck.at >= DUSK_LIVE_MS) duskCheck.sunrise = false
-    else if (daylight && !duskCheck.daylight) duskCheck.sunrise = true
-    duskCheck.at = now
-    duskCheck.daylight = daylight
-  }
-  return daylight && !duskCheck.sunrise
-}
-
 interface DayControl {
   /** The phase the visitor has locked the day to, or null while the day runs on its own. */
   locked: number | null
   /** True while the day shows the visitor's own local time (nothing chosen, nothing held). */
   synced: boolean
-  /** True while the market waits at dusk for a Christmas or New Year visitor (the clock stands still). */
-  dusk: boolean
 }
 /** What the visitor chose in the settings panel; the HUD subscribes, nothing else needs to. */
-export const useDayControl = create<DayControl>(() => ({ locked: null, synced: !atFestiveDusk(), dusk: atFestiveDusk() }))
+export const useDayControl = create<DayControl>(() => ({ locked: null, synced: true }))
 
 /** The clock hour the day shows (0..24). */
 export function dayHours(_t?: number): number {
   if (dayClock.pin !== null) return hoursOfDayPos(dayClock.pin)
-  return atFestiveDusk() ? FESTIVE_OPENING : (((realHours() + dayClock.offset) % 24) + 24) % 24
+  return (((realHours() + dayClock.offset) % 24) + 24) % 24
 }
 
 /** Position in the day (0..1). The render time is no longer needed: the day follows the wall clock. */
@@ -343,7 +312,7 @@ const phaseSettled = (i: number) => (i + (1 - HOLD) / 2) / DAY_PHASE_COUNT
 /** Jump to phase i. If the day is held it stays held at the middle of the phase; otherwise it carries on from where its look settles. */
 export function selectDayPhase(i: number, _t?: number): void {
   const phase = ((Math.round(i) % DAY_PHASE_COUNT) + DAY_PHASE_COUNT) % DAY_PHASE_COUNT
-  festiveDusk = false
+  leaveNewYearNight()
   const { locked } = useDayControl.getState()
   if (locked !== null) {
     dayClock.pin = phaseCentre(phase)
@@ -356,7 +325,7 @@ export function selectDayPhase(i: number, _t?: number): void {
 
 /** Set the time of day to a clock hour (0..24). It keeps passing from there, or stays put while the day is held. */
 export function setDayHour(hours: number): void {
-  festiveDusk = false
+  leaveNewYearNight()
   const h = ((hours % 24) + 24) % 24
   if (useDayControl.getState().locked !== null) {
     dayClock.pin = dayPosOfHours(h)
@@ -369,7 +338,7 @@ export function setDayHour(hours: number): void {
 
 /** Back to the visitor's own local time, running. */
 export function syncDayToReal(): void {
-  festiveDusk = false
+  leaveNewYearNight()
   dayClock.pin = null
   dayClock.offset = 0
   useDayControl.setState({ locked: null, synced: true })
@@ -382,23 +351,11 @@ export function playFromHour(hours: number): void {
   setDayHour(hours)
 }
 
-/** Switch Christmas or New Year mode on or off. Switched on by day it goes to dusk, lights on, unless the visitor has chosen an hour. */
-function switchFestive(set: (on: boolean) => void, on: boolean): void {
-  set(on)
-  if (on && dayClock.pin === null && dayClock.offset === 0) {
-    festiveDusk = true
-    duskCheck.at = 0
-  }
-}
-export const switchChristmas = (on: boolean): void => switchFestive(chooseChristmas, on)
-export const switchNewYear = (on: boolean): void => switchFestive(setNewYear, on)
-
 /** Freeze the day on the phase it is in now, or let it run again from there. */
 export function setDayLocked(locked: boolean, _t?: number): void {
   if (locked) {
     // hold the exact time shown, not the middle of its phase
     dayClock.pin = dayPosition()
-    festiveDusk = false
     useDayControl.setState({ locked: dayPhaseAt(dayClock.pin), synced: false })
   } else {
     // resume from the frozen spot instead of snapping back to where the clock would have been
@@ -411,13 +368,6 @@ export function setDayLocked(locked: boolean, _t?: number): void {
 /** Fills `day` for render-clock time t. Call exactly once per frame. */
 export function tickDay(_t?: number): DayState {
   let u = dayPosition()
-  // dusk hands over to the visitor's clock by itself: keep the settings panel in step
-  if (festiveDusk && dayClock.pin === null) {
-    const synced = !atFestiveDusk()
-    if (useDayControl.getState().synced !== synced) useDayControl.setState({ synced })
-  }
-  const dusk = dayClock.pin === null && atFestiveDusk()
-  if (useDayControl.getState().dusk !== dusk) useDayControl.setState({ dusk })
   // find the segment; before the first look and after the last, the day wraps round
   let i = KEYS.length - 1
   for (let k = 0; k < KEYS.length - 1; k++) {

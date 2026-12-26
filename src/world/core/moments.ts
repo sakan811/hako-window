@@ -1,11 +1,12 @@
 import { requestCarol } from '../../audio/ambience'
 import { playFromHour } from './daycycle'
+import { beginNewYearNight } from './newYear'
 import { skipMarketTo } from './phase'
 import { goOutside } from './rabbit'
 import { useWorld } from './store'
 
 /**
- * Christmas and New Year by the hour: the times of day worth seeing in those modes, picked in the guide's Events tab. A moment sets both
+ * Christmas and New Year by the hour: the times of day worth seeing, picked in the guide's Events tab (New Year's on any day). A moment sets both
  * clocks, a few seconds before its first beat (core/events.ts BEATS), and lets them run on from there.
  */
 export interface FestiveMoment {
@@ -45,6 +46,7 @@ export const NEW_YEAR_MOMENTS: readonly FestiveMoment[] = [
 /** Go to a moment. `t` is the render clock. A visitor indoors is taken back outside, where it happens. */
 export function playMoment(m: FestiveMoment, t: number): void {
   playFromHour(m.hour)
+  if (NEW_YEAR_MOMENTS.includes(m)) beginNewYearNight()
   skipMarketTo(m.phase, m.secs, t)
   if (m.carol) requestCarol(m.carol)
   // the last moment's message would sit over this one, and the midnight greeting holds others back

@@ -1,12 +1,14 @@
-import { chime } from '../../audio/ambience'
+import { chime, requestCarol, softTone } from '../../audio/ambience'
 import { cue, dropScene, lookUp, requestScene, stopLooking, type LookUp, type Scene } from '../sim/cues'
 import { sim } from '../sim/core'
-import { dayHours, dayPhaseAt, dayPosOfHours, DAY_PHASES, setDayHour } from './daycycle'
+import { dayClock, dayHours, dayPhaseAt, dayPosOfHours, DAY_PHASES, setDayHour } from './daycycle'
 import { fireBeat, type BeatId } from './events'
 import { insideFootprint, interiorDef, type InteriorId } from './interiors'
 import { LAYOUT } from './layout'
 import { marketPhase, marketTime, PHASE_SECONDS, skipMarketTo } from './phase'
 import { motion } from './motion'
+import { beginNewYearNight, hoursIntoNewYear, isNewYear, isNewYearNight } from './newYear'
+import { strikeBonsho } from '../props/bonshoState'
 import { followPerson, OVERVIEW_CENTER_X, OVERVIEW_CENTER_Z, overviewFit, rabbit, ROOM_EDGE, showSpot } from './rabbit'
 import { SECTIONS, sectionAt, sectionDef, sectionForInterior, showsIn, type SectionId } from './sections'
 import { useSettings } from './settings'
@@ -39,11 +41,30 @@ export interface Sight {
   beat?: BeatId
   /** A chord as it starts, for a scene. */
   tune?: readonly number[]
+  /** A tune for the music box as it starts (audio/carols.ts), instead of a chord. */
+  carol?: string
+  /** Seconds between two strokes of the temple bell while it lasts. */
+  strike?: number
+  /** Part of New Year: it comes up by itself only then, but can be picked on any day. */
+  newYear?: true
   /** Where it happens; without one, over whatever layer is on screen. */
   place?: ViewSpot
 }
 
-const { marketHall, hallway, river, grove, strasbourg, nuremberg, prague, vienna, mochitsuki, tallinn, starCorner } = LAYOUT
+const { marketHall, hallway, river, grove, strasbourg, nuremberg, prague, vienna, mochitsuki, tallinn, starCorner, elizabethTower, joyaBell, shrine } = LAYOUT
+/** Open ground for a crowd: in front of the clock tower, beside the temple bell, and before the shrine. */
+const TOWER_CROWD = { x: elizabethTower.x - 3, z: elizabethTower.z + 4.3, r: 1.8, look: elizabethTower }
+const BELL_QUEUE = { x: joyaBell.x + 2.2, z: joyaBell.z + 0.3, r: 1.8, look: joyaBell, reach: 48 }
+const SHRINE_FRONT = { x: shrine.x - 3.2, z: shrine.z + 4.2, r: 2, look: shrine, reach: 48 }
+/** West of the park tree, which would hide the dancers. */
+const FIRST_WALTZ = { x: vienna.tree.x - 7, z: vienna.rathaus.z + 9.5 }
+const ORLOJ_VIEW: ViewSpot = { x: prague.lane.x + 2, z: prague.lane.maxZ - 2.5, zoom: 38, yaw: -Math.PI / 4 }
+const ORLOJ_RING = { x: prague.lane.x + 1, z: prague.lane.maxZ, r: 1.8, look: { x: prague.townHall.x - 2.5, z: prague.townHall.z + 3 } }
+/** Up one side of the promenade and back down the other. */
+const PROMENADE_ROUND = {
+  from: { x: 2.2, z: hallway.maxZ - 8 },
+  stops: [{ x: 2.6, z: 6 }, { x: 2.6, z: hallway.minZ + 3.5 }, { x: -2.6, z: hallway.minZ + 3.5 }, { x: -2.6, z: 6 }, { x: -2.2, z: hallway.maxZ - 8 }],
+}
 const CHOIR = vienna.choir
 /** Inside a building (core/interiors.ts). */
 function room(id: InteriorId): ViewSpot {
@@ -91,8 +112,7 @@ export const SIGHTS: readonly Sight[] = [
   // ---- the hallway ----
   { id: 'bells', name: 'Hall bells', blurb: 'The market hall rings out', hint: '', hours: [7, 22], hour: 9, secs: 8, beat: 'hall-bell', place: { x: 4, z: 35.5, zoom: 64 } },
   { id: 'parade', name: 'Lantern parade', blurb: 'Neighbours carry lanterns down the promenade', hint: 'A lantern parade is gathering on the promenade.', hours: [17, 24], hour: 19, secs: 90, 
-    scene: { kind: 'procession', id: 'lanternParade', gathering: 'gathering for the lantern parade', status: 'walking in the lantern parade', line: 'Lanterns up, everyone. Off we go!', emote: 'sing', item: 'lantern', max: 7,
-      from: { x: 2.2, z: hallway.maxZ - 8 }, stops: [{ x: 2.6, z: 6 }, { x: 2.6, z: hallway.minZ + 3.5 }, { x: -2.6, z: hallway.minZ + 3.5 }, { x: -2.6, z: 6 }, { x: -2.2, z: hallway.maxZ - 8 }] }, place: { x: 1.5, z: hallway.maxZ - 7, zoom: 44 } },
+    scene: { kind: 'procession', id: 'lanternParade', gathering: 'gathering for the lantern parade', status: 'walking in the lantern parade', line: 'Lanterns up, everyone. Off we go!', emote: 'sing', item: 'lantern', max: 7, ...PROMENADE_ROUND }, place: { x: 1.5, z: hallway.maxZ - 7, zoom: 44 } },
   { id: 'sky-lanterns', name: 'Sky lanterns', blurb: 'Let go together from the hall plaza', hint: '', hours: [18, 28], hour: 21.5, secs: 40, beat: 'lantern-release', place: { x: marketHall.x, z: marketHall.z - marketHall.depth / 2 - 4, zoom: 32 } },
   // ---- Tokyo ----
   { id: 'prayer', name: 'First prayer', blurb: 'Dawn at the shrine', hint: 'The first prayer of the day is said at the shrine.', hours: [4, 9], hour: 6, secs: 28, tune: [220, 329.6], place: room('shrine'),
@@ -107,8 +127,8 @@ export const SIGHTS: readonly Sight[] = [
     scene: { kind: 'procession', id: 'fireWatch', gathering: 'turning out for the night watch', status: 'on the night watch', line: 'Clack, clack. Night watch, coming through!', calls: ['Hi no yojin! Mind your fires!', 'One match can start a blaze!', 'Hi no yojin! Lamps out, stoves low!'], emote: 'clap', item: 'lantern', max: 4,
       from: { x: 13.6, z: 22.4 }, stops: [{ x: 29.4, z: 22.4 }, { x: 13.6, z: 22.4 }] } },
   // ---- Prague ----
-  { id: 'clock', name: 'The clock strikes', blurb: 'A crowd looks up at the Orloj', hint: 'The Astronomical Clock is about to strike in Prague.', hours: [8, 23], hour: 12, secs: 40, tune: [329.6, 415.3, 493.9], place: { x: prague.lane.x + 2, z: prague.lane.maxZ - 2.5, zoom: 38, yaw: -Math.PI / 4 },
-    scene: { kind: 'gather', status: 'watching the Astronomical Clock strike', line: 'Look, look, the little doors are opening!', emotes: ['lookup', 'point', 'clap', 'lookup'], secs: 28, burst: 'sparkle', ring: { x: prague.lane.x + 1, z: prague.lane.maxZ, r: 1.8, look: { x: prague.townHall.x - 2.5, z: prague.townHall.z + 3 } } } },
+  { id: 'clock', name: 'The clock strikes', blurb: 'A crowd looks up at the Orloj', hint: 'The Astronomical Clock is about to strike in Prague.', hours: [8, 23], hour: 12, secs: 40, tune: [329.6, 415.3, 493.9], place: ORLOJ_VIEW,
+    scene: { kind: 'gather', status: 'watching the Astronomical Clock strike', line: 'Look, look, the little doors are opening!', emotes: ['lookup', 'point', 'clap', 'lookup'], secs: 28, burst: 'sparkle', ring: ORLOJ_RING } },
   { id: 'clockwork', name: 'Behind the clock', blurb: 'A tour of the Old Town Hall', hint: 'The clerk is showing someone round the Old Town Hall.', hours: [9, 18], hour: 10, secs: 28, place: room('pragueTownHall'),
     scene: { kind: 'gather', status: 'on a tour of the Old Town Hall', line: 'Six hundred years, and it is still only a little late.', emotes: ['point', 'lookup', 'talk', 'listen'], secs: 26 } },
   // ---- Vienna ----
@@ -124,6 +144,29 @@ export const SIGHTS: readonly Sight[] = [
     scene: { kind: 'gather', status: 'singing round the Great Tree', line: '♪ O Christmas tree, O Christmas tree, how lovely are thy branches ♪', emotes: ['sing', 'lookup', 'sing', 'clap'], secs: 32, burst: 'note', ring: { x: grove.x, z: grove.z, r: grove.tree.railR + 1 } } },
   { id: 'marzipan', name: 'Marzipan tasting', blurb: 'The old pharmacy puts out a tray', hint: 'There is marzipan to taste at the old Tallinn pharmacy, in the grove.', hours: [9, 17], hour: 14, secs: 38, tune: [659.3, 784, 880], place: { x: tallinn.table.x + 1.4, z: tallinn.table.z, zoom: 52 },
     scene: { kind: 'gather', status: 'tasting marzipan at the old pharmacy', line: 'They used to sell this as medicine, you know. I feel better already.', emotes: ['eat', 'eat', 'laugh', 'clap'], secs: 28, item: 'snack', burst: 'heart', ring: { x: tallinn.table.x + 1.6, z: tallinn.table.z, r: 1.4, look: tallinn.table } } },
+  // ---- New Year, one or more per district: hours of the last evening (17 and later) or of New Year's Day ----
+  { id: 'reveillon', newYear: true, name: "New Year's Eve toast", blurb: 'Glasses up under the great tree', hint: "They are toasting New Year's Eve under the great tree in Strasbourg.", hours: [19, 24], hour: 21, secs: 40, tune: [587.3, 740, 880], place: { x: strasbourg.tree.x, z: strasbourg.tree.z, zoom: 34 },
+    scene: { kind: 'gather', status: 'toasting the old year', line: 'To the old year. It did its best, and so did we. Santé!', emotes: ['cheer', 'sip', 'laugh', 'sip'], secs: 30, item: 'cup', burst: 'sparkle', ring: { x: strasbourg.tree.x, z: strasbourg.tree.z, r: 4 } } },
+  { id: 'lucky-pigs', newYear: true, name: 'Marzipan pigs', blurb: 'A little luck for everyone', hint: 'They are handing round marzipan pigs for luck in Nuremberg.', hours: [9, 17], hour: 10.5, secs: 40, tune: [784, 987.8, 1174.7], place: { x: 21, z: -74, zoom: 44 },
+    scene: { kind: 'gather', status: 'sharing marzipan pigs for luck', line: 'A pig for you, and a pig for you. You have to eat it, or the luck goes stale.', emotes: ['eat', 'laugh', 'eat', 'clap'], secs: 30, item: 'snack', burst: 'heart', ring: { x: 21, z: -74.6, r: 3.2 } } },
+  { id: 'first-sunrise', newYear: true, name: 'First sunrise', blurb: 'Waiting for the light on the promenade', hint: 'They are waiting for the first sunrise of the year on the North Promenade.', hours: [5, 8], hour: 6.5, secs: 45, tune: [392, 523.3, 659.3], place: { x: starCorner.x, z: starCorner.z, zoom: 52 },
+    scene: { kind: 'gather', status: 'watching the first sunrise', line: 'There it is. The very first one, and nobody has used it yet.', emotes: ['point', 'listen', 'pray', 'cheer'], secs: 34, burst: 'sparkle', ring: { x: starCorner.x, z: starCorner.z, r: 2.4, look: { x: 40, z: starCorner.z } } } },
+  { id: 'tower-midnight', newYear: true, name: 'Under the clock tower', blurb: 'Auld Lang Syne, arms linked', hint: 'A crowd is singing under the clock tower in London.', hours: [23, 25], hour: 23.5, secs: 50, carol: 'Auld Lang Syne', place: { x: TOWER_CROWD.x, z: TOWER_CROWD.z, zoom: 44, yaw: -Math.PI / 4 },
+    scene: { kind: 'gather', status: 'singing under the clock tower', line: '♪ We’ll take a cup o’ kindness yet, for auld lang syne ♪', emotes: ['sing', 'lookup', 'sing', 'cheer'], secs: 38, burst: 'note', ring: TOWER_CROWD } },
+  { id: 'new-year-parade', newYear: true, name: "New Year's Day parade", blurb: 'Neighbours march down the promenade', hint: "The New Year's Day parade is gathering on the promenade.", hours: [11, 17], hour: 12, secs: 90, tune: [523.3, 659.3, 784, 1046.5], place: { x: 1.5, z: hallway.maxZ - 7, zoom: 44 },
+    scene: { kind: 'procession', id: 'newYearParade', gathering: "lining up for the New Year's Day parade", status: "marching in the New Year's Day parade", line: 'Best foot forward. The first parade of the year sets the tone!', calls: ['Happy New Year, London!', 'Happy New Year, Tokyo!', 'And a very good one to all of you!'], emote: 'wave', max: 7, ...PROMENADE_ROUND } },
+  { id: 'soba', newYear: true, name: 'Year-crossing soba', blurb: 'Long noodles for a long life', hint: 'They are eating year-crossing noodles in the izakaya.', hours: [17, 24], hour: 20, secs: 30, tune: [784, 1046.5], place: room('flagshipIzakaya'),
+    scene: { kind: 'gather', status: 'eating year-crossing soba', line: 'Finish your noodles before midnight, or the old year hangs on to you.', emotes: ['eat', 'eat', 'laugh', 'bow'], secs: 28, item: 'snack', burst: 'steam' } },
+  { id: 'temple-bell', newYear: true, name: 'The temple bell', blurb: 'One hundred and eight strokes', hint: 'The temple bell is ringing out the old year in Tokyo.', hours: [23, 25], hour: 23.5, secs: 50, strike: 7, place: { x: BELL_QUEUE.x - 1, z: BELL_QUEUE.z, zoom: 50, yaw: Math.PI },
+    scene: { kind: 'gather', status: 'listening to the temple bell', line: 'A hundred and eight in all, one for every worry. I brought most of mine.', emotes: ['pray', 'listen', 'bow', 'listen'], secs: 40, burst: 'sparkle', ring: BELL_QUEUE } },
+  { id: 'first-shrine', newYear: true, name: 'First shrine visit', blurb: 'Two bows, two claps, one wish', hint: 'They are making the first shrine visit of the year in Tokyo.', hours: [0, 14], hour: 9, secs: 40, tune: [220, 329.6], place: { x: SHRINE_FRONT.x, z: SHRINE_FRONT.z, zoom: 44, yaw: -Math.PI / 4 },
+    scene: { kind: 'gather', status: 'on the first shrine visit of the year', line: 'Akemashite omedetou! Two bows, two claps, and do not say the wish out loud.', emotes: ['bow', 'clap', 'pray', 'bow'], secs: 30, burst: 'sparkle', ring: SHRINE_FRONT } },
+  { id: 'clock-midnight', newYear: true, name: 'The Orloj at New Year', blurb: 'The old clock lets the new year in', hint: 'A crowd is waiting under the Astronomical Clock in Prague.', hours: [23, 25], hour: 23.5, secs: 40, tune: [329.6, 415.3, 493.9], place: ORLOJ_VIEW,
+    scene: { kind: 'gather', status: 'under the Astronomical Clock at New Year', line: 'Six hundred New Years, and that clock has not missed one. Well, hardly one.', emotes: ['lookup', 'point', 'cheer', 'sip'], secs: 30, item: 'cup', burst: 'sparkle', ring: ORLOJ_RING } },
+  { id: 'first-waltz', newYear: true, name: 'The first waltz', blurb: 'The Blue Danube, right after midnight', hint: 'They are dancing the first waltz of the year in Vienna.', hours: [0, 2], hour: 0.1, secs: 50, carol: 'Blue Danube', place: { ...FIRST_WALTZ, zoom: 40, yaw: -Math.PI / 4 },
+    scene: { kind: 'gather', status: 'dancing the first waltz of the year', line: 'The Blue Danube! Quickly, before the new year is an hour old.', emotes: ['dance', 'dance', 'dance', 'laugh'], secs: 38, burst: 'heart', ring: { ...FIRST_WALTZ, r: 2.6 } } },
+  { id: 'resolutions', newYear: true, name: 'Resolutions', blurb: 'Wishes told to the Great Tree', hint: 'They are telling the Great Tree their resolutions in the grove.', hours: [17, 24], hour: 19.5, secs: 45, tune: [392, 523.3, 659.3], place: { x: grove.x, z: grove.z, zoom: 28 },
+    scene: { kind: 'gather', status: 'making resolutions at the Great Tree', line: 'Fewer biscuits. No, wait. Better biscuits.', emotes: ['lookup', 'pray', 'laugh', 'clap'], secs: 32, burst: 'sparkle', ring: { x: grove.x, z: grove.z, r: grove.tree.railR + 1 } } },
 ]
 
 /** Bumped once per showing; fx/Sights.tsx compares them with its own refs. */
@@ -140,6 +183,21 @@ function clearSky(): void {
 export function suits(s: Sight, hour = dayHours()): boolean {
   const [from, to] = s.hours
   return (hour >= from && hour < to) || (hour + 24 >= from && hour + 24 < to)
+}
+
+/**
+ * Whether the market may start it by itself now. New Year's only at New Year, and on the visitor's own clock only in the right part of
+ * it: no shrine visit on the morning of the 31st, no countdown crowd on the night of the 1st.
+ */
+export function comesUp(s: Sight): boolean {
+  if (!suits(s)) return false
+  if (!s.newYear) return true
+  if (!isNewYear()) return false
+  const into = hoursIntoNewYear()
+  if (dayClock.offset !== 0 || dayClock.pin !== null || Math.abs(into) > 24) return true
+  const [from, to] = s.hours
+  const eve = from >= 17 ? 24 : 0
+  return into >= from - eve && into < to - eve
 }
 
 /** The district it belongs to; '' for the ones seen everywhere. */
@@ -199,6 +257,8 @@ function start(s: Sight, t: number): void {
     const { section, id } = rabbit
     requestScene(s.scene, id ? (x, z) => insideFootprint(id, x, z, ROOM_EDGE) : (x, z) => showsIn(section, x, z, s.scene?.kind === 'procession' ? PARADE_PAD : 0))
     if (s.tune) chime([...s.tune])
+    if (s.carol) requestCarol(s.carol)
+    if (s.strike) nextStroke = t + 2
   }
 }
 
@@ -214,6 +274,8 @@ const CAST_S = 12
 const ARRIVE_S = 30
 /** How often one that is on screen is preferred to an invitation elsewhere. */
 const HERE_FIRST = 0.65
+/** How often one of New Year's is preferred while there is one. */
+const NEW_YEAR_FIRST = 0.6
 /** This many of the last ones do not come up again. */
 const RECENT = 4
 
@@ -224,11 +286,24 @@ let picked: { sight: Sight; moved: boolean; at: number } | null = null
 let casting: { sight: Sight; at: number; follow: boolean; on: string } | null = null
 const layer = () => `${rabbit.section}/${rabbit.id}`
 let nextAt = -1
+/** When the temple bell is struck next, for a sight with `strike`. */
+let nextStroke = 0
+/** When the last one started is over. */
+let overAt = 0
+/** When New Year was greeted: the next one, if it comes soon, is New Year's own on this very layer. */
+let greetedAt = -Infinity
+const GREETED_S = 90
+/** The midnight song (core/events.ts) is over this long after midnight; another tune waits for it. */
+const MIDNIGHT_SONG = 'Auld Lang Syne'
+const MIDNIGHT_SONG_S = 38
 const recent: string[] = []
 
 /** Go and see one: sets the clock when it cannot be seen at this hour, takes the camera there and starts it on arrival. */
 export function playSight(s: Sight, t: number): void {
+  // another of New Year's keeps the New Year's night going that was begun from the guide
+  const keep = s.newYear && isNewYearNight()
   if (!suits(s)) setDayHour(s.hour)
+  if (keep) beginNewYearNight()
   // not into closing time, when everyone leaves for the hall
   if (s.scene && closing(t)) skipMarketTo(0, 1, t)
   useWorld.getState().setEventWhisper(null)
@@ -250,9 +325,10 @@ export function visitSight(id: string, t: number): void {
 
 /** One that suits the hour, preferably not a recent one. */
 export function randomSight(all = false, ok: (s: Sight) => boolean = () => true): Sight | undefined {
-  const fit = SIGHTS.filter((s) => suits(s) && (all || !s.beat) && ok(s))
+  const fit = SIGHTS.filter((s) => comesUp(s) && (all || !s.beat) && ok(s))
   const fresh = fit.filter((s) => !recent.includes(s.id))
-  const from = fresh.length > 0 ? fresh : fit
+  const ofNewYear = fresh.filter((s) => s.newYear)
+  const from = ofNewYear.length > 0 && Math.random() < NEW_YEAR_FIRST ? ofNewYear : fresh.length > 0 ? fresh : fit
   const s = from[Math.floor(Math.random() * from.length)]
   if (s) remember(s)
   return s
@@ -277,6 +353,21 @@ export function tickSights(t: number): void {
     const hour = dayHours()
     if (up && !suits(up, hour) && !suits(up, hour - 1)) clearSky()
   }
+  const ringing = running.id ? SIGHTS.find((s) => s.id === running.id) : undefined
+  if (ringing?.strike && t < running.at + ringing.secs && t >= nextStroke) {
+    nextStroke = t + ringing.strike
+    // heard and seen only from its own district
+    if (isHere(ringing)) {
+      strikeBonsho()
+      softTone(98, 2.4)
+      softTone(196, 1.6)
+    }
+  }
+  // the greeting, not a countdown that is called off
+  if (useWorld.getState().countdown === 0) {
+    if (t - greetedAt > GREETED_S) greetedAt = t
+    nextAt = Math.max(t + 1, overAt)
+  }
   if (picked) {
     if (rabbit.phase !== 'steady') return
     // a room that cannot be opened
@@ -295,7 +386,8 @@ export function tickSights(t: number): void {
     start(sight, t)
     if (sight.scene) casting = { sight, at: t, follow: sight.scene.kind !== 'gather', on: layer() }
     else if (sight.hint) whisper(sight)
-    nextAt = t + sight.secs + GAP[0]
+    overAt = t + sight.secs
+    nextAt = overAt + GAP[0]
     return
   }
   if (casting) {
@@ -322,7 +414,13 @@ export function tickSights(t: number): void {
   }
   nextAt = t + GAP[0] + Math.random() * (GAP[1] - GAP[0])
   // indoors only what happens in that very room; outside mostly what can be seen without leaving
-  const s = randomSight(false, rabbit.id || Math.random() < HERE_FIRST ? isHere : undefined)
+  const own = t - greetedAt < GREETED_S ? randomSight(false, (o) => !!o.newYear && isHere(o)) : undefined
+  if (own?.carol && own.carol !== MIDNIGHT_SONG && t < greetedAt + MIDNIGHT_SONG_S) {
+    nextAt = greetedAt + MIDNIGHT_SONG_S
+    return
+  }
+  greetedAt = -Infinity
+  const s = own ?? randomSight(false, rabbit.id || Math.random() < HERE_FIRST ? isHere : undefined)
   if (!s || (s.scene && closing(t))) return
   if (!isHere(s)) {
     // somewhere else: the whisper is an invitation, and it begins when they get there
@@ -330,7 +428,8 @@ export function tickSights(t: number): void {
     return
   }
   // not before this one is over (slower with calm motion)
-  nextAt = Math.max(nextAt, t + s.secs / (motion.reduced ? 0.6 : 1) + 8)
+  overAt = t + s.secs / (motion.reduced ? 0.6 : 1)
+  nextAt = Math.max(nextAt, overAt + 8)
   start(s, t)
   if (s.scene) casting = { sight: s, at: t, follow: false, on: layer() }
   else whisper(s)

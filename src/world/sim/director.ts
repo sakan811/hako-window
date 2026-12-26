@@ -207,7 +207,7 @@ function stepCue(): void {
     const { ring } = scene
     const lead = scene.lead ? all.find((a) => a.id === scene.lead) : undefined
     if (scene.lead && !lead) return
-    const others = all.filter((a) => a !== lead && (!ring || (canRoam(a) && !isSkater(a.id) && !walledIn(a) && !a.person.sells && !a.person.plays && dist(a, ring) < Math.min(30, a.person.homebody ?? 30))))
+    const others = all.filter((a) => a !== lead && (!ring || (canRoam(a) && !isSkater(a.id) && !walledIn(a) && !a.person.sells && !a.person.plays && dist(a, ring) < Math.min(ring.reach ?? 30, a.person.homebody ?? Infinity))))
     if (ring) others.sort((p, q) => dist(p, ring) - dist(q, ring))
     const spots = ring ? ringSpots(ring, RING_MAX) : []
     const cast = [...(lead ? [lead] : []), ...others.slice(0, ring ? spots.length : RING_MAX)]
