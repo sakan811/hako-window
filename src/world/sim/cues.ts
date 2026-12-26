@@ -43,7 +43,7 @@ export interface GatherPlan {
   /** The person it is about: they lead it. */
   lead?: string
   /** The ring they stand in, facing its middle or `look`. Without one the scene is indoors, and everyone keeps their place. */
-  ring?: { x: number; z: number; r: number; look?: { x: number; z: number } }
+  ring?: { x: number; z: number; r: number; look?: { x: number; z: number }; /** How far off people are called up from (m, 30): more where few live nearby. */ reach?: number }
 }
 
 export const cue = {

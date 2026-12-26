@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { isChristmas } from '../world/core/christmas'
-import { isNewYear } from '../world/core/newYear'
-import { DAY_PHASES, dayHours, formatHours, setDayHour, syncDayToReal, selectDayPhase, setDayLocked, switchChristmas, switchNewYear, useDayControl } from '../world/core/daycycle'
+import { chooseChristmas, isNewYear, setNewYear } from '../world/core/newYear'
+import { DAY_PHASES, dayHours, formatHours, setDayHour, syncDayToReal, selectDayPhase, setDayLocked, useDayControl } from '../world/core/daycycle'
 import { debug } from '../world/core/debug'
 import { motion } from '../world/core/motion'
 import { autoMaxDpr, RESOLUTION_STEPS, useSettings, type CaptionSize, type ParticleDensity } from '../world/core/settings'
@@ -133,7 +133,6 @@ export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp
   const ref = useRef<HTMLDivElement>(null)
   const locked = useDayControl((d) => d.locked)
   const synced = useDayControl((d) => d.synced)
-  const dusk = useDayControl((d) => d.dusk)
   const [dayMinutes, setDayMinutes] = useState(() => dayHours() * 60)
   const readDay = () => setDayMinutes(dayHours() * 60)
   useEffect(() => {
@@ -187,7 +186,7 @@ export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp
           <span>
             Clock{' '}
             <b>
-              {clock} · {locked !== null ? `held: ${DAY_PHASES[locked]}` : dusk ? 'waiting at dusk' : synced ? 'your local time' : 'running'}
+              {clock} · {locked !== null ? `held: ${DAY_PHASES[locked]}` : synced ? 'your local time' : 'running'}
             </b>
           </span>
           <input
@@ -226,9 +225,7 @@ export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp
           <small>
             {locked !== null
               ? 'The clock stands still. Drag to pick another hour, or jump to a phase.'
-              : dusk
-                ? 'The market waits at dusk, lights on, until evening comes to your clock. Drag to pick another hour, or jump to a phase.'
-                : 'Keeps passing in real time. Drag to pick another hour, or jump to a phase.'}
+              : 'Keeps passing in real time. Drag to pick another hour, or jump to a phase.'}
           </small>
           {synced ? (
             <p className="hud-sync-note" role="status">
@@ -273,20 +270,20 @@ export function SettingsPanel({ onClose, onHelp }: { onClose: () => void; onHelp
               : 'Lights on all day and bells at midnight. Comes on by itself on 24 and 25 December.'
           }
           on={christmas}
-          onChange={switchChristmas}
+          onChange={chooseChristmas}
         />
         <SettingToggle
           label="New Year mode"
           note={
             s.newYearMode === 'off'
               ? 'Off until you reload. Comes on by itself on 31 December and 1 January.'
-              : 'Counts down the last minute to midnight, then fireworks. Comes on by itself on 31 December and 1 January.'
+              : 'New Year events at their hours, a countdown and midnight fireworks. Comes on by itself on 31 December and 1 January.'
           }
           on={newYear}
-          onChange={switchNewYear}
+          onChange={setNewYear}
         />
         <div className="hud-setting">
-          <small>To start an event or jump to an hour of Christmas or New Year, open Places and pick Events.</small>
+          <small>To start an event or jump to New Year (or to Christmas, in its mode), open Places and pick Events.</small>
         </div>
       </div>
 

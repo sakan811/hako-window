@@ -9,7 +9,7 @@ import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, useRabbit } fro
 import { regionAt } from '../world/core/regions'
 import { SECTIONS, sectionDef, sectionForInterior, type SectionId } from '../world/core/sections'
 import { useSettings } from '../world/core/settings'
-import { playSight, randomSight, sightSection, sightTime, sightWhere, SIGHTS, suits, type Sight } from '../world/core/sights'
+import { comesUp, playSight, randomSight, sightSection, sightTime, sightWhere, SIGHTS, suits, type Sight } from '../world/core/sights'
 import { useWorld } from '../world/core/store'
 import { sim } from '../world/sim/core'
 import { listHappenings } from '../world/sim/happening'
@@ -383,8 +383,8 @@ function SightButtons({ list, onPlay }: { list: readonly Sight[]; onPlay: () => 
 
 /** The whole list of sights behind one pill per district; it opens on those that suit the hour. */
 function SightPicker({ onPlay }: { onPlay: () => void }) {
-  const [filter, setFilter] = useState<'now' | SectionId | ''>('now')
-  const pills = [{ id: 'now' as const, label: 'Now' }, { id: '' as const, label: 'Overhead' }, ...SECTIONS.map((s) => ({ id: s.id, label: s.name }))]
+  const [filter, setFilter] = useState<'now' | 'newYear' | SectionId | ''>('now')
+  const pills = [{ id: 'now' as const, label: 'Now' }, { id: 'newYear' as const, label: 'New Year' }, { id: '' as const, label: 'Overhead' }, ...SECTIONS.map((s) => ({ id: s.id, label: s.name }))]
   return (
     <>
       <h3 className="hud-events-title">Things to see</h3>
@@ -404,7 +404,9 @@ function SightPicker({ onPlay }: { onPlay: () => void }) {
           </button>
         ))}
       </div>
-      <SightButtons list={SIGHTS.filter((s) => (filter === 'now' ? suits(s) : sightSection(s) === filter))} onPlay={onPlay} />
+      {/* on the days themselves they stand at the top of the tab */}
+      {filter === 'newYear' && !isNewYear() && <Moments title="New Year by the hour" moments={NEW_YEAR_MOMENTS} onPlay={onPlay} />}
+      <SightButtons list={SIGHTS.filter((s) => (filter === 'now' ? comesUp(s) : filter === 'newYear' ? s.newYear : sightSection(s) === filter))} onPlay={onPlay} />
     </>
   )
 }

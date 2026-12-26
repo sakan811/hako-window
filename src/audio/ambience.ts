@@ -1,5 +1,5 @@
 /** Procedural Web Audio: wind, market murmur, area soundscapes, a music box that plays carols and busker motifs, and tiny speech blips. No audio files, no dependencies. */
-import { AULD_LANG_SYNE, CAROLS, midiHz, type Carol } from './carols'
+import { AULD_LANG_SYNE, BLUE_DANUBE, CAROLS, midiHz, type Carol } from './carols'
 
 export type InteriorAudioKind = 'hearth' | 'tavern' | 'shop' | 'hall'
 export type BuskerAudioKind = 'carol' | 'organ' | 'busker'
@@ -139,8 +139,9 @@ function startMusic(ctx: AudioContext, musicDuckGain: GainNode): void {
       if (requestedCarol) {
         const { name, at: asked } = requestedCarol
         requestedCarol = null
-        const carol = performance.now() - asked < CAROL_REQUEST_MS ? [...CAROLS, AULD_LANG_SYNE].find((c) => c.name === name) : undefined
-        if (carol) {
+        const carol = performance.now() - asked < CAROL_REQUEST_MS ? [...CAROLS, AULD_LANG_SYNE, BLUE_DANUBE].find((c) => c.name === name) : undefined
+        // one that is playing already goes on
+        if (carol && carol !== tune) {
           tune = carol
           note = 0
         }

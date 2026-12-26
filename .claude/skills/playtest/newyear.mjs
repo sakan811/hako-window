@@ -1,5 +1,5 @@
 // The two midnights that come once a year, on a faked visitor's clock: which nights are counted down, which one rings for
-// Christmas, and what New Year's midnight sets off. Draws nothing;
+// Christmas, what New Year's midnight sets off, and which New Year events may come up by themselves when. Draws nothing;
 // the cases run side by side, about a minute and a half.
 //
 //   node .claude/skills/playtest/newyear.mjs [--url URL] [--only <part of a case name>]
@@ -17,7 +17,14 @@ const CASES = [
   { name: 'June, switched on', at: [2026, 5, 10, 23, 59, 48], secs: 25, on: 'newYearMode', counts: true, beat: 'new-year' },
   { name: "New Year's Eve, Christmas mode left on", at: [2026, 11, 31, 23, 59, 48], secs: 25, on: 'christmasMode', counts: true, beat: 'new-year' },
   { name: 'Christmas Eve, New Year mode left on', at: [2026, 11, 24, 23, 59, 48], secs: 25, on: 'newYearMode', counts: false, beat: 'midnight' },
-  { name: "New Year's Eve by day waits at dusk", at: [2026, 11, 31, 14, 0, 0], secs: 3, counts: false, beat: '', dusk: true },
+  { name: "New Year's Eve by day shows the local time", at: [2026, 11, 31, 14, 0, 0], secs: 2, counts: false, beat: '', hour: 14, up: [] },
+  { name: "New Year's Eve, evening events", at: [2026, 11, 31, 20, 0, 0], secs: 2, counts: false, beat: '', hour: 20, up: ['reveillon', 'soba', 'resolutions'] },
+  { name: 'the small hours of the 31st', at: [2026, 11, 31, 0, 30, 0], secs: 2, counts: false, beat: '', hour: 0.5, up: [] },
+  { name: "New Year's Day, just after midnight", at: [2027, 0, 1, 0, 30, 0], secs: 2, counts: false, beat: '', hour: 0.5, up: ['tower-midnight', 'temple-bell', 'first-shrine', 'clock-midnight', 'first-waltz'] },
+  { name: "New Year's Day, noon", at: [2027, 0, 1, 12, 0, 0], secs: 2, counts: false, beat: '', hour: 12, up: ['lucky-pigs', 'new-year-parade', 'first-shrine'] },
+  { name: "New Year's Day, evening", at: [2027, 0, 1, 23, 30, 0], secs: 2, counts: false, beat: '', hour: 23.5, up: [] },
+  { name: 'an ordinary evening', at: [2026, 11, 28, 20, 0, 0], secs: 2, counts: false, beat: '', hour: 20, up: [] },
+  { name: 'an ordinary day, the countdown picked in the guide', at: [2026, 11, 28, 14, 0, 0], secs: 28, pick: 'Midnight', counts: true, beat: 'new-year' },
 ].filter((c) => !args.only || c.name.includes(args.only))
 
 const dev = await ensureDev(url)
@@ -55,16 +62,25 @@ try {
         window.__card = setInterval(() => { const el = document.querySelector('.hud-countdown'); if (el) window.__seen.cards.add(el.textContent) }, 100)
         window.__go()
       })
+      if (c.pick) {
+        // as a visitor does it, with New Year mode off
+        const press = (sel, text) => page.evaluate(([q, t]) => [...document.querySelectorAll(q)].find((b) => b.textContent.trim().startsWith(t)).click(), [sel, text])
+        await press('.hud-pamphlet-toggle', ''); await page.waitForSelector('.hud-pamphlet')
+        await press('.hud-pamphlet .hud-seg-btn', 'Events'); await page.waitForSelector('.hud-filter-pill')
+        await press('.hud-filter-pill', 'New Year'); await page.waitForTimeout(150)
+        await press('.hud-sights .hud-dir-item', c.pick)
+      }
       await page.waitForTimeout(c.secs * 1000)
-      const r = await page.evaluate(() => ({ ...window.__seen, cards: [...window.__seen.cards], gazers: window.__hako.sim.counts.gazeUp ?? 0, clock: document.querySelector('.hud-phase')?.textContent ?? '', phase: window.__hako.phase(), day: window.__hako.dayAt() }))
+      const r = await page.evaluate(async () => ({ up: await import('/src/world/core/sights.ts').then((m) => m.SIGHTS.filter((x) => x.newYear && m.comesUp(x)).map((x) => x.id)), hour: (await import('/src/world/core/daycycle.ts')).dayHours(), ...window.__seen, cards: [...window.__seen.cards], gazers: window.__hako.sim.counts.gazeUp ?? 0, clock: document.querySelector('.hud-phase')?.textContent ?? '', phase: window.__hako.phase() }))
       const nums = r.counted.filter((n) => n > 0)
       // every second once, in order, then the greeting, then nothing
       const whole = nums.every((n, i) => i === 0 || n === nums[i - 1] - 1) && nums.at(-1) === 1 && r.counted.includes(0) && r.counted.at(-1) === null
       const beat = r.beats.find((b) => b === 'new-year' || b === 'midnight') ?? ''
-      const dusk = !c.dusk || r.day < 1 / 6
-      const ok = (c.counts ? whole : r.counted.length === 0) && beat === c.beat && dusk && errors.length === 0
+      const time = c.hour === undefined || Math.abs(r.hour - c.hour) < 0.05
+      const events = !c.up || r.up.join() === c.up.join()
+      const ok = (c.counts ? whole : r.counted.length === 0) && beat === c.beat && time && events && errors.length === 0
       if (!ok) bad++
-      console.log(`${ok ? 'ok  ' : 'FAIL'} ${c.name}: ${nums.length ? `counted ${nums[0]}..${nums.at(-1)}` : 'no countdown'}, ${beat || 'no midnight'}${c.counts ? `, ${r.gazers} looked up, phase ${r.phase.phase} at ${Math.round(r.phase.secs)} s, last card "${r.cards.at(-1)}"` : ''}${ok ? '' : ` ${JSON.stringify({ counted: r.counted, beats: r.beats, day: r.day, errors })}`}`)
+      console.log(`${ok ? 'ok  ' : 'FAIL'} ${c.name}: ${nums.length ? `counted ${nums[0]}..${nums.at(-1)}` : 'no countdown'}, ${beat || 'no midnight'}${c.up ? `, may come up: ${r.up.join(' ') || 'none'}` : ''}${c.counts ? `, ${r.gazers} looked up, phase ${r.phase.phase} at ${Math.round(r.phase.secs)} s, last card "${r.cards.at(-1)}"` : ''}${ok ? '' : ` ${JSON.stringify({ counted: r.counted, beats: r.beats, hour: r.hour, up: r.up, errors })}`}`)
       await browser.close()
     }
   }
