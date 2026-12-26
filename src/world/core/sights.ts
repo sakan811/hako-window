@@ -55,7 +55,7 @@ const { marketHall, hallway, river, grove, strasbourg, nuremberg, prague, vienna
 /** Open ground for a crowd: in front of the clock tower, beside the temple bell, and before the shrine. */
 const TOWER_CROWD = { x: elizabethTower.x - 3, z: elizabethTower.z + 4.3, r: 1.8, look: elizabethTower }
 const BELL_QUEUE = { x: joyaBell.x + 2.2, z: joyaBell.z + 0.3, r: 1.8, look: joyaBell, reach: 48 }
-const SHRINE_FRONT = { x: shrine.x - 3.2, z: shrine.z + 4.2, r: 2, look: shrine, reach: 48 }
+const SHRINE_FRONT = { x: shrine.x - 3.8, z: shrine.z + 2.7, r: 1.3, look: shrine, reach: 48 }
 /** West of the park tree, which would hide the dancers. */
 const FIRST_WALTZ = { x: vienna.tree.x - 7, z: vienna.rathaus.z + 9.5 }
 const ORLOJ_VIEW: ViewSpot = { x: prague.lane.x + 2, z: prague.lane.maxZ - 2.5, zoom: 38, yaw: -Math.PI / 4 }
@@ -159,7 +159,7 @@ export const SIGHTS: readonly Sight[] = [
     scene: { kind: 'gather', status: 'eating year-crossing soba', line: 'Finish your noodles before midnight, or the old year hangs on to you.', emotes: ['eat', 'eat', 'laugh', 'bow'], secs: 28, item: 'snack', burst: 'steam' } },
   { id: 'temple-bell', newYear: true, name: 'The temple bell', blurb: 'One hundred and eight strokes', hint: 'The temple bell is ringing out the old year in Tokyo.', hours: [23, 25], hour: 23.5, secs: 50, strike: 7, place: { x: BELL_QUEUE.x - 1, z: BELL_QUEUE.z, zoom: 50, yaw: Math.PI },
     scene: { kind: 'gather', status: 'listening to the temple bell', line: 'A hundred and eight in all, one for every worry. I brought most of mine.', emotes: ['pray', 'listen', 'bow', 'listen'], secs: 40, burst: 'sparkle', ring: BELL_QUEUE } },
-  { id: 'first-shrine', newYear: true, name: 'First shrine visit', blurb: 'Two bows, two claps, one wish', hint: 'They are making the first shrine visit of the year in Tokyo.', hours: [0, 14], hour: 9, secs: 40, tune: [220, 329.6], place: { x: SHRINE_FRONT.x, z: SHRINE_FRONT.z, zoom: 44, yaw: -Math.PI / 4 },
+  { id: 'first-shrine', newYear: true, name: 'First shrine visit', blurb: 'Two bows, two claps, one wish', hint: 'They are making the first shrine visit of the year in Tokyo.', hours: [0, 14], hour: 9, secs: 40, tune: [220, 329.6], place: { x: SHRINE_FRONT.x + 1.5, z: SHRINE_FRONT.z, zoom: 58, yaw: -Math.PI / 4 },
     scene: { kind: 'gather', status: 'on the first shrine visit of the year', line: 'Akemashite omedetou! Two bows, two claps, and do not say the wish out loud.', emotes: ['bow', 'clap', 'pray', 'bow'], secs: 30, burst: 'sparkle', ring: SHRINE_FRONT } },
   { id: 'clock-midnight', newYear: true, name: 'The Orloj at New Year', blurb: 'The old clock lets the new year in', hint: 'A crowd is waiting under the Astronomical Clock in Prague.', hours: [23, 25], hour: 23.5, secs: 40, tune: [329.6, 415.3, 493.9], place: ORLOJ_VIEW,
     scene: { kind: 'gather', status: 'under the Astronomical Clock at New Year', line: 'Six hundred New Years, and that clock has not missed one. Well, hardly one.', emotes: ['lookup', 'point', 'cheer', 'sip'], secs: 30, item: 'cup', burst: 'sparkle', ring: ORLOJ_RING } },
