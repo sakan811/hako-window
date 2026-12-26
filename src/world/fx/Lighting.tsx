@@ -6,6 +6,7 @@ import { day, tickDay } from '../core/daycycle'
 import { interiorDef } from '../core/interiors'
 import { LAYOUT } from '../core/layout'
 import { tickSnowCover, tickSurfaceLight } from '../core/materials'
+import { pace } from '../core/pace'
 import { quality } from '../core/quality'
 import { rabbit, STAGE_RADIUS } from '../core/rabbit'
 import { sectionDef } from '../core/sections'
@@ -69,7 +70,8 @@ export function Lighting() {
       frame.current = 0 // redraw now
     }
     const every = quality.level >= 2 ? 3 : quality.level === 1 ? 4 : 6
-    if (frame.current++ % every === 0) gl.shadowMap.needsUpdate = true
+    // half as many frames when a phone idles (core/pace.ts): the shadows keep their rate
+    if (frame.current++ % (pace.idle ? Math.ceil(every / 2) : every) === 0) gl.shadowMap.needsUpdate = true
     fogRef.current?.color.copy(day.fog)
     // a district has no glass case to show the sky, so the wall behind it brightens with the day instead. The gallery stays
     // dim round the whole case (its sky shows through the glass) and round a single room

@@ -4,13 +4,16 @@ import { debug } from './debug'
 const IDLE_AFTER_MS = 5000
 /** Frame time of the idle rate (30 fps), less some slack for uneven refreshes: every 2nd frame at 60 Hz, 3rd at 90, 4th at 120. */
 const IDLE_FRAME_MS = 1000 / 30 - 4
-/** The camera counts as travelling above this speed on screen (px/s). Slower, as when it follows someone on foot, 30 fps looks the same. */
-const TRAVEL_PX_S = 120
+/** The camera counts as travelling above this speed on screen (px/s): more than following someone on foot at the closest zoom (1.5 m/s x 120). */
+const TRAVEL_PX_S = 200
 /** How long the full rate is kept once the camera has slowed down. */
 const TRAVEL_HOLD_MS = 500
 /** Turning, tilting or zooming by 1 moves the picture about this far (px): half a phone screen. */
 const TURN_PX = 300
 const INPUTS = ['pointerdown', 'pointermove', 'pointerup', 'keydown', 'wheel'] as const
+
+/** Whether the last frame was drawn at the idle rate, for what counts frames instead of seconds (fx/Lighting.tsx). */
+export const pace = { idle: false }
 
 let awakeUntil = 0
 let paced = false
@@ -42,6 +45,7 @@ export function startPacer(draw: (now: number) => void): () => void {
     const idle = now > awakeUntil
     if (idle && since < IDLE_FRAME_MS) return
     if (idle) paced = true
+    pace.idle = idle
     last = now
     draw(now)
     if (since > 0 && travelled() / since > TRAVEL_PX_S / 1000) awakeUntil = Math.max(awakeUntil, now + TRAVEL_HOLD_MS)
@@ -50,6 +54,7 @@ export function startPacer(draw: (now: number) => void): () => void {
   for (const type of INPUTS) window.addEventListener(type, wake, { capture: true, passive: true })
   return () => {
     cancelAnimationFrame(raf)
+    pace.idle = false
     for (const type of INPUTS) window.removeEventListener(type, wake, { capture: true })
   }
 }
