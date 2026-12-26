@@ -9,6 +9,7 @@ import { holdSights } from '../world/core/sights'
 import { useWorld } from '../world/core/store'
 import { tourMinutes, startTour, stepAway, useTour } from '../world/core/tour'
 import { PamphletDrawer } from './Guide'
+import { Countdown } from './Countdown'
 import { HubLabels } from './HubLabels'
 import { PhaseEmblem, ControlLegend, TourPanelCard, TouchControls, PostcardTray, PostcardPanel, WhisperToast } from './HudPanels'
 import { Overheard } from './Overheard'
@@ -173,6 +174,7 @@ export function Hud() {
   const overlays = !photo && (
     <>
       {!activeSection && <HubLabels />}
+      {!compact && <Countdown />}
       {onTour && <TourCard onStops={() => setPanel('tour')} />}
     </>
   )
@@ -194,6 +196,7 @@ export function Hud() {
           {!onTour && back}
           {tourMode === 'away' && !photo && <TourAway />}
           {whisperShown && <WhisperToast whisper={whisperShown} raised={false} compact />}
+          {!photo && <Countdown />}
         </div>
 
         <button

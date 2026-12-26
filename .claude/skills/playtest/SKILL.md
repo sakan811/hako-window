@@ -101,6 +101,9 @@ notch insets and the real share sheet need a device.
 
 `node .claude/skills/playtest/sights.mjs [--only clock,mochi] [--shots DIR]` picks every event in `core/sights.ts` as the settings panel does and checks that the camera gets there, it begins and people come (about a minute; `--shots` draws each one, about 40 s each). Restart the dev server after editing `src/`: it imports modules by path and a hot reload leaves two copies.
 
+`node .claude/skills/playtest/newyear.mjs` fakes the visitor's clock and checks which nights are counted down and which midnight
+rings (New Year, Christmas, the nights around them, a mode left on). Run it after touching `core/season.ts`, `newYear.ts`, `christmas.ts` or `events.ts`.
+
 `node .claude/skills/playtest/tour.mjs [--only pub,shrine] [--shots DIR] [--size 1280x720] [--part 1/2] [--url http://localhost:5173]` checks the guided tour (`core/tour.ts`, `tourStops.ts`): every named area and room has a stop, it reaches each one by itself, and it waits when the visitor takes the camera (about 2 minutes headless without a GPU; exit 1 on failure). `--shots` draws each stop instead, about 8 s each (split with `--part`), and skips the coverage and waiting checks; `--only` also skips the waiting checks. Run it after adding a named area or room, or changing the tour.
 
 `node .claude/skills/playtest/sim.mjs [--section tokyo] [--secs 540] [--verbose]` fast-forwards the market without drawing, once inside each of the nine sections with its colliders loaded (three at a time, about 2.5 min; one section about 40 s), and checks what people did (conversations, purchases, audiences, games, meetings, stories, nobody frozen, overlapping or inside a prop, no unreachable goals). Run it after changing anything in `src/world/sim/`, NPC data, activities or colliders.

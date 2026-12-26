@@ -1,5 +1,5 @@
 /** Procedural Web Audio: wind, market murmur, area soundscapes, a music box that plays carols and busker motifs, and tiny speech blips. No audio files, no dependencies. */
-import { CAROLS, midiHz, type Carol } from './carols'
+import { AULD_LANG_SYNE, CAROLS, midiHz, type Carol } from './carols'
 
 export type InteriorAudioKind = 'hearth' | 'tavern' | 'shop' | 'hall'
 export type BuskerAudioKind = 'carol' | 'organ' | 'busker'
@@ -114,7 +114,7 @@ const CAROL_GAP = [5, 10] as const
 let requestedCarol: { name: string; at: number } | null = null
 /** A request nobody could hear (no key or click yet, a hidden tab) is dropped after this long (ms). */
 const CAROL_REQUEST_MS = 30_000
-/** Play this carol next, whatever the music box is doing (the bells at midnight ask for Silent Night). */
+/** Play this carol next, whatever the music box is doing (the bells at midnight ask for Silent Night, or Auld Lang Syne at New Year). */
 export function requestCarol(name: string): void {
   requestedCarol = { name, at: performance.now() }
 }
@@ -139,7 +139,7 @@ function startMusic(ctx: AudioContext, musicDuckGain: GainNode): void {
       if (requestedCarol) {
         const { name, at: asked } = requestedCarol
         requestedCarol = null
-        const carol = performance.now() - asked < CAROL_REQUEST_MS ? CAROLS.find((c) => c.name === name) : undefined
+        const carol = performance.now() - asked < CAROL_REQUEST_MS ? [...CAROLS, AULD_LANG_SYNE].find((c) => c.name === name) : undefined
         if (carol) {
           tune = carol
           note = 0

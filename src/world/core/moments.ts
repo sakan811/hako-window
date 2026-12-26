@@ -5,10 +5,10 @@ import { goOutside } from './rabbit'
 import { useWorld } from './store'
 
 /**
- * Christmas by the hour: the times of day worth seeing in Christmas mode, picked in the settings panel. A moment sets both
+ * Christmas and New Year by the hour: the times of day worth seeing in those modes, picked in the guide's Events tab. A moment sets both
  * clocks, a few seconds before its first beat (core/events.ts BEATS), and lets them run on from there.
  */
-export interface ChristmasMoment {
+export interface FestiveMoment {
   id: string
   name: string
   /** Shown on the button. */
@@ -25,7 +25,7 @@ export interface ChristmasMoment {
 /** Seconds into a phase from which the sleigh (BEATS 'sleigh', 35) is about to come over. */
 const BEFORE_SLEIGH = 32
 
-export const CHRISTMAS_MOMENTS: readonly ChristmasMoment[] = [
+export const CHRISTMAS_MOMENTS: readonly FestiveMoment[] = [
   { id: 'morning', name: 'Christmas morning', time: '06:30', blurb: 'Sunrise, a carol, and the sleigh on its way home', hour: 6.5, phase: 0, secs: BEFORE_SLEIGH, carol: 'We Wish You a Merry Christmas' },
   { id: 'day', name: 'Christmas Day', time: '11:00', blurb: 'Trees and bulbs stay lit in the daylight', hour: 11, phase: 1, secs: 5 },
   { id: 'opening', name: 'Lights on', time: '18:00', blurb: "Dusk falls and Santa's sleigh circles overhead", hour: 18, phase: 0, secs: BEFORE_SLEIGH, carol: 'Jingle Bells' },
@@ -34,8 +34,16 @@ export const CHRISTMAS_MOMENTS: readonly ChristmasMoment[] = [
   { id: 'midnight', name: 'Midnight', time: '00:00', blurb: 'Every bell, fireworks, the sleigh and Silent Night', hour: 24 - 4 / 3600, phase: 1, secs: 45 },
 ]
 
+/** The countdown (core/events.ts) sets the market clock itself, so the phase of the last two before midnight hardly matters. */
+export const NEW_YEAR_MOMENTS: readonly FestiveMoment[] = [
+  { id: 'eve', name: 'The last evening', time: '20:00', blurb: 'Bells and sky lanterns for the old year', hour: 20, phase: 2, secs: 2 },
+  { id: 'countdown', name: 'Countdown', time: '23:59', blurb: 'The last minute of the year, second by second', hour: 24 - 61 / 3600, phase: 1, secs: 4 },
+  { id: 'midnight', name: 'Midnight', time: '00:00', blurb: 'Ten, nine, eight... then a skyful of fireworks', hour: 24 - 12 / 3600, phase: 1, secs: 53 },
+  { id: 'sunrise', name: 'First sunrise', time: '06:30', blurb: 'The first light of the year over the roofs', hour: 6.5, phase: 0, secs: 5, carol: 'Auld Lang Syne' },
+]
+
 /** Go to a moment. `t` is the render clock. A visitor indoors is taken back outside, where it happens. */
-export function playMoment(m: ChristmasMoment, t: number): void {
+export function playMoment(m: FestiveMoment, t: number): void {
   playFromHour(m.hour)
   skipMarketTo(m.phase, m.secs, t)
   if (m.carol) requestCarol(m.carol)

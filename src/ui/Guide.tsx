@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NPCS } from '../world/characters/npcData'
 import { isChristmas } from '../world/core/christmas'
+import { isNewYear } from '../world/core/newYear'
 import { debug } from '../world/core/debug'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
-import { CHRISTMAS_MOMENTS, playMoment } from '../world/core/moments'
+import { CHRISTMAS_MOMENTS, NEW_YEAR_MOMENTS, playMoment, type FestiveMoment } from '../world/core/moments'
 import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, useRabbit } from '../world/core/rabbit'
 import { regionAt } from '../world/core/regions'
 import { SECTIONS, sectionDef, sectionForInterior, type SectionId } from '../world/core/sections'
@@ -81,7 +82,9 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
   const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
   const [happenings, setHappenings] = useState(listHappenings)
-  useSettings((s) => s.christmasMode) // re-renders when it is switched
+  // re-render when one is switched
+  useSettings((s) => s.christmasMode)
+  useSettings((s) => s.newYearMode)
   const watching = useWorld((s) => s.watching)
   const insideId = useRabbit((s) => s.inside)
   const ref = useRef<HTMLDivElement>(null)
@@ -238,7 +241,8 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
             >
               Surprise me
             </button>
-            {isChristmas() && <ChristmasMoments onPlay={onPlay} />}
+            {isNewYear() && <Moments title="New Year by the hour" moments={NEW_YEAR_MOMENTS} onPlay={onPlay} />}
+            {isChristmas() && <Moments title="Christmas by the hour" moments={CHRISTMAS_MOMENTS} onPlay={onPlay} />}
             <SightPicker onPlay={onPlay} />
             <p className="hud-pamphlet-note">
               {happenings.length > 0
@@ -319,13 +323,13 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
   )
 }
 
-/** The hours of Christmas to jump to, in Christmas mode (core/moments.ts). */
-function ChristmasMoments({ onPlay }: { onPlay: () => void }) {
+/** The hours of a feast to jump to, in its mode (core/moments.ts). */
+function Moments({ title, moments, onPlay }: { title: string; moments: readonly FestiveMoment[]; onPlay: () => void }) {
   return (
     <>
-      <h3 className="hud-events-title">Christmas by the hour</h3>
-      <div className="hud-sights" role="group" aria-label="Christmas by the hour">
-        {CHRISTMAS_MOMENTS.map((m) => (
+      <h3 className="hud-events-title">{title}</h3>
+      <div className="hud-sights" role="group" aria-label={title}>
+        {moments.map((m) => (
           <button
             key={m.id}
             type="button"
