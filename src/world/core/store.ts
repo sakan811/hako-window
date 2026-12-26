@@ -12,8 +12,8 @@ export type GlideTarget = { x: number; z: number; zoom?: number; yaw?: number; p
 /** A place to look at, on whichever layer shows it (`showSpot`, core/rabbit.ts): inside building `room`, the `overview`, else its district (`section`, or the one that owns the ground). */
 export type ViewSpot = GlideTarget & { room?: string; overview?: boolean; section?: SectionId }
 
-/** Curated postcard viewpoint shown in the HUD and triggered by number keys 1-6. */
-export type Postcard = ViewSpot & { id: string; label: string; subtitle: string }
+/** A saved viewpoint: listed in the guide (Places, Districts) and reached with number keys 1-6. */
+export type SavedView = ViewSpot & { id: string; label: string; subtitle: string }
 
 /** Brief poetic notification emitted when an evening clock beat fires, with a location to jump to. */
 export type EventWhisper = { id: string; text: string; x: number; z: number; zoom: number; expiresAt: number; /** the sight it announces (core/sights.ts), started or restarted by the jump */ sight?: string; /** it is going on in front of the visitor already */ here?: boolean }
@@ -36,8 +36,8 @@ function avgPoint(pts: readonly { x: number; z: number }[]): { x: number; z: num
 const CHALET_CENTER = avgPoint(LAYOUT.marketStalls)
 const YATAI_MAX_X = LAYOUT.yatai.reduce<number>((m, s) => Math.max(m, s.x), LAYOUT.kaminarimon.x)
 
-/** Six curated postcard vantage points derived from LAYOUT. */
-export const POSTCARDS: readonly Postcard[] = [
+/** The six saved viewpoints, derived from LAYOUT. */
+export const SAVED_VIEWS: readonly SavedView[] = [
   {
     id: 'whole-case',
     label: 'Whole Case',

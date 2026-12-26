@@ -6,12 +6,12 @@ import { isNewYear } from '../world/core/newYear'
 import { debug } from '../world/core/debug'
 import { INTERIORS, type InteriorKind } from '../world/core/interiors'
 import { CHRISTMAS_MOMENTS, NEW_YEAR_MOMENTS, playMoment, type FestiveMoment } from '../world/core/moments'
-import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, useRabbit } from '../world/core/rabbit'
+import { FOLLOW_ZOOM, enterInterior, enterSection, followPerson, showSpot, useRabbit } from '../world/core/rabbit'
 import { regionAt } from '../world/core/regions'
 import { SECTIONS, sectionDef, sectionForInterior, type SectionId } from '../world/core/sections'
 import { useSettings } from '../world/core/settings'
 import { comesUp, playSight, randomSight, sightSection, sightTime, sightWhere, SIGHTS, suits, type Sight } from '../world/core/sights'
-import { useWorld } from '../world/core/store'
+import { SAVED_VIEWS, useWorld } from '../world/core/store'
 import { sim } from '../world/sim/core'
 import { listHappenings } from '../world/sim/happening'
 import { type StripKind, blurOnPointer, useDismissOnOutsideOrEsc } from './hudHooks'
@@ -79,7 +79,7 @@ function readResidentsSnapshot(): ResidentEntry[] {
 
 const STRIPS = ['Hallway', 'London', 'Tokyo', 'Riverside', 'Strasbourg', 'Nuremberg', 'Prague', 'Vienna', 'Grove'] as const satisfies readonly StripKind[]
 
-/** Optional museum pamphlet drawer: districts, rooms you can go inside, residents, and the events to watch or start. */
+/** Optional museum pamphlet drawer: districts and saved views, rooms you can go inside, residents, and the events to watch or start. */
 export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => void; /** An event was picked: the panel would cover it. */ onPlay: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
   const here = useRabbit((s) => s.section)
@@ -218,6 +218,27 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                 <span className="hud-dir-sub">{s.subtitle}</span>
               </button>
             ))}
+            <h3 className="hud-events-title">Views</h3>
+            <div className="hud-sights" role="group" aria-label="Views">
+              {SAVED_VIEWS.map((v, i) => (
+                <button
+                  key={v.id}
+                  type="button"
+                  className="hud-dir-item"
+                  onClick={(e) => {
+                    blurOnPointer(e)
+                    // false while another layer is still opening: stay, so it can be picked again
+                    if (showSpot(v)) closeOnCompactScreen()
+                  }}
+                >
+                  <span className="hud-dir-row">
+                    <span className="hud-dir-name">{v.label}</span>
+                    {!compact && <span className="hud-dir-tag">key {i + 1}</span>}
+                  </span>
+                  <span className="hud-dir-sub">{v.subtitle}</span>
+                </button>
+              ))}
+            </div>
           </>
         )}
 

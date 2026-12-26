@@ -411,8 +411,7 @@
 
 /* the desktop panels, flattened into the sheet */
 .hud.is-compact .hud-sheet .hud-settings,
-.hud.is-compact .hud-sheet .hud-pamphlet,
-.hud.is-compact .hud-sheet .hud-postcard-tray {
+.hud.is-compact .hud-sheet .hud-pamphlet {
   position: static;
   width: auto;
   max-height: none;
@@ -454,29 +453,6 @@
   flex-shrink: 0;
 }
 
-.hud.is-compact .hud-sheet .hud-postcard-tray {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: min-content;
-  gap: 8px;
-  overflow-y: auto;
-  padding: 6px 14px 16px;
-}
-
-.hud.is-compact .hud-postcard-btn {
-  min-height: 56px;
-  align-items: center;
-}
-
-.hud.is-compact .hud-postcard-btn kbd {
-  display: none;
-}
-
-.hud.is-compact .hud-postcard-copy strong {
-  font-size: 16px;
-}
-
-.hud.is-compact .hud-postcard-copy small,
 .hud.is-compact .hud-dir-tag {
   font-size: 13px;
 }

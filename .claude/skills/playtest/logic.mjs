@@ -362,16 +362,16 @@ export async function logicSuite({ page, report, only, at, waitFrames, waitUntil
     } finally { await hold(null) }
     return id
   })
-  await test('watch: a postcard opens the layer that shows it', async () => {
+  await test('watch: a saved view opens the layer that shows it', async () => {
     await goHub()
     const arrived = (section, id, x, z) => until(() => page.evaluate(([section, id, x, z]) => {
       const { rabbit, camera } = window.__hako, c = camera(), d = x === undefined ? 0 : Math.hypot(c.x - x, c.z - z)
       return { ok: rabbit.phase === 'steady' && rabbit.section === section && rabbit.id === id && d < 1, at: `${rabbit.section || 'hub'}/${rabbit.id}/${rabbit.phase}, ${d.toFixed(1)} m off` }
     }, [section, id, x, z]), 80)
     const L = await page.evaluate(() => { const { shrine, pond, marketHall } = window.__hako.layout; return { shrine: [(shrine.x + pond.x) / 2, (shrine.z + pond.z) / 2], hall: [marketHall.x, marketHall.z] } })
-    // the desktop tray stays open after a pick, the compact sheet closes itself
+    // the desktop guide stays open after a pick, the compact sheet closes itself
     const domClick = (sel, text = '') => page.evaluate(([sel, text]) => [...document.querySelectorAll(sel)].find((b) => b.textContent.includes(text)).click(), [sel, text])
-    const card = async (label) => { await domClick('.hud-postcard-toggle'); await page.waitForSelector('.hud-postcard-btn'); await domClick('.hud-postcard-btn', label); await waitFrames(2); if (await page.$('.hud-postcard-btn')) await domClick('.hud-postcard-toggle') }
+    const card = async (label) => { await domClick('.hud-pamphlet-toggle'); await page.waitForSelector('.hud-sights .hud-dir-item'); await domClick('.hud-sights .hud-dir-item', label); await waitFrames(2); if (await page.$('.hud-sights .hud-dir-item')) await domClick('.hud-pamphlet-toggle') }
     const out = []
     const step = async (what, go, ...want) => { await go(); const r = await arrived(...want); expect(r.ok, `${what}: ${r.at}`); out.push(what) }
     await step('shrine from the overview', () => card('Shrine'), 'tokyo', '', ...L.shrine)

@@ -235,7 +235,7 @@ export function followPerson(id: string, zoom = 0, inOnly = false): boolean {
 }
 
 /**
- * Look at a postcard or a whisper's spot, wherever it is: glides there when it is on the layer on screen, else opens the
+ * Look at a saved view or a whisper's spot, wherever it is: glides there when it is on the layer on screen, else opens the
  * overview, district or room that shows it. False while another layer is still opening.
  */
 export function showSpot(spot: ViewSpot): boolean {
