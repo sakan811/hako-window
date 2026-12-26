@@ -7,7 +7,7 @@ import { sectionDef } from '../world/core/sections'
 import { useSettings } from '../world/core/settings'
 import { holdSights } from '../world/core/sights'
 import { useWorld } from '../world/core/store'
-import { tourMinutes, startTour, stepAway, useTour } from '../world/core/tour'
+import { endTour, tourMinutes, startTour, stepAway, useTour } from '../world/core/tour'
 import { PamphletDrawer } from './Guide'
 import { Countdown } from './Countdown'
 import { HubLabels } from './HubLabels'
@@ -20,6 +20,7 @@ import { COMPACT_QUERY, TITLE_IDLE_MS, COMPACT_TITLE_IDLE_MS, WELCOME_STORAGE_KE
 import { BackIcon, DoorIcon, PamphletIcon, PhotoIcon, PostcardIcon, ResetIcon, SettingsIcon, SoundIcon, TourIcon } from './icons'
 import { useIdleTour } from './useIdleTour'
 import { usePeek } from './usePeek'
+import { useSystemBack } from './useSystemBack'
 import { useTourInput } from './useTourInput'
 import './Hud.css'
 
@@ -88,9 +89,11 @@ export function Hud() {
   useEffect(() => {
     if (!watching && liveRef.current) liveRef.current.textContent = ''
   }, [watching])
+  // on a phone the first-visit coach sheet covers much of the model: it folds away on its own after 20 s (the gestures take a moment to read)
+  const coachShown = compact && coachOpen && !photo && !watched && !panel && !onTour && (coachAsked || !insideRoom)
   // on a small screen the countdown's own greeting says it
   const greeting = useWorld((s) => s.countdown === 0)
-  const whisperShown = !(compact && greeting && eventWhisper?.id === 'new-year') && !photo && !onTour && !panel && !(!compact && welcomeOpen && !activeSection) ? eventWhisper : null
+  const whisperShown = !(compact && greeting && eventWhisper?.id === 'new-year') && !photo && !onTour && !panel && !coachShown && !(!compact && welcomeOpen && !activeSection) ? eventWhisper : null
   const liveRegion = (
     <>
       <p ref={liveRef} className="hud-sr" role="status" />
@@ -114,8 +117,6 @@ export function Hud() {
     [],
   )
 
-  // on a phone the first-visit coach sheet covers much of the model: it folds away on its own after 20 s (six gestures take a moment to read)
-  const coachShown = compact && coachOpen && !photo && !watched && !panel && !onTour && (coachAsked || !insideRoom)
   useEffect(() => {
     if (!coachShown || coachAsked) return
     const t = window.setTimeout(() => {
@@ -174,6 +175,31 @@ export function Hud() {
       {!compact && !watched && <kbd>Esc</kbd>}
     </button>
   )
+  const goInside = inside.near && activeSection && (
+    <button
+      type="button"
+      className="hud-card hud-action hud-inside"
+      onClick={(e) => {
+        blurOnPointer(e)
+        inside.toggle()
+      }}
+    >
+      <DoorIcon />
+      <span>Go inside {inside.name}</span>
+      {!compact && <kbd>I</kbd>}
+    </button>
+  )
+
+  // phones: what the system's Back closes, from the top down. The tour goes in and out of places by itself, so it is one layer
+  const layers = [photo, panel !== null, onTour, !onTour && Boolean(watched), !onTour && Boolean(insideRoom), !onTour && Boolean(activeSection)]
+  useSystemBack(compact ? layers.filter(Boolean).length : 0, () => {
+    if (photo) useWorld.getState().setPhoto(false)
+    else if (panel) closePanel()
+    else if (onTour) endTour()
+    else if (watched) useWorld.getState().setWatching(null)
+    else stepOut()
+  })
+
   const overlays = !photo && (
     <>
       {!activeSection && <HubLabels />}
@@ -196,7 +222,8 @@ export function Hud() {
               <PhaseEmblem />
             </div>
           </div>
-          {!onTour && back}
+          {/* the gesture card takes the place at the bottom */}
+          {coachShown && back}
           {tourMode === 'away' && !photo && <TourAway />}
           {whisperShown && <WhisperToast whisper={whisperShown} raised={false} compact />}
           {!photo && <Countdown />}
@@ -214,9 +241,17 @@ export function Hud() {
 
         <div className="hud-bottom">
           {!photo && !coachShown && !onTour && (
-            <ViewControls>
-              <TouchControls buttons={VIEW_PAD_BUTTONS} className="hud-viewpad" />
-            </ViewControls>
+            <div className="hud-bottom-row">
+              {/* in reach of the thumb; Back is the lower one, so it stays put when a building comes near */}
+              <div className="hud-ways">
+                {/* whoever is followed takes the camera inside with them */}
+                {!watched && goInside}
+                {back}
+              </div>
+              <ViewControls>
+                <TouchControls buttons={VIEW_PAD_BUTTONS} className="hud-viewpad" />
+              </ViewControls>
+            </div>
           )}
           {watched && (
             <div className="hud-follow">
@@ -286,6 +321,7 @@ export function Hud() {
           <CoachMark
             minutes={tourMinutes(tourIndex)}
             resume={tourIndex > 0}
+            all={coachAsked}
             onTour={() => {
               dismissCoach()
               startTour(tourIndex)
@@ -453,19 +489,7 @@ export function Hud() {
           </div>
           <div className="hud-wayfind">
             {back}
-            {inside.near && activeSection && (
-              <button
-                type="button"
-                className="hud-card hud-action"
-                onClick={(e) => {
-                  blurOnPointer(e)
-                  inside.toggle()
-                }}
-              >
-                <DoorIcon />
-                Go inside {inside.name} <kbd>I</kbd>
-              </button>
-            )}
+            {goInside}
           </div>
           {tourMode === 'away' && <TourAway />}
         </div>

@@ -77,11 +77,17 @@ function readResidentsSnapshot(): ResidentEntry[] {
   })
 }
 
+const STRIPS = ['Hallway', 'London', 'Tokyo', 'Riverside', 'Strasbourg', 'Nuremberg', 'Prague', 'Vienna', 'Grove'] as const satisfies readonly StripKind[]
+
 /** Optional museum pamphlet drawer: districts, rooms you can go inside, residents, and the events to watch or start. */
 export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => void; /** An event was picked: the panel would cover it. */ onPlay: () => void; compact: boolean }) {
   const [tab, setTab] = useState<PamphletTab>('strips')
-  const [stripFilter, setStripFilter] = useState<'all' | StripKind>('all')
+  const here = useRabbit((s) => s.section)
+  const [picked, setPicked] = useState<'all' | StripKind | null>(null)
   const [query, setQuery] = useState('')
+  // until one is picked: the people around you, or everyone while you search
+  const stripFilter = picked ?? (query ? undefined : STRIPS.find((f) => (STRIP_LABEL[f] ?? f) === sectionDef(here)?.name)) ?? 'all'
+  const filtersRef = useRef<HTMLDivElement>(null)
   const [residents, setResidents] = useState<ResidentEntry[]>(readResidentsSnapshot)
   const [happenings, setHappenings] = useState(listHappenings)
   // re-render when one is switched
@@ -116,6 +122,16 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
     )
   }, [residents, stripFilter, query])
 
+  // on a phone the filters are one row to swipe: the pressed one must be in view
+  useEffect(() => {
+    const row = filtersRef.current
+    const pill = row?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (!row || !pill) return
+    const r = row.getBoundingClientRect()
+    const p = pill.getBoundingClientRect()
+    if (p.left < r.left || p.right > r.right) row.scrollLeft += p.left - r.left - (r.width - p.width) / 2
+  }, [tab, stripFilter])
+
   const closeOnCompactScreen = () => {
     if (compact) onClose()
   }
@@ -137,7 +153,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
         />
         <div className="hud-pamphlet-titles">
           <span>Fuyu Market</span>
-          <h2>Museum Pamphlet</h2>
+          <h2>{compact ? 'Places' : 'Museum Pamphlet'}</h2>
         </div>
         <button
           type="button"
@@ -187,7 +203,8 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
               <button
                 key={s.id}
                 type="button"
-                className="hud-dir-item"
+                className={`hud-dir-item${here === s.id ? ' is-active' : ''}`}
+                aria-current={here === s.id || undefined}
                 onClick={(e) => {
                   blurOnPointer(e)
                   enterSection(s.id)
@@ -196,6 +213,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
               >
                 <div className="hud-dir-row">
                   <span className="hud-dir-name">{s.name}</span>
+                  {here === s.id && <span className="hud-dir-tag">you are here</span>}
                 </div>
                 <span className="hud-dir-sub">{s.subtitle}</span>
               </button>
@@ -307,8 +325,8 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                 if (e.key !== 'Escape') e.stopPropagation()
               }}
             />
-            <div className="hud-pamphlet-filters" role="group" aria-label="Filter residents by district">
-              {(['all', 'Hallway', 'London', 'Tokyo', 'Riverside', 'Strasbourg', 'Nuremberg', 'Prague', 'Vienna', 'Grove'] as const).map((f) => (
+            <div className="hud-pamphlet-filters" ref={filtersRef} role="group" aria-label="Filter residents by district">
+              {(['all', ...STRIPS] as const).map((f) => (
                 <button
                   key={f}
                   type="button"
@@ -316,7 +334,7 @@ export function PamphletDrawer({ onClose, onPlay, compact }: { onClose: () => vo
                   aria-pressed={stripFilter === f}
                   onClick={(e) => {
                     blurOnPointer(e)
-                    setStripFilter(f)
+                    setPicked(f)
                     e.currentTarget.closest('.hud-pamphlet-body')?.scrollTo(0, 0)
                   }}
                 >

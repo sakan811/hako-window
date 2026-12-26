@@ -4,9 +4,8 @@
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { camInput } from '../world/core/camInput'
-import { DoorIcon, ResetIcon, TourIcon } from './icons'
+import { ResetIcon, TourIcon } from './icons'
 import { useDialogFocus } from './useDialogFocus'
-import { usePeek } from './usePeek'
 import './TouchHud.css'
 
 /** Short landscape screens: sheets come in from the right and the dock stands as a side rail (see TouchHud.css). */
@@ -130,7 +129,6 @@ export function DockButton({
 /** Floating recenter button, plus a toggle for the hold buttons (the one-finger alternative to the gestures). */
 export function ViewControls({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
-  const inside = usePeek()
   return (
     <div className="hud-tools">
       {open && children}
@@ -147,11 +145,6 @@ export function ViewControls({ children }: { children: ReactNode }) {
             <path d="M8 1.5v13M1.5 8h13M6 3.5l2-2 2 2M6 12.5l2 2 2-2M3.5 6l-2 2 2 2M12.5 6l2 2-2 2" />
           </svg>
         </button>
-        {inside.near && (
-          <button type="button" className="hud-card hud-fab hud-fab-inside" aria-label={`Go inside ${inside.name}`} onClick={inside.toggle}>
-            <DoorIcon size={22} />
-          </button>
-        )}
         <button
           type="button"
           className="hud-card hud-fab"
@@ -175,13 +168,16 @@ const GESTURES: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Tap, then drag', desc: 'zoom with one finger' },
 ]
 
-/** The welcome of a first visit: the touch gestures, and the tour for whoever would rather be shown. Re-opened from the settings sheet. */
-export function CoachMark({ minutes, resume, onTour, onDismiss }: { minutes: number; resume: boolean; onTour: () => void; onDismiss: () => void }) {
+/** The first few are enough to set off with, and leave the map in view behind the card. */
+const FIRST_GESTURES = 3
+
+/** The welcome of a first visit: the main touch gestures (`all` of them when asked for), and the tour for whoever would rather be shown. Re-opened from the settings sheet. */
+export function CoachMark({ minutes, resume, all, onTour, onDismiss }: { minutes: number; resume: boolean; all: boolean; onTour: () => void; onDismiss: () => void }) {
   return (
-    <aside className="hud-card hud-coach" aria-label="Welcome">
-      <h2>Welcome to Fuyu Market</h2>
+    <aside className="hud-card hud-coach" aria-label={all ? 'Touch gestures' : 'Welcome'}>
+      <h2>{all ? 'Touch gestures' : 'Welcome to Fuyu Market'}</h2>
       <ul className="hud-legend-list">
-        {GESTURES.map((g) => (
+        {(all ? GESTURES : GESTURES.slice(0, FIRST_GESTURES)).map((g) => (
           <li key={g.keys}>
             <span className="hud-legend-keys">{g.keys}</span>
             <span className="hud-legend-desc">{g.desc}</span>
