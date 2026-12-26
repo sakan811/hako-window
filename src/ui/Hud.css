@@ -853,82 +853,6 @@ kbd {
   line-height: 1.25;
 }
 
-/* curated postcards (a panel under the toolbar) */
-.hud-postcards {
-  position: absolute;
-  top: 70px;
-  right: 18px;
-  z-index: 5;
-  box-sizing: border-box;
-  width: min(366px, calc(100vw - 36px));
-  max-height: calc(100vh - 100px);
-  max-height: calc(100dvh - 100px);
-  overflow-y: auto;
-  padding: 13px 13px 12px;
-  pointer-events: auto;
-}
-
-.hud-postcards .hud-panel-head {
-  margin-bottom: 8px;
-}
-
-.hud-postcard-tray {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  pointer-events: auto;
-  animation: hud-whisper-in 0.25s ease both;
-}
-
-.hud-postcard-btn {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  padding: 6px 8px;
-  font: inherit;
-  text-align: left;
-  color: var(--p-ink);
-  background: var(--p-snow);
-  border: 1.5px solid var(--p-stone-shade);
-  border-radius: 10px 4px 9px 5px / 4px 9px 5px 10px;
-  cursor: pointer;
-}
-
-@media (hover: hover) {
-  .hud-postcard-btn:hover {
-    background: var(--p-cream);
-    border-color: var(--p-clay);
-  }
-}
-
-.hud-postcard-btn kbd {
-  flex-shrink: 0;
-  margin-top: 2px;
-  font-size: 12.5px;
-  padding: 0 5px;
-  border-width: 1.5px;
-  background: var(--p-beige);
-}
-
-.hud-postcard-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.hud-postcard-copy strong {
-  font-weight: 400;
-  font-size: 15px;
-  line-height: 1.15;
-  color: var(--p-clay-deep);
-}
-
-.hud-postcard-copy small {
-  font-size: 12.5px;
-  color: var(--p-wood-dark);
-  line-height: 1.15;
-}
-
 /* quiet event whisper toast (bottom-right) */
 .hud-whisper {
   position: absolute;
@@ -1129,10 +1053,6 @@ kbd {
     max-height: calc(100vh - 78px);
     max-height: calc(100dvh - 78px);
   }
-  .hud-postcards {
-    top: 62px;
-    right: 12px;
-  }
   .hud-whisper {
     bottom: 12px;
     right: 12px;
@@ -1147,9 +1067,9 @@ kbd {
   }
 }
 
-/* mid widths: the toolbar buttons keep only their icons (and tooltips), the main three their names, so the title card fits beside them */
+/* mid widths: the toolbar buttons keep only their icons (and tooltips), the main two their names, so the title card fits beside them */
 @media (max-width: 1160px) {
-  .hud:not(.is-compact) .hud-actions .hud-action:not(.hud-tour-toggle, .hud-pamphlet-toggle, .hud-postcard-toggle) > span {
+  .hud:not(.is-compact) .hud-actions .hud-action:not(.hud-tour-toggle, .hud-pamphlet-toggle) > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -1179,7 +1099,7 @@ kbd {
 
 /* very large screens are watched from further away */
 @media (min-width: 2300px) and (min-height: 1200px) {
-  .hud:not(.is-compact) > :is(.hud-top-left, .hud-actions, .hud-tour, .hud-welcome, .hud-caption, .hud-whisper, .hud-countdown, .hud-prompt, .hud-postcards) {
+  .hud:not(.is-compact) > :is(.hud-top-left, .hud-actions, .hud-tour, .hud-welcome, .hud-caption, .hud-whisper, .hud-countdown, .hud-prompt) {
     zoom: 1.3;
   }
 }
@@ -1225,7 +1145,6 @@ kbd {
   .hud-logo,
   .hud-title h1,
   .hud-title-note,
-  .hud-postcard-tray,
   .hud-whisper,
   .hud-countdown.is-last strong {
     transition: none;
@@ -1234,7 +1153,7 @@ kbd {
 }
 
 /* the "calm motion" setting (core/motion.ts) stills what the media query above does */
-.calm-motion :is(.hud-title, .hud-logo, .hud-title h1, .hud-title-note, .hud-postcard-tray, .hud-whisper, .hud-caption, .hud-countdown.is-last strong) {
+.calm-motion :is(.hud-title, .hud-logo, .hud-title h1, .hud-title-note, .hud-whisper, .hud-caption, .hud-countdown.is-last strong) {
   transition: none;
   animation: none;
 }

@@ -4,21 +4,22 @@ A 3D miniature in Three.js: a museum diorama in a glass display case that you wa
 
 One map exists: **Fuyu Market** (`fuyu-market`), a night-time winter market in nine sections. More are planned; read [`docs/features/maps.md`](docs/features/maps.md) before adding a second one.
 
-`AGENTS.md` is a symlink to this file and `.agents/skills` to `.claude/skills`: edit `CLAUDE.md` and `.claude/` only.
+**Before writing or reviewing code in `src/`, read [`src/CLAUDE.md`](src/CLAUDE.md)** (stack, coordinates, placing, colour, collision, performance). Each `AGENTS.md` is a symlink to the `CLAUDE.md` beside it, `.agents/skills` to `.claude/skills`: edit `CLAUDE.md` and `.claude/` only.
 
 ## Find things cheaply
-- **`pnpm where <word>`** answers "where is X" as `path:line` from the source itself (NPCs, people, `LAYOUT` keys, activities, events, rooms, districts, exports, files). Run it before grepping or opening a file, and before naming an id, a token or an export you have not seen.
-- **Never open a big file whole for one fact.** Read the lines around the hit. Biggest: `core/layout.ts`, `characters/npcs/*`, `sim/talks.ts`, `characters/CameraRig.tsx`.
+- **`pnpm where <word>`** answers "where is X" as `path:line` from the source itself (NPCs, talks, `LAYOUT` keys, activities, events, rooms, districts, exports, files). Run it before grepping, and before naming an id, a token or an export you have not seen.
+- **`pnpm where --outline <file>`** lists what a file defines with line ranges. Read the range, not the file: a hook refuses to open a source file over 30 KB whole and answers with this outline.
 - **Positions, counts and ids come from the code**, not from docs or from memory. If a doc and the code disagree, the code is right: fix the doc.
-- Every `.mjs` script prints its flags with `--help`.
+- **An error that names what exists is the answer.** Scripts stop on a flag they do not have, `window.__hako` throws on an id it does not know, and `pnpm verify` fails on a doc that names something the code lacks. Use the name it gives; do not work around it.
+- Every script under `.claude/skills/` prints its flags with `--help`.
 
 ## Commands
-- **`pnpm verify`**: conventions, typecheck, lint (about 2 s). Run it before every commit. The only expected lint warnings are fast-refresh ones in `props/parts.tsx` and the `*Room.tsx` files.
+- **`pnpm verify`**: conventions, docs, typecheck, lint (about 2 s; one line when all is well, no expected warnings). Run it before every commit.
 - `node .claude/skills/ship/gate.mjs`: the merge gate; runs only what the changed files need (`--plan` lists it).
 - `node .claude/skills/playtest/playtest.mjs --audits --no-shots --section london,hall`: walkable void, floating solids, rail leaks, z-fights. Run it after moving anything, for the sections you touched.
 - `node .claude/skills/playtest/sim.mjs`: what people do over two evenings. Run it after touching `sim/`, NPCs or activities.
 - `pnpm dev`, `pnpm build`, `pnpm verify:full` (verify plus both of the above, about 3.5 minutes).
-- When you correct the same mistake twice, add a rule to `scripts/check-conventions.mjs` instead of prose here.
+- When you correct the same mistake twice, add a rule to `scripts/check-conventions.mjs` (code) or `scripts/check-docs.mjs` (docs) instead of prose here.
 
 ## Working agreements
 - **Never commit to `main`** (a hook blocks it). Every change goes on a new branch (`feat/...`, `fix/...`, `docs/...`) from `main` and through a pull request. To ship or merge use the `ship` skill (one change) or `pipeline` (plan to merged).
@@ -51,16 +52,3 @@ When you change a convention, update the matching skill and doc.
 - **Buildings are rabbit holes** (`core/rabbit.ts`): closed boxes from outside; clicked, everything else is hidden and the camera drops into that room, so a room may be bigger than its outside (`annex`).
 - **Handmade look.** Chunky simple forms, small scale cues. No full-screen skybox, infinite ground, or fog that hides the case edges.
 - **Map names** are one two-syllable Japanese word in Romaji plus one two-syllable English word (Fuyu Market). Ids and folders in kebab-case, display names in Title Case, code in English.
-
-## Code conventions
-- **Stack:** pnpm only, Vite 8, React 19, TypeScript 7 (strict, `verbatimModuleSyntax`: `import type` for types), three 0.187, `@react-three/fiber` 9, `drei` 10, `postprocessing` 6, zustand 5.
-- **The sim decides, `characters/` only draws:** no behaviour in components, no React or three in `sim/`. Every `sim.agents` loop skips `a.gone`. Never `walkStraight` inside the map.
-- **Coordinates:** XZ ground plane, Y up, 1 unit ≈ 1 m. -Z is far (top of the screen), +Z near. The default view looks from the south-east.
-- **Sections** (`core/sections.ts`), north to south: Strasbourg (west) and Nuremberg (east); Riverside, the full width; London (west), hallway (|x| < 5), Tokyo (east); Prague (west) and Vienna (east); Christmas Grove. `WORLD` (`core/store.ts`) is where people can walk. Keep the hallway axis and the kerb gaps clear.
-- **Placing things:** put them in `LAYOUT` first, in the section that matches. Fronts face **+z or +x**; the exceptions are in the header of `core/layout.ts`, do not rotate them. Walls on the camera side (+x / +z) stay low. Each new named area or room needs a tour stop (`core/tourStops.ts`).
-- **Colour and materials:** `P.*` with `pencil()` / `glow()`; no ad-hoc materials except for transparency. Surface presets: `kind` `snow`, `foliage` or `paper`; the rest `default`. A cloned pencil material with its own `onBeforeCompile` calls `applyPencilSurface(shader, kind)` first and sets a `customProgramCacheKey` (see `scenery/windSway.ts`).
-- **Collision:** anything solid calls `useCollider` (or `<Collide>` / `<Collider>`). An NPC has radius 0.4: space the circles of a long object at most 2 * (r + 0.4) - 0.5 apart; gates are 2 m or wider. Keep waypoints off colliders.
-- **Flat things** that overlap sit at least 10 mm apart in y, or they z-fight.
-- **Performance:** `instancedMesh` for repeats, `useMemo` for geometries, few real `pointLight`s. Per-frame logic goes in `useFrame` with refs and `useWorld.getState()`, never through React re-renders.
-- **Shared helpers:** `clamp01`, `lerp`, `ease`, `smoothstep`, `easeTo` come from `core/math.ts`.
-- **Pencil shader:** `uOutline`, `uHatch`, `uGrain` in `fx/PencilEffects.tsx` (screen space); tooth and the warm/cool ramp in `pencilSurface`, `core/materials.ts` (world space). Do not raise both streak layers at once. Colour constants in `fx/pencilEffect.ts` are linear, not sRGB. Keep hatching thresholds low: the night scene is mostly dark.

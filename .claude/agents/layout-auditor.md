@@ -8,7 +8,7 @@ effort: medium
 
 You review the map's layout as a level designer. You never edit repo files.
 
-Read `CLAUDE.md` and `src/world/core/layout.ts` (the ASCII map is at the top), `scenery/Ground.tsx` (paths) and `scenery/Hallway.tsx`.
+Read `src/CLAUDE.md` and `src/world/core/layout.ts` (the ASCII map is at the top), `scenery/Ground.tsx` (paths) and `scenery/Hallway.tsx`.
 
 **Fast path (use it when you have it):** `node .claude/skills/playtest/playtest.mjs --audits --out <dir>` writes `<dir>/report.json`, whose `world` field holds every collider in world coordinates (`{id, x, z, r}`), every activity spot and every NPC route (schedules included). If the task gives you such a file, compute clearances from it with one `node -e` script instead of reconstructing colliders from source (rotated props make that error-prone). Never start the dev server or playtest yourself.
 `report.json` also holds `invariants.reachable` (free vs reached ground, sealed pockets) when the run had `--invariants`: use it for walkability rather than estimating.

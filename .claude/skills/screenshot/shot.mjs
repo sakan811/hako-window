@@ -2,8 +2,9 @@
 // Screenshot the running world with Playwright (headless, no GPU: ANGLE over EGL).
 //
 //   node .claude/skills/screenshot/shot.mjs [--out file.png] [--url URL] [--size 1280x800] [--dpr 1] [--keep-dev]
-//        [--keys "KeyW:1500,KeyQ:800"] [--eval "__hako.look(-24, 7, 80)"] [--frames 8] [--wheel 2400]
-//        [--batch "a.png=__hako.look(0,10,38) ;; b.png=__hako.selectNpc('baker')"]
+//        [--keys "KeyW:1500,KeyQ:800"] [--eval "__hako.look(-24, 7, 80)"] [--frames 8] [--wheel 2400] [--settle ms] [--wait ms] [--after ms]
+//        [--go london | --go london/pub]   open this district (and room) first; without it you are on the overview hub, where no street is drawn
+//        [--batch "a.png=__hako.look(0,10,38) ;; b.png=__hako.selectNpc('cottage-baker')"]
 //
 // Waits are counted in rendered frames (window.__hako.debug.frames), not wall-clock time, so a shot is taken as soon as
 // the scene has settled instead of after a fixed worst-case delay:
@@ -17,7 +18,7 @@
 // Starts `pnpm dev` on :5173 if nothing is listening there and stops it afterwards (--keep-dev leaves it running for
 // the next call). Prints each output path; browser console errors go to stderr.
 import { dirname, isAbsolute, join, resolve } from 'node:path'
-import { boot, ensureDev, openPage, parseArgs, timer, waitFrames } from '../playtest/harness.mjs'
+import { boot, ensureDev, goTo, openPage, parseArgs, timer, waitFrames } from '../playtest/harness.mjs'
 
 const args = parseArgs()
 const out = resolve(args.out ?? '/tmp/hako-window-shot.png')
@@ -39,6 +40,8 @@ try {
   if (!hasHook) await page.waitForTimeout(8000)
   if (args.wait) await page.waitForTimeout(Number(args.wait))
   tick('booted')
+  if (args.go) { await goTo(page, ...String(args.go).split('/')); tick(`in ${args.go}`) }
+  else if (/\blook\(/.test(`${args.eval ?? ''}${args.batch ?? ''}`) && !/enter(Section)?\(/.test(`${args.eval ?? ''}${args.batch ?? ''}`)) console.error('note: no --go <district>, so this shows the overview hub, not the street')
   const settle = async (ms) => {
     if (hasHook) await waitFrames(page, settleFrames)
     if (ms) await page.waitForTimeout(Number(ms))

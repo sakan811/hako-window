@@ -61,15 +61,15 @@ A night-time winter market in nine sections under one glass case, joined by a he
 | `0` / `Home` | Reset the camera |
 | Click a person | Follow them and overhear what they say; the camera goes along when they walk into a building or another district |
 | `Esc` / click the ground / pan | Stop following |
-| `1`–`6` / **Postcards** button | Go to a postcard vantage point, in whichever district, room or overview it is |
+| `1`–`6` | Go to a saved view (also under **Places**, Districts), in whichever district, room or overview it is |
 | `[` / `]` | Follow the previous / next person |
 | `T` / **Tour** button | `T` starts the guided tour, pauses or resumes it, or returns to it after you stepped off; the button opens the tour panel (start, carry on, or join at a district) |
 | `Space` (on tour) | Pause / resume |
 | `[` / `]` (on tour) | Previous / next stop |
 | `Esc` (on tour) | End the tour |
 | Move the camera, follow someone or go elsewhere (on tour) | Step off the tour; it waits until **Back to the tour** or `T` |
-| Toolbar (top right) | **Tour**, **Places** (districts, rooms, people, events), **Postcards**, **Photo**, reset view, mute, settings, `?` (controls) |
-| Dock (phones and narrow screens) | **Tour**, **Places**, **Postcards**, **Photo**, **Settings**; touch gestures can be shown again from Settings |
+| Toolbar (top right) | **Tour**, **Places** (districts, views, rooms, people, events), **Photo**, reset view, mute, settings, `?` (controls) |
+| Dock (phones and narrow screens) | **Tour**, **Places**, **Photo**, **Settings**; touch gestures can be shown again from Settings |
 | The phone's own **Back** (phones and narrow screens) | Close what is open, one step at a time: photo mode, panel, tour, followed person, room, district |
 | Settings | Sound, time of day, random events, Christmas and New Year mode, picture, camera and motion (with what the wheel or a two-finger scroll does: **Auto**, **Move** or **Zoom**), captions, and **Reset all settings**. They are kept for the next visit, mute included; the time of day is not |
 | `P` | Photo Mode (`Enter` saves a PNG, `Space` pauses / resumes, `Esc` leaves) |

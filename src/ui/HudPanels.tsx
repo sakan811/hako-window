@@ -4,12 +4,12 @@ import { DAY_PHASES } from '../world/core/daycycle'
 import { debug } from '../world/core/debug'
 import { showSpot, useRabbit } from '../world/core/rabbit'
 import { sightIsHere, visitSight } from '../world/core/sights'
-import { POSTCARDS, useWorld, type EventWhisper, type Postcard } from '../world/core/store'
+import { useWorld, type EventWhisper } from '../world/core/store'
 import { TourPanel } from './TourUi'
 import { blurOnPointer, useDismissOnOutsideOrEsc, useDayPhaseIndex, DAY_PHASE_TITLES, useDayClockText, TOUCH_BUTTONS } from './hudHooks'
 import { useDialogFocus } from './useDialogFocus'
 
-// The smaller HUD parts: controls legend, touch buttons, postcards, whispers, tour panel.
+// The smaller HUD parts: controls legend, touch buttons, whispers, tour panel.
 
 const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Click a person', desc: 'follow & overhear' },
@@ -20,7 +20,7 @@ const DESKTOP_CONTROLS: ReadonlyArray<{ keys: string; desc: string }> = [
   { keys: 'Shift + scroll', desc: 'orbit & tilt' },
   { keys: 'Z·X / F·V', desc: 'quarter turn / tilt' },
   { keys: 'Click a building / I', desc: 'go inside · Esc steps back out' },
-  { keys: '1–6 · [ / ] · P', desc: 'postcards · cycle · photo' },
+  { keys: '1–6 · [ / ] · P', desc: 'saved views · next person · photo' },
   { keys: '0 or Home · Esc', desc: 'reset view · stop following' },
   { keys: 'T · Space', desc: 'start the tour · pause it' },
   { keys: 'M · H', desc: 'mute · hide title' },
@@ -193,41 +193,6 @@ export function PanelHead({ title, onClose }: { title: string; onClose: () => vo
       <button type="button" className="hud-close-btn" aria-label={`Close ${title.toLowerCase()}`} onClick={onClose}>
         ×
       </button>
-    </div>
-  )
-}
-
-/** The curated viewpoints themselves. */
-export function PostcardTray({ onPick }: { onPick?: () => void }) {
-  const handleSelect = (p: Postcard, e: ReactMouseEvent<HTMLButtonElement>) => {
-    blurOnPointer(e)
-    if (showSpot(p)) onPick?.()
-  }
-
-  return (
-    <div className="hud-postcard-tray" role="group" aria-label="Curated postcards">
-      {POSTCARDS.map((p, idx) => (
-        <button key={p.id} type="button" className="hud-postcard-btn" onClick={(e) => handleSelect(p, e)}>
-          <kbd>{idx + 1}</kbd>
-          <span className="hud-postcard-copy">
-            <strong>{p.label}</strong>
-            <small>{p.subtitle}</small>
-          </span>
-        </button>
-      ))}
-    </div>
-  )
-}
-
-/** The postcards as a desktop panel; it stays open so several can be tried. */
-export function PostcardPanel({ onClose }: { onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useDismissOnOutsideOrEsc(true, ref, '.hud-postcard-toggle', onClose)
-  useDialogFocus(ref)
-  return (
-    <div className="hud-card hud-postcards" ref={ref} role="dialog" tabIndex={-1} aria-label="Postcards">
-      <PanelHead title="Postcards" onClose={onClose} />
-      <PostcardTray />
     </div>
   )
 }

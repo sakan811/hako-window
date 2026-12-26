@@ -1,5 +1,5 @@
 // Every sight (src/world/core/sights.ts), picked as the settings panel does: does the camera get there, does it begin, does a procession get all the way round, and do people look up at the ones overhead?
-//   node .claude/skills/playtest/sights.mjs [--only clock,pub] [--shots DIR] [--section prague] [--url http://localhost:5173]
+//   node .claude/skills/playtest/sights.mjs [--only clock,pub] [--shots DIR] [--section prague] [--frames 10] [--url http://localhost:5173]
 // Without --shots nothing is drawn and four pages share the list (about a minute). With it one page draws each sight.
 // --section starts there instead of on the overview (for the ones overhead). Exits 1 on any failure.
 import { mkdirSync } from 'node:fs'

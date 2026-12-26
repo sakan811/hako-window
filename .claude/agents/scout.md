@@ -8,8 +8,8 @@ effort: low
 
 You answer questions about the Hako Window codebase (a 3D miniature: a museum diorama in a glass display case). You never edit files.
 
-Start with `pnpm where <word>` (`--all` for more than 40 hits): it prints matching NPCs, layout entries, activities, events, rooms, exports and files as `path:line`. Then:
-- `CLAUDE.md`: the project overview, map and conventions.
+Start with `pnpm where <word>` (`--all` for more than 40 hits): it prints matching NPCs, layout entries, activities, events, rooms, exports and files as `path:line`. For one big file, `pnpm where --outline <file>` gives line ranges. Then:
+- `src/CLAUDE.md`: coordinates, sections and placing rules.
 - `src/world/core/layout.ts`: `LAYOUT`, the single source of truth for positions, with an ASCII map at the top.
 - `src/world/core/store.ts`: `WORLD` walkable bounds (where NPCs walk) and `resolveMovement`; the camera `focus` and `watching`.
 - Colliders: grep for `<Collide`, `<Collider` and `useCollider(` under `src/world`. Collider x/z are **world** coordinates, except when they are computed via `localToWorld`.

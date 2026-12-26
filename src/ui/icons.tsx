@@ -44,14 +44,6 @@ export const SettingsIcon = ({ size = 16 }: Props) => (
   </Icon>
 )
 
-export const PostcardIcon = ({ size = 16 }: Props) => (
-  <Icon size={size}>
-    <rect x="2" y="3.2" width="12" height="9.6" rx="1.6" />
-    <path d="M4.2 10.6l2.6-2.8 2.2 2.2 1.6-1.6 1.6 2.2" />
-    <circle cx="11" cy="6.1" r="0.9" fill="currentColor" stroke="none" />
-  </Icon>
-)
-
 export const PhotoIcon = ({ size = 16 }: Props) => (
   <Icon size={size}>
     <path d="M2 5h2.6l1.2-1.8h4.4L11.4 5H14v8H2V5Z" />

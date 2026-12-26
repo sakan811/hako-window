@@ -240,7 +240,7 @@ export function tickTour(dt: number) {
     return
   }
 
-  // someone to follow, another place, a postcard: the visitor has left the tour
+  // someone to follow, another place, a saved view: the visitor has left the tour
   if (w.watching || !isHere(s) || (w.glideTarget && w.glideTarget !== mine)) {
     stepAway()
     return

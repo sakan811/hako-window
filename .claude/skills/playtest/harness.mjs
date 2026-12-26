@@ -8,21 +8,30 @@ import { chromium } from 'playwright-core'
 
 export const root = resolve(import.meta.dirname, '../../..')
 
-/** `--flag value` / bare `--flag` (true) into an object. A value starting with `--` is the next flag, not a value. */
+/** The comment at the top of a script: its help text, and the one list of its flags. */
+export const helpOf = (file) => (/^(?:#!.*\n)?((?:\/\/.*\n)+)/.exec(readFileSync(file, 'utf8'))?.[1] ?? '').replace(/^\/\/ ?/gm, '').trim()
+
+/**
+ * `--flag value` / bare `--flag` (true) into an object. A value starting with `--` is the next flag, not a value.
+ * A flag the script's help does not name stops the run: ignored, it would pass a check that never ran.
+ */
 export function parseArgs(argv = process.argv.slice(2)) {
+  const help = helpOf(process.argv[1])
+  const known = new Set(['help', ...[...help.matchAll(/--([a-z][\w-]*)/g)].map((m) => m[1])])
+  const stop = (what) => { console.error(`${what}. Flags: ${[...known].map((k) => `--${k}`).join(' ')}`); process.exit(2) }
   const out = {}
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i]
-    if (!a.startsWith('--')) continue
+    if (a === '--') continue
+    if (!a.startsWith('--')) stop(`unexpected argument "${a}"`)
+    const name = a.slice(2)
+    if (!known.has(name)) stop(`unknown flag ${a}`)
     const v = argv[i + 1]
-    out[a.slice(2)] = v === undefined || v.startsWith('--') ? true : v
+    const bare = v === undefined || v.startsWith('--')
+    out[name] = bare ? true : v
+    if (!bare) i++
   }
-  if (out.help) {
-    // every script here explains its flags in the comment at its top
-    const head = /^(?:#!.*\n)?((?:\/\/.*\n)+)/.exec(readFileSync(process.argv[1], 'utf8'))?.[1] ?? ''
-    console.log(head.replace(/^\/\/ ?/gm, '').trim())
-    process.exit(0)
-  }
+  if (out.help) { console.log(help); process.exit(0) }
   return out
 }
 

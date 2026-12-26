@@ -19,7 +19,7 @@ If this session has no agents to call, do each role yourself in the same order, 
 `git diff origin/main` after the writing is finished.
 
 ## 1. Plan
-Read the request, `CLAUDE.md` and the docs it points to for the area. Use `scout` for "where is X" questions. Write down as a task list:
+Read the request, `src/CLAUDE.md` and the docs it points to for the area. Use `scout` for "where is X" questions. Write down as a task list:
 - **Slices:** each one useful and mergeable by itself, about one subject and under roughly 400 changed lines. Order them so each builds on `main` after the last.
 - **Per slice:** the files, the agent for each task (step 2), and what must be true when it is done, as something you can check.
 

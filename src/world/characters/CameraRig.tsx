@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { MathUtils, OrthographicCamera, Vector3 } from 'three'
-import { useWorld, POSTCARDS, type GlideTarget } from '../core/store'
+import { useWorld, SAVED_VIEWS, type GlideTarget } from '../core/store'
 import { useSettings } from '../core/settings'
 import { LAYOUT } from '../core/layout'
 import { camInput, TAP_CLICK_MS, tapPick } from '../core/camInput'
@@ -132,7 +132,7 @@ const HOME_KEYS = new Set(['Home', 'Digit0', 'Numpad0'])
 const PAN_KEYS = new Set(['KeyW', 'ArrowUp', 'KeyS', 'ArrowDown', 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'])
 /** Keys a focused HUD control (range, select) handles itself. */
 const CONTROL_KEYS = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space', 'Home', 'End', 'PageUp', 'PageDown'])
-const POSTCARD_KEYS: Record<string, number> = {
+const SAVED_VIEW_KEYS: Record<string, number> = {
   Digit1: 0,
   Digit2: 1,
   Digit3: 2,
@@ -275,7 +275,7 @@ function pickPerson(camera: OrthographicCamera, w: number, h: number, px: number
  * midpoint, twist to orbit (after a dead zone) and pan; a parallel vertical two-finger swipe tilts; a tap follows the
  * nearest person, a double-tap zooms, tap-then-drag zooms with one finger, a two-finger tap zooms out.
  * Keys: WASD / arrows pan (Shift faster), Q / R (or E) orbit, Z / X snap-orbit, F / V or PageUp / PageDown tilt, Home or 0 resets, Esc stops following,
- * 1-6 glide to curated postcards, [ / ] cycle followed NPC across active scenes and friends.
+ * 1-6 glide to the saved views, [ / ] cycle followed NPC across active scenes and friends.
  * Clicking a person (Npcs) sets `watching`: the focus then eases after them (or their active scene midpoint) until a pan, Esc or a click on empty ground.
  * Writes the focus to `useWorld.getState().focus` every frame (mutated in place, no re-renders).
  */
@@ -728,7 +728,7 @@ export function CameraRig() {
         anchorAt(e.clientX, e.clientY)
         return
       }
-      // a touchpad keeps sending momentum after the fingers lift: it must not undo a person or a postcard picked meanwhile
+      // a touchpad keeps sending momentum after the fingers lift: it must not undo a person or a view picked meanwhile
       if ((goal !== null && goal !== swipeGoal) || ptrs.size > 0) return
       if (w.travel < (watching ? SCROLL_RELEASE_PX : SCROLL_SLOP_PX)) return
       cancelGlide()
@@ -948,10 +948,10 @@ export function CameraRig() {
         yawTarget.current = Math.round(yawTarget.current / SNAP) * SNAP + SNAP * 2
       }
       if (!inInput) {
-        const pcIdx = POSTCARD_KEYS[e.code]
-        if (pcIdx !== undefined) {
-          const pc = POSTCARDS[pcIdx]
-          if (pc && showSpot(pc)) clearVel()
+        const viewIdx = SAVED_VIEW_KEYS[e.code]
+        if (viewIdx !== undefined) {
+          const spot = SAVED_VIEWS[viewIdx]
+          if (spot && showSpot(spot)) clearVel()
           return
         }
         if (e.code === 'BracketLeft') cycleWatch(-1)

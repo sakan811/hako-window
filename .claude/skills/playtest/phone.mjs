@@ -64,7 +64,7 @@ function auditHud() {
     if (parseFloat(s.fontSize) < 12) found.push(`tiny text ${s.fontSize}: ${label(e)}`)
     if (e.scrollWidth > e.clientWidth + 1 && (s.overflow === 'hidden' || s.textOverflow === 'ellipsis') && !e.classList.contains('sr-only')) found.push(`clipped text: ${label(e)}`)
   }
-  for (const e of document.querySelectorAll('.hud-sheet .hud-pamphlet-body, .hud-sheet .hud-settings, .hud-sheet .hud-postcard-tray')) {
+  for (const e of document.querySelectorAll('.hud-sheet .hud-pamphlet-body, .hud-sheet .hud-settings')) {
     if (vis(e) && getComputedStyle(e).overflowY === 'auto' && e.clientHeight < 140) found.push(`cramped scroll area ${e.clientHeight}px: ${e.className}`)
   }
   const cards = [...document.querySelectorAll('.hud-title, .hud-whisper, .hud-sound, .hud-dock, .hud-fabs, .hud-viewpad, .hud-back, .hud-inside, .hud-caption, .hud-coach')].filter(vis)
@@ -161,7 +161,7 @@ async function runDevice(name, [width, height]) {
     await shot('02-district'); await audit('district')
   })
 
-  for (const key of ['pamphlet', 'postcard', 'settings']) {
+  for (const key of ['pamphlet', 'settings']) {
     await step(`${key} sheet`, async () => {
       await openSheet(`.hud-dock-btn.hud-${key}-toggle`)
       await shot(`03-${key}`); await audit(key)
@@ -217,10 +217,10 @@ async function runDevice(name, [width, height]) {
     await page.waitForFunction(() => window.__hako && !window.__hako.rabbit.section && window.__hako.rabbit.phase === 'steady', null, { timeout: 60000 })
     await goTo(page, section)
   })
-  await step('postcard moves camera', async () => {
-    await openSheet('.hud-dock-btn.hud-postcard-toggle')
+  await step('a saved view moves the camera', async () => {
+    await openSheet('.hud-dock-btn.hud-pamphlet-toggle')
     const a = await cam()
-    await tap('.hud-postcard-btn >> nth=2'); await closed()
+    await tap('.hud-sights .hud-dir-item >> nth=2'); await closed()
     // it may open another district first
     await page.waitForFunction(() => window.__hako.rabbit.phase === 'steady', null, { timeout: 30000 }); await frames(25)
     const b = await cam()

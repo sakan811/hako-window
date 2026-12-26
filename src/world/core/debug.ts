@@ -2,6 +2,7 @@ import { Raycaster } from 'three'
 import { LAYOUT } from './layout'
 import { findPath } from './nav'
 import { resolveMovement, useWorld, WORLD } from './store'
+import { INTERIORS } from './interiors'
 import { NPCS } from '../characters/npcData'
 import { npcPoses } from '../characters/npcPoses'
 import { ACTIVITIES, occupied } from '../interact/activities'
@@ -47,6 +48,14 @@ export const debug = {
   Raycaster,
 }
 
+/** A script's typo must fail, not leave it looking at the wrong thing: throws unless `id` is one of `ids`, naming the nearest. */
+function known<T extends string>(what: string, id: T, ids: readonly string[]): T {
+  if (ids.includes(id)) return id
+  const parts = String(id).toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length > 2)
+  const near = ids.filter((k) => parts.some((w) => k.toLowerCase().includes(w)))
+  throw new Error(`no ${what} "${id}"; ${near.length ? 'did you mean' : 'there are'}: ${(near.length ? near : ids).slice(0, 20).join(', ')}`)
+}
+
 if (import.meta.env.DEV) {
   Object.assign(window, {
     __hako: {
@@ -71,11 +80,12 @@ if (import.meta.env.DEV) {
       },
       /** Point the camera at (x, z), optionally with a zoom (6..120), yaw and pitch (radians). Releases any follow. */
       look: (x: number, z: number, zoom?: number, yaw?: number, pitch?: number) => {
+        if (![x, z, zoom ?? 0, yaw ?? 0, pitch ?? 0].every(Number.isFinite)) throw new Error(`look(${[x, z, zoom, yaw, pitch].join(', ')}): not all numbers`)
         useWorld.getState().setWatching(null)
         debug.look = { x, z, zoom, yaw, pitch }
       },
       /** Enter a district rabbit hole (Layer 0 -> Layer 1). */
-      enterSection: (id: Parameters<typeof enterSection>[0]) => enterSection(id),
+      enterSection: (id: Parameters<typeof enterSection>[0]) => enterSection(known('section', id, SECTIONS.map((s) => s.id))),
       /** Return from a district to the Layer 0 overview hub. */
       leaveSection: () => leaveSection(),
       /** Pop one rabbit-hole layer (Building -> District -> Overview). */
@@ -85,20 +95,21 @@ if (import.meta.env.DEV) {
       /** Which district owns a world point. */
       sectionAt,
       /** Go into a building (rabbit hole, by id from core/interiors.ts): the veil closes, the world hides, the camera drops in. Takes ~1.6 s of frames. */
-      enter: (id: string) => enterInterior(id),
+      enter: (id: string) => enterInterior(known('room', id, INTERIORS.filter((d) => d.enterable).map((d) => d.id))),
       /** Climb back out to the front of the door. */
       leave: () => leaveInterior(),
       /** Rabbit-hole state: the building you are in ('' outside) and the transition phase. */
       rabbit,
       /** Follow an NPC by id (as clicking it does) and show its caption; null releases. */
-      selectNpc: (id: string | null) => useWorld.getState().setWatching(id),
+      selectNpc: (id: string | null) => useWorld.getState().setWatching(id === null ? null : known('person', id, [...new Set([...NPCS.map((n) => n.id), ...sim.agents.keys()])])),
       /** The evening clock's beats (core/events.ts). */
       beats: BEATS,
       /** Fire one beat now (e.g. 'fireworks', 'lantern-release', 'hall-bell', 'phase-chime'). */
-      fireBeat: (id: BeatId) => fireBeat(id, debug.clockT, marketPhase(debug.clockT)),
+      fireBeat: (id: BeatId) => fireBeat(known('beat', id, BEATS.map((b) => b.id)), debug.clockT, marketPhase(debug.clockT)),
       /** The sights (core/sights.ts), and going to one by id as the guide's Events tab does. */
       sights: SIGHTS,
       playSight: (id: string) => {
+        known('sight', id, SIGHTS.map((s) => s.id))
         const s = SIGHTS.find((x) => x.id === id)
         if (s) playSight(s, debug.clockT)
       },

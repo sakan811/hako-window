@@ -29,7 +29,7 @@ description: Strict gameplay and code logic hunt. Runs the scripted playtest log
    - `placement-auditor`: "Audit placement; resolve anonymous collider overlaps to props; report real defects only."
    - `npc-auditor` when `characters/npcs/` changed.
 3. **Verify every finding** against the code before acting: read the cited lines, reproduce with `--logic` or a one-off `--at`. Findings can be arithmetic guesses; mark them PLAUSIBLE until you have seen the failure.
-4. **Add a test when you find a bug** that the suite missed: put a `test('name', ...)` in the `--logic` block of `playtest.mjs` (use `look(x, z, zoom, yaw)`, `cam()`, `st()`, `key()`, `until()`, `waitFrames()`, `expect()`), so it cannot regress.
+4. **Add a test when you find a bug** that the suite missed: put a `test('name', ...)` in `.claude/skills/playtest/logic.mjs` (use `look(x, z, zoom, yaw)`, `cam()`, `st()`, `key()`, `until()`, `waitFrames()`, `expect()`), so it cannot regress.
 
 ## Known / deliberate
 - The hallway axis landmarks (big tree, statue, light tree) are solid on purpose.

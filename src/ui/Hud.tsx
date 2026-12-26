@@ -11,13 +11,13 @@ import { endTour, tourMinutes, startTour, stepAway, useTour } from '../world/cor
 import { PamphletDrawer } from './Guide'
 import { Countdown } from './Countdown'
 import { HubLabels } from './HubLabels'
-import { PhaseEmblem, ControlLegend, TourPanelCard, TouchControls, PostcardTray, PostcardPanel, WhisperToast } from './HudPanels'
+import { PhaseEmblem, ControlLegend, TourPanelCard, TouchControls, WhisperToast } from './HudPanels'
 import { Overheard } from './Overheard'
 import { SettingsPanel } from './SettingsPanel'
 import { CoachMark, DockButton, Sheet, ViewControls } from './TouchHud'
 import { TourAway, TourCard, TourPanel, WelcomeCard } from './TourUi'
 import { COMPACT_QUERY, TITLE_IDLE_MS, COMPACT_TITLE_IDLE_MS, WELCOME_STORAGE_KEY, COACH_STORAGE_KEY, syncPaletteCssVars, readDismissed, writeDismissed, blurOnPointer, useTitleCollapsed, useRegion, usePhase, useIsTouch, useMediaQuery, VIEW_PAD_BUTTONS } from './hudHooks'
-import { BackIcon, DoorIcon, PamphletIcon, PhotoIcon, PostcardIcon, ResetIcon, SettingsIcon, SoundIcon, TourIcon } from './icons'
+import { BackIcon, DoorIcon, PamphletIcon, PhotoIcon, ResetIcon, SettingsIcon, SoundIcon, TourIcon } from './icons'
 import { useIdleTour } from './useIdleTour'
 import { usePeek } from './usePeek'
 import { useSystemBack } from './useSystemBack'
@@ -26,9 +26,9 @@ import './Hud.css'
 
 // The DOM overlay: puts the title card, toolbar, panels and captions together. The parts live beside it.
 
-type Panel = 'tour' | 'pamphlet' | 'postcards' | 'settings' | 'help'
+type Panel = 'tour' | 'pamphlet' | 'settings' | 'help'
 
-/** DOM overlay: title card, adaptive controls legend, postcards, whispers, pamphlet, settings and overheard caption. */
+/** DOM overlay: title card, adaptive controls legend, whispers, pamphlet, settings and overheard caption. */
 export function Hud() {
   const inside = usePeek()
   useEffect(() => {
@@ -299,9 +299,6 @@ export function Hud() {
           <DockButton label="Places" className="hud-pamphlet-toggle" onClick={() => setPanel('pamphlet')}>
             <PamphletIcon size={22} />
           </DockButton>
-          <DockButton label="Postcards" className="hud-postcard-toggle" onClick={() => setPanel('postcards')}>
-            <PostcardIcon size={22} />
-          </DockButton>
           <DockButton
             label="Photo"
             className="hud-photo-toggle"
@@ -338,11 +335,6 @@ export function Hud() {
         {!photo && panel === 'pamphlet' && (
           <Sheet label="Museum pamphlet" onClose={closePanel}>
             <PamphletDrawer onClose={closePanel} onPlay={playPicked} compact />
-          </Sheet>
-        )}
-        {!photo && panel === 'postcards' && (
-          <Sheet title="Postcards" onClose={closePanel}>
-            <PostcardTray onPick={closePanel} />
           </Sheet>
         )}
         {!photo && panel === 'settings' && (
@@ -384,21 +376,10 @@ export function Hud() {
           onClick={togglePanel('pamphlet')}
           aria-pressed={panel === 'pamphlet'}
           aria-expanded={panel === 'pamphlet'}
-          title="Districts, rooms, people and events"
+          title="Districts, views, rooms, people and events"
         >
           <PamphletIcon />
           <span>Places</span>
-        </button>
-        <button
-          type="button"
-          className="hud-card hud-action hud-postcard-toggle"
-          onClick={togglePanel('postcards')}
-          aria-pressed={panel === 'postcards'}
-          aria-expanded={panel === 'postcards'}
-          title="Postcard views (1–6)"
-        >
-          <PostcardIcon />
-          <span>Postcards</span>
         </button>
         <button
           type="button"
@@ -466,7 +447,6 @@ export function Hud() {
 
       {panel === 'tour' && <TourPanelCard onClose={closePanel} />}
       {panel === 'pamphlet' && <PamphletDrawer onClose={closePanel} onPlay={playPicked} compact={false} />}
-      {panel === 'postcards' && <PostcardPanel onClose={closePanel} />}
       {panel === 'settings' && <SettingsPanel onClose={closePanel} />}
       {panel === 'help' && <ControlLegend isTouch={isTouch} onHub={!activeSection} onClose={closePanel} />}
 
