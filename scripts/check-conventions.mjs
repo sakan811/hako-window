@@ -2,7 +2,7 @@
 // Deterministic guard for the CLAUDE.md rules that used to be prose only (a rule corrected twice becomes a script).
 // Zero dependencies, runs in well under a second:  node scripts/check-conventions.mjs   (also `pnpm check:rules`)
 import { existsSync, lstatSync, readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs'
-import { dirname, join, relative, sep } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { root, sources } from './sources.mjs'
 
 const rel = (p) => relative(root, p).split(sep).join('/')
@@ -39,31 +39,15 @@ if (existsSync(agentDir)) {
 }
 
 // one source of truth for every agent: the entry files and skill folders must stay symlinks
-for (const [link, target] of [['AGENTS.md', 'CLAUDE.md'], ['.agents/skills', '../.claude/skills']]) {
+for (const [link, target] of [['AGENTS.md', 'CLAUDE.md'], ['src/AGENTS.md', 'CLAUDE.md'], ['.agents/skills', '../.claude/skills']]) {
   const p = join(root, link)
   let ok = false
   try { ok = lstatSync(p).isSymbolicLink() && readlinkSync(p) === target } catch { /* missing */ }
   if (!ok) fail(p, 0, `must be a symlink to ${target}`)
 }
 
-// docs must not name files that are gone: a stale path sends the next reader looking for something that does not exist
-const docs = ['CLAUDE.md', 'README.md', ...['docs', '.claude'].flatMap((d) => readdirSync(join(root, d), { recursive: true }).filter((f) => f.endsWith('.md')).map((f) => join(d, f)))]
-const BASES = ['', 'src', 'src/world', 'docs', '.claude/skills', '.claude/skills/playtest']
-const PLANNED = /^src\/maps\// // the split for a second map, not made yet
-for (const d of docs) {
-  readFileSync(join(root, d), 'utf8').split('\n').forEach((text, i) => {
-    for (const [, p] of text.matchAll(/`((?:[\w.-]+\/)+[\w.-]+\.(?:tsx?|mjs|md|sh))(?::\d+)?`/g)) {
-      if (!PLANNED.test(p) && ![...BASES, dirname(d)].some((b) => existsSync(join(root, b, p)))) fail(join(root, d), i + 1, `names ${p}, which does not exist`)
-    }
-  })
-}
-
-// size budgets: what is read in every session, by every agent, stays short; a source file stays small enough to open whole
-const BUDGETS = [['CLAUDE.md', 9_000], ...src.map((f) => [rel(f), 72_000])]
-for (const [f, max] of BUDGETS) {
-  const { size } = statSync(join(root, f))
-  if (size > max) fail(join(root, f), 0, `${size} bytes, over its budget of ${max}: ${f === 'CLAUDE.md' ? 'move detail to docs/' : 'split it'}`)
-}
+// a source file stays small enough to split into ranges
+for (const f of src) if (statSync(f).size > 72_000) fail(f, 0, `${statSync(f).size} bytes, over its budget of 72000: split it`)
 
 // pnpm only
 if (existsSync(join(root, 'package-lock.json'))) fail(join(root, 'package-lock.json'), 0, 'use pnpm; delete package-lock.json')

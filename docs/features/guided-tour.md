@@ -28,4 +28,4 @@ A stop lasts 4.5 s plus one second per 17 characters of `text`. The clock waits 
 | `away` | The visitor moved the camera, followed someone or went elsewhere; the tour waits at its stop |
 
 ## Testing
-`node .claude/skills/playtest/tour.mjs` checks that every area and room has a stop, that the tour reaches them all and that it waits when the camera is taken. Usage is in the [playtest skill](../../.claude/skills/playtest/SKILL.md). In dev, `__hako.tour` holds the stops, state and controls.
+`node .claude/skills/playtest/tour.mjs` checks that every area and room has a stop, that the tour reaches them all and that it waits when the camera is taken. Usage is in the [playtest reference](../../.claude/skills/playtest/reference.md). In dev, `__hako.tour` holds the stops, state and controls.

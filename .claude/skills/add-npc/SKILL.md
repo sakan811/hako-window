@@ -48,7 +48,7 @@ stand on its own, because the visitor may stop following mid-conversation. There
 ## Verify
 Run the `check` skill and `node .claude/skills/playtest/playtest.mjs --audits --section <id>` (the `npcs:` test checks
 every spot, leg, closing leg and schedule in that section for clearance and nav reachability). Then follow the NPC in a screenshot:
-`node .claude/skills/screenshot/shot.mjs --out <scratchpad>/npc.png --eval "__hako.selectNpc('baker')" --frames 24`
+`node .claude/skills/screenshot/shot.mjs --go <district> --out <scratchpad>/npc.png --eval "__hako.selectNpc('cottage-baker')" --frames 24`
 and confirm the caption shows the right name and the first line.
 
 ## The people simulation
